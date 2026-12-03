@@ -1,0 +1,7 @@
+{
+  "protocol": "readycheck-static-invoice-v1",
+  "synthetic": true,
+  "reset": "fresh-browser-context",
+  "storageKey": "readycheck.invoice",
+  "expectedInitial": "No invoices yet."
+}
