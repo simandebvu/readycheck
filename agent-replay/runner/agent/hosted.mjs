@@ -30,4 +30,4 @@ const fetcher=(url,options)=>fetch(url,{...options,headers:{...options.headers,.
 try {
 const result=await runOnce({issueId:connection.issueId,call,discover:issueKey=>discoverPreview({repository:policy.repository,issueKey,projectName:policy.vercelProject},{fetcher}),verify,execute:executor,ledger:{runs:[]},save:s=>writeFile('agent-delivery-private.json',JSON.stringify(s),{mode:0o600}),maxRuns:cap,allowAgent:true});
 console.log(JSON.stringify(result));
-} finally { console.log(JSON.stringify({geminiRequestsAttempted:provider?.calls??0,maxRequests:4,automaticRetries:0,transportDiagnostic:provider?.lastDiagnostic??null})); }
+} finally { console.log(JSON.stringify({geminiRequestsAttempted:provider?.calls??0,maxRequests:4,automaticRetries:0,transportDiagnostic:provider?.lastDiagnostic??null,responseDiagnostic:provider?.lastResponseDiagnostic??null})); }
