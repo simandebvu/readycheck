@@ -6,7 +6,7 @@ ReadyCheck 3.1.0 replaces Untangle in the existing Forge app. A Jira site admini
 
 The panel requires a separately configured local worker to publish mission snapshots and run tests. Installation alone does not execute browser tests. Jira approval of the exact mission remains mandatory, and a pass waits for human acceptance.
 
-The clean-install source package includes configuration instructions, locked dependencies, 61 passing tests, an offline rehearsal and recorded bug/fix evidence. The package starts with zero model-run and drafting allowances. [Download the complete clean-install package](downloads/ReadyCheck-clean-install.zip). Extract it, open a terminal in readycheck-release, and follow README.md. SHA-256: `1c5eea7da223a4475f2305b409635656e57f18f3d753dca70d2021fd8c155098`. Do not purchase credits or enable paid services to evaluate the offline rehearsal.
+The clean-install source package includes configuration instructions, locked dependencies, 61 passing tests, an offline rehearsal and recorded bug/fix evidence. The package starts with zero model-run and drafting allowances. [Download the complete clean-install package](downloads/ReadyCheck-clean-install.zip). Extract it, open a terminal in readycheck-release, and follow README.md. SHA-256: `5b704af6c825bae96149add1a2275eea68dfea1c20e43c44b074f4c106df3680`. Do not purchase credits or enable paid services to evaluate the offline rehearsal.
 
 [Privacy notice](https://readycheck-two.vercel.app/privacy.html)
 
