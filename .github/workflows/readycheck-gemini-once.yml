@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    # Disabled after dispatching the single explicitly approved parser pilot.
-    if: ${{ false && github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
+    # Single explicitly approved schema-fix pilot.
+    if: ${{ github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
