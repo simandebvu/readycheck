@@ -1,16 +1,21 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ledger · ReadyCheck synthetic fixture</title>
-<style>body{font:18px system-ui;max-width:820px;margin:48px auto;padding:24px;color:#172b4d;background:#fafbfc}a,button{color:#0052cc}button{font:inherit;padding:12px;cursor:pointer}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:14px;border-bottom:1px solid #ccc}nav,small{color:#626f86}nav{margin-bottom:32px}</style>
-<nav>Ledger · Synthetic test workspace</nav><main id="view"></main><footer><p><small>ReadyCheck test fixture. Fictional customer and invoice. No payments, accounts, tracking or backend.</small></p><button id="reset" type="button">Reset synthetic data</button></footer>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Field Supply · Synthetic catalogue</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f6f7f3;color:#203b32;font:16px/1.5 system-ui,sans-serif}main{max-width:980px;margin:50px auto;padding:24px}header{display:flex;justify-content:space-between;gap:16px;align-items:center}h1{font-size:clamp(28px,5vw,48px);margin:20px 0 8px}p{margin:8px 0}.muted{color:#637268;font-size:13px}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:28px 0}button{font:inherit;padding:10px 16px;border:1px solid #a8b9aa;border-radius:8px;background:white;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#203b32;color:white}button:focus-visible{outline:3px solid #e8a825;outline-offset:3px}ul{padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;list-style:none}li{padding:24px;border:1px solid #d4ddd3;border-radius:12px;background:white}li span{display:block;font-size:13px}h2{font-size:20px}.art{height:100px;display:grid;place-items:center;background:#edf1e8;font-size:46px;border-radius:8px}footer{margin-top:32px;border-top:1px solid #d4ddd3;padding-top:18px}</style>
+<main><header><strong>FIELD SUPPLY</strong><span class="muted">Synthetic test catalogue</span></header><h1>Pack for your next adventure.</h1><p>Browse the collection and check what is available.</p>
+<div class="controls"><button id="all" aria-pressed="true">All products</button><button id="available" aria-pressed="false">Available only</button><button id="clear">Clear filter</button><span id="count" role="status" aria-live="polite"></span></div><ul id="products" aria-label="Products"></ul>
+<footer class="muted">ReadyCheck test fixture · fictional products · no checkout, accounts or payments.</footer></main>
 <script>
-const EXPORTED_TOTAL='1,150.00';
-const view=document.getElementById('view');
+const FILTER_FIXED=true;
+const products=[{name:'Trail Backpack',available:true,icon:'🎒'},{name:'Camp Mug',available:false,icon:'☕'},{name:'Rain Jacket',available:true,icon:'🧥'}];
+let availableOnly=false;
 function render(){
- const created=sessionStorage.getItem('readycheck.invoice')==='created';
- const exported=location.hash==='#export';
- if(!created){view.innerHTML='<h1>Invoices</h1><p>Create an invoice for the seeded customer, Acme Studio.</p><p>No invoices yet.</p><p>Design services: R1,000.00 before VAT. VAT rate: 15%.</p><button id="create" type="button">Create invoice for Acme Studio</button>';document.getElementById('create').onclick=()=>{sessionStorage.setItem('readycheck.invoice','created');location.hash='invoice';render();};return;}
- view.innerHTML='<h1>'+(exported?'Exported invoice':'Invoice')+' INV-1042</h1><p>Customer: Acme Studio</p><table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody><tr><td>Design services</td><td>R1,000.00</td></tr><tr><td>Subtotal</td><td>R1,000.00</td></tr><tr><td>VAT (15%)</td><td>R150.00</td></tr><tr><th>Total due</th><td>R'+(exported?EXPORTED_TOTAL:'1,150.00')+'</td></tr></tbody></table><p><a href="'+(exported?'#invoice':'#export')+'">'+(exported?'Back to invoice':'Export invoice')+'</a></p>'+(exported?'<p>Standalone HTML invoice export · synthetic data</p>':'');
+ const visible=availableOnly&&FILTER_FIXED?products.filter(p=>p.available):products;
+ document.getElementById('all').setAttribute('aria-pressed',String(!availableOnly));
+ document.getElementById('available').setAttribute('aria-pressed',String(availableOnly));
+ document.getElementById('count').textContent=visible.length+' products';
+ document.getElementById('products').innerHTML=visible.map(p=>'<li><div class="art" aria-hidden="true">'+p.icon+'</div><h2>'+p.name+'</h2><span>'+(p.available?'Available':'Sold out')+'</span></li>').join('');
 }
-document.getElementById('reset').onclick=()=>{sessionStorage.removeItem('readycheck.invoice');location.hash='';render();};
-addEventListener('hashchange',render);render();
+document.getElementById('available').onclick=()=>{availableOnly=true;render();};
+document.getElementById('all').onclick=document.getElementById('clear').onclick=()=>{availableOnly=false;render();};
+render();
 </script></html>
