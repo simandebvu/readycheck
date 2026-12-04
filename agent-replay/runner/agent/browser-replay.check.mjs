@@ -14,7 +14,7 @@ for(const broken of [false,true])test('saved real pilot clicks replay on '+(brok
  let html=await readFile(new URL('../search-fixture/index.html',import.meta.url),'utf8');if(broken)html=html.replace('FILTER_FIXED=true','FILTER_FIXED=false');
  await withPage(html,async browser=>{
   let n=0;const provider={kind:'RECORDED',async decide(input){if(n<2)return legacyClick(saved.decisions[n++],input.observations.at(-1));return {action:'finish',target:'',value:'',reason:'Synthetic finish response for replay validation, not a model verdict.',outcomes:[{criterion:0,status:'PASSED',observation:0,quote:'3 products'},{criterion:1,status:'PASSED',observation:1,quote:'2 products'},{criterion:2,status:'PASSED',observation:2,quote:'3 products'}]};}};
-  const run=()=>runBrowserLoop({mission:{criteria:['Show all products','Filter available items','Restore the full list'],questions:[]},browser,provider,authorize:async()=>{}});
+  const run=()=>runBrowserLoop({mission:{criteria:['See "3 products".','From "3 products", click "Available only", then see "2 products".','From "2 products", click "Clear filter", then see "3 products".'],questions:[]},browser,provider,authorize:async()=>{}});
   if(broken){await assert.rejects(run(),/invented browser evidence/);results.push({scenario:'broken-catalogue',verdict:'REJECTED_UNGROUNDED_REPLAY',modelCalls:0});}
   else{const r=await run();assert.equal(r.verdict,'PASSED');results.push({scenario:'fixed-catalogue',verdict:r.verdict,provenance:r.provenance,modelCalls:0,evidence:r.evidence});}
  });

@@ -1,3 +1,4 @@
+import {checkPassEvidence,evidenceRequirement} from './action-evidence.mjs';
 const statuses=['PASSED','FAILED','BLOCKED','INCONCLUSIVE'];
 const outcomeSchema={type:'object',additionalProperties:false,required:['criterion','status','observation','quote'],properties:{criterion:{type:'integer',minimum:0,description:'Zero-based approved criterion index.'},status:{type:'string',enum:statuses},observation:{type:'integer',minimum:0,description:'An existing observation ID.'},quote:{type:'string',description:'Nonblank exact quote from that observation; at most 1000 characters.'}}};
 const empty={type:'string',enum:['']};
@@ -40,13 +41,18 @@ export function validateDecision(d){
  }
  return d;
 }
-export function verdictFor(mission,decision,observations){
+export function verdictFor(mission,decision,observations,history=[]){
  const outcomes=decision.outcomes;
  if(outcomes.length!==mission.criteria.length||new Set(outcomes.map(o=>o.criterion)).size!==mission.criteria.length)throw Error('Every criterion requires one evidence-backed outcome.');
  for(const o of outcomes){const seen=observations.find(x=>x.id===o.observation);if(o.criterion<0||o.criterion>=mission.criteria.length||!seen||!seen.text.includes(o.quote))throw Error('Criterion cites missing or invented browser evidence.');}
- const verdict=outcomes.some(o=>o.status==='FAILED')?'FAILED':outcomes.some(o=>o.status==='INCONCLUSIVE')?'INCONCLUSIVE':outcomes.some(o=>o.status==='BLOCKED')?'BLOCKED':'PASSED';
- return {verdict,reason:decision.reason,evidence:outcomes.map(o=>`${o.status}: ${mission.criteria[o.criterion]} [observation ${o.observation}] ${o.quote}`)};
+ const checks=outcomes.map(o=>o.status==='PASSED'?checkPassEvidence(mission.criteria[o.criterion],o,observations,history):null);
+ const reviewed=outcomes.map((o,i)=>({...o,status:checks[i]&&!checks[i].supported?'INCONCLUSIVE':o.status}));
+ const verdict=reviewed.some(o=>o.status==='FAILED')?'FAILED':reviewed.some(o=>o.status==='INCONCLUSIVE')?'INCONCLUSIVE':reviewed.some(o=>o.status==='BLOCKED')?'BLOCKED':'PASSED';
+ const missing=checks.some(c=>c&&!c.supported);
+ return {verdict,reason:missing?'The reported pass lacks approved action/result evidence; review the criterion evidence.':decision.reason,
+  evidence:reviewed.map((o,i)=>`${o.status}: ${mission.criteria[o.criterion]} [observation ${o.observation}] ${o.quote}${checks[i]&&!checks[i].supported?' ['+checks[i].code+']':''}`),
+  evidenceChecks:outcomes.map((o,i)=>({criterion:o.criterion,reportedStatus:o.status,reviewedStatus:reviewed[i].status,...(checks[i]??{})}))};
 }
 export function modelInput(mission,observations,history){
- return {mission:{criteria:mission.criteria,assumptions:mission.assumptions??[],questions:mission.questions??[]},observations,history};
+ return {mission:{criteria:mission.criteria,assumptions:mission.assumptions??[],questions:mission.questions??[],evidenceRequirements:mission.criteria.map(evidenceRequirement)},observations,history};
 }

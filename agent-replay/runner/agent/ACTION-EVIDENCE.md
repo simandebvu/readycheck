@@ -1,0 +1,19 @@
+# Action and result evidence
+
+A live Gemini pilot reported a pass for clearing a filter without performing that action. Its result cited the initial page. The saved counterexample remains unchanged in `evidence/gemini-clear-filter-false-positive.json`.
+
+The runner now reviews every reported PASSED criterion against a requirement derived only from its approved text. It does not trust the model's explanation as execution evidence. Unsupported criteria become INCONCLUSIVE, with a per-criterion reason. This deliberately narrows what can pass; it is not general natural-language verification.
+
+Supported criterion forms (case and punctuation follow these examples):
+
+- `See "3 products".` — an exact visible text line; no claim of interaction.
+- `From "2 products", click "Clear filter", then see "3 products".`
+- `From "Name: empty", fill "Name" with "Ada", then see "Name: Ada".`
+
+A transition requires the starting line, a unique matching control supporting the action, a successfully completed runner action, and the expected line in the immediately following observation. The result must not already appear in the starting observation. Fill values must match. The model cannot invent a history entry: the runner appends it only after `browser.act` succeeds. Approval is still checked before observation, model decision, action and final result.
+
+Editing a criterion changes the mission version and invalidates the old approval through the existing Jira review workflow. No live criteria or approvals were edited during this offline change. Do not reuse revision 7 as approval for rewritten criteria.
+
+This is deliberately not a promise that quotes prove all semantics. “Beside the filter” is a layout assertion and is not equivalent to `See "2 products"`; it must remain unsupported until a suitable evidence mechanism exists. A click followed by an observed change is trace evidence, not proof of every causal explanation.
+
+Validation: 181 offline protocol/safety tests and four local browser replays; zero model requests. The exact false-positive trace is rejected both with its original vague criteria and with explicit transition criteria. Synthetic successful traces and the real local browser replay pass only after the clear action. Execution remains disabled; no deployment was performed.

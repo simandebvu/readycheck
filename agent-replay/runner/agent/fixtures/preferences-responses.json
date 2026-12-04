@@ -1,8 +1,8 @@
 {
   "provenance": "Synthetic response tape authored for deterministic testing. Not output from a Gemini invocation.",
   "criteria": [
-    "Enable dark mode and show Theme: dark",
-    "Save the synthetic display name Ada and show Saved name: Ada"
+    "From \"Theme: light\", click \"Enable dark mode\", then see \"Theme: dark\".",
+    "From \"No name saved\", click \"Save name\", then see \"Saved name: Ada\"."
   ],
   "responses": [
     {

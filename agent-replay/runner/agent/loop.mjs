@@ -13,7 +13,7 @@ export async function runBrowserLoop({mission,browser,provider,authorize,maxStep
   const decision=validateDecision(await provider.decide(modelInput(mission,observations,history)));
   await save({type:'decision',value:decision});
   await authorize(); // A delayed model response cannot revive a revoked approval.
-  if(decision.action==='finish')return {...verdictFor(mission,decision,observations),provenance,observations,history};
+  if(decision.action==='finish')return {...verdictFor(mission,decision,observations,history),provenance,observations,history};
   const target=seen.controls.find(c=>c.id===decision.target);
   if(!target||!target.actions.includes(decision.action))throw Error('Decision references an unavailable or unsupported control.');
   if(step===maxSteps-1)break;
