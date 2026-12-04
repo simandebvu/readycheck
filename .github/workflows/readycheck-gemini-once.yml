@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    # Disabled after explicitly authorised repeat; no automatic retry.
-    if: ${{ false && github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
+    # Remains disabled pending permission to stage the separate Forge credential.
+    if: ${{ github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:

@@ -27,11 +27,12 @@ export function createExecutionService({store,review,policy,now=Date.now,nonce=(
   const baseId=hash({issueId:String(issueId),mission:s.current.mission.version,sha:deployment.sha});
   let id=baseId,repeatOf;
   // Only a server-configured, explicit one-time repeat of an inconclusive job.
-  // A caller cannot request this, refund history, or start a repeat chain.
+  // A caller cannot request this or refund history. Each further attempt needs
+  // a newly configured prior-job ID and a separately increased global allowance.
   if(policy.repeatOf){
    const prior=all.find(j=>j.id===policy.repeatOf),result=prior&&await store.get(prefix+'result:'+prior.slot);
-   if(mode!=='BROWSER_AGENT'||!prior||prior.id!==baseId||prior.repeatOf||prior.approval.revision!==s.revision||result?.verdict!=='INCONCLUSIVE')throw Error('Explicit repeat does not match a completed inconclusive job and its current approval.');
-   repeatOf=prior.id;id=hash({baseId,repeatOf,attempt:2});
+   if(mode!=='BROWSER_AGENT'||!prior||prior.issueId!==String(issueId)||prior.mission.version!==s.current.mission.version||prior.deployment.sha!==deployment.sha||prior.approval.revision!==s.revision||result?.verdict!=='INCONCLUSIVE')throw Error('Explicit repeat does not match a completed inconclusive job and its current approval.');
+   repeatOf=prior.id;id=hash({baseId,repeatOf,attempt:prior.slot+1});
   }
   if(all.some(j=>j.id===id))throw Error('This mission and build already have a reserved run. No automatic retry.');
   if(all.length>=cap)throw Error('Run allowance reached. No agent was started.');
