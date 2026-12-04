@@ -1,0 +1,28 @@
+// Prepared entry point only. Default execution is inert, including with a key present.
+if(process.env.READYCHECK_ENABLE_GEMINI!=='true'){
+ console.log('DISABLED: no model, browser, Forge or GitHub requests.');
+ process.exit(0);
+}
+if(process.env.READYCHECK_GEMINI_FREE_TIER_CONFIRMED!=='true'||!process.env.GEMINI_API_KEY||!process.env.READYCHECK_GEMINI_MODEL)throw Error('Explicit Free Tier review, model and private key required.');
+const cap=Number(process.env.READYCHECK_AGENT_RUN_CAP??0);
+if(!Number.isInteger(cap)||cap<1||cap>10)throw Error('Agent run allowance is zero or invalid.');
+const {createClient}=await import('../native/client.mjs');
+const {runOnce}=await import('../native/worker.mjs');
+const {discoverPreview}=await import('../integration/github-vercel.mjs');
+const {verifyAgentPreview}=await import('./preview.mjs');
+const {createApprovedExecutor}=await import('./executor.mjs');
+const {createGeminiAdapter}=await import('./gemini.mjs');
+const {createBrowserDriver}=await import('./browser.mjs');
+const {chromium}=await import('playwright');
+const {writeFile}=await import('node:fs/promises');
+const connection=JSON.parse(process.env.READYCHECK_AGENT_CONNECTION??'null');
+if(!connection?.issueId)throw Error('Private Forge agent connection required.');
+const policy=JSON.parse(process.env.READYCHECK_PREVIEW_POLICY??'null');
+if(!policy?.repository||!policy.vercelTeam||!policy.vercelProject)throw Error('Exact synthetic preview policy required.');
+const call=createClient(connection),verify=d=>verifyAgentPreview(d,{policy});
+const executor=createApprovedExecutor({call,verify,browserFactory:r=>createBrowserDriver(chromium,r),providerFactory:()=>createGeminiAdapter({enabled:true,freeTierConfirmed:true,apiKey:process.env.GEMINI_API_KEY,model:process.env.READYCHECK_GEMINI_MODEL,maxCalls:4})});
+const fetcher=(url,options)=>fetch(url,{...options,headers:{...options.headers,...(process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN}:{})}});
+// Forge's immutable ledger is authoritative across ephemeral hosted machines.
+// This process can only attempt one job, and never refunds its cloud reservation.
+const result=await runOnce({issueId:connection.issueId,call,discover:issueKey=>discoverPreview({repository:policy.repository,issueKey,projectName:policy.vercelProject},{fetcher}),verify,execute:executor,ledger:{runs:[]},save:s=>writeFile('agent-delivery-private.json',JSON.stringify(s),{mode:0o600}),maxRuns:cap,allowAgent:true});
+console.log(JSON.stringify(result));

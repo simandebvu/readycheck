@@ -1,0 +1,39 @@
+app:
+  # Publisher registration; independent developers must run forge register before deploying.
+  id: ari:cloud:ecosystem::app/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947
+  runtime:
+    name: nodejs22.x
+modules:
+  jira:issuePanel:
+    - key: readycheck-review
+      resource: review
+      resolver:
+        function: review-api
+      title: ReadyCheck
+      icon: resource:review;icon.svg
+  webtrigger:
+    - key: readycheck-scripted
+      function: scripted-api
+      urlFormat: v2
+      response:
+        type: dynamic
+    - key: readycheck-runner
+      function: runner-api
+      urlFormat: v2
+      response:
+        type: dynamic
+  function:
+    - key: scripted-api
+      handler: execution.scriptedHandler
+    - key: runner-api
+      handler: execution.handler
+    - key: review-api
+      handler: review.handler
+resources:
+  - key: review
+    path: dist
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app

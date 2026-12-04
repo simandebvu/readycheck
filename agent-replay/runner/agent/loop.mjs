@@ -1,0 +1,23 @@
+import {modelInput,validateDecision,verdictFor} from './protocol.mjs';
+export async function runBrowserLoop({mission,browser,provider,authorize,maxSteps=4,save=async()=>{}}){
+ if(!Number.isInteger(maxSteps)||maxSteps<1||maxSteps>8)throw Error('Invalid step allowance.');
+ if(!Array.isArray(mission.criteria)||!mission.criteria.length||mission.criteria.length>12||mission.criteria.some(c=>typeof c!=='string'||!c.trim()||c.length>2000)||mission.questions?.length)throw Error('A complete approved mission is required.');
+ if(!['GEMINI','RECORDED'].includes(provider.kind))throw Error('Unknown decision provider.');
+ const observations=[],history=[];
+ const provenance=provider.kind==='RECORDED'?'RECORDED_RESPONSES':'GEMINI';
+ for(let step=0;step<maxSteps;step++){
+  await authorize();
+  const seen=await browser.observe(step);if(seen.id!==step||typeof seen.text!=='string'||seen.text.length>14000||!Array.isArray(seen.controls))throw Error('Invalid browser observation.');
+  observations.push(seen);await save({type:'observation',value:seen});
+  await authorize();
+  const decision=validateDecision(await provider.decide(modelInput(mission,observations,history)));
+  await save({type:'decision',value:decision});
+  await authorize(); // A delayed model response cannot revive a revoked approval.
+  if(decision.action==='finish')return {...verdictFor(mission,decision,observations),provenance,observations,history};
+  const target=seen.controls.find(c=>c.id===decision.target);
+  if(!target||!target.actions.includes(decision.action))throw Error('Decision references an unavailable or unsupported control.');
+  if(step===maxSteps-1)break;
+  await browser.act(decision);history.push({observation:step,action:decision.action,target:decision.target,value:decision.value});
+ }
+ return {verdict:'INCONCLUSIVE',reason:'Observation budget exhausted without a complete supported verdict.',evidence:['The approved mission was not fully established by the observed browser states.'],provenance,observations,history};
+}

@@ -1,0 +1,65 @@
+{
+  "mode": "OFFLINE REPLAY — synthetic ticket and hand-authored draft, previously recorded observations",
+  "agentCalls": 0,
+  "approval": null,
+  "proposal": {
+    "kind": "readycheck.criteria-draft.v1",
+    "issueKey": "DEMO-1",
+    "sourceHash": "99f3a6749604ecae0d5f7464f2aa86667ee45b6e0d32bc3cf67d652930a74fbd",
+    "criteria": [
+      "Show all three products",
+      "Filter to two available products",
+      "Clear restores all three"
+    ],
+    "assumptions": [],
+    "questions": [],
+    "sourceQuotes": [
+      "Show all three products",
+      "Filter to two available products",
+      "Clear restores all three"
+    ],
+    "reviewRequired": true
+  },
+  "explanation": {
+    "issueKey": "DEMO-1",
+    "provenance": "Saved Jira property; no new test was run. This is reported evidence, not an independent verification.",
+    "nextStep": "Review the mission and evidence in the ReadyCheck Jira panel. Chat cannot approve or run tests.",
+    "status": "PASSED",
+    "missionVersion": "5c4757ec8c06239ec0aee98ccc78c8bd77f46352262416d68b583daa439b5e57",
+    "criteria": [
+      "Show all three products",
+      "Filter to two available products",
+      "Clear restores all three"
+    ],
+    "questions": [],
+    "historicalRunsExcluded": 0,
+    "runs": [
+      {
+        "id": "replay-0",
+        "verdict": "FAILED",
+        "reason": "The Available only filter did not meet the acceptance criteria.",
+        "evidence": [
+          "Initially, All products was selected and showed Trail Backpack, Camp Mug, and Rain Jacket with a count of 3 products.",
+          "After clicking Available only, the button was pressed, but Camp Mug remained visible and the count remained 3 products; the expected result was Trail Backpack and Rain Jacket only, with a count of 2 products.",
+          "After clicking Clear filter, All products was selected and all three products were visible with a count of 3 products. Because the filter did not hide Camp Mug, restoration from a filtered list could not be verified."
+        ],
+        "commit": "c68ba4ce99d7ef46fb1c948fce222bff89783cb6"
+      },
+      {
+        "id": "replay-1",
+        "verdict": "PASSED",
+        "reason": "All three acceptance criteria matched the visible browser observations.",
+        "evidence": [
+          "Initially, All products was selected and displayed Trail Backpack, Camp Mug, and Rain Jacket with a count of 3 products.",
+          "After clicking Available only, the catalogue displayed Trail Backpack and Rain Jacket with a count of 2 products; Camp Mug was hidden.",
+          "After clicking Clear filter, All products was selected and all three products returned with a count of 3 products."
+        ],
+        "commit": "a10ab7ce5924ebb902b35d05ba4c7ccf3a139d86"
+      }
+    ],
+    "summary": "Latest saved result for this mission: PASSED. It applies only to the recorded build.",
+    "comparison": "FAILED on c68ba4ce99d7ef46fb1c948fce222bff89783cb6 → PASSED on a10ab7ce5924ebb902b35d05ba4c7ccf3a139d86. Compare the observations; this does not establish the code-level cause."
+  },
+  "afterTicketEdit": "STALE",
+  "recordedEvidenceLimitation": "Supervised pinned Vercel previews, verified against live Git head and exact source; automatic GitHub API discovery was rate-limited."
+}
