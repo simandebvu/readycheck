@@ -30,6 +30,8 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Install pinned Chromium
         run: npx --no-install playwright install --with-deps chromium
+      - name: Check Google TLS connectivity without HTTP or inference
+        run: node runner/agent/tls-probe.mjs --probe-tls
       - name: Verify inference stays disabled
         run: node --import ./runner/agent/replay-network-guard.mjs runner/agent/hosted.mjs
       - name: Protocol and approval tests with external HTTP blocked

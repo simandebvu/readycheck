@@ -24,3 +24,6 @@ test('scripted profile refuses unsupported criteria rather than silently testing
 test('untyped old approvals and approvals for scripted checks cannot authorize an agent run',async()=>{
  for(const mode of [undefined,'SCRIPTED_BROWSER']){const f=await fixture();const event=f.data.get('review-v1:100:2');event.executionMode=mode;f.data.set('review-v1:100:2',event);await assert.rejects(f.claim(),/Approve|execution mode/);assert.equal((await f.service.status('100')).jobs.length,0);}
 });
+
+test('inconclusive provider failure preserves actual reason instead of claiming reset failed',async()=>{const f=await fixture(),j=await f.claim(),r=f.result(j);Object.assign(r.result,{integrity:false,verdict:'INCONCLUSIVE',reason:'Gemini transport failed [CONNECT_TIMEOUT]; no automatic retry.'});const saved=await f.service.complete(r);assert.equal(saved.verdict,'INCONCLUSIVE');assert.equal(saved.reason,r.result.reason);});
+test('revoked approval takes precedence over provider and integrity failures',async()=>{const f=await fixture(),j=await f.claim(),r=f.result(j);await f.save();Object.assign(r.result,{integrity:false,verdict:'INCONCLUSIVE',reason:'Gemini request failed'});const saved=await f.service.complete(r);assert.match(saved.reason,/Approve/);assert.equal(saved.verdict,'INCONCLUSIVE');});

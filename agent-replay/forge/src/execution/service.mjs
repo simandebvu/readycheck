@@ -44,7 +44,9 @@ export function createExecutionService({store,review,policy,now=Date.now,nonce=(
   const submittedHash=hash(r),existing=await store.get(prefix+'result:'+j.slot);
   if(existing){if(existing.submittedHash===submittedHash)return existing;throw Error('A different result is already recorded.');}
   let invalid='';try{await authorize(input);}catch(e){invalid=e.message;}
-  if(r.integrity!==true)invalid='Browser reset or pinned preview verification failed.';
+  // Failed execution does not establish integrity, but does not prove reset failure.
+  // Preserve its bounded reason; revoked/expired approval takes precedence.
+  if(r.integrity!==true&&!invalid)invalid=r.verdict==='INCONCLUSIVE'?r.reason:'Execution integrity was not established; the submitted verdict cannot be accepted.';
   const result={...r,verdict:invalid?'INCONCLUSIVE':r.verdict,reason:invalid||r.reason,completedAt:new Date(now()).toISOString(),submittedHash};
   await store.create(prefix+'result:'+j.slot,result);
   return result;
