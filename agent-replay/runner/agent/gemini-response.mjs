@@ -1,4 +1,4 @@
-import {validateDecision} from './protocol.mjs';
+import {validateDecision,DecisionValidationError} from './protocol.mjs';
 const reasons=new Set(['STOP','MAX_TOKENS','SAFETY','RECITATION','LANGUAGE','OTHER','BLOCKLIST','PROHIBITED_CONTENT','SPII','MALFORMED_FUNCTION_CALL','IMAGE_SAFETY','UNEXPECTED_TOOL_CALL','TOO_MANY_TOOL_CALLS','MALFORMED_RESPONSE','CONTINUATION','FINISH_REASON_UNSPECIFIED']);
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const count=n=>Number.isSafeInteger(n)?Math.min(n,1000):0;
@@ -35,6 +35,10 @@ export function parseGeminiResponse(payload){
  }
  const combined=text.join('');if(!combined.trim())fail('EMPTY_DECISION');
  let decision;try{decision=JSON.parse(combined);}catch{fail('DECISION_JSON');}
- try{validateDecision(decision);}catch{fail('DECISION_SCHEMA');}
+ try{validateDecision(decision);}catch(error){
+  const e=new GeminiResponseError('DECISION_SCHEMA',payload);
+  if(error instanceof DecisionValidationError){e.diagnostic.validationCode=error.code;e.message+=` Rule: ${error.code}.`;}
+  throw e;
+ }
  return {decision,diagnostic:{category:'ACCEPTED',...responseSummary(payload)}};
 }

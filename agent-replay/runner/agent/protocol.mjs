@@ -1,10 +1,43 @@
-export const decisionSchema={type:'object',additionalProperties:false,required:['action','target','value','reason','outcomes'],properties:{action:{type:'string',enum:['click','fill','finish']},target:{type:'string'},value:{type:'string'},reason:{type:'string'},outcomes:{type:'array',items:{type:'object',additionalProperties:false,required:['criterion','status','observation','quote'],properties:{criterion:{type:'integer'},status:{type:'string',enum:['PASSED','FAILED','BLOCKED','INCONCLUSIVE']},observation:{type:'integer'},quote:{type:'string'}}}}}};
+const statuses=['PASSED','FAILED','BLOCKED','INCONCLUSIVE'];
+const outcomeSchema={type:'object',additionalProperties:false,required:['criterion','status','observation','quote'],properties:{criterion:{type:'integer',minimum:0,description:'Zero-based approved criterion index.'},status:{type:'string',enum:statuses},observation:{type:'integer',minimum:0,description:'An existing observation ID.'},quote:{type:'string',description:'Nonblank exact quote from that observation; at most 1000 characters.'}}};
+const empty={type:'string',enum:['']};
+const branch=action=>({type:'object',additionalProperties:false,required:['action','target','value','reason','outcomes'],properties:{
+ action:{type:'string',enum:[action]},
+ target:action==='finish'?empty:{type:'string',description:'Exact visible control ID matching c followed by digits, at most 30 characters. Never a label or selector.'},
+ value:action==='fill'?{type:'string',description:'Synthetic text to fill, at most 500 characters.'}:empty,
+ reason:{type:'string',description:'Nonblank reason, at most 1000 characters.'},
+ outcomes:{type:'array',maxItems:action==='finish'?12:0,items:outcomeSchema,description:action==='finish'?'One evidence-backed outcome for every approved criterion.':'Must be empty; outcomes are reported only when finishing.'}
+}});
+// Use supported union/enum/array constraints. String limits remain explicit
+// instructions plus local validation: the provider supports only a schema subset.
+export const decisionSchema={anyOf:['click','fill','finish'].map(branch)};
+export class DecisionValidationError extends Error {
+ constructor(code){super(`Invalid model decision [${code}].`);this.name='DecisionValidationError';this.code=code;}
+}
 export function validateDecision(d){
+ const fail=code=>{throw new DecisionValidationError(code);};
+ const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  const keys=['action','target','value','reason','outcomes'];
- if(!d||typeof d!=='object'||Array.isArray(d)||Object.keys(d).some(k=>!keys.includes(k))||keys.some(k=>!(k in d))||!['click','fill','finish'].includes(d.action)||typeof d.target!=='string'||d.target.length>30||typeof d.value!=='string'||d.value.length>500||typeof d.reason!=='string'||!d.reason.trim()||d.reason.length>1000||!Array.isArray(d.outcomes)||d.outcomes.length>12)throw Error('Invalid model decision.');
- for(const o of d.outcomes)if(!o||Object.keys(o).sort().join(',')!=='criterion,observation,quote,status'||!Number.isInteger(o.criterion)||!Number.isInteger(o.observation)||!['PASSED','FAILED','BLOCKED','INCONCLUSIVE'].includes(o.status)||typeof o.quote!=='string'||!o.quote.trim()||o.quote.length>1000)throw Error('Invalid criterion evidence.');
- if(d.action==='finish'){if(d.target||d.value)throw Error('Finish cannot perform an action.');}
- else if(!/^c\d+$/.test(d.target)||d.outcomes.length||(d.action==='click'&&d.value))throw Error('Invalid browser action.');
+ if(!object(d))fail('DECISION_OBJECT');
+ if(Object.keys(d).some(k=>!keys.includes(k))||keys.some(k=>!Object.hasOwn(d,k)))fail('DECISION_KEYS');
+ if(!['click','fill','finish'].includes(d.action))fail('ACTION');
+ if(typeof d.target!=='string'||d.target.length>30)fail('TARGET_TYPE_OR_LENGTH');
+ if(typeof d.value!=='string'||d.value.length>500)fail('VALUE_TYPE_OR_LENGTH');
+ if(typeof d.reason!=='string'||!d.reason.trim()||d.reason.length>1000)fail('REASON');
+ if(!Array.isArray(d.outcomes)||d.outcomes.length>12)fail('OUTCOMES');
+ for(const o of d.outcomes){
+  if(!object(o)||Object.keys(o).sort().join(',')!=='criterion,observation,quote,status')fail('OUTCOME_KEYS');
+  if(!Number.isSafeInteger(o.criterion)||o.criterion<0)fail('CRITERION_INDEX');
+  if(!Number.isSafeInteger(o.observation)||o.observation<0)fail('OBSERVATION_ID');
+  if(!statuses.includes(o.status))fail('OUTCOME_STATUS');
+  if(typeof o.quote!=='string'||!o.quote.trim()||o.quote.length>1000)fail('EVIDENCE_QUOTE');
+ }
+ if(d.action==='finish'){if(d.target||d.value)fail('FINISH_HAS_ACTION');}
+ else {
+  if(!/^c\d+$/.test(d.target))fail('CONTROL_ID');
+  if(d.outcomes.length)fail('ACTION_HAS_OUTCOMES');
+  if(d.action==='click'&&d.value)fail('CLICK_HAS_VALUE');
+ }
  return d;
 }
 export function verdictFor(mission,decision,observations){
