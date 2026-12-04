@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    # Disabled after dispatching the single approved schema-fix pilot.
-    if: ${{ false && github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
+    # Single authorized revision 9 test after deployment connectivity repair.
+    if: ${{ github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -29,8 +29,8 @@ jobs:
           READYCHECK_GEMINI_FREE_TIER_CONFIRMED: 'true'
           READYCHECK_AGENT_RUN_CAP: '1'
           READYCHECK_GEMINI_MODEL: gemini-3.1-flash-lite
-          READYCHECK_EXPECTED_MISSION: 5e6074f214efeb8fc48c48671579f985c71d1738739c75a7aea0da5ecc27c578
-          READYCHECK_EXPECTED_APPROVAL: '7'
+          READYCHECK_EXPECTED_MISSION: ec3fcc41465ebe4a0243f64c3bb5bb57ae9f155527ad3399add7272f98e0f03c
+          READYCHECK_EXPECTED_APPROVAL: '9'
           READYCHECK_EXPECTED_BUILD: 7460a3e31950194bda789bf8e75a8220533125d2
           READYCHECK_PREVIEW_POLICY: '{"repository":"simandebvu/readycheck","vercelTeam":"simandebvus-projects","vercelProject":"readycheck"}'
           GEMINI_API_KEY: ${{ secrets.READYCHECK_GEMINI_API_KEY }}
