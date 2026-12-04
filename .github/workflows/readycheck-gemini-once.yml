@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    # Disabled after dispatching the single authorised pilot; do not retry.
-    if: ${{ false && github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
+    # One explicitly authorised repeat; four-request cap, no automatic retries.
+    if: ${{ github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:

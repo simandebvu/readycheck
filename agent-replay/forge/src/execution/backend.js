@@ -13,6 +13,7 @@ export const policy={
  vercelTeam:process.env.READYCHECK_VERCEL_TEAM??'',
  qaStatus:process.env.READYCHECK_QA_STATUS??'Ready for QA',
  // No new allowance is created by installing or deploying this app.
+ repeatOf:process.env.READYCHECK_REPEAT_OF??'',
  maxRuns:executionConfiguration(process.env).agentCap
 };
 export const activeExecutionMode=()=>executionConfiguration(process.env).mode;

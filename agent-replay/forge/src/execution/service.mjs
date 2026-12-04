@@ -14,7 +14,7 @@ export function createExecutionService({store,review,policy,now=Date.now,nonce=(
   return review.load(String(issueId));
  }
  async function approved(issueId){const s=await current(issueId);if(s.status!=='APPROVED'||s.current.type!=='APPROVED')throw Error('Approve the current criteria in Jira first.');if(s.current.executionMode!==mode)throw Error('Approval does not authorize this execution mode. Review and approve again in Jira.');if(s.issue.status!==policy.qaStatus)throw Error('Ticket is not in the configured QA status.');if(now()-Date.parse(s.current.at)>86400000||Date.parse(s.current.at)>now())throw Error('Approval expired. Save and approve the mission again.');return s;}
- const publicJob=(j,r)=>({id:j.id,slot:j.slot,issueId:j.issueId,missionVersion:j.mission.version,approvalRevision:j.approval.revision,build:j.deployment.sha,previewUrl:j.deployment.url,startedAt:j.startedAt,mode:j.mode,result:r??null,status:r?'COMPLETED':now()>j.expiresAt?'INCONCLUSIVE':'RUNNING'});
+ const publicJob=(j,r)=>({id:j.id,...(j.repeatOf?{repeatOf:j.repeatOf}:{}),slot:j.slot,issueId:j.issueId,missionVersion:j.mission.version,approvalRevision:j.approval.revision,build:j.deployment.sha,previewUrl:j.deployment.url,startedAt:j.startedAt,mode:j.mode,result:r??null,status:r?'COMPLETED':now()>j.expiresAt?'INCONCLUSIVE':'RUNNING'});
  async function status(issueId){const all=await jobs(),list=[];for(const j of all.filter(j=>j.issueId===String(issueId)))list.push(publicJob(j,await store.get(prefix+'result:'+j.slot)));return {mode,enabled:cap>0,remaining:Math.max(0,cap-all.length),reason:cap===0?'Execution disabled: zero additional runs authorized.':all.length>=cap?'Run allowance reached.':'Waiting for an approved mission and a verified preview.',jobs:list};}
  async function claim({issueId,deployment}){
   const s=await approved(issueId);
@@ -24,11 +24,19 @@ export function createExecutionService({store,review,policy,now=Date.now,nonce=(
   if(!new RegExp(`(^|[^A-Z0-9])${key}(?=$|[^A-Z0-9])`,'i').test(deployment.branch??''))throw Error('Preview branch does not match this Jira ticket.');
   const all=await jobs();
   // Approval revision does not let a user re-run the same mission/build accidentally.
-  const id=hash({issueId:String(issueId),mission:s.current.mission.version,sha:deployment.sha});
+  const baseId=hash({issueId:String(issueId),mission:s.current.mission.version,sha:deployment.sha});
+  let id=baseId,repeatOf;
+  // Only a server-configured, explicit one-time repeat of an inconclusive job.
+  // A caller cannot request this, refund history, or start a repeat chain.
+  if(policy.repeatOf){
+   const prior=all.find(j=>j.id===policy.repeatOf),result=prior&&await store.get(prefix+'result:'+prior.slot);
+   if(mode!=='BROWSER_AGENT'||!prior||prior.id!==baseId||prior.repeatOf||prior.approval.revision!==s.revision||result?.verdict!=='INCONCLUSIVE')throw Error('Explicit repeat does not match a completed inconclusive job and its current approval.');
+   repeatOf=prior.id;id=hash({baseId,repeatOf,attempt:2});
+  }
   if(all.some(j=>j.id===id))throw Error('This mission and build already have a reserved run. No automatic retry.');
   if(all.length>=cap)throw Error('Run allowance reached. No agent was started.');
   const token=nonce();
-  const job={id,slot:all.length+1,issueId:String(issueId),mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},deployment,mode,startedAt:new Date(now()).toISOString(),expiresAt:now()+15*60000,tokenHash:hash(token)};
+  const job={id,...(repeatOf?{repeatOf}:{}),slot:all.length+1,issueId:String(issueId),mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},deployment,mode,startedAt:new Date(now()).toISOString(),expiresAt:now()+15*60000,tokenHash:hash(token)};
   // A global immutable slot reserves budget before any browser/model invocation.
   await store.create(prefix+job.slot,job);
   const fresh=await approved(issueId);
