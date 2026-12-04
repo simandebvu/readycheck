@@ -10,4 +10,9 @@ The clean-install source package includes configuration instructions, locked dep
 
 [Privacy notice](https://readycheck-two.vercel.app/privacy.html)
 
-Verified on 4 December 2026: production deployment, upgrade of the publisher Jira site, and the sharing page showing ReadyCheck, both permissions, support and privacy. Installation on a second independent Jira site has not yet been verified. No additional agent runs were used for this release.
+Verified on 4 December 2026: production deployment, upgrade of the publisher Jira site, and the sharing page showing ReadyCheck, both permissions, support and privacy. The public sharing link was successfully installed on a newly created second Jira Free site in a separate organization (same administrator account). The production panel loaded on synthetic issue KAN-1. No runner, credentials or mission were configured on that site; no live browser test was run there. No additional agent runs were used for this release.
+
+
+### First opening on a fresh site
+
+Open a Jira issue, choose **View app actions → ReadyCheck** (the apps icon beside the issue title). If the menu has not updated immediately after installation, reload the issue page. With no worker-published mission, the current panel displays **Jira returned 404** and **The worker must publish a mission for this ticket before review is available**. In this known fresh-install state, 404 refers to the absent mission snapshot; it is not an agent verdict. No approval or execution control is offered. Follow the package README to configure the worker; keep both usage allowances at zero for the no-agent rehearsal. Installation success does not establish that the full worker-to-result flow has been run on your site.
