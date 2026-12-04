@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    # One authorized finish-control test, pinned to Jira revision 9.
-    if: ${{ github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
+    # Disabled after dispatching one authorized finish-control test.
+    if: ${{ false && github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
