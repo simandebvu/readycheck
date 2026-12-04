@@ -19,10 +19,15 @@ const connection=JSON.parse(process.env.READYCHECK_AGENT_CONNECTION??'null');
 if(!connection?.issueId)throw Error('Private Forge agent connection required.');
 const policy=JSON.parse(process.env.READYCHECK_PREVIEW_POLICY??'null');
 if(!policy?.repository||!policy.vercelTeam||!policy.vercelProject)throw Error('Exact synthetic preview policy required.');
-const call=createClient(connection),verify=d=>verifyAgentPreview(d,{policy});
-const executor=createApprovedExecutor({call,verify,browserFactory:r=>createBrowserDriver(chromium,r),providerFactory:()=>createGeminiAdapter({enabled:true,freeTierConfirmed:true,apiKey:process.env.GEMINI_API_KEY,model:process.env.READYCHECK_GEMINI_MODEL,maxCalls:4})});
+const {bindPilot}=await import('./pilot-binding.mjs');
+const call=bindPilot(createClient(connection),{missionVersion:process.env.READYCHECK_EXPECTED_MISSION,approvalRevision:Number(process.env.READYCHECK_EXPECTED_APPROVAL),build:process.env.READYCHECK_EXPECTED_BUILD});
+const verify=d=>{if(d.sha!==process.env.READYCHECK_EXPECTED_BUILD)throw Error('Preview differs from the approved pilot build.');return verifyAgentPreview(d,{policy});};
+let provider;
+const executor=createApprovedExecutor({call,verify,browserFactory:r=>createBrowserDriver(chromium,r),providerFactory:()=>provider=createGeminiAdapter({enabled:true,freeTierConfirmed:true,apiKey:process.env.GEMINI_API_KEY,model:process.env.READYCHECK_GEMINI_MODEL,maxCalls:4})});
 const fetcher=(url,options)=>fetch(url,{...options,headers:{...options.headers,...(process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN}:{})}});
 // Forge's immutable ledger is authoritative across ephemeral hosted machines.
 // This process can only attempt one job, and never refunds its cloud reservation.
+try {
 const result=await runOnce({issueId:connection.issueId,call,discover:issueKey=>discoverPreview({repository:policy.repository,issueKey,projectName:policy.vercelProject},{fetcher}),verify,execute:executor,ledger:{runs:[]},save:s=>writeFile('agent-delivery-private.json',JSON.stringify(s),{mode:0o600}),maxRuns:cap,allowAgent:true});
 console.log(JSON.stringify(result));
+} finally { console.log(JSON.stringify({geminiRequestsAttempted:provider?.calls??0,maxRequests:4,automaticRetries:0})); }
