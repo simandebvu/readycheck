@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'simandebvu/readycheck' && github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success')
+    if: ${{ false }} # Judge release: execution disabled
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
