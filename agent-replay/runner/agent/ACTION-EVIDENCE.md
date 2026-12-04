@@ -17,3 +17,15 @@ Editing a criterion changes the mission version and invalidates the old approval
 This is deliberately not a promise that quotes prove all semantics. “Beside the filter” is a layout assertion and is not equivalent to `See "2 products"`; it must remain unsupported until a suitable evidence mechanism exists. A click followed by an observed change is trace evidence, not proof of every causal explanation.
 
 Validation: 181 offline protocol/safety tests and four local browser replays; zero model requests. The exact false-positive trace is rejected both with its original vague criteria and with explicit transition criteria. Synthetic successful traces and the real local browser replay pass only after the clear action. Execution remains disabled; no deployment was performed.
+
+## Finish control and summaries
+
+The revised live trace (`evidence/revised-mission-incomplete-trace.json`) stopped at the initial observation. Its structured outcomes correctly left both transitions inconclusive, but its reason incorrectly said all criteria were met.
+
+The runner now computes progress from approved requirements, observed controls and completed actions. When an unattempted transition is currently available and more than one decision remains, the request schema omits `finish` and the prompt identifies the pending work. A no-op transition is considered attempted, not automatically retried. Missing/ambiguous controls, unavailable starting states and the final budget slot allow an honest terminal result.
+
+A provider that nevertheless returns an early finish stops with `PREMATURE_FINISH` and INCONCLUSIVE (or preserves a separately reported FAILED outcome). It does not trigger a corrective request, force a click, reset state or refund budget. This is not an inference retry loop.
+
+Terminal summaries are generated from reviewed outcome counts. The model's reason cannot override or contradict the displayed verdict. Original saved traces remain unchanged. Live-model willingness to follow the revised request contract has not been tested.
+
+Offline validation: 189 protocol/safety tests, four local browser replays, both builds successful, zero new model calls. No deployment, workflow activation, Jira edits or approval changes.

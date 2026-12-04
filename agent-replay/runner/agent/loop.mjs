@@ -10,10 +10,15 @@ export async function runBrowserLoop({mission,browser,provider,authorize,maxStep
   const seen=await browser.observe(step);if(seen.id!==step||typeof seen.text!=='string'||seen.text.length>14000||!Array.isArray(seen.controls))throw Error('Invalid browser observation.');
   observations.push(seen);await save({type:'observation',value:seen});
   await authorize();
-  const decision=validateDecision(await provider.decide(modelInput(mission,observations,history)));
+  const input=modelInput(mission,observations,history,maxSteps-step);
+  const decision=validateDecision(await provider.decide(input));
   await save({type:'decision',value:decision});
   await authorize(); // A delayed model response cannot revive a revoked approval.
-  if(decision.action==='finish')return {...verdictFor(mission,decision,observations,history),provenance,observations,history};
+  if(decision.action==='finish'){
+   const result=verdictFor(mission,decision,observations,history);
+   if(!input.progress.canFinish&&result.verdict!=='FAILED')return {...result,verdict:'INCONCLUSIVE',reason:'INCONCLUSIVE: stopped before an available approved action was attempted. No automatic corrective request.',stopCode:'PREMATURE_FINISH',pendingCriteria:input.progress.readyActions.map(a=>a.criterion),provenance,observations,history};
+   return {...result,provenance,observations,history};
+  }
   const target=seen.controls.find(c=>c.id===decision.target);
   if(!target||!target.actions.includes(decision.action))throw Error('Decision references an unavailable or unsupported control.');
   if(step===maxSteps-1)break;

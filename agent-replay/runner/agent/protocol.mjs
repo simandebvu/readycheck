@@ -1,4 +1,4 @@
-import {checkPassEvidence,evidenceRequirement} from './action-evidence.mjs';
+import {checkPassEvidence,evidenceRequirement,missionProgress} from './action-evidence.mjs';
 const statuses=['PASSED','FAILED','BLOCKED','INCONCLUSIVE'];
 const outcomeSchema={type:'object',additionalProperties:false,required:['criterion','status','observation','quote'],properties:{criterion:{type:'integer',minimum:0,description:'Zero-based approved criterion index.'},status:{type:'string',enum:statuses},observation:{type:'integer',minimum:0,description:'An existing observation ID.'},quote:{type:'string',description:'Nonblank exact quote from that observation; at most 1000 characters.'}}};
 const empty={type:'string',enum:['']};
@@ -12,6 +12,9 @@ const branch=action=>({type:'object',additionalProperties:false,required:['actio
 // Use supported union/enum/array constraints. String limits remain explicit
 // instructions plus local validation: the provider supports only a schema subset.
 export const decisionSchema={anyOf:['click','fill','finish'].map(branch)};
+export function decisionSchemaFor(input){
+ return input?.progress?.canFinish===false?{anyOf:decisionSchema.anyOf.filter(b=>b.properties.action.enum[0]!=='finish')}:decisionSchema;
+}
 export class DecisionValidationError extends Error {
  constructor(code){super(`Invalid model decision [${code}].`);this.name='DecisionValidationError';this.code=code;}
 }
@@ -48,11 +51,12 @@ export function verdictFor(mission,decision,observations,history=[]){
  const checks=outcomes.map(o=>o.status==='PASSED'?checkPassEvidence(mission.criteria[o.criterion],o,observations,history):null);
  const reviewed=outcomes.map((o,i)=>({...o,status:checks[i]&&!checks[i].supported?'INCONCLUSIVE':o.status}));
  const verdict=reviewed.some(o=>o.status==='FAILED')?'FAILED':reviewed.some(o=>o.status==='INCONCLUSIVE')?'INCONCLUSIVE':reviewed.some(o=>o.status==='BLOCKED')?'BLOCKED':'PASSED';
- const missing=checks.some(c=>c&&!c.supported);
- return {verdict,reason:missing?'The reported pass lacks approved action/result evidence; review the criterion evidence.':decision.reason,
+ const counts=Object.fromEntries(statuses.map(status=>[status,reviewed.filter(o=>o.status===status).length]));
+ const reason=`${verdict}: ${counts.PASSED}/${reviewed.length} criteria verified; ${counts.FAILED} failed, ${counts.BLOCKED} blocked, ${counts.INCONCLUSIVE} inconclusive.`;
+ return {verdict,reason,
   evidence:reviewed.map((o,i)=>`${o.status}: ${mission.criteria[o.criterion]} [observation ${o.observation}] ${o.quote}${checks[i]&&!checks[i].supported?' ['+checks[i].code+']':''}`),
   evidenceChecks:outcomes.map((o,i)=>({criterion:o.criterion,reportedStatus:o.status,reviewedStatus:reviewed[i].status,...(checks[i]??{})}))};
 }
-export function modelInput(mission,observations,history){
- return {mission:{criteria:mission.criteria,assumptions:mission.assumptions??[],questions:mission.questions??[],evidenceRequirements:mission.criteria.map(evidenceRequirement)},observations,history};
+export function modelInput(mission,observations,history,remainingDecisions=4){
+ return {mission:{criteria:mission.criteria,assumptions:mission.assumptions??[],questions:mission.questions??[],evidenceRequirements:mission.criteria.map(evidenceRequirement)},observations,history,progress:missionProgress(mission,observations,history,remainingDecisions)};
 }
