@@ -1,4 +1,4 @@
-> Production verified — 5 December 2026: product 6.0.0 is Forge production 5.3.0. Existing judge installation preserves its draft; all three read-only MCP tools passed on simakk-readycheck-judges. Execution remains disabled and human Jira approval mandatory.
+> Flight Deck release — 5 December 2026: product 6.0.0 / Forge production 5.4.0. Execution remains disabled and Jira approval mandatory. Three read-only MCP tools were verified earlier on production 5.1.0; MCP code and access are unchanged by this UI refresh.
 
 # ReadyCheck 6.0.0 — judge setup
 
@@ -6,11 +6,11 @@
 
 [Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947?signature=AYABeBDyxQuEUQrgEmPRkb5kOzMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBEHCVEtmajVEb969bLtizzgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDPGRW5caLhflEJb%2BUgIBEIA7L%2B%2FnL8vlrOG1GXqQ5obYgUa8sevuMHaHd2dNRzKgMJe5vKRascoH0JusdB0FiP4RptrW63lbLT8mdcoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHr8tca8P%2FMEJi446raGhf5AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMG4Ape2bQnDm7uWKVAgEQgDuhJXul3Tynplkv9VNWhnE%2FLDSxvt4e1i4gOaklfD2zmQ9JByuDZ1Y7Bjd0g3Ewgi73%2B%2FCBS9yCmsv9OgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe6M62CYN3YH8uGXZMar4dIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyn6Zuf8jZm9uhzraECARCAO2H0wreublk%2BIeTgsszukW1iStU3VjyTJrlHj6ftQANcTRi9Qu3DjGrpYYOZzDjVCYhRft%2FE5TzvQ4S4AgAAAAAMAAAQAAAAAAAAAAAAAAAAAHVfOxJDfUmCO6vl7CC4p6T%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLlXyDBGePfK91ADdBGWCYqyD7YuDsjmUfouclS0YW3xOE%2Ftux%2B1NUTz%2BQe69%2BVeETX9Dthmii8z6ZpnnOAMpiaPMY%3D&product=jira)
 
-This existing production sharing link belongs to the promoted app. Product 6.0.0 uses Forge version 5.3.0. The upgrade was verified on existing Free judge installations; a brand-new production installation through this link also passed rehearsal on simakk-readycheck-six on 5 December 2026. No publisher account is required for installing on your own eligible Jira site.
+This existing production sharing link belongs to the promoted app. Product 6.0.0 uses Forge version 5.4.0. Earlier production upgrades were verified on existing Free judge installations; a brand-new installation before this Flight Deck refresh passed rehearsal on simakk-readycheck-six on 5 December 2026. No publisher account is required for installing on your own eligible Jira site.
 
 1. Use a Jira Free test site where you are an administrator. Review the installation permissions. Stop if a paid plan, trial or payment details are required.
 2. Open a fictional issue and add/open its ReadyCheck panel. Draft and save criteria in Jira. Approval is a separate explicit confirmation, tied to the saved revision. Editing requires renewed approval.
-3. Expect **Instant checks paused** and **zero additional runs authorized**. Installation, saved criteria and approval do not activate a runner. Do not add keys, runner credentials or execution allowances for judging.
+3. Expect **Paused in judge build** and **zero additional runs authorized**. Installation, saved criteria and approval do not activate a runner. Do not add keys, runner credentials or execution allowances for judging.
 4. Open **ReadyCheck Board** in the project navigation. A new site has no historical results: UNVERIFIED, NOT STARTED or AWAITING APPROVAL is expected, not an error or pass.
 5. Optionally follow [MCP-READONLY.md](MCP-READONLY.md). Site administrators must explicitly authorize tool exposure and users must consent to their client. No model conversation is needed.
 
@@ -28,7 +28,7 @@ ReadyCheck was installed through the public sharing link on **simakk-readycheck-
 
 The installing account was both the site administrator and app publisher; this is a fresh-site test, not independent non-publisher validation. The fixture is private to authorized site users.
 
-**Ticket import:** production 5.3.0 preserves Jira paragraph, list-item and hard-break boundaries. Start from ticket remains literal text for your review: remove setup prose/headings before saving criteria. The correction passed 240 offline tests and live development and production import checks. Source formatting corrections may mark older missions stale; review and approve a fresh revision rather than reusing an old approval.
+**Ticket import:** production 5.4.0 preserves Jira paragraph, list-item and hard-break boundaries. Import from ticket remains literal text for your review: remove setup prose/headings before saving criteria. The correction passed 240 offline tests and live development and production import checks. Source formatting corrections may mark older missions stale; review and approve a fresh revision rather than reusing an old approval.
 
 ## Inspect the saved judge fixture
 
@@ -63,6 +63,12 @@ Forge scopes remain read:jira-work, write:jira-work, storage:app, broader than o
 
 [Public privacy notice](https://readycheck-two.vercel.app/privacy.html) · Support: info@simakk.co.za.
 
-## Scoped preview checks — production 5.3.0
+## Scoped preview checks — production 5.4.0
 
 Preview checks verify only HTTP response status and document title. The panel labels supported checks separately from criteria requiring browser evidence. Preview-only passes never count as verified browser passes on the Board. Execution remains disabled; approval is mandatory and cannot enable a run. The refreshed archive passes 248 offline tests, including a second synthetic appointment app whose broken booking action remains unverified. Tests use local mocked responses, not a live deployment of that second app.
+
+## Flight Deck UI refresh — production 5.4.0
+
+The panel uses Criteria → Approval → Test evidence. Use Import from ticket, Save criteria, then Review & approve. Confirmation concerns an exact criteria revision; it does not accept a release or enable execution. HTTP/title checks and browser journeys remain separate. The Flight Recorder identifies the earlier browser-agent pilot separately from hosted Gemini evidence.
+
+The Board uses a browser-evidence coverage gauge and clickable status tiles. Project & preview settings opens shared mappings; saving them never grants approval. A fresh project normally shows Awaiting first verification. The gauge uses SVG dimensions to render correctly under Forge restrictions without new permissions. Both execution allowances remain zero.

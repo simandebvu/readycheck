@@ -1,21 +1,20 @@
 # ReadyCheck 6.0.0 judge checklist
 
-## Verified
+## Current package
 
-- Product 6.0.0 / Forge production 5.3.0 deployed; existing installations up to date.
-- Saved revision/history preserved; production panel and board show paused execution and mandatory approval.
-- Three production read-only MCP tools pass on the Free judge site: draft context, NOT_TESTED explanation and UNVERIFIED project coverage.
-- Live non-admin settings denial and administrator success verified in development; corrected code promoted unchanged.
-- Privacy published; exact scope and client-data disclosures included.
-- Offline clean-archive results and SHA256 are supplied alongside this ZIP. Recorded historical browser evidence is not new inference.
+- Forge production 5.4.0: Flight Deck panel, coverage Board and clearer approval wording.
+- Execution disabled; both allowances zero. Approval cannot enable a run.
+- HTTP/title checks are not behavioral evidence. Historical browser pilot and hosted Gemini evidence are separately labelled.
+- Three read-only MCP tools were verified on production 5.1.0. MCP code, permissions and site access are unchanged by this UI update; no new MCP verification is claimed.
+- Prior fresh Jira Free installation on simakk-readycheck-six passed before this UI refresh. The update does not claim a new installation rehearsal.
+- Distribution description and support mailto link corrected. Privacy notice remains applicable.
+- See VERIFICATION.json and REHEARSAL.log for clean-archive results and SHA256SUMS.txt for the ZIP hash.
 
-## Remaining before submission
+## Remaining before final submission
 
-1. Public archive and checksum refreshed with the production preview-check labels and second-app offline tests; verify against the accompanying manifest.
-2. Fresh Jira Free installation passed on simakk-readycheck-six: draft persisted, explicit approval cancelled, zero passes and execution paused. MCP remains off there; prior production MCP verification on simakk-readycheck-judges remains recorded separately.
-3. Correct app distribution metadata: remove obsolete local-runner requirement and fix support link to mailto:info@simakk.co.za or a working contact page.
-4. Devpost 6.0.0 write-up and fields were saved as a draft. Its 240-test / Forge 5.2.0 references now need a separate update for this 248-test / Forge 5.3.0 refresh. Apps for Software Teams is the main category; Best app with Atlassian MCP is supported by production evidence. Do not claim other bonus tracks without their qualifying implementation.
-5. Supply the required public YouTube demonstration under five minutes, showing the relevant MCP bonus behavior. Video work is paused by user; no video created here.
-6. Review all required form answers and obtain explicit final submission authorization. Nothing in this package submits the entry.
+1. Devpost currently describes Forge 5.3.0 / 248 tests. Synchronize the Flight Deck presentation to 5.4.0 in a separately authorized update.
+2. Review the new production screenshots before uploading them to Devpost.
+3. Supply the required public YouTube demo under five minutes when video work resumes, including the relevant MCP bonus behavior.
+4. Review form fields and links, then obtain explicit final-submit authorization. Nothing in this package submits the entry.
 
-No model or browser test execution is necessary for the inspection steps. Keep both allowances zero and human Jira approval mandatory. Forge lint has one nonblocking deprecated egress-syntax warning; Runs on Atlassian eligibility is not claimed.
+Main category: Apps for Software Teams. Bonus focus: Best app with Atlassian MCP. No other bonus qualification is implied. Forge lint retains one deprecated egress-format warning; Runs on Atlassian qualification is not claimed.
