@@ -1,3 +1,3 @@
 # Current judge package
 
-Use the versioned package linked from [INSTALL.md](../INSTALL.md). Older bundles in Git history are superseded.
+[ReadyCheck 6.0.0 release](https://github.com/simandebvu/readycheck/releases/tag/readycheck-6.0.0) contains the ZIP, checksum, setup guides and verification evidence. Start with [INSTALL.md](../INSTALL.md). Older releases are preserved for provenance.
