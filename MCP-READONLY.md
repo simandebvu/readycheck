@@ -1,10 +1,10 @@
-> Production verified — 5 December 2026: product 6.0.0 is Forge production 5.1.0. Existing judge installation preserves its draft; all three read-only MCP tools passed on simakk-readycheck-judges. Execution remains disabled and human Jira approval mandatory.
+> Production verified — 5 December 2026: product 6.0.0 is Forge production 5.2.0. Existing judge installation preserves its draft; all three read-only MCP tools passed on simakk-readycheck-judges. Execution remains disabled and human Jira approval mandatory.
 
 # Production MCP — three read-only tools
 
 ## Set up on your own Free test site
 
-1. Install ReadyCheck through INSTALL.md. In site administration → Connected apps → **ReadyCheck** (production, Forge 5.1.0), confirm the site and app. A site administrator must approve **Expose tools to MCP-compatible apps**. Development exposure does not enable production.
+1. Install ReadyCheck through INSTALL.md. In site administration → Connected apps → **ReadyCheck** (production, Forge 5.2.0), confirm the site and app. A site administrator must approve **Expose tools to MCP-compatible apps**. Development exposure does not enable production.
 2. Use endpoint `https://mcp.atlassian.com/forge/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947` in a free MCP client. A separately registered source app must use its own app ID.
 3. Authorize only your intended site. Scopes: `read:me`, `read:account`, `offline_access`, `read:jira-work`. Identity scopes identify you; offline_access permits credential refresh. The consent should show **Read and Search**, not Jira writes. Keep credentials in your client's private store.
 4. Discover tools/list. Production names have no development suffix. Allow only `rc-mcp-context`, `rc-mcp-explain`, `rc-mcp-project-readiness`. Stop if mutation or execution tools appear.
