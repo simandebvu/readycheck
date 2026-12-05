@@ -6,7 +6,7 @@
 
 [Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947?signature=AYABeBDyxQuEUQrgEmPRkb5kOzMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBEHCVEtmajVEb969bLtizzgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDPGRW5caLhflEJb%2BUgIBEIA7L%2B%2FnL8vlrOG1GXqQ5obYgUa8sevuMHaHd2dNRzKgMJe5vKRascoH0JusdB0FiP4RptrW63lbLT8mdcoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHr8tca8P%2FMEJi446raGhf5AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMG4Ape2bQnDm7uWKVAgEQgDuhJXul3Tynplkv9VNWhnE%2FLDSxvt4e1i4gOaklfD2zmQ9JByuDZ1Y7Bjd0g3Ewgi73%2B%2FCBS9yCmsv9OgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe6M62CYN3YH8uGXZMar4dIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyn6Zuf8jZm9uhzraECARCAO2H0wreublk%2BIeTgsszukW1iStU3VjyTJrlHj6ftQANcTRi9Qu3DjGrpYYOZzDjVCYhRft%2FE5TzvQ4S4AgAAAAAMAAAQAAAAAAAAAAAAAAAAAHVfOxJDfUmCO6vl7CC4p6T%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLlXyDBGePfK91ADdBGWCYqyD7YuDsjmUfouclS0YW3xOE%2Ftux%2B1NUTz%2BQe69%2BVeETX9Dthmii8z6ZpnnOAMpiaPMY%3D&product=jira)
 
-This existing production sharing link belongs to the promoted app. Product 6.0.0 uses Forge version 5.1.0. The upgrade was verified on existing Free judge installations; a brand-new 6.0.0 installation through this link still needs rehearsal. No publisher account is required for installing on your own eligible Jira site.
+This existing production sharing link belongs to the promoted app. Product 6.0.0 uses Forge version 5.1.0. The upgrade was verified on existing Free judge installations; a brand-new production installation through this link also passed rehearsal on simakk-readycheck-six on 5 December 2026. No publisher account is required for installing on your own eligible Jira site.
 
 1. Use a Jira Free test site where you are an administrator. Review the installation permissions. Stop if a paid plan, trial or payment details are required.
 2. Open a fictional issue and add/open its ReadyCheck panel. Draft and save criteria in Jira. Approval is a separate explicit confirmation, tied to the saved revision. Editing requires renewed approval.
@@ -15,6 +15,20 @@ This existing production sharing link belongs to the promoted app. Product 6.0.0
 5. Optionally follow [MCP-READONLY.md](MCP-READONLY.md). Site administrators must explicitly authorize tool exposure and users must consent to their client. No model conversation is needed.
 
 Shared preview/repository/QA settings require both global Jira administrator and project administration permissions. The board reads up to 25 accessible issues and declines a score for incomplete results. Readiness measures evidence coverage, not permission to ship.
+
+## Fresh-install rehearsal — completed 5 December 2026
+
+ReadyCheck was installed through the public sharing link on **simakk-readycheck-six**, after Atlassian confirmed Jira **Free**. The Free signup unexpectedly provisioned a Premium trial; it was explicitly downgraded to Free before app installation. No payment details were supplied. Verify the actual plan rather than relying on the signup URL.
+
+- The fresh board loaded without a 404 and showed **UNVERIFIED**, zero tickets and zero passes.
+- Synthetic KAN-1 saved three criteria as revision 1; the same revision survived a full Jira page refresh.
+- **Review & approve** opened a separate exact-revision confirmation. We selected **Go back** and left the mission unapproved.
+- The board then showed **1 Awaiting approval**, **0 Verified passed**, and three saved criteria.
+- Both execution paths stayed disabled. MCP was not enabled on this site. No model or browser test was run.
+
+The installing account was both the site administrator and app publisher; this is a fresh-site test, not independent non-publisher validation. The fixture is private to authorized site users.
+
+**Ticket import:** deployed 6.0.0 can flatten rich-text list/paragraph boundaries when using **Start from ticket**. Review the copied text, remove setup prose/headings, and put one observable outcome on each line before saving. A formatting correction passed 240 offline tests locally and has not yet been deployed or added to the published ZIP. The existing archive's 236-test record remains historical.
 
 ## Inspect the saved judge fixture
 
@@ -48,9 +62,3 @@ This creates your own development app, separate from the production sharing-link
 Forge scopes remain read:jira-work, write:jira-work, storage:app, broader than one issue. MCP client consent is read-only but does not remove the installed app's write scope. Data is stored in installation-scoped Forge storage; the approved privacy notice explains project reads, stale-event processing and MCP client sharing.
 
 [Public privacy notice](https://readycheck-two.vercel.app/privacy.html) · Support: info@simakk.co.za.
-
-## Published 6.0.0 downloads
-
-[Judge ZIP](https://github.com/simandebvu/readycheck/releases/download/readycheck-6.0.0/ReadyCheck-6.0.0-judge-candidate.zip) · [SHA256 checksum](https://github.com/simandebvu/readycheck/releases/download/readycheck-6.0.0/SHA256SUMS.txt) · [Verification manifest](https://github.com/simandebvu/readycheck/releases/download/readycheck-6.0.0/VERIFICATION.json) · [Offline rehearsal log](https://github.com/simandebvu/readycheck/releases/download/readycheck-6.0.0/REHEARSAL.log)
-
-The archive was rehearsed before publication: 236 tests passed. Its local-preparation notes describe the build-time state; this public guide is the current distribution entry point. The runtime matches the promoted build. Fresh-site rehearsal remains pending.
