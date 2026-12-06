@@ -1,0 +1,4 @@
+node_modules/
+.local/
+agent-delivery-private.json
+.env*

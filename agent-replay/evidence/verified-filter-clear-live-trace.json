@@ -1,0 +1,198 @@
+{
+  "run": "https://github.com/simandebvu/readycheck/actions/runs/47415781079",
+  "approvalRevision": 9,
+  "missionCriteria": [
+    "See \"Trail Backpack\".",
+    "See \"Camp Mug\".",
+    "See \"Rain Jacket\".",
+    "See \"3 products\".",
+    "From \"3 products\", click \"Available only\", then see \"2 products\".",
+    "From \"2 products\", click \"Clear filter\", then see \"3 products\"."
+  ],
+  "result": {
+    "build": "7460a3e31950194bda789bf8e75a8220533125d2",
+    "completedAt": "2026-12-04T20:11:13.899Z",
+    "evidence": [
+      "PASSED: See \"Trail Backpack\". [observation 0] Trail Backpack",
+      "PASSED: See \"Camp Mug\". [observation 0] Camp Mug",
+      "PASSED: See \"Rain Jacket\". [observation 0] Rain Jacket",
+      "PASSED: See \"3 products\". [observation 0] 3 products",
+      "PASSED: From \"3 products\", click \"Available only\", then see \"2 products\". [observation 1] 2 products",
+      "PASSED: From \"2 products\", click \"Clear filter\", then see \"3 products\". [observation 2] 3 products"
+    ],
+    "evidenceChecks": [
+      {
+        "after": 0,
+        "criterion": 0,
+        "kind": "state",
+        "reportedStatus": "PASSED",
+        "reviewedStatus": "PASSED",
+        "supported": true
+      },
+      {
+        "after": 0,
+        "criterion": 1,
+        "kind": "state",
+        "reportedStatus": "PASSED",
+        "reviewedStatus": "PASSED",
+        "supported": true
+      },
+      {
+        "after": 0,
+        "criterion": 2,
+        "kind": "state",
+        "reportedStatus": "PASSED",
+        "reviewedStatus": "PASSED",
+        "supported": true
+      },
+      {
+        "after": 0,
+        "criterion": 3,
+        "kind": "state",
+        "reportedStatus": "PASSED",
+        "reviewedStatus": "PASSED",
+        "supported": true
+      },
+      {
+        "action": "click",
+        "after": 1,
+        "before": 0,
+        "control": "Available only",
+        "criterion": 4,
+        "kind": "transition",
+        "reportedStatus": "PASSED",
+        "reviewedStatus": "PASSED",
+        "supported": true
+      },
+      {
+        "action": "click",
+        "after": 2,
+        "before": 1,
+        "control": "Clear filter",
+        "criterion": 5,
+        "kind": "transition",
+        "reportedStatus": "PASSED",
+        "reviewedStatus": "PASSED",
+        "supported": true
+      }
+    ],
+    "history": [
+      {
+        "action": "click",
+        "observation": 0,
+        "target": "c1",
+        "value": ""
+      },
+      {
+        "action": "click",
+        "observation": 1,
+        "target": "c2",
+        "value": ""
+      }
+    ],
+    "integrity": true,
+    "jobId": "d0d3c4642e8b810c4514dba86a9ef51d8c2f553400cea6b05eb4efe89b864e4d",
+    "missionVersion": "ec3fcc41465ebe4a0243f64c3bb5bb57ae9f155527ad3399add7272f98e0f03c",
+    "mode": "BROWSER_AGENT",
+    "observations": [
+      {
+        "controls": [
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c0",
+            "name": "All products",
+            "role": "button"
+          },
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c1",
+            "name": "Available only",
+            "role": "button"
+          },
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c2",
+            "name": "Clear filter",
+            "role": "button"
+          }
+        ],
+        "id": 0,
+        "text": "FIELD SUPPLY\nSynthetic test catalogue\nPack for your next adventure.\n\nBrowse the collection and check what is available.\n\nAll products\nAvailable only\nClear filter\n3 products\n\ud83c\udf92\nTrail Backpack\nAvailable\n\u2615\nCamp Mug\nSold out\n\ud83e\udde5\nRain Jacket\nAvailable\nReadyCheck test fixture \u00b7 fictional products \u00b7 no checkout, accounts or payments.",
+        "url": "https://readycheck-4mhfofb3v-simandebvus-projects.vercel.app/"
+      },
+      {
+        "controls": [
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c0",
+            "name": "All products",
+            "role": "button"
+          },
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c1",
+            "name": "Available only",
+            "role": "button"
+          },
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c2",
+            "name": "Clear filter",
+            "role": "button"
+          }
+        ],
+        "id": 1,
+        "text": "FIELD SUPPLY\nSynthetic test catalogue\nPack for your next adventure.\n\nBrowse the collection and check what is available.\n\nAll products\nAvailable only\nClear filter\n2 products\n\ud83c\udf92\nTrail Backpack\nAvailable\n\ud83e\udde5\nRain Jacket\nAvailable\nReadyCheck test fixture \u00b7 fictional products \u00b7 no checkout, accounts or payments.",
+        "url": "https://readycheck-4mhfofb3v-simandebvus-projects.vercel.app/"
+      },
+      {
+        "controls": [
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c0",
+            "name": "All products",
+            "role": "button"
+          },
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c1",
+            "name": "Available only",
+            "role": "button"
+          },
+          {
+            "actions": [
+              "click"
+            ],
+            "id": "c2",
+            "name": "Clear filter",
+            "role": "button"
+          }
+        ],
+        "id": 2,
+        "text": "FIELD SUPPLY\nSynthetic test catalogue\nPack for your next adventure.\n\nBrowse the collection and check what is available.\n\nAll products\nAvailable only\nClear filter\n3 products\n\ud83c\udf92\nTrail Backpack\nAvailable\n\u2615\nCamp Mug\nSold out\n\ud83e\udde5\nRain Jacket\nAvailable\nReadyCheck test fixture \u00b7 fictional products \u00b7 no checkout, accounts or payments.",
+        "url": "https://readycheck-4mhfofb3v-simandebvus-projects.vercel.app/"
+      }
+    ],
+    "provenance": "GEMINI",
+    "reason": "PASSED: 6/6 criteria verified; 0 failed, 0 blocked, 0 inconclusive.",
+    "submittedHash": "df20ce0430df725a9c0494ff643c52c1d26d65415a09a08c0f5a7f0510fb122a",
+    "verdict": "PASSED"
+  },
+  "review": "Both clicks and their immediate 3-to-2-to-3 observations verified. This establishes the six approved text/transition criteria only, not layout or general model reliability."
+}

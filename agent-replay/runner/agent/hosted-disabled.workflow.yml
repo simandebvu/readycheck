@@ -1,0 +1,49 @@
+name: ReadyCheck Gemini pilot (disabled)
+on:
+  workflow_dispatch:
+    inputs:
+      missionVersion:
+        required: true
+        type: string
+      approvalRevision:
+        required: true
+        type: string
+      build:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: readycheck-gemini-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    # Deliberate code change and separate authorization required before activation.
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      READYCHECK_EXPECTED_MISSION: ${{ inputs.missionVersion }}
+      READYCHECK_EXPECTED_APPROVAL: ${{ inputs.approvalRevision }}
+      READYCHECK_EXPECTED_BUILD: ${{ inputs.build }}
+      READYCHECK_GLOBAL_ENABLED: 'false'
+      READYCHECK_GLOBAL_CONNECTION: ''
+      READYCHECK_GLOBAL_SITE_ID: ''
+      READYCHECK_ENABLE_GEMINI: 'false'
+      READYCHECK_GEMINI_FREE_TIER_CONFIRMED: 'false'
+      READYCHECK_AGENT_RUN_CAP: '0'
+      GEMINI_API_KEY: ''
+      READYCHECK_AGENT_CONNECTION: ''
+      READYCHECK_PREVIEW_POLICY: ''
+      READYCHECK_GEMINI_MODEL: ''
+    defaults:
+      run:
+        working-directory: agent-replay
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Approval-gated hosted entry point
+        run: node runner/agent/hosted.mjs
