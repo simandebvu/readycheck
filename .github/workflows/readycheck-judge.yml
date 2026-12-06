@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: readycheck-gemini-pilot
+  group: readycheck-judge-pilot
   cancel-in-progress: false
 jobs:
   pilot:
@@ -30,6 +30,8 @@ jobs:
       READYCHECK_GLOBAL_ENABLED: 'false'
       READYCHECK_GLOBAL_CONNECTION: ${{ secrets.READYCHECK_JUDGE_GLOBAL_CONNECTION_DEV }}
       READYCHECK_GLOBAL_SITE_ID: 'e6f62ed8-b8f4-4016-8925-afb491dbe38b'
+      READYCHECK_PROVIDER: 'SONNET'
+      READYCHECK_ENABLE_SONNET: 'false'
       READYCHECK_ENABLE_GEMINI: 'false'
       READYCHECK_GEMINI_FREE_TIER_CONFIRMED: 'false'
       READYCHECK_AGENT_RUN_CAP: '0'
@@ -47,5 +49,32 @@ jobs:
           persist-credentials: false
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Prepare private restricted VPS transport
+        env:
+          VPS_CONNECTION: ${{ secrets.READYCHECK_SONNET_VPS_DEV }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os, pathlib, re
+          c=json.loads(os.environ['VPS_CONNECTION'])
+          assert re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]+',c['host'])
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'readycheck-ssh'
+          p.mkdir(mode=0o700)
+          for name,field in [('key','privateKey'),('known_hosts','knownHosts')]:
+              f=p/name
+              with f.open('w') as out:
+                  os.chmod(f,0o600)
+                  out.write(c[field])
+          with open(os.environ['GITHUB_ENV'],'a') as out:
+              out.write('READYCHECK_VPS_HOST='+c['host']+'\n')
+              out.write('READYCHECK_VPS_KEY_FILE='+str(p/'key')+'\n')
+              out.write('READYCHECK_VPS_KNOWN_HOSTS_FILE='+str(p/'known_hosts')+'\n')
+          PYTHON
       - name: Approval-gated hosted entry point
         run: node runner/agent/hosted.mjs
+      - name: Remove ephemeral transport credentials
+        if: ${{ always() }}
+        run: |
+          python3 - <<'PYTHON'
+          import os, pathlib, shutil
+          shutil.rmtree(pathlib.Path(os.environ['RUNNER_TEMP'])/'readycheck-ssh',ignore_errors=True)
+          PYTHON

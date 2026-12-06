@@ -1,3 +1,4 @@
+import {PartialExecutionError} from '../agent/partial-evidence.mjs';
 // The protocol orchestration has no model dependency. Only the injected execute
 // adapter can invoke a browser agent, after both independent budgets authorize it.
 export async function runOnce({issueId,call,discover,verify,execute,ledger,save,maxRuns,allowAgent=false}){
@@ -21,7 +22,7 @@ export async function runOnce({issueId,call,discover,verify,execute,ledger,save,
   await call('authorize',{slot:job.slot,token:job.token});
   result=await execute(job);
   if(result.provenance==='RECORDED_RESPONSES')throw Error('Recorded responses cannot be published as a live agent result.');
- }catch(e){result={verdict:'INCONCLUSIVE',reason:e.message,evidence:['Execution stopped: '+String(e.message).slice(0,1500)],integrity:false};}
+ }catch(e){result={...(e instanceof PartialExecutionError && e.partial.provenance!=='RECORDED_RESPONSES'?e.partial:{}),verdict:'INCONCLUSIVE',reason:e.message,evidence:['Execution stopped: '+String(e.message).slice(0,1500)],integrity:false};}
  const payload={...result,jobId:job.id,missionVersion:job.mission.version,build:job.deployment.sha,mode:'BROWSER_AGENT'};
  run.pendingCompletion={slot:job.slot,token:job.token,result:payload};
  run.verdict='AWAITING_RESULT_DELIVERY';await save(ledger);

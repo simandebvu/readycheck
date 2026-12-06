@@ -1,10 +1,12 @@
+import {PartialExecutionError} from './partial-evidence.mjs';
 import {modelInput,validateDecision,verdictFor} from './protocol.mjs';
 export async function runBrowserLoop({mission,browser,provider,authorize,maxSteps=4,save=async()=>{}}){
  if(!Number.isInteger(maxSteps)||maxSteps<1||maxSteps>8)throw Error('Invalid step allowance.');
  if(!Array.isArray(mission.criteria)||!mission.criteria.length||mission.criteria.length>12||mission.criteria.some(c=>typeof c!=='string'||!c.trim()||c.length>2000)||mission.questions?.length)throw Error('A complete approved mission is required.');
- if(!['GEMINI','RECORDED'].includes(provider.kind))throw Error('Unknown decision provider.');
- const observations=[],history=[];
- const provenance=provider.kind==='RECORDED'?'RECORDED_RESPONSES':'GEMINI';
+ if(!['GEMINI','SONNET','RECORDED'].includes(provider.kind))throw Error('Unknown decision provider.');
+ const observations=[],history=[],decisions=[],actionAttempts=[],attemptedStates=new Set();
+ const provenance=provider.kind==='RECORDED'?'RECORDED_RESPONSES':provider.kind;
+ try {
  for(let step=0;step<maxSteps;step++){
   await authorize();
   const seen=await browser.observe(step);if(seen.id!==step||typeof seen.text!=='string'||seen.text.length>14000||!Array.isArray(seen.controls))throw Error('Invalid browser observation.');
@@ -12,7 +14,7 @@ export async function runBrowserLoop({mission,browser,provider,authorize,maxStep
   await authorize();
   const input=modelInput(mission,observations,history,maxSteps-step);
   const decision=validateDecision(await provider.decide(input));
-  await save({type:'decision',value:decision});
+  decisions.push({observation:step,...decision});await save({type:'decision',value:decision});
   await authorize(); // A delayed model response cannot revive a revoked approval.
   if(decision.action==='finish'){
    const result=verdictFor(mission,decision,observations,history);
@@ -22,7 +24,17 @@ export async function runBrowserLoop({mission,browser,provider,authorize,maxStep
   const target=seen.controls.find(c=>c.id===decision.target);
   if(!target||!target.actions.includes(decision.action))throw Error('Decision references an unavailable or unsupported control.');
   if(step===maxSteps-1)break;
-  await browser.act(decision);history.push({observation:step,action:decision.action,target:decision.target,value:decision.value});
+  // IDs are observation-local. Deduplicate by semantic control and page state.
+  const signature=JSON.stringify([seen.text, target.role, target.name, decision.action, decision.value]);
+  if(attemptedStates.has(signature)){
+   const error=new Error('Repeated action blocked: this control action was already attempted in the same observed state.');
+   throw new PartialExecutionError(error,{provenance,stopCode:'REPEATED_ACTION',observations,history,decisions,actionAttempts});
+  }
+  attemptedStates.add(signature);
+  const attempt={observation:step,action:decision.action,target:decision.target,value:decision.value,status:'STARTED'};
+  actionAttempts.push(attempt);await save({type:'action-attempt',value:{...attempt}});
+  await browser.act(decision);attempt.status='COMPLETED';history.push({observation:step,action:decision.action,target:decision.target,value:decision.value});
  }
  return {verdict:'INCONCLUSIVE',reason:'Observation budget exhausted without a complete supported verdict.',evidence:['The approved mission was not fully established by the observed browser states.'],provenance,observations,history};
+ }catch(error){throw new PartialExecutionError(error,{provenance,observations,history,decisions,actionAttempts});}
 }

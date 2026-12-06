@@ -10,7 +10,7 @@ export function createGloballyBoundExecutor({call,globalCall,siteId,makeExecutor
   const gate=async()=>{await checkJira();const r=await globalCall('authorize',input);if(r.authorized!==true||r.jobId!==job.id||r.missionVersion!==job.mission.version||r.build!==job.deployment.sha)throw Error('Global authorization does not match the judge job.');};
   const guardedCall=async(action,args)=>{if(action==='authorize')await gate();return call(action,args);};
   let attempted=0;
-  const wrapProvider=provider=>({kind:provider.kind,async decide(observation){await gate();attempted++;await globalCall('request',{...input,request:attempted});await gate();return provider.decide(observation);}});
+  const wrapProvider=provider=>({kind:provider.kind,async decide(observation){await gate();attempted++;await globalCall('request',{...input,request:attempted});await gate();return provider.decide(observation,{jira:jiraInput,global:input,request:attempted,jobId:job.id,missionVersion:job.mission.version,approvalRevision:job.approval.revision,build:job.deployment.sha});}});
   await gate();return makeExecutor({call:guardedCall,wrapProvider})(job);
  };
 }
