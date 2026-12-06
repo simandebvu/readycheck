@@ -19,7 +19,7 @@ concurrency:
 jobs:
   pilot:
     # Deliberate code change and separate authorization required before activation.
-    if: ${{ false }}
+    if: ${{ github.repository == 'simandebvu/readycheck' && github.ref == 'refs/heads/readycheck-sonnet-bounded-test' && github.run_attempt == 1 && inputs.missionVersion == '561d4b64d0d0010113e6be455410d0bb0a3aac07eea4c9a4661a6373e27f68b0' && inputs.approvalRevision == '17' && inputs.build == '2ee0af439b4805646c29ca30d9725dffe9b4bb87' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -27,14 +27,14 @@ jobs:
       READYCHECK_EXPECTED_MISSION: ${{ inputs.missionVersion }}
       READYCHECK_EXPECTED_APPROVAL: ${{ inputs.approvalRevision }}
       READYCHECK_EXPECTED_BUILD: ${{ inputs.build }}
-      READYCHECK_GLOBAL_ENABLED: 'false'
+      READYCHECK_GLOBAL_ENABLED: 'true'
       READYCHECK_GLOBAL_CONNECTION: ${{ secrets.READYCHECK_JUDGE_GLOBAL_CONNECTION_DEV }}
       READYCHECK_GLOBAL_SITE_ID: 'e6f62ed8-b8f4-4016-8925-afb491dbe38b'
       READYCHECK_PROVIDER: 'SONNET'
-      READYCHECK_ENABLE_SONNET: 'false'
+      READYCHECK_ENABLE_SONNET: 'true'
       READYCHECK_ENABLE_GEMINI: 'false'
       READYCHECK_GEMINI_FREE_TIER_CONFIRMED: 'false'
-      READYCHECK_AGENT_RUN_CAP: '0'
+      READYCHECK_AGENT_RUN_CAP: '1'
       GEMINI_API_KEY: ${{ secrets.READYCHECK_GEMINI_API_KEY }}
       READYCHECK_AGENT_CONNECTION: ${{ secrets.READYCHECK_JUDGE_AGENT_CONNECTION_DEV }}
       READYCHECK_PREVIEW_POLICY: '{"repository":"simandebvu/readycheck","vercelTeam":"simandebvus-projects","vercelProject":"readycheck"}'
