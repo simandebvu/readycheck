@@ -1,4 +1,4 @@
-name: ReadyCheck judge (disabled)
+name: ReadyCheck judge (one approved development test)
 on:
   workflow_dispatch:
     inputs:
@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    # Deliberate code change and separate authorization required before activation.
-    if: ${{ false }}
+    # One explicitly authorized development attempt; no reruns or other missions.
+    if: ${{ github.run_attempt == 1 && github.repository == 'simandebvu/readycheck' && github.event.repository.private == false && github.ref == 'refs/heads/main' && inputs.approvalRevision == '11' && inputs.missionVersion == '4ed61406bdc03dfd12912bc429d62cdb216943d7be2b1230a7116e3d82b6e769' && inputs.build == '7460a3e31950194bda789bf8e75a8220533125d2' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -27,16 +27,16 @@ jobs:
       READYCHECK_EXPECTED_MISSION: ${{ inputs.missionVersion }}
       READYCHECK_EXPECTED_APPROVAL: ${{ inputs.approvalRevision }}
       READYCHECK_EXPECTED_BUILD: ${{ inputs.build }}
-      READYCHECK_GLOBAL_ENABLED: 'false'
+      READYCHECK_GLOBAL_ENABLED: 'true'
       READYCHECK_GLOBAL_CONNECTION: ${{ secrets.READYCHECK_JUDGE_GLOBAL_CONNECTION_DEV }}
       READYCHECK_GLOBAL_SITE_ID: 'e6f62ed8-b8f4-4016-8925-afb491dbe38b'
-      READYCHECK_ENABLE_GEMINI: 'false'
-      READYCHECK_GEMINI_FREE_TIER_CONFIRMED: 'false'
-      READYCHECK_AGENT_RUN_CAP: '0'
+      READYCHECK_ENABLE_GEMINI: 'true'
+      READYCHECK_GEMINI_FREE_TIER_CONFIRMED: 'true'
+      READYCHECK_AGENT_RUN_CAP: '1'
       GEMINI_API_KEY: ${{ secrets.READYCHECK_GEMINI_API_KEY }}
       READYCHECK_AGENT_CONNECTION: ${{ secrets.READYCHECK_JUDGE_AGENT_CONNECTION_DEV }}
       READYCHECK_PREVIEW_POLICY: '{"repository":"simandebvu/readycheck","vercelTeam":"simandebvus-projects","vercelProject":"readycheck"}'
-      READYCHECK_GEMINI_MODEL: ''
+      READYCHECK_GEMINI_MODEL: 'gemini-3.1-flash-lite'
     defaults:
       run:
         working-directory: agent-replay
