@@ -1,20 +1,17 @@
-# ReadyCheck 6.0.0 judge checklist
+# ReadyCheck judge checklist — 6 December 2026
 
-## Current package
+- [ ] Install using INSTALL.md on a Jira Free test site and inspect the review workflow.
+- [ ] Save synthetic criteria; verify approval is a separate exact-revision confirmation.
+- [ ] Confirm fresh tickets remain unverified without browser evidence; inspect drift behavior.
+- [ ] Review the saved 6/6 passing Jira-button test and its 3 → 2 → 3 observations.
+- [ ] Distinguish historical recorded evidence from a fresh live run. New installations do not inherit private runner connections or allowance.
+- [ ] Optionally inspect the three read-only MCP tools with separate consent; they cannot approve or execute.
+- [ ] Run the offline rehearsal if desired. No model credentials are required.
 
-- Forge production 5.4.0: Flight Deck panel, coverage Board and clearer approval wording.
-- Execution disabled; both allowances zero. Approval cannot enable a run.
-- HTTP/title checks are not behavioral evidence. Historical browser pilot and hosted Gemini evidence are separately labelled.
-- Three read-only MCP tools were verified on production 5.1.0. MCP code, permissions and site access are unchanged by this UI update; no new MCP verification is claimed.
-- Prior fresh Jira Free installation on simakk-readycheck-six passed before this UI refresh. The update does not claim a new installation rehearsal.
-- Distribution description and support mailto link corrected. Privacy notice remains applicable.
-- See VERIFICATION.json and REHEARSAL.log for clean-archive results and SHA256SUMS.txt for the ZIP hash.
+Current deployed product: 6.0.0 / Forge 5.10.0. Execution and judge dispatch are disabled. Jira approval remains mandatory. The configured lifetime budget and all spending history remain private and unchanged by this package refresh.
 
 ## Remaining before final submission
 
-1. Devpost currently describes Forge 5.3.0 / 248 tests. Synchronize the Flight Deck presentation to 5.4.0 in a separately authorized update.
-2. Review the new production screenshots before uploading them to Devpost.
-3. Supply the required public YouTube demo under five minutes when video work resumes, including the relevant MCP bonus behavior.
-4. Review form fields and links, then obtain explicit final-submit authorization. Nothing in this package submits the entry.
+Arrange and document judge access to the configured hosted path without promising automatic access or new runs. Review and publish the required public YouTube demo under five minutes, including MCP behavior. Recheck saved form fields and all links; obtain explicit final-submit authorization. No final submission is authorized by this package.
 
-Main category: Apps for Software Teams. Bonus focus: Best app with Atlassian MCP. No other bonus qualification is implied. Forge lint retains one deprecated egress-format warning; Runs on Atlassian qualification is not claimed.
+Category: Apps for Software Teams. Bonus focus: Best app with Atlassian MCP. No claim to other bonus qualification or Runs on Atlassian eligibility.
