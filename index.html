@@ -5,7 +5,7 @@
 <div class="controls"><button id="all" aria-pressed="true">All products</button><button id="available" aria-pressed="false">Available only</button><button id="clear">Clear filter</button><span id="count" role="status" aria-live="polite"></span></div><ul id="products" aria-label="Products"></ul>
 <footer class="muted">ReadyCheck test fixture · fictional products · no checkout, accounts or payments.</footer></main>
 <script>
-const FILTER_FIXED=false;
+const FILTER_FIXED=true;
 const products=[{name:'Trail Backpack',available:true,icon:'🎒'},{name:'Camp Mug',available:false,icon:'☕'},{name:'Rain Jacket',available:true,icon:'🧥'}];
 let availableOnly=false;
 function render(){
