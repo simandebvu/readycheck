@@ -6,7 +6,7 @@ ReadyCheck uses the following processing environments. This list describes the c
 
 | Provider | Purpose and data | Location boundary |
 | --- | --- | --- |
-| Atlassian | Jira integration, Forge application/storage, criteria, approval identities, saved results and project settings. | Atlassian's service locations and applicable customer arrangements. ReadyCheck does not offer an independent residency selection. |
+| Atlassian | Jira integration, Forge application/storage, criteria, approval identities, saved results and project settings; Marketplace license reporting for site/entitlement matching and bounded attempt allowances. | Atlassian's service locations and applicable customer arrangements. ReadyCheck does not offer an independent residency selection. |
 | Hetzner Online GmbH | Operator-managed VPS hosting for connection metadata, encrypted job payloads/results, callback delivery, operational records and spending controls. | Current VPS is in Helsinki, Finland. Hetzner Finland Oy provides local infrastructure/support services. This location does not constrain other providers below. |
 | Cloudflare | DNS and gateway edge protection/proxying; network requests and associated traffic/security metadata. | Global network. No ReadyCheck-specific EEA-only processing restriction is represented. |
 | Anthropic | During an explicitly enabled run, the Claude API processes bounded approved criteria, browser observations and action history and returns proposed actions/results. | External API processing under the applicable commercial terms and provider locations; ReadyCheck does not promise EU-only processing or zero retention. |
@@ -22,6 +22,10 @@ The operator is based in South Africa. Support and administration can involve ac
 Hosted terminal job payloads/results are cleared after 30 days measured from job expiration; delivery records expire 30 days after staging. Received uninstall revocations remove the installation's hosted content as described in the privacy notice. Minimal accounting/replay-prevention records remain. Outages or an undelivered uninstall callback can delay cleanup.
 
 Forge records, historical logs, exports and recovery copies have separate lifecycles. There is no single maximum deletion deadline covering every system, and some records currently have no automatic expiry. Provider-held copies follow applicable provider terms. Contact support for access/removal; requests require verification of authority and coordinated handling of external copies. Deletion does not reset consumed attempts or the shared spending ledger.
+
+## Billing report minimisation
+
+Read-only Marketplace synchronization receives license reports that may contain contact fields. ReadyCheck discards those contacts and caches only installation/site/entitlement identifiers and calculated limits in app memory for five minutes, with an expiry sweep within approximately one further minute. The cache is not written to a billing database or disk backup. Reports are not sent to the browser-testing model. Reading a report does not authorize execution or replenish the spending ledger.
 
 ## References
 

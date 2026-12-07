@@ -33,6 +33,12 @@ From "Booking confirmed: Tuesday 10:00", click "Clear booking", then see "No app
 
 These explicit evidence forms are supported. HTTP/title observations do not verify clicks or other browser behavior. A failed, interrupted or inconclusive reserved attempt consumes an attempt; rejection before reservation does not. No automatic model retries or paid overages are included. Reconnection never resets history.
 
+## License synchronization and shared attempts
+
+For an eligible paid single-site license, ReadyCheck synchronizes the site allowance from Marketplace reporting. It does not trust a user-entered seat count. A missing, stale or unsupported license report shows **Billing synchronization pending** and grants no new attempts. A successful billing sync still cannot exceed separately funded publisher capacity or enable execution. Reports may lag a billing change.
+
+Attempts are shared across projects on the licensed site. Upgrades and downgrades retain used attempts; monthly rollover does not erase results. Multi-instance subscription pooling is not supported in this candidate. The current review build has zero funded runs and paused execution, regardless of any calculated commercial allowance.
+
 ## Privacy and assistance
 
 Data leaves Atlassian during authorized hosted processing. Read the [privacy notice](https://readycheck-two.vercel.app/privacy.html) before connecting. Optional [read-only MCP](MCP-READONLY.md) requires separate site/client authorization and cannot approve or execute missions.
