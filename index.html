@@ -17,6 +17,7 @@
   </div>
   <p class="badge">Checkout 2.0</p>
   <div class="cart-status">
+    <p class="cart-count" id="account" hidden></p>
     <p class="cart-count" id="cart-count">Cart (0)</p>
     <button type="button" class="btn ghost" id="view-cart" aria-controls="cart" aria-expanded="false">View cart</button>
   </div>
@@ -285,6 +286,8 @@ window.JUNIPER_BUILD = {
   };
 
   $('build-id').textContent = 'Build ' + BUILD.BUILD_ID + '.';
+  // Test sign-in: /test-login.html marks this browser as the fictional test shopper.
+  try { var who = window.localStorage.getItem('juniper-test-user'); if (who) { $('account').textContent = 'Signed in as ' + who; $('account').hidden = false; } } catch (e) {}
   render();
 })();
 
