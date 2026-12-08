@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in · Juniper Supply Co.</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="signin">
+  <h1>Sign in</h1>
+  <p>Demo store for testing. Use the test shopper account only.</p>
+  <p id="signin-error" role="alert" hidden>Email or password is not right</p>
+  <form method="post" action="/api/login">
+    <p><label for="email">Email</label><br><input id="email" name="email" type="email" autocomplete="username" required></p>
+    <p><label for="password">Password</label><br><input id="password" name="password" type="password" autocomplete="current-password" required></p>
+    <button type="submit" class="btn primary">Sign in</button>
+  </form>
+  <p><a href="/">Back to the store</a></p>
+</main>
+<script>
+if (new URLSearchParams(window.location.search).get('error')) document.getElementById('signin-error').hidden = false;
+</script>
+</body>
+</html>

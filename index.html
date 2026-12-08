@@ -287,7 +287,12 @@ window.JUNIPER_BUILD = {
 
   $('build-id').textContent = 'Build ' + BUILD.BUILD_ID + '.';
   // Test sign-in: /test-login.html marks this browser as the fictional test shopper.
-  try { var who = window.localStorage.getItem('juniper-test-user'); if (who) { $('account').textContent = 'Signed in as ' + who; $('account').hidden = false; } } catch (e) {}
+  // Signed-in state comes from the login cookie (set by /api/login) or the older test-login page.
+  try {
+    var cookie = document.cookie.split('; ').filter(function (c) { return c.indexOf('juniper_user=') === 0; })[0];
+    var who = cookie ? decodeURIComponent(cookie.slice('juniper_user='.length)) : window.localStorage.getItem('juniper-test-user');
+    if (who) { $('account').textContent = 'Signed in as ' + who; $('account').hidden = false; }
+  } catch (e) {}
   render();
 })();
 
