@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in · Juniper Supply Co.</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="signin">
+  <h1>Enter your code</h1>
+  <p>Enter the six-digit code from the test shopper's authenticator.</p>
+  <p id="signin-error" role="alert" hidden>That code is not right</p>
+  <form method="post" action="/api/otp">
+    <p><label for="code">One-time code</label><br><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></p>
+    <button type="submit" class="btn primary">Continue</button>
+  </form>
+  <p><a href="/">Back to the store</a></p>
+</main>
+<script>
+if (new URLSearchParams(window.location.search).get('error')) document.getElementById('signin-error').hidden = false;
+</script>
+</body>
+</html>
