@@ -3496,7 +3496,7 @@ button { font-family: inherit; cursor: pointer; }
       <div class="step-card spotlight-card reveal">
         <div class="step-num">3</div>
         <h3>Run in a browser</h3>
-        <p>When the ticket is in the QA status picked in Setup, start the run. ReadyCheck opens the preview in a real browser and Anthropic Claude Sonnet judges each check against the visible page.</p>
+        <p>When the ticket is in the QA status picked in Setup, start the run. ReadyCheck opens the preview in a real browser. Anthropic Claude Sonnet picks the next approved click or typed value; a check passes only when the browser itself finds the exact approved text on the page.</p>
       </div>
       <div class="step-card spotlight-card reveal">
         <div class="step-num">4</div>
@@ -3696,7 +3696,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
         <p>Every hosted run saves <em>"What the browser saw"</em>, an interactive <strong>Replay</strong> ringing each click or typed field, <em>"What the browser did"</em>, and an append-only version history—linked by a live Jira-to-browser trust chain.</p>
         <div class="bento-visual">
           <div class="chain-mini" aria-label="Jira to browser trust chain">
-            <span class="chain-pill">Ticket matched</span>
+            <span class="chain-pill">Ticket unchanged</span>
             <span class="chain-arrow">→</span>
             <span class="chain-pill is-blue">Approved v2</span>
             <span class="chain-arrow">→</span>
@@ -3790,7 +3790,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
           <div class="boundary-group-title sent">↗ Sent during a hosted run</div>
           <ul>
             <li><span>•</span><span>Approved checks, ticket &amp; site IDs, approval metadata, and preview URL to ReadyCheck's hosted service.</span></li>
-            <li><span>•</span><span>Visible page text and names of buttons, links, and fields read by the browser, sent to Anthropic Claude Sonnet to judge each check.</span></li>
+            <li><span>•</span><span>Visible page text and names of buttons, links, and fields read by the browser, sent to Anthropic Claude Sonnet to choose the next approved action. It never decides pass or fail.</span></li>
             <li><span>•</span><span>Any fictional text typed by a check is stored with the check and included in the prompt.</span></li>
           </ul>
         </div>
