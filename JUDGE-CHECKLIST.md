@@ -7,7 +7,7 @@ You need a Jira Cloud site where you are an administrator, and one project with 
 ## Install and set up
 
 - [ ] **Install.** Use the installation link in [INSTALL.md](INSTALL.md).
-  You should see: a **ReadyCheck** panel on tickets and **ReadyCheck Board** in the project's Apps menu.
+  You should see: **ReadyCheck Board** in the project's Apps menu. Opening the board adds the **ReadyCheck** panel to the project's tickets. On a ticket created later, open the board once, or click the app icon under the ticket title and choose ReadyCheck.
 - [ ] **Open ReadyCheck Board.**
   You should see: a card titled "Get started with ReadyCheck" with a **Preview site** field.
 - [ ] **Click "Use the ReadyCheck demo shop", then "Save preview".**

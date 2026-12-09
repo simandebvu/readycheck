@@ -7,7 +7,7 @@ It does one job:
 1. A person writes what a ticket should do, as checks.
 2. A person approves the checks in Jira.
 3. ReadyCheck opens the preview site in a real browser.
-4. An AI model (Anthropic Claude Sonnet) judges each check against the visible page.
+4. An AI model (Anthropic Claude Sonnet) chooses the approved clicks and typed values; a check passes only when the browser finds its exact text on the page.
 5. The result is saved beside the ticket.
 
 Facts on this page are as of 9 December 2026 and describe the production app.
@@ -53,7 +53,7 @@ A run takes about a minute and a half. The result appears on the ticket on its o
 
 - Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
 - ReadyCheck's browser opens the preview and reads the visible page text and the names of its buttons, links and fields.
-- That text is sent to an AI model (Anthropic Claude Sonnet) to judge the checks. The result is saved in Jira.
+- An AI model (Anthropic Claude Sonnet) reads that text to choose the next approved click or typed value. It does not decide pass or fail: a check passes only when the browser itself finds the exact approved text on the page after the action. The result is saved in Jira.
 - Use test sites and test accounts only. No real customer data. Full detail: [PRIVACY.md](PRIVACY.md).
 
 ## Coding agents (MCP)

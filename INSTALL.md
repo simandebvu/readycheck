@@ -2,7 +2,7 @@
 
 As of 9 December 2026, for the production app.
 
-ReadyCheck is a Jira Cloud app. A person writes what a ticket should do as checks. A person approves them in Jira. ReadyCheck then opens the preview site in a real browser, an AI model (Anthropic Claude Sonnet) judges each check against the visible page, and the result is saved beside the ticket.
+ReadyCheck is a Jira Cloud app. A person writes what a ticket should do as checks. A person approves them in Jira. ReadyCheck then opens the preview site in a real browser, an AI model (Anthropic Claude Sonnet) chooses the approved clicks and typed values, the browser confirms each check by finding its exact text on the page, and the result is saved beside the ticket.
 
 ## 1. Install
 
@@ -118,7 +118,7 @@ What to know:
 
 - Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
 - ReadyCheck's browser opens the preview and reads the visible page text and the names of its buttons, links and fields.
-- That text is sent to an AI model (Anthropic Claude Sonnet) to judge the checks. The result is saved in Jira.
+- An AI model (Anthropic Claude Sonnet) reads that text to choose the next approved click or typed value. It does not decide pass or fail: a check passes only when the browser itself finds the exact approved text on the page after the action. The result is saved in Jira.
 - Full detail, including storage and deletion: [PRIVACY.md](PRIVACY.md).
 
 ## 7. Coding agents (MCP)
