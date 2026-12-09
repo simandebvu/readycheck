@@ -40,6 +40,14 @@ Hosted maintenance stops expired queued jobs without executing them. Terminal jo
 
 Payload cleanup is logical deletion, not guaranteed immediate physical erasure from disks, database journals or backups. Contact info@simakk.co.za for access or deletion requests. Provider retention, legal requirements and budget-enforcement records may limit deletion.
 
+## AI-drafted checks
+
+This section applies only where the publisher has switched on AI drafting. The switch is off by default and must be on in the Jira app, on ReadyCheck's browser service and on its model gateway. Nothing is sent until a person who can edit the ticket presses "Draft checks with AI" in the ReadyCheck panel; the panel says what will be sent before they press it.
+
+When pressed, Jira sends ReadyCheck's browser service the project key, setup revision, issue identifier, a one-time draft token, the ticket summary and the ticket's acceptance-criteria lines. The service opens the project's saved preview page once (it does not click, type or submit anything) and reads its visible text and the names of its buttons, links and fields. The gateway asks Jira to confirm the draft before calling the model, then sends the ticket text and that page text to Anthropic's Claude API (Claude Sonnet) with fixed instructions to suggest checks only in ReadyCheck's fixed check forms.
+
+Every suggested check must quote words that appear on the page or in the ticket; anything else is dropped or shown as an open question. Suggestions are stored in Jira as a suggestion marked "AI draft" with the ticket line each came from. Nothing runs until a person reviews, edits and approves the checks. ReadyCheck's browser service does not write the ticket or page text to its logs. It holds the suggested checks in its delivery queue, like run results, only until Jira has received them. The gateway's cost ledger keeps the site identifier, a draft identifier, the model name and the reserved cost only. Drafts are limited to 3 per ticket version and 10 per Jira site, and do not use the site's browser runs. Draft records in Jira are deleted with the app's other content when the app is uninstalled or erasure is requested.
+
 ## Test sign-in
 
 Test sign-in is a button in Setup. It checks that the saved test account can sign in to the saved preview site. Only a Jira administrator with project administration permission can start it, and only when a preview site and a test account are saved and ReadyCheck's browser is connected. ReadyCheck's browser checks the preview's marker file, opens the preview and the saved sign-in page, and types the test username and password. If the site asks for a six-digit code, one code is made in Jira and sent; the authenticator key never leaves Jira. A test runs no checks, takes no picture, keeps no page text and calls no AI model. It is not counted as a run.
