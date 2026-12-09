@@ -1,5 +1,17 @@
 # ReadyCheck
 
+[![Latest release](https://img.shields.io/github/v/release/simandebvu/readycheck?label=release&color=1d4ed8)](https://github.com/simandebvu/readycheck/releases/latest)
+[![Jira Cloud](https://img.shields.io/badge/Jira-Cloud-0052CC?logo=jira&logoColor=white)](https://www.atlassian.com/software/jira)
+[![Built on Atlassian Forge](https://img.shields.io/badge/built%20on-Atlassian%20Forge-0052CC?logo=atlassian&logoColor=white)](https://developer.atlassian.com/platform/forge/)
+[![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-6554C0)](https://readycheck-two.vercel.app/)
+[![Website](https://img.shields.io/badge/website-readycheck--two.vercel.app-16a34a)](https://readycheck-two.vercel.app/)
+
+**Check every Jira ticket in a real browser, after a person approves it.**
+
+![ReadyCheck walkthrough: a Jira ticket's three approved checks run in a browser on the Field Supply demo shop and all pass](docs/images/readycheck-walkthrough.png)
+
+<sub>The walkthrough from the [landing page](https://readycheck-two.vercel.app/): approved checks on a ticket, run in the browser on the demo shop.</sub>
+
 ReadyCheck is a Jira Cloud app built on Atlassian Forge. It is a Codegeist 2026 entry.
 
 It does one job:
