@@ -2122,6 +2122,65 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* Micro-demo 1: ReadyCheck Board */
+.board-env-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+.board-env-strip .env-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--green);
+}
+.board-env-strip .env-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-bright);
+}
+.board-health-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  margin-bottom: 10px;
+  background: var(--surface-2);
+}
+.board-health-bar span { display: block; height: 100%; }
+.bh-pass { background: var(--green-bright); }
+.bh-info { background: var(--brand); }
+.bh-warn { background: var(--amber-bright); }
+.bh-fail { background: var(--coral); }
+.bh-gray { background: #cbd5e1; }
+.chain-mini {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.chain-pill {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.chain-pill.is-blue { background: var(--brand-soft); color: var(--brand); }
+.chain-arrow { color: var(--ink-muted); font-weight: 700; }
+
 .board-buckets {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -3140,7 +3199,7 @@ button { font-family: inherit; cursor: pointer; }
         Built on Atlassian Forge · Codegeist 2026 · 6 free hosted runs per site
       </div>
       <h1>Check every Jira ticket in a <span class="gradient-text">real browser</span>, after a person approves it.</h1>
-      <p class="hero-sub">ReadyCheck turns your ticket's acceptance criteria into exact, human-approved browser checks—runs them against the ticket's preview site, and locks the pass/fail proof, browser actions, and final screenshot directly on the Jira ticket.</p>
+      <p class="hero-sub">ReadyCheck turns your ticket's acceptance criteria into exact, human-approved browser checks—runs them against the ticket's preview site, and saves pass/fail proof, click-by-click visual replay, and a live trust chain directly on the Jira ticket.</p>
       <div class="hero-cta-row">
         <a class="btn btn-primary" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">
           Install in Jira
@@ -3161,6 +3220,10 @@ button { font-family: inherit; cursor: pointer; }
         <span class="hero-meta-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           Free hosted runs through 5 Feb 2027
+        </span>
+        <span class="hero-meta-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          Jira Light &amp; Dark theme native
         </span>
       </div>
     </div>
@@ -3422,8 +3485,8 @@ button { font-family: inherit; cursor: pointer; }
     <div class="steps-grid">
       <div class="step-card spotlight-card reveal">
         <div class="step-num">1</div>
-        <h3>Write checks</h3>
-        <p>In the ReadyCheck panel on a ticket, a person writes what the ticket should do as exact checks. A ticket can hold up to 12 checks.</p>
+        <h3>Write checks with minimal typing</h3>
+        <p>In the ReadyCheck panel, click extracted ticket-text chips or reuse starting-state chips to build exact checks in seconds—or let your coding agent suggest up to 12 checks via MCP.</p>
       </div>
       <div class="step-card spotlight-card reveal">
         <div class="step-num">2</div>
@@ -3437,8 +3500,8 @@ button { font-family: inherit; cursor: pointer; }
       </div>
       <div class="step-card spotlight-card reveal">
         <div class="step-num">4</div>
-        <h3>Result on the ticket</h3>
-        <p>Pass or fail for every check, a log of what the browser did, and a screenshot of the last page are saved right beside the ticket.</p>
+        <h3>Visual proof on the ticket</h3>
+        <p>Pass or fail per check, click-by-click screenshot replay, a log of every browser action, and a live Jira-to-browser trust chain are saved right beside the ticket.</p>
       </div>
     </div>
 
@@ -3515,29 +3578,40 @@ From "3 products", click "Available only", then see "2 products".</pre>
     <div class="bento-grid">
       <!-- 1. ReadyCheck Board -->
       <article class="bento-card span-7 spotlight-card reveal">
-        <div class="bento-kicker">Project visibility</div>
+        <div class="bento-kicker">Project visibility · Jira Light &amp; Dark native</div>
         <h3>ReadyCheck Board</h3>
-        <p>Every project gets a ReadyCheck Board in its Apps menu with live counts across Failed, Out of date, Needs approval, Approved (not run yet), No checks yet, and Passed. Tickets needing attention always rise to the top.</p>
+        <p>Every project gets a responsive ReadyCheck Board with an always-visible environment &amp; allowance bar, a clickable release health bar, instant ticket search, a one-click <em>"In Ready for QA"</em> filter, a persistent blocker review button, and a 4-tab slide-over Setup drawer.</p>
         <div class="bento-visual">
+          <div class="board-env-strip">
+            <span class="env-live"><span class="env-dot" aria-hidden="true"></span>Browser connected · field-supply.vercel.app</span>
+            <span>QA: <strong>Ready for QA</strong> · <strong>6 of 6</strong> runs left</span>
+          </div>
+          <div class="board-health-bar" aria-hidden="true">
+            <span class="bh-pass" style="width:45%"></span>
+            <span class="bh-info" style="width:15%"></span>
+            <span class="bh-warn" style="width:15%"></span>
+            <span class="bh-fail" style="width:5%"></span>
+            <span class="bh-gray" style="width:20%"></span>
+          </div>
           <div class="board-buckets">
             <div class="bucket-pill"><span>Failed</span><span class="bucket-count b-red">1</span></div>
             <div class="bucket-pill"><span>Out of date</span><span class="bucket-count b-amber">2</span></div>
             <div class="bucket-pill"><span>Needs approval</span><span class="bucket-count b-blue">3</span></div>
-            <div class="bucket-pill"><span>Approved</span><span class="bucket-count b-blue">1</span></div>
+            <div class="bucket-pill"><span>Ready to run</span><span class="bucket-count b-blue">1</span></div>
             <div class="bucket-pill"><span>No checks yet</span><span class="bucket-count b-gray">4</span></div>
             <div class="bucket-pill"><span>Passed</span><span class="bucket-count b-green">9</span></div>
           </div>
           <div class="board-rows">
             <div class="board-row">
-              <span><strong>SHOP-148</strong> Promo code discount applies on cart</span>
+              <span><strong>SHOP-148</strong> Promo code discount applies on cart · <em>4 checks · v2</em></span>
               <span class="bucket-count b-red">Failed</span>
             </div>
             <div class="board-row">
-              <span><strong>SHOP-142</strong> Filter demo shop catalogue by availability</span>
+              <span><strong>SHOP-142</strong> Filter demo shop catalogue by availability · <em>3 checks · v3</em></span>
               <span class="bucket-count b-amber">Out of date</span>
             </div>
             <div class="board-row">
-              <span><strong>SHOP-139</strong> Empty cart banner links back to catalogue</span>
+              <span><strong>SHOP-139</strong> Empty cart banner links back to catalogue · <em>3 checks · v2</em></span>
               <span class="bucket-count b-green">Passed · v2</span>
             </div>
           </div>
@@ -3615,11 +3689,20 @@ From "3 products", click "Available only", then see "2 products".</pre>
         </div>
       </article>
 
-      <!-- 5. Audit trail & screenshot -->
+      <!-- 5. Audit trail, replay & trust chain -->
       <article class="bento-card span-4 spotlight-card reveal">
         <div class="bento-kicker">Immutable evidence</div>
-        <h3>Browser log, screenshot &amp; history</h3>
-        <p>Every hosted run saves <em>"What the browser saw"</em>, a fold of <em>"What the browser did"</em> (every click and typed value), and <em>"Screenshot of the last page"</em>—bound to the exact approved version. Version history is append-only and never altered.</p>
+        <h3>Click-by-click replay &amp; trust chain</h3>
+        <p>Every hosted run saves <em>"What the browser saw"</em>, an interactive <strong>Replay</strong> ringing each click or typed field, <em>"What the browser did"</em>, and an append-only version history—linked by a live Jira-to-browser trust chain.</p>
+        <div class="bento-visual">
+          <div class="chain-mini" aria-label="Jira to browser trust chain">
+            <span class="chain-pill">Ticket matched</span>
+            <span class="chain-arrow">→</span>
+            <span class="chain-pill is-blue">Approved v2</span>
+            <span class="chain-arrow">→</span>
+            <span class="chain-pill">Browser passed</span>
+          </div>
+        </div>
       </article>
 
       <!-- 6. Test sign-in -->
@@ -3638,11 +3721,11 @@ From "3 products", click "Available only", then see "2 products".</pre>
         </div>
       </article>
 
-      <!-- 7. Setup checklist + Sites outside Vercel -->
+      <!-- 7. Setup drawer + Sites outside Vercel -->
       <article class="bento-card span-4 spotlight-card reveal">
         <div class="bento-kicker">Works beyond Vercel</div>
-        <h3>Setup checklist &amp; site tokens</h3>
-        <p>A 5-step Setup checklist tracks your setup and remaining hosted runs. Check <code>*.vercel.app</code> previews with just <code>/readycheck-fixture.json</code>, or any public HTTPS test site by adding a Setup-generated site token.</p>
+        <h3>Slide-over Setup drawer &amp; site tokens</h3>
+        <p>A 4-tab Setup drawer (<em>Checklist</em>, <em>Site &amp; Runner</em>, <em>Sign-in</em>, <em>Workflow &amp; More</em>) keeps configuration out of your way—with one-click path chips, a read-only summary for non-admins, and site tokens for any public HTTPS test site.</p>
         <div class="bento-visual">
           <div class="setup-mini-list">
             <span class="setup-chip"><span class="dot-ok">✓</span> Preview site</span>
@@ -3779,15 +3862,15 @@ From "3 products", click "Available only", then see "2 products".</pre>
         </li>
         <li class="qs-step" data-step="3">
           <span class="qs-check">3</span>
-          <div class="qs-text">Under <strong>Ticket status for QA</strong>, pick the status that means ready for QA and click <em>"Save status"</em>.</div>
+          <div class="qs-text">In the Setup drawer's <strong>Workflow &amp; More</strong> tab, pick the Jira status that means ready for QA and click <em>"Save status"</em>.</div>
         </li>
         <li class="qs-step" data-step="4">
           <span class="qs-check">4</span>
-          <div class="qs-text">Click <strong>"Connect ReadyCheck's browser"</strong>. Connecting does not start a run.</div>
+          <div class="qs-text">In <strong>Site &amp; Runner</strong>, click <strong>"Connect ReadyCheck's browser"</strong>. Connecting does not start a run.</div>
         </li>
         <li class="qs-step" data-step="5">
           <span class="qs-check">5</span>
-          <div class="qs-text">Open a ticket and its ReadyCheck panel. Click <em>"Try it with example checks"</em>, then <strong>"Save 3 checks"</strong>.</div>
+          <div class="qs-text">Open a ticket and its ReadyCheck panel. Click <em>"Try it with example checks"</em> (or click ticket-text chips to build your own without typing), then click <strong>"Save 3 checks"</strong>.</div>
         </li>
         <li class="qs-step" data-step="6">
           <span class="qs-check">6</span>
@@ -3799,7 +3882,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
         </li>
         <li class="qs-step" data-step="8">
           <span class="qs-check">8</span>
-          <div class="qs-text">Click <strong>"Run browser check"</strong>, then <em>"Start the check"</em>. Wait about 90 seconds to see <em>"All 3 checks passed"</em>, <em>"What the browser saw"</em>, the screenshot, and <em>"What the browser did"</em>.</div>
+          <div class="qs-text">Click <strong>"Run browser check"</strong>, then <em>"Start the check"</em>. Wait about 90 seconds to see <em>"All 3 checks passed"</em>, the Jira-to-browser trust chain, click-by-click <strong>Replay</strong>, and <em>"What the browser did"</em>.</div>
         </li>
         <li class="qs-step full-span" data-step="9">
           <span class="qs-check">9</span>
@@ -3824,6 +3907,11 @@ From "3 products", click "Available only", then see "2 products".</pre>
       <details class="faq-item" open>
         <summary>Who is ReadyCheck for?<span class="faq-plus">+</span></summary>
         <div class="faq-body"><p>Software teams that track work in Jira and deploy a preview site before QA.</p></div>
+      </details>
+
+      <details class="faq-item">
+        <summary>Why use ReadyCheck instead of just Playwright in GitHub Actions?<span class="faq-plus">+</span></summary>
+        <div class="faq-body"><p>Playwright scripts live in git—detached from Jira scope changes, hard for PMs and reviewers to read or sign off on, and prone to brittle CSS selectors. ReadyCheck turns plain-English acceptance criteria right inside Jira into human-approved checks (with one-click ticket chips), auto-flags stale results the moment a ticket is edited, saves click-by-click visual replay directly on the ticket, and rolls up release readiness across your entire project on ReadyCheck Board.</p></div>
       </details>
 
       <details class="faq-item">
