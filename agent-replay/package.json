@@ -20,5 +20,10 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "ajv": "8.20.0"
+  },
+  "overrides": {
+    "prosemirror-view": "1.42.3",
+    "glob": "14.0.9",
+    "minimatch": "11.0.12"
   }
 }
