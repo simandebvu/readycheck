@@ -44,7 +44,7 @@ What to look at:
 2. **What it replaces.** Opening the preview by hand and checking each acceptance line, then repeating that after a fix.
 3. **What stays with people.** A person approves the checks. A person moves the ticket to Done. ReadyCheck never changes a ticket's status.
 4. **What is checked today.** Text visible on a page, a click followed by visible text, and typing into a field followed by visible text. Sites must be public https test sites with the marker file, or reached through your own runner.
-5. **What is not claimed.** Customer time savings have not been measured. A "Must not see" check cannot be confirmed by a browser run yet. Real customer data is not supported in the hosted browser.
+5. **What is not claimed.** Customer time savings have not been measured. A bare "Must not see" check cannot be confirmed by a browser run; text disappearing is confirmed only as part of an action ("From "A", click "B", then no longer see "X"."), where X must be on the page before the click and gone from the same page after it. Real customer data is not supported in the hosted browser.
 6. **Access during judging.** Hosted runs are for up to 10 new Jira sites in total within a shared budget. If it is used up the app says so and nothing is started.
 
 ## Innovation
