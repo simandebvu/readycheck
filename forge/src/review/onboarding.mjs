@@ -1,0 +1,96 @@
+import {validatePreviewUrl} from './project-config.mjs';
+import {setupSteps,ownRunnerSaved} from '../dashboard/setup-steps.mjs';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Onboarding is review setup only. It has no execution, approval or budget writes.
+// Everything shown about the connection comes from board.hostedSetup.state; nothing is assumed.
+const CONNECTION={
+ CONNECTED_PAUSED:['ReadyCheck’s browser connected','pass'],
+ NOT_CONNECTED:['ReadyCheck’s browser not connected','warn'],
+ DISCONNECTED:['ReadyCheck’s browser not connected','warn'],
+ PREVIEW_CHANGED:['Connect again: preview changed','warn'],
+ REVOKED:['ReadyCheck’s browser access withdrawn','warn'],
+ SETUP_UNCONFIRMED:['Connection not confirmed','neutral'],
+ UNAVAILABLE:['Browser checks are not available on this site yet','neutral']
+};
+export function onboardingState(board={}){
+ let preview='';
+ try{preview=validatePreviewUrl(board.config?.defaultPreviewUrl,{anyHost:board.anyHost===true});}catch{}
+ const hostedState=board.hostedSetup?.state??'UNAVAILABLE';
+ const hasChecks=Array.isArray(board.rows)&&board.rows.some(r=>r?.criteriaCount>0);
+ // A project set to "Your own runner" with a saved address is set up without a preview or a hosted connection.
+ const ownRunner=ownRunnerSaved(board),paired=ownRunner&&board.ownRunner.runner?.state==='PAIRED';
+ // Hosted projects are not finished until the browser is connected (where connecting is offered at all).
+ const needsConnect=Boolean(preview)&&!ownRunner&&!['CONNECTED_PAUSED','UNAVAILABLE'].includes(hostedState);
+ return {
+  preview,
+  reviewReady:Boolean(preview),
+  canConfigure:board.permissions?.canConfigure===true,
+  firstIssue:board.rows?.[0]?.key??null,
+  hostedState,
+  ownRunner,
+  hostedConnection:CONNECTION[hostedState]??['Connection not confirmed','neutral'],
+  needsConnect,
+  connection:ownRunner?(paired?['Runner paired','pass']:['Runner not paired','warn']):CONNECTION[hostedState]??['Connection not confirmed','neutral'],
+  // Once the site to check is saved, a ticket has saved checks and the connection needs nothing,
+  // the card has done its job and lives under the Setup button.
+  folded:ownRunner?hasChecks&&paired:Boolean(preview)&&hasChecks&&['CONNECTED_PAUSED','UNAVAILABLE'].includes(hostedState),
+  executionEnabled:false,
+  approvalRequired:true,
+  title:ownRunner?(paired?'Ready to review tickets':'Pair your runner to finish setup'):!preview?'Get started with ReadyCheck':needsConnect?'Connect the browser to finish setup':'Ready to review tickets',
+  executionMessage:'Connecting a project to ReadyCheck’s browser is not available on this site yet, so browser checks cannot run. You can still write and approve checks. Saving a preview or approving checks does not start a run.'
+ };
+}
+const hostedLabels={NOT_CONNECTED:'This project is not connected to ReadyCheck’s browser yet.',DISCONNECTED:'This project was disconnected from ReadyCheck’s browser.',REVOKED:'Access to ReadyCheck’s browser was withdrawn for this project. Contact support before connecting again.',SETUP_UNCONFIRMED:'The connection to ReadyCheck’s browser could not be confirmed. Refresh this page; if this stays, connect again.',PREVIEW_CHANGED:'The preview address changed after this project was connected. Connect again so the new address is used.'};
+// What the connection is, in one sentence.
+export function connectionText(board){
+ const s=onboardingState(board);
+ if(s.hostedState==='CONNECTED_PAUSED')return 'This project is connected to ReadyCheck’s browser. Connecting does not start a run, and the checks still need approval in Jira.';
+ if(s.hostedState==='UNAVAILABLE')return s.executionMessage;
+ return (hostedLabels[s.hostedState]??'The connection to ReadyCheck’s browser is in an unexpected state. Refresh this page.')+' Nothing runs from this page.';
+}
+const pill=([text,tone])=>`<span class="pill pill-${tone}">${esc(text)}</span>`;
+// The same steps, in the same order and with the same names, as the checklist under Setup.
+const steps=board=>`<ol class="rc-checklist rc-onboard-steps">${setupSteps(board).map(s=>`
+   <li><strong>${esc(s.title)}</strong><span class="rc-check-status">${esc(s.status)}</span></li>`).join('')}
+  </ol>`;
+const INTRO='<p class="rc-lead">Write what a ticket should do as checks, approve them, then run them in a real browser. The result is saved beside the ticket.</p>';
+const PROOF_STRIP=`<div class="rc-proof-strip" aria-label="How ReadyCheck works">
+ <div class="rc-proof-item"><strong>Plain-English checks</strong><span>No test scripts or brittle selectors to maintain in git.</span></div>
+ <div class="rc-proof-item"><strong>Stale detection built in</strong><span>If a Jira ticket changes, old approvals and results flag automatically.</span></div>
+ <div class="rc-proof-item"><strong>Visual proof in Jira</strong><span>Click-by-click replay and per-check evidence stay right on the ticket.</span></div>
+</div>`;
+const reviewButton=s=>s.firstIssue?`<button data-issue="${esc(s.firstIssue)}">Review ${esc(s.firstIssue)}</button>`:'<span>Create a ticket in this project, then open its ReadyCheck panel.</span>';
+// `form` is the "Where checks run" choice, the preview field and its one "Save preview" button, built by the release board.
+// With a preview saved, the board's own primary button opens the first ticket, so the card does not repeat it.
+// `hostedChosen` is false while the admin has "Your own runner" selected on the first-time card.
+export function onboardingHtml(board,{form='',hostedChosen=true}={}){
+ const s=onboardingState(board);
+ if(s.ownRunner)return `<section class="card card-elevated" aria-label="ReadyCheck setup">
+  <div class="section-head"><h3>${s.title}</h3>${pill(s.connection)}</div>
+  ${INTRO}
+  ${steps(board)}
+  <p class="muted">Checks for this project run on your own runner.</p>
+  <div class="actions">${s.canConfigure?'<button id="start-setup">Open setup</button>':''}
+  ${s.firstIssue?'':reviewButton(s)}</div>
+ </section>`;
+ if(!s.preview)return `<section class="card card-elevated" aria-label="ReadyCheck setup">
+  <div class="section-head"><h3>${s.title}</h3>${s.hostedState==='UNAVAILABLE'?pill(s.connection):''}</div>
+  ${INTRO}
+  ${PROOF_STRIP}
+  ${steps(board)}
+  ${form}
+  ${hostedChosen?`<p class="muted">${s.hostedState==='UNAVAILABLE'?esc(s.executionMessage):'Next: connect ReadyCheck’s browser (appears after you save a preview).'}</p>`:''}
+  <div class="actions">${reviewButton(s)}</div>
+ </section>`;
+ const canConnect=s.canConfigure&&!['UNAVAILABLE','CONNECTED_PAUSED'].includes(s.hostedState);
+ return `<section class="card card-elevated" aria-label="ReadyCheck setup">
+  <div class="section-head"><h3>${s.title}</h3>${pill(s.connection)}</div>
+  ${INTRO}
+  ${steps(board)}
+  <p class="muted">${esc(connectionText(board))}</p>
+  <div class="actions">${canConnect?`<button id="connect-hosted">${s.hostedState==='NOT_CONNECTED'?'Connect ReadyCheck’s browser':'Connect ReadyCheck’s browser again'}</button>`:''}
+  ${s.canConfigure?'<button id="start-setup">Change preview</button>':''}
+  ${s.firstIssue?'':reviewButton(s)}</div>
+ </section>`;
+}

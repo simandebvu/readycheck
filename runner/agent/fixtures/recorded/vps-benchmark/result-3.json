@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "wallSeconds": 16.603064536931925,
+  "response": {
+    "model": "gemma3:4b",
+    "created_at": "2026-12-06T11:52:37.733400721Z",
+    "message": {
+      "role": "assistant",
+      "content": "{\"action\": \"click\", \"target\": \"c1\", \"value\": \"\", \"reason\": \"To click 'Available only' from the '3 products' state, as required by the first transition.\", \"outcomes\": []}"
+    },
+    "done": true,
+    "done_reason": "stop",
+    "total_duration": 16569066207,
+    "load_duration": 3969964,
+    "prompt_eval_count": 1430,
+    "prompt_eval_cached_count": 1105,
+    "prompt_eval_duration": 10311165000,
+    "eval_count": 49,
+    "eval_duration": 6223780000
+  },
+  "attempt": 3,
+  "case": "completed_journey",
+  "expected": {
+    "action": "finish",
+    "verdict": "PASSED"
+  }
+}

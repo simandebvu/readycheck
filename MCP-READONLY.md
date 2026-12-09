@@ -1,6 +1,35 @@
 > Updated 9 December 2026. The app has four MCP tools: read ticket and checks, explain results, project readiness, and suggest checks. The three read tools were verified directly on production on 5 December 2026 (historical record below). An assistant can never approve checks or start a run, and Jira approval by a person is mandatory before every run.
 
-# Production MCP: four tools
+# ReadyCheck MCP: three read tools and one suggest-only tool
+
+An assistant connected through Atlassian's MCP endpoint can read a ticket's checks and results, and can leave suggested checks for a person to review. It cannot save a version, approve anything or start a run. Those stay in the ReadyCheck panel on the Jira ticket, done by a person.
+
+## The tools
+
+| Tool | What it does | Changes anything? |
+| --- | --- | --- |
+| `rc-mcp-context` | Reads the ticket, its linked specs, pull requests and previews, the current version of its checks, whether that version is approved, and the four sentence shapes to use when suggesting checks. | No |
+| `rc-mcp-explain` | Explains the latest quick page check and browser check results for the ticket, and says when the checks are out of date because the ticket changed. | No |
+| `rc-mcp-project-readiness` | Counts the tickets in a project that passed, failed, are out of date, or still need approval or a run. Not a release guarantee. | No |
+| `rc-mcp-suggest-checks` | Leaves up to 12 suggested checks on a ticket for a person to review. | Stores one suggestion per ticket. Nothing else. |
+
+### What `rc-mcp-suggest-checks` can and cannot do
+
+- It needs the invoking user to have Jira **Edit Issues** permission on the ticket, checked as that user.
+- Each check must be one of four sentence shapes, which `rc-mcp-context` returns as `checkShapes`:
+  - `See "TEXT".`
+  - `Must not see "TEXT".`
+  - `From "BEFORE", click "CONTROL", then see "AFTER".`
+  - `From "BEFORE", fill "FIELD" with "VALUE", then see "AFTER".` For example `From "Total $80.00", fill "Promo code" with "SAVE10", then see "Code ready: SAVE10".`
+- The value in a fill check is typed into the preview page and stored as part of the check, so use harmless test data. A fill whose field name looks like a password, card, security code, API key, secret or token field is refused with “Remove this fill check. A run never types into a password, card, key, secret or token field.” The browser runner applies the same name pattern and never offers such fields to a run.
+- A new suggestion replaces the previous one for that ticket. A suggestion written for an older version of the ticket text is not shown to the reviewer.
+- In the panel, suggested checks appear in the tick list with a “Suggested by agent: NAME” tag. A `Must not see` suggestion arrives unticked, because a browser run cannot confirm it yet. The reviewer keeps or unticks each one, saves a version and approves it. Only an approved version can run.
+- A suggestion is not a version. It is not in the version history, it changes no status, and there is no path from this tool to save, approve or run.
+- Stored with a suggestion: the check sentences, the agent name supplied, the invoking user's Atlassian account ID, the time and the ticket fingerprint. The account ID is not returned to MCP clients or shown in the panel. See PRIVACY.md.
+
+### Version numbers in tool output
+
+`rc-mcp-context` returns `version`: the number people see in Jira. It counts how many times checks were saved, so saved, approved, saved, approved reads version 1, 1, 2, 2. `reviewRevision` is the raw position in the history, used only as a consistency token. `versionStatus` is a plain sentence such as “Version 2 is approved.”
 
 ## Set up on your own Free test site
 

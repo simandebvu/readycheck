@@ -1,0 +1,50 @@
+{
+  "provenance": "Synthetic response tape authored for deterministic testing. Not output from a Gemini invocation.",
+  "criteria": [
+    "From \"Theme: light\", click \"Enable dark mode\", then see \"Theme: dark\".",
+    "From \"No name saved\", click \"Save name\", then see \"Saved name: Ada\"."
+  ],
+  "responses": [
+    {
+      "action": "click",
+      "target": "c0",
+      "value": "",
+      "reason": "Exercise the approved visible control.",
+      "outcomes": []
+    },
+    {
+      "action": "fill",
+      "target": "c1",
+      "value": "Ada",
+      "reason": "Enter the synthetic name from the mission.",
+      "outcomes": []
+    },
+    {
+      "action": "click",
+      "target": "c2",
+      "value": "",
+      "reason": "Exercise the approved visible control.",
+      "outcomes": []
+    },
+    {
+      "action": "finish",
+      "target": "",
+      "value": "",
+      "reason": "The recorded observations cover both criteria.",
+      "outcomes": [
+        {
+          "criterion": 0,
+          "status": "PASSED",
+          "observation": 1,
+          "quote": "Theme: dark"
+        },
+        {
+          "criterion": 1,
+          "status": "PASSED",
+          "observation": 3,
+          "quote": "Saved name: Ada"
+        }
+      ]
+    }
+  ]
+}

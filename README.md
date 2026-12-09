@@ -1,5 +1,7 @@
 # ReadyCheck
 
+[![CI](https://github.com/simandebvu/readycheck/actions/workflows/ci.yml/badge.svg)](https://github.com/simandebvu/readycheck/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/simandebvu/readycheck?label=release&color=1d4ed8)](https://github.com/simandebvu/readycheck/releases/latest)
 [![Jira Cloud](https://img.shields.io/badge/Jira-Cloud-0052CC?logo=jira&logoColor=white)](https://www.atlassian.com/software/jira)
 [![Built on Atlassian Forge](https://img.shields.io/badge/built%20on-Atlassian%20Forge-0052CC?logo=atlassian&logoColor=white)](https://developer.atlassian.com/platform/forge/)
@@ -71,6 +73,21 @@ A run takes about a minute and a half. The result appears on the ticket on its o
 ## Coding agents (MCP)
 
 The app has an Atlassian MCP server. A coding agent can read a ticket's checks and results, and can suggest checks. A suggestion is not saved, approved or run until a person does that in the ReadyCheck panel. See [MCP-READONLY.md](MCP-READONLY.md).
+
+## Open source
+
+The Jira app (`forge/`), the browser runner (`runner/`) and the Rovo agent (`rovo/`) are open source under the [Apache License 2.0](LICENSE).
+
+    npm ci
+    npm test                      # unit tests for the Forge app, runner and Rovo
+    node forge/scripts/build.mjs  # builds the Forge bundles
+
+To run your own copy:
+
+1. Register your own Forge app with `forge register` and give it your own name.
+2. Run checks with your own runner (`runner/own`, see [INSTALL.md](INSTALL.md)).
+
+ReadyCheck's hosted browser service, which gives each site its free runs, is run by Simakk and is not in this repository. The name "ReadyCheck" is a trademark; see [TRADEMARKS.md](TRADEMARKS.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Links
 

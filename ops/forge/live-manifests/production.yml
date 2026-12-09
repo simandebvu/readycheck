@@ -1,0 +1,187 @@
+app:
+  # Publisher registration; independent developers must run forge register before deploying.
+  id: ari:cloud:ecosystem::app/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947
+  runtime:
+    name: nodejs22.x
+  # Required from 5 January 2027 for apps with rovo:mcp or rovo:skill modules (Forge changelog CHANGE-3601).
+  rovo:
+    tag: readychk
+    description: Checks a Jira ticket's approved acceptance checks on a preview site and saves the result.
+    keywords:
+      - qa
+      - testing
+      - acceptance checks
+modules:
+  scheduledTrigger:
+    - key: readycheck-personal-data-report
+      function: privacy-report-api
+      interval: hour
+  preUninstall:
+    - key: readycheck-pre-uninstall
+      endpoint: readycheck-cleanup
+  endpoint:
+    - key: readycheck-cleanup
+      remote: readycheck-onboarding
+      route:
+        path: /production/v1/revoke
+  jira:issuePanel:
+    - key: readycheck-review
+      resource: review
+      resolver:
+        function: review-api
+      title: ReadyCheck
+      icon: resource:review;icon.svg
+  jira:projectPage:
+    - key: readycheck-dashboard
+      resource: dashboard
+      resolver:
+        function: dashboard-api
+      title: ReadyCheck Board
+      icon: resource:dashboard;icon.svg
+  trigger:
+    - key: readycheck-stale-trigger
+      function: trigger-api
+      events:
+        - avi:jira:updated:issue
+  rovo:mcp:
+    - key: readycheck-mcp
+      name: ReadyCheck MCP
+      tools:
+        - rc-mcp-context
+        - rc-mcp-explain
+        - rc-mcp-project-readiness
+        - rc-mcp-suggest-checks
+  action:
+    - key: rc-mcp-context
+      name: Read ReadyCheck ticket and checks
+      function: mcp-context
+      actionVerb: GET
+      description: Read a Jira ticket, its linked specs, pull requests and previews, the current version of its ReadyCheck checks and whether that version is approved, and the four sentence shapes to use when suggesting checks.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Jira issue key such as PROJ-12.
+    - key: rc-mcp-explain
+      name: Explain ReadyCheck results
+      function: mcp-explain
+      actionVerb: GET
+      description: Explain the latest preview check and browser check results for a ticket, including failed criteria and whether the checks are out of date because the ticket changed.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Jira issue key such as PROJ-12.
+    - key: rc-mcp-project-readiness
+      name: Summarize project release readiness
+      function: mcp-project-readiness
+      actionVerb: GET
+      description: Return how many accessible tickets in a project passed, failed, are out of date or still need approval or a run, and what is blocking release. This is not a release guarantee.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key such as PROJ.
+    - key: rc-mcp-suggest-checks
+      name: Suggest ReadyCheck checks
+      function: mcp-suggest-checks
+      actionVerb: CREATE
+      description: Suggest draft checks for a Jira ticket. A person must review them in the ReadyCheck panel; this cannot approve or start a run. Replaces any earlier suggestion. Needs Edit Issues permission.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: Jira issue key such as PROJ-12.
+        checks:
+          title: Suggested checks
+          type: string
+          required: true
+          description: 'A JSON array of at most 12 items, each {"kind":"SEE"|"NOT_SEE"|"CLICK_THEN_SEE"|"FILL_THEN_SEE","text":"..."}. SEE text is the exact visible text. NOT_SEE is accepted but a browser run cannot confirm it yet, so prefer the other kinds. CLICK_THEN_SEE text is From "before", click "control", then see "after". FILL_THEN_SEE text is From "before", fill "field" with "value", then see "after"; never a password, card or secret field. One sentence per line is also accepted. Each check is at most 300 characters.'
+        agent:
+          title: Suggesting agent
+          type: string
+          required: false
+          description: Optional display name of the agent making the suggestion, at most 40 characters.
+  webtrigger:
+    - key: readycheck-customer-callback
+      function: customer-callback
+      urlFormat: v2
+      response:
+        type: dynamic
+    - key: readycheck-global-budget
+      function: global-budget-api
+      urlFormat: v2
+      response:
+        type: dynamic
+    - key: readycheck-scripted
+      function: scripted-api
+      urlFormat: v2
+      response:
+        type: dynamic
+    - key: readycheck-runner
+      function: runner-api
+      urlFormat: v2
+      response:
+        type: dynamic
+    - key: readycheck-own-runner
+      function: own-runner-api
+      urlFormat: v2
+      response:
+        type: dynamic
+  function:
+    - key: own-runner-api
+      handler: own-runner.handler
+    - key: privacy-report-api
+      handler: privacy-report.run
+    - key: customer-callback
+      handler: callback.handler
+    - key: global-budget-api
+      handler: global-budget.handler
+    - key: scripted-api
+      handler: execution.scriptedHandler
+    - key: runner-api
+      handler: execution.handler
+    - key: review-api
+      handler: review.handler
+    - key: dashboard-api
+      handler: dashboard.handler
+    - key: trigger-api
+      handler: trigger.run
+    - key: mcp-context
+      handler: mcp.context
+    - key: mcp-explain
+      handler: mcp.explain
+    - key: mcp-project-readiness
+      handler: mcp.projectReadiness
+    - key: mcp-suggest-checks
+      handler: mcp.suggestChecks
+resources:
+  - key: review
+    path: dist
+  - key: dashboard
+    path: dist-dashboard
+permissions:
+  external:
+    fetch:
+      backend:
+        - https://api.github.com
+        - https://raw.githubusercontent.com
+        - "https://*.vercel.app"
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+    - report:personal-data
+
+remotes:
+  - key: readycheck-onboarding
+    baseUrl: https://readycheck-api.simakk.co.za
+    operations:
+      - compute
+      - storage
+    storage:
+      inScopeEUD: true

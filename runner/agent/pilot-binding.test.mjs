@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {bindPilot} from './pilot-binding.mjs';
+const pin={missionVersion:'a'.repeat(64),approvalRevision:7,build:'b'.repeat(40)};
+const source={mission:{version:pin.missionVersion},approval:{revision:7,executionMode:'BROWSER_AGENT'}};
+test('pilot binding rejects missing pins and a changed approval before discovery',async()=>{assert.throws(()=>bindPilot(()=>{},{}));for(const patch of [{mission:{version:'changed'}},{approval:{revision:8,executionMode:'BROWSER_AGENT'}},{approval:{revision:7,executionMode:'SCRIPTED_BROWSER'}}])await assert.rejects(bindPilot(async()=>({...source,...patch}),pin)('mission',{}),/approval differs/);});
+test('pilot binding rejects a changed build without reserving and accepts the exact mission',async()=>{let calls=0;const call=bindPilot(async()=>{calls++;return source;},pin);await assert.rejects(call('claim',{deployment:{sha:'c'.repeat(40)}}),/Preview differs/);assert.equal(calls,0);assert.deepEqual(await call('mission',{}),source);});

@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "model": "claude-sonnet-5-5",
+  "case": "completed_journey",
+  "seconds": 2.375398783944547,
+  "response": {
+    "id": "chatcmpl-ed834596-e9b7-4fb1-a381-cebe438ea13c",
+    "created": 1796558914,
+    "model": "claude-sonnet-5-5",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "{\"action\":\"finish\",\"target\":\"\",\"value\":\"\",\"reason\":\"Both approved transitions were attempted and every criterion has matching evidence in the observations, so the mission can finish.\",\"outcomes\":[{\"criterion\":0,\"status\":\"PASSED\",\"observation\":0,\"quote\":\"Trail Backpack\"},{\"criterion\":1,\"status\":\"PASSED\",\"observation\":0,\"quote\":\"Camp Mug\"},{\"criterion\":2,\"status\":\"PASSED\",\"observation\":0,\"quote\":\"Rain Jacket\"},{\"criterion\":3,\"status\":\"PASSED\",\"observation\":0,\"quote\":\"3 products\"},{\"criterion\":4,\"status\":\"PASSED\",\"observation\":1,\"quote\":\"2 products\"},{\"criterion\":5,\"status\":\"PASSED\",\"observation\":2,\"quote\":\"3 products\"}]}",
+          "role": "assistant",
+          "provider_specific_fields": {
+            "citations": null,
+            "thinking_blocks": null
+          }
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 269,
+      "prompt_tokens": 3370,
+      "total_tokens": 3639,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "text_tokens": 269
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 3370,
+        "cache_creation_tokens": 0,
+        "cache_creation_token_details": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        }
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "service_tier": "standard"
+    }
+  },
+  "routing": {
+    "x-litellm-response-cost": "0.00943",
+    "x-litellm-model-group": "claude-sonnet-5-5",
+    "x-litellm-attempted-retries": "0",
+    "x-litellm-attempted-fallbacks": "0"
+  }
+}

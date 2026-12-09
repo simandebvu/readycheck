@@ -1,0 +1,17 @@
+{
+  "_comment": "One Forge source, several deployed apps. forge/manifest.yml is the production manifest; each target lists what differs. To deploy your own copy, run forge register and add a target with your app ID.",
+  "production": {
+    "appId": "e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947",
+    "environment": "production",
+    "rovoTag": "readychk",
+    "revokePath": "/production/v1/revoke",
+    "licensing": false
+  },
+  "development": {
+    "appId": "e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947",
+    "environment": "development",
+    "rovoTag": "readychk",
+    "revokePath": "/v1/revoke",
+    "licensing": true
+  }
+}

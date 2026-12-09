@@ -1,0 +1,4252 @@
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// forge/src/privacy/fence.mjs
+async function assertPrivacyActive(store4) {
+  if (await store4.get(PRIVACY_FENCE)) throw Error("ReadyCheck data removal is in progress or completed. Contact support before storing new data.");
+}
+var PRIVACY_FENCE;
+var init_fence = __esm({
+  "forge/src/privacy/fence.mjs"() {
+    PRIVACY_FENCE = "privacy-erasure-v1";
+  }
+});
+
+// forge/src/customer/remote-path.mjs
+function hostedPath(path, prefix = process.env.READYCHECK_HOSTED_PATH_PREFIX ?? "") {
+  if (!["", "/production"].includes(prefix) || !/^\/v1\/(status|provision|disconnect|run|preflight|revoke|billing|sign-in-test|inspect|draft)$/.test(path)) throw Error("Unsupported hosted route");
+  return prefix + path;
+}
+var init_remote_path = __esm({
+  "forge/src/customer/remote-path.mjs"() {
+  }
+});
+
+// forge/src/customer/allowance.mjs
+function installationRunLimit(raw, installationId) {
+  try {
+    const limits = JSON.parse(raw ?? "{}");
+    if (!limits || Array.isArray(limits) || typeof limits !== "object" || !Object.hasOwn(limits, installationId)) return 0;
+    const value = limits[installationId];
+    return Number.isSafeInteger(value) && value >= 0 && value <= 1e4 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+function allowanceSummary(limit, reserved, enabled) {
+  const total = Number.isSafeInteger(limit) && limit >= 0 && limit <= 1e4 ? limit : 0;
+  return { scope: "INSTALLATION", period: "LIFETIME", limit: total, reserved, remaining: Math.max(0, total - reserved), executionEnabled: enabled === true };
+}
+function allowanceWindow(policy2, at) {
+  if (policy2?.period !== "UTC_MONTH") return { period: "LIFETIME", startsAt: null, resetsAt: null };
+  const date = new Date(at);
+  if (!Number.isFinite(date.getTime())) throw Error("Invalid allowance clock");
+  return { period: "UTC_MONTH", startsAt: new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1)).toISOString(), resetsAt: new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)).toISOString() };
+}
+function jobsInWindow(jobs, window2) {
+  if (window2.period === "LIFETIME") return jobs;
+  const start = Date.parse(window2.startsAt), end = Date.parse(window2.resetsAt);
+  return jobs.filter((j) => {
+    const at = Date.parse(j.startedAt);
+    return !Number.isFinite(at) || at >= start && at < end;
+  });
+}
+function periodAllowance(policy2, jobs, enabled, at) {
+  const window2 = allowanceWindow(policy2, at), summary = allowanceSummary(policy2?.limit, jobsInWindow(jobs, window2).length, enabled);
+  return { ...summary, ...window2, ...policy2?.scope === "SUBSCRIPTION" ? { scope: "SUBSCRIPTION", remaining: Math.min(summary.remaining, Number.isSafeInteger(policy2.sharedRemaining) ? Math.max(0, policy2.sharedRemaining) : 0) } : {}, lifetimeReserved: jobs.length, ...policy2?.billingStatus ? { billingStatus: policy2.billingStatus } : {} };
+}
+function jobWithinAllowance(policy2, jobs, job) {
+  const at = Date.parse(job.startedAt);
+  if (policy2?.period === "UTC_MONTH" && !Number.isFinite(at)) return false;
+  const rows = jobsInWindow(jobs, allowanceWindow(policy2, at));
+  const ordinal = rows.findIndex((j) => j.slot === job.slot) + 1;
+  return ordinal > 0 && ordinal <= allowanceSummary(policy2?.limit, 0, false).limit;
+}
+var init_allowance = __esm({
+  "forge/src/customer/allowance.mjs"() {
+  }
+});
+
+// forge/src/customer/entitlement.mjs
+function customerRunLimit(env, context) {
+  const mode = env.READYCHECK_CUSTOMER_ACCESS_MODE ?? "MANUAL";
+  const id = context?.installationAri?.installationId;
+  if (!id) return 0;
+  if (mode === "MANUAL") return installationRunLimit(env.READYCHECK_CUSTOMER_RUN_LIMITS, id);
+  if (mode === "FREE_TRIAL") return Math.max(cap(env.READYCHECK_CUSTOMER_TRIAL_RUNS), installationRunLimit(env.READYCHECK_CUSTOMER_RUN_LIMITS, id));
+  if (mode !== "MARKETPLACE") return 0;
+  const license = context.license;
+  if (!["PRODUCTION", "DEVELOPMENT", "STAGING"].includes(context.environmentType) || license?.active !== true) return 0;
+  if (license.isEvaluation === true) return cap(env.READYCHECK_CUSTOMER_TRIAL_RUNS);
+  if (license.isEvaluation === false) return cap(env.READYCHECK_CUSTOMER_LICENSED_RUNS);
+  return Math.min(cap(env.READYCHECK_CUSTOMER_TRIAL_RUNS), cap(env.READYCHECK_CUSTOMER_LICENSED_RUNS));
+}
+function customerRunPolicy(env, context) {
+  const limit = customerRunLimit(env, context);
+  const requested = env.READYCHECK_CUSTOMER_ALLOWANCE_PERIOD ?? "LIFETIME";
+  if (!["LIFETIME", "UTC_MONTH"].includes(requested)) return { limit: 0, period: "LIFETIME" };
+  const paid = env.READYCHECK_CUSTOMER_ACCESS_MODE === "MARKETPLACE" && context?.license?.active === true && context.license.isEvaluation === false;
+  return { limit, period: paid && requested === "UTC_MONTH" ? "UTC_MONTH" : "LIFETIME" };
+}
+var cap;
+var init_entitlement = __esm({
+  "forge/src/customer/entitlement.mjs"() {
+    init_allowance();
+    cap = (value) => /^(0|[1-9]\d{0,4})$/.test(String(value ?? "")) && Number(value) <= 1e4 ? Number(value) : 0;
+  }
+});
+
+// forge/src/customer/billing-policy.mjs
+async function synchronizedPolicy({ env, context, fetchPolicy, now = Date.now }) {
+  const base = customerRunPolicy(env, context);
+  if (env.READYCHECK_CUSTOMER_BILLING_SYNC !== "true") return base;
+  const deny = { limit: 0, period: "UTC_MONTH", billingStatus: "PENDING" };
+  if (env.READYCHECK_CUSTOMER_ACCESS_MODE !== "MARKETPLACE" || !context?.installationAri?.installationId || context.license?.active !== true) return deny;
+  if (context.license.isEvaluation === true) return base;
+  if (context.license.isEvaluation !== false || !context.license.ccpEntitlementId) return deny;
+  try {
+    const value = await fetchPolicy();
+    if (value?.billingStatus !== "SYNCED" || value.entitlementId !== context.license.ccpEntitlementId || value.period !== "UTC_MONTH" || !Number.isSafeInteger(value.limit) || value.limit < 0 || value.limit > 1e4 || !Number.isFinite(value.expiresAt) || value.expiresAt <= now() || value.expiresAt > now() + 3e5) return deny;
+    if (value.scope === "SUBSCRIPTION" && (!Number.isSafeInteger(value.sharedRemaining) || value.sharedRemaining < 0 || value.sharedRemaining > value.limit)) return deny;
+    return { limit: Math.min(base.limit, value.limit), period: "UTC_MONTH", billingStatus: "SYNCED", ...value.scope === "SUBSCRIPTION" ? { scope: "SUBSCRIPTION", sharedRemaining: value.sharedRemaining } : {} };
+  } catch {
+    return deny;
+  }
+}
+var init_billing_policy = __esm({
+  "forge/src/customer/billing-policy.mjs"() {
+    init_entitlement();
+  }
+});
+
+// runner/workflow.mjs
+var import_node_crypto3, fingerprint;
+var init_workflow = __esm({
+  "runner/workflow.mjs"() {
+    import_node_crypto3 = require("node:crypto");
+    fingerprint = (value) => (0, import_node_crypto3.createHash)("sha256").update(JSON.stringify(value)).digest("hex");
+  }
+});
+
+// runner/integration/core.mjs
+function makeMission(issue, draft2) {
+  if (!Array.isArray(draft2.criteria) || !draft2.criteria.length || draft2.criteria.length > 12 || draft2.criteria.some((c) => typeof c !== "string" || !c.trim() || c.length > 2e3)) throw Error("Provide 1\u201312 concrete criteria");
+  for (const key of ["assumptions", "questions"]) if (draft2[key] !== void 0 && (!Array.isArray(draft2[key]) || draft2[key].length > 12 || draft2[key].some((c) => typeof c !== "string" || c.length > 2e3))) throw Error("Invalid " + key);
+  const mission = { protocolVersion: "approval-separated-v2", issueKey: issue.key, sourceHash: issueFingerprint(issue), title: issue.title, criteria: draft2.criteria.map((c) => c.trim()), assumptions: draft2.assumptions ?? [], questions: draft2.questions ?? [] };
+  return { ...mission, version: fingerprint(mission) };
+}
+var issueFingerprint;
+var init_core = __esm({
+  "runner/integration/core.mjs"() {
+    init_workflow();
+    issueFingerprint = (i) => fingerprint({ key: i.key, title: i.title, description: i.description });
+  }
+});
+
+// forge/src/review/check-shapes.mjs
+function cleanText(value) {
+  return String(value).replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, " ").replace(/[\u00AD\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").replace(/\s+/g, " ").trim();
+}
+function build(kind, parts) {
+  const inner = parts.map((p) => cleanText(p));
+  if (inner.some((p, i) => !p && !(kind === "FILL_THEN_SEE" && i === 2))) throw Error("Add text to every quoted part of this check.");
+  if (inner.some((p) => p.includes('"'))) throw Error("Remove the double quote from inside the text. A check cannot contain one.");
+  for (const p of inner) {
+    const m = QUOTE_LOOKALIKE.exec(p);
+    if (m) throw Error(`Remove the quote-like character ${codePoint(m[0])} from the text. Use plain text inside the quotes.`);
+  }
+  if (kind === "FILL_THEN_SEE" && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
+  const text = compose[kind](inner);
+  if (text.length > MAX_CHECK_LENGTH) throw Error(`Shorten this check to at most ${MAX_CHECK_LENGTH} characters.`);
+  return { kind, text };
+}
+function fromSentence(sentence, expected) {
+  const text = cleanText(sentence);
+  if (!text) throw Error("Add text to this check. It is empty.");
+  for (const kind of CHECK_KINDS) {
+    const m = LENIENT[kind].exec(text);
+    if (!m) continue;
+    if (expected && expected !== kind) throw Error(`Set kind to ${kind}: the text is a ${kind} sentence but kind says ${expected}.`);
+    return build(kind, m.slice(1));
+  }
+  return null;
+}
+function normaliseCheck(input) {
+  if (typeof input === "string") {
+    const out = fromSentence(input);
+    if (!out) throw notRecognised();
+    return out;
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw Error('Send each check as {"kind","text"} or as one sentence.');
+  const kind = input.kind;
+  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE or FILL_THEN_SEE.");
+  if (FIELDS[kind] && input.text === void 0) {
+    const parts = FIELDS[kind].map((f) => input[f]);
+    if (parts.some((p) => typeof p !== "string")) throw Error(HELP[kind]);
+    return build(kind, parts);
+  }
+  if (typeof input.text !== "string") throw Error("Add text to this check.");
+  if (input.text.length > MAX_CHECK_LENGTH * 4) throw Error(`Shorten this check to at most ${MAX_CHECK_LENGTH} characters.`);
+  const sentence = fromSentence(input.text, kind);
+  if (sentence) return sentence;
+  if (HELP[kind]) throw Error(HELP[kind]);
+  return build(kind, [input.text]);
+}
+function parseCheck(line) {
+  const text = String(line ?? "").trim();
+  for (const kind of CHECK_KINDS) {
+    const m = STRICT[kind].exec(text);
+    if (!m) continue;
+    if (kind === "FILL_THEN_SEE") return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
+    return kind === "CLICK_THEN_SEE" ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
+  }
+  return { kind: "FREE_TEXT" };
+}
+function parseSuggestedChecks(raw) {
+  let items;
+  if (Array.isArray(raw)) items = raw;
+  else {
+    if (typeof raw !== "string" || !raw.trim()) throw Error("Send checks as a JSON array or as one sentence per line.");
+    if (raw.length > MAX_INPUT_LENGTH) throw Error(`Shorten the checks input to at most ${MAX_INPUT_LENGTH} characters.`);
+    if (raw.trim().startsWith("[")) {
+      try {
+        items = JSON.parse(raw);
+      } catch {
+        throw Error('Send checks as a valid JSON array of {"kind","text"} objects. The JSON could not be read.');
+      }
+      if (!Array.isArray(items)) throw Error("Send checks as a JSON array, not a single object.");
+    } else items = raw.split(/\r?\n|\u2028|\u2029/).map((l) => l.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  }
+  if (!items.length) throw Error("Send at least one check.");
+  if (items.length > MAX_CHECKS) throw Error(`Send at most ${MAX_CHECKS} checks.`);
+  return items.map((item, i) => {
+    try {
+      return normaliseCheck(item);
+    } catch (e) {
+      throw Error(e.notRecognised ? `Check ${i + 1} is not a recognised sentence. ${SHAPE_HELP}` : `Check ${i + 1}: ${e.message}`);
+    }
+  });
+}
+function cleanAgentName(value) {
+  if (value === void 0 || value === null) return null;
+  if (typeof value !== "string") throw Error("Send agent as a short name, or leave it out.");
+  const name = cleanText(value.slice(0, 400));
+  if (name.length > MAX_AGENT_LENGTH || value.length > 400) throw Error(`Shorten agent to at most ${MAX_AGENT_LENGTH} characters.`);
+  return name || null;
+}
+var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, FIELDS, HELP, EXAMPLE_CHECKS, onlyExampleChecks;
+var init_check_shapes = __esm({
+  "forge/src/review/check-shapes.mjs"() {
+    MAX_CHECKS = 12;
+    MAX_CHECK_LENGTH = 300;
+    MAX_AGENT_LENGTH = 40;
+    MAX_INPUT_LENGTH = 8e3;
+    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE"];
+    STRICT = {
+      SEE: /^See "([^"\n]+)"\.?$/,
+      NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
+      CLICK_THEN_SEE: /^From "([^"\n]+)", click "([^"\n]+)", then see "([^"\n]+)"\.?$/,
+      FILL_THEN_SEE: /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/
+    };
+    SENSITIVE_FIELD = /password|credit.?card|card.?number|security.?code|api.?key|secret|token/i;
+    LENIENT = {
+      SEE: /^see\s*"([^"]+)"\s*\.?$/i,
+      NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
+      CLICK_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*click\s*"([^"]+)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i,
+      FILL_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*fill\s*"([^"]+)"\s*with\s*"([^"]*)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i
+    };
+    compose = {
+      SEE: ([a]) => `See "${a}".`,
+      NOT_SEE: ([a]) => `Must not see "${a}".`,
+      CLICK_THEN_SEE: ([a, b, c]) => `From "${a}", click "${b}", then see "${c}".`,
+      FILL_THEN_SEE: ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then see "${d}".`
+    };
+    QUOTE_LOOKALIKE = /[\u02BA\u02EE\u2033\u2034\u2036\u2037\u275D\u275E\u3003\u301D-\u301F\uFF02]|(?![\u2018\u2019])[\p{Pi}\p{Pf}]/u;
+    codePoint = (c) => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+    SHAPE_HELP = 'Use See "A"., From "A", click "B", then see "C". or the fill form.';
+    notRecognised = () => Object.assign(Error("Not a recognised check sentence. " + SHAPE_HELP), { notRecognised: true });
+    CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
+    FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
+    FIELDS = { CLICK_THEN_SEE: ["from", "click", "see"], FILL_THEN_SEE: ["from", "fill", "with", "see"] };
+    HELP = { CLICK_THEN_SEE: CLICK_HELP, FILL_THEN_SEE: FILL_HELP };
+    EXAMPLE_CHECKS = Object.freeze([
+      'See "Pack for your next adventure."',
+      'See "3 products"',
+      'From "3 products", click "Available only", then see "2 products".'
+    ]);
+    onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length > 0 && criteria.every((c) => EXAMPLE_CHECKS.includes(String(c ?? "").trim()));
+  }
+});
+
+// forge/src/review/preview-plan.mjs
+function previewCriterionKind(criterion) {
+  const text = String(criterion ?? "").trim();
+  if (/^HTTP 200[.!]?$/i.test(text)) return "HTTP_STATUS";
+  if (/^Title contains ["“][^"“”]+["”][.!]?$/i.test(text)) return "DOCUMENT_TITLE";
+  return "BROWSER_REQUIRED";
+}
+var init_preview_plan = __esm({
+  "forge/src/review/preview-plan.mjs"() {
+  }
+});
+
+// forge/src/review/ticket-draft.mjs
+function quotesOf(text) {
+  if ((text.match(/"/g) ?? []).length % 2) return null;
+  const out = [];
+  for (const m of text.matchAll(/"([^"]*)"/g)) {
+    const inner = m[1];
+    if (!inner || inner !== inner.trim() || inner.length > MAX_QUOTED) return null;
+    out.push({ text: inner, start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}
+function negated(masked, quotes, i) {
+  const q = quotes[i];
+  const before = masked.slice(0, q.start).replace(NEGATED_VERB, (m) => "not".padEnd(m.length, " "));
+  if (lastIndex(NEGATIVE, before) > lastIndex(POSITIVE, before)) return true;
+  const stop = quotes[i + 1]?.start ?? masked.length;
+  return NEGATED_AFTER.test(masked.slice(q.end, stop));
+}
+function readLine(raw, seen) {
+  const keep = () => [{ check: raw.slice(0, MAX_RAW), prose: true }];
+  const exact = (check) => ({ check, prose: false });
+  const text = cleanText(raw);
+  if (text && (previewCriterionKind(text) !== "BROWSER_REQUIRED" || OTHER_FORM.test(text) || parseCheck(text).kind === "FILL_THEN_SEE")) return [exact(text)];
+  if (!text.includes('"')) return keep();
+  try {
+    const known = normaliseCheck(text), shape = parseCheck(known.text);
+    if (shape.kind === "SEE") note(seen, shape.see);
+    if (shape.kind === "CLICK_THEN_SEE") move(seen, shape.see);
+    return [exact(known.text)];
+  } catch {
+  }
+  const quotes = quotesOf(text);
+  if (!quotes?.length || /\?\s*$/.test(text)) return keep();
+  const masked = text.replace(/"[^"]*"/g, (m) => '"' + "_".repeat(m.length - 2) + '"').replace(STATE_NOT_ACTION, (m) => " ".repeat(m.length));
+  const verbs = [...masked.matchAll(ACTION)];
+  const prose = () => {
+    if (verbs.length) for (const q of quotes) move(seen, q.text);
+    return keep();
+  };
+  if (AVOID.test(masked) || quotes.some((_, i) => negated(masked, quotes, i))) return prose();
+  try {
+    if (!verbs.length) return quotes.map((q) => {
+      const c = normaliseCheck({ kind: "SEE", text: q.text }).text;
+      note(seen, q.text);
+      return exact(c);
+    });
+    if (verbs.length !== 1 || quotes.length !== 2) return prose();
+    const [control, after] = quotes, verb = verbs[0];
+    if (verb.index > control.start || !CONTROL_GAP.test(masked.slice(verb.index + verb[0].length, control.start)) || !OUTCOME.test(masked.slice(control.end, after.start))) return prose();
+    const prior = seen.get(skeleton(after.text));
+    const before = prior && !prior.ambiguous && !prior.moved && prior.value && prior.value !== after.text ? prior.value : "";
+    if (!before) return prose();
+    const check = normaliseCheck({ kind: "CLICK_THEN_SEE", from: before, click: control.text, see: after.text }).text;
+    move(seen, after.text);
+    return [exact(check)];
+  } catch {
+    return prose();
+  }
+}
+function note(seen, text) {
+  const k = skeleton(text);
+  if (!k) return;
+  const prior = seen.get(k);
+  if (!prior) seen.set(k, { value: text, ambiguous: false, moved: false });
+  else if (!prior.value) prior.value = text;
+  else if (prior.value !== text) prior.ambiguous = true;
+}
+function move(seen, text) {
+  const k = skeleton(text);
+  if (!k) return;
+  const prior = seen.get(k);
+  if (prior) prior.moved = true;
+  else seen.set(k, { value: "", ambiguous: false, moved: true });
+}
+function draftChecksFromTicket(description) {
+  const lines = String(description ?? "").split(/\r?\n+|\u2028|\u2029/).map(stripBullet).filter(Boolean);
+  const seen = /* @__PURE__ */ new Map(), found = [], exactLines = /* @__PURE__ */ new Set();
+  const section = acSection(lines);
+  const proseAllowed = (i) => !headingOf(lines[i]) && (!section.hasAc || section.inAc.has(i));
+  for (const [i, line] of lines.entries()) {
+    for (const { check, prose } of readLine(line, seen)) {
+      if (!prose) exactLines.add(i);
+      if (prose && !proseAllowed(i)) continue;
+      if (!check || found.some((f) => f.check === check)) continue;
+      found.push({ check, prose, source: line.slice(0, MAX_RAW) });
+    }
+  }
+  const ordered = [...found.filter((f) => !f.prose), ...found.filter((f) => f.prose)].slice(0, MAX_CHECKS);
+  return { criteria: ordered.map((f) => f.check), sources: ordered.map((f) => f.source), ...ticketCriteriaOf(lines, exactLines) };
+}
+function headingOf(line) {
+  const t = title(line), bare = t.replace(/\s*:\s*$/, "");
+  if (AC_TITLE.test(bare)) return "AC";
+  if (HEADING_MARK.test(line) || OTHER_TITLE.test(bare) || /:$/.test(t) && words(bare) <= 5) return "OTHER";
+  return "";
+}
+function acSection(lines) {
+  const items = lines.map((line, i) => ({ line, i, heading: headingOf(line), inline: INLINE_AC.exec(title(line))?.[1] ?? "" }));
+  const under = [], inAcSet = /* @__PURE__ */ new Set();
+  let inAc = false, hasAc = false;
+  for (const it of items) {
+    if (it.inline) {
+      inAc = hasAc = true;
+      under.push({ ...it, line: it.inline });
+      inAcSet.add(it.i);
+      continue;
+    }
+    if (it.heading) {
+      inAc = it.heading === "AC";
+      hasAc ||= inAc;
+      continue;
+    }
+    if (inAc) {
+      under.push(it);
+      inAcSet.add(it.i);
+    }
+  }
+  return { items, under, hasAc, inAc: inAcSet };
+}
+function ticketCriteriaOf(lines, exactLines) {
+  const { items, under, hasAc } = acSection(lines);
+  const pool = hasAc ? under.filter((it) => words(it.line) >= 2) : items.filter((it) => !it.heading && words(it.line) >= 3);
+  const out = [];
+  for (const it of pool) {
+    const text = it.line.slice(0, MAX_RAW);
+    if (exactLines.has(it.i) || NOT_CRITERION.test(text) || out.includes(text)) continue;
+    out.push(text);
+  }
+  return { ticketCriteria: out.slice(0, MAX_CHECKS), ticketCriteriaCut: out.length > MAX_CHECKS };
+}
+var MAX_QUOTED, MAX_RAW, ACTION, CONTROL_GAP, OUTCOME, POSITIVE, NEGATIVE, NEGATED_VERB, AUX, NEGATED_AFTER, STATE_NOT_ACTION, OTHER_FORM, stripBullet, lastIndex, skeleton, AVOID, HEADING_MARK, AC_TITLE, OTHER_TITLE, title, words, INLINE_AC, NOT_CRITERION;
+var init_ticket_draft = __esm({
+  "forge/src/review/ticket-draft.mjs"() {
+    init_check_shapes();
+    init_preview_plan();
+    MAX_QUOTED = 200;
+    MAX_RAW = 2e3;
+    ACTION = /\b(?:click(?:s|ed|ing)?|select(?:s|ed|ing)?|press(?:es|ed|ing)?|choos(?:e|es|ing)|chose|tap(?:s|ped|ping)?)\b/gi;
+    CONTROL_GAP = /^\s*(?:on\s+)?(?:the\s+)?(?:(?:button|link|tab|option|filter|checkbox|toggle|menu\s+item|item|icon|control)\s+)?$/i;
+    OUTCOME = /\b(?:shows?|displays?|sees?|appears?|reads?|says?|lists?|reveals?|becomes?|(?:changes?|updates?|switches|goes)\s+(?:[\w-]+\s+){0,3}?to)\b/i;
+    POSITIVE = /\b(?:shows?|shown|displays?|displayed|sees?|seen|appears?|reads?|says?|lists?|listed|reveals?|contains?|includes?|has|have|restores?|keeps?|visible)\b/gi;
+    NEGATIVE = /\b(?:not|never|no\s+longer|cannot|without|unless|no|hid(?:e|es|den|ing)|disappear\w*|remov\w*|gone|missing|absent|instead\s+of|rather\s+than)\b|n['\u2019]t\b/gi;
+    NEGATED_VERB = /(?:\b(?:not|never|no\s+longer|cannot)|n['\u2019]t)\s+(?:[\w-]+\s+){0,2}?(?:shows?|shown|displays?|displayed|sees?|seen|appears?|reads?|says?|lists?|listed|reveals?|contains?|includes?|has|have|be\s+visible|visible)\b/gi;
+    AUX = "(?:is|are|was|were|should|must|will|would|does|do|did|has|have|can|could)";
+    NEGATED_AFTER = new RegExp(`^\\s*(?:(?:button|link|text|message|label|badge|banner|item|option|row|card)\\s+)?(?:${AUX}n['\u2019]t\\b|(?:${AUX}\\s+)?(?:(?:also|then|now)\\s+)?(?:not\\b|no\\s+longer\\b|never\\b|hidden\\b|gone\\b|removed\\b|missing\\b|absent\\b|disappears?\\b))`, "i");
+    STATE_NOT_ACTION = /\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi;
+    OTHER_FORM = /^(?:HTTP 200[.!]?|Has button "[^"]+"[.!]?)$/i;
+    stripBullet = (s) => s.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim();
+    lastIndex = (re, text) => {
+      let at = -1;
+      for (const m of text.matchAll(re)) at = m.index;
+      return at;
+    };
+    skeleton = (text) => /\d/.test(text) ? text.replace(/\d+/g, "#") : "";
+    AVOID = new RegExp([
+      String.raw`\b(?:not|never|cannot|no\s+longer|no\s+more|without|hidden|hide|removed?|gone|disappear\w*|dropped|stop(?:s|ped|ping)?|instead\s+of)\b`,
+      String.raw`n['\u2019]t\b`,
+      String.raw`\b(?:fix\w*|bugs?|replac\w*|renam\w*|chang\w*|previously|used\s+to|broken|wrongly|incorrectly)\b`,
+      String.raw`\bfrom\b.*\bto\b`,
+      String.raw`\b(?:error|issue|problem)s?\s+(?:where|when|that|in\s+which)\b`
+    ].join("|"), "i");
+    HEADING_MARK = /^(?:#{1,6}\s+|h[1-6]\.\s+)/i;
+    AC_TITLE = /^(?:acceptance\s+criteria|acceptance\s+tests?|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)$/i;
+    OTHER_TITLE = /^(?:notes?|technical\s+notes?|implementation(?:\s+notes)?|out\s+of\s+scope|background|context|description|design|dependencies|links?|resources|test(?:ing)?\s+notes|scope|summary|user\s+story|story|details|(?:open\s+)?questions|preview|problem|goal|why|steps\s+to\s+reproduce)$/i;
+    title = (line) => line.replace(HEADING_MARK, "").replace(/\*+|_{2,}/g, "").trim();
+    words = (text) => text.split(/\s+/).filter(Boolean).length;
+    INLINE_AC = /^(?:acceptance\s+criteria|a\.?c\.?)\s*:\s*(\S.*)$/i;
+    NOT_CRITERION = /^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
+  }
+});
+
+// forge/src/review/version.mjs
+function checksVersionOf(history = [], revision) {
+  const list = Array.isArray(history) ? history : [];
+  const upTo = Number.isInteger(revision) ? Math.max(0, Math.min(revision, list.length)) : list.length;
+  let n = 0;
+  for (let i = 0; i < upTo; i++) if (list[i]?.type === "DRAFT_SAVED") n++;
+  return n;
+}
+function checksVersions(history = []) {
+  let n = 0;
+  return (Array.isArray(history) ? history : []).map((e) => e?.type === "DRAFT_SAVED" ? ++n : n);
+}
+var init_version = __esm({
+  "forge/src/review/version.mjs"() {
+  }
+});
+
+// forge/src/review/service.mjs
+function panelRequest(context, payload = {}) {
+  const id = context.extension?.issue?.id;
+  if (!context.accountId || !/^\d+$/.test(String(id ?? ""))) throw Error("Open ReadyCheck on a Jira issue while signed in.");
+  return { id: String(id), actor: context.accountId, input: { ...payload, origin: "JIRA_PANEL" } };
+}
+function suggest(issue) {
+  const source = issue.description.trim();
+  const { criteria, sources, ticketCriteria, ticketCriteriaCut } = draftChecksFromTicket(source);
+  return { criteria, sources, ticketCriteria, ticketCriteriaCut, assumptions: [], questions: source ? [] : ["What should a person be able to do, and what should they see?"], sourceHash: issueFingerprint(issue), method: "Checks were drafted from the quoted text in the ticket, without AI. Lines with no quoted text are kept as written." };
+}
+function cleanNotCovered(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const v of list) {
+    const t = typeof v === "string" ? v.trim().slice(0, 2e3) : "";
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, 12);
+}
+function statusOf(event, issue) {
+  if (!event) return "EMPTY";
+  if (event.mission.sourceHash !== issueFingerprint(issue)) return "STALE";
+  return event.type === "APPROVED" ? "APPROVED" : event.mission.questions.length ? "NEEDS_CLARIFICATION" : "DRAFT";
+}
+function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+  const key = (id, n) => `review-v1:${id}:${n}`;
+  async function history(id) {
+    const events = [];
+    for (let n = 1; n <= LIMIT; n++) {
+      const e = await store4.get(key(id, n));
+      if (!e) break;
+      events.push(e);
+    }
+    return events;
+  }
+  async function load(id) {
+    await assertPrivacyActive(store4);
+    const issue = await readIssue(id);
+    const events = await history(issue.id);
+    const current = events.at(-1);
+    const sourceHash = issueFingerprint(issue);
+    return { issue, sourceHash, agentSuggestion: await suggestionFor(issue.id, sourceHash), revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, canEdit: await canEdit(issue.id), execution: "DISABLED" };
+  }
+  async function suggestionFor(id, sourceHash) {
+    const saved = await store4.get(suggestionKey(id));
+    if (!saved || !Array.isArray(saved.checks)) return null;
+    const out = { checks: saved.checks.filter((c) => typeof c?.kind === "string" && typeof c?.text === "string").map((c) => ({ kind: c.kind, text: c.text, ...typeof c.source === "string" && c.source.trim() ? { source: c.source.trim().slice(0, 300) } : {} })), agent: typeof saved.agent === "string" ? saved.agent : null, at: saved.at ?? null, stale: saved.sourceHash !== sourceHash };
+    if (saved.checksFrom === "AI_DRAFT") out.checksFrom = "AI_DRAFT";
+    const questions = Array.isArray(saved.openQuestions) ? saved.openQuestions.filter((t) => typeof t === "string" && t.trim()).map((t) => t.trim().slice(0, 300)).slice(0, 8) : [];
+    if (questions.length) out.openQuestions = questions;
+    return out;
+  }
+  async function fromAiDraft(state, criteria) {
+    const saved = await store4.get(suggestionKey(state.issue.id));
+    const drafted = saved?.checksFrom === "AI_DRAFT" && saved.sourceHash === state.sourceHash && Array.isArray(saved.checks) ? saved.checks.map((c) => c?.text) : [];
+    const earlier = state.current?.checksFrom === "AI_DRAFT" ? state.current.mission?.criteria ?? [] : [];
+    return criteria.some((c) => drafted.includes(c) || earlier.includes(c));
+  }
+  async function suggestChecks(id, input = {}, actor) {
+    const checks = parseSuggestedChecks(input.checks), agent = cleanAgentName(input.agent);
+    const state = await load(id);
+    if (input.issueKey !== void 0 && state.issue.key !== input.issueKey) throw Error("Use the current Jira key for this ticket. Its key changed, so nothing was saved.");
+    if (state.canEdit !== true) throw Error("You need Edit Issues permission on this ticket to suggest checks. Nothing was saved.");
+    const record = { checks, agent, ...typeof actor === "string" && /^[A-Za-z0-9:-]{1,128}$/.test(actor) ? { actor } : {}, at: clock(), sourceHash: state.sourceHash };
+    await assertPrivacyActive(store4);
+    await store4.set(suggestionKey(state.issue.id), record);
+    return { issueKey: state.issue.key, accepted: checks.length };
+  }
+  async function dismissSuggestion(id, actor, input = {}) {
+    if (!actor) throw Error("Sign in to Jira before dismissing a suggestion.");
+    const state = await load(id);
+    if (state.canEdit !== true) throw Error("You need Edit Issues permission to dismiss suggested checks.");
+    await assertPrivacyActive(store4);
+    const saved = await store4.get(suggestionKey(state.issue.id));
+    if (!saved || typeof input?.at !== "string" || saved.at !== input.at) return { dismissed: false };
+    await store4.delete(suggestionKey(state.issue.id));
+    return { dismissed: true };
+  }
+  async function mutate(id, input, actor, type) {
+    if (!actor) throw Error("Sign in to Jira before changing a review.");
+    const state = await load(id);
+    if (!state.canEdit) throw Error("You need Edit Issues permission to save or approve these checks.");
+    if (!Number.isInteger(input.revision) || input.revision !== state.revision) throw Error("Another reviewer changed these checks. Refresh before saving or approving. Your edits have not been saved.");
+    if (state.revision >= LIMIT) throw Error("ReadyCheck keeps 50 history entries per ticket. Existing history is preserved.");
+    if (input.sourceHash !== state.sourceHash) throw Error("The Jira ticket changed. Refresh and review its current requirements.");
+    let mission;
+    if (type === "APPROVED") {
+      if (!state.current || state.status === "STALE" || state.current.mission.version !== input.version) throw Error("Save and review the current checks before approving.");
+      if (state.status === "APPROVED") throw Error("This version is already approved.");
+      if (state.current.mission.questions.length) throw Error("Resolve the open questions, then save before approving.");
+      if (input.confirm !== true) throw Error("Explicit confirmation is required.");
+      mission = state.current.mission;
+    } else mission = makeMission(state.issue, input.draft);
+    const fromExamples = type === "APPROVED" ? state.current.checksFrom === "EXAMPLES" : input.examples === true && onlyExampleChecks(mission.criteria);
+    const notCovered = type === "APPROVED" ? cleanNotCovered(state.current.notCovered) : cleanNotCovered(input.notCovered);
+    const fromAi = !fromExamples && (type === "APPROVED" ? state.current.checksFrom === "AI_DRAFT" : input.checksFrom === "AI_DRAFT" && await fromAiDraft(state, mission.criteria));
+    const latest = await readIssue(state.issue.id);
+    if (issueFingerprint(latest) !== state.sourceHash) throw Error("The Jira ticket changed while you were reviewing. Refresh and try again.");
+    const event = { revision: state.revision + 1, type, mission, actor, at: clock(), ...type === "APPROVED" ? { executionMode: executionMode() } : {}, subjectAccountIds: Array.isArray(state.issue.subjectAccountIds) ? state.issue.subjectAccountIds : [], source: type === "DRAFT_SAVED" ? input.origin === "ROVO" ? "ROVO" : "JIRA_PANEL" : "JIRA_PANEL", ...fromExamples ? { checksFrom: "EXAMPLES" } : fromAi ? { checksFrom: "AI_DRAFT" } : {}, ...notCovered.length ? { notCovered } : {} };
+    try {
+      await assertPrivacyActive(store4);
+      await store4.create(key(state.issue.id, event.revision), event);
+    } catch {
+      throw Error("The save could not be confirmed or another reviewer saved first. Refresh before retrying; your text remains in the editor.");
+    }
+    return load(state.issue.id);
+  }
+  return { load, suggestChecks, dismissSuggestion, suggest: async (id) => suggest(await readIssue(id)), save: (id, input, actor) => mutate(id, input, actor, "DRAFT_SAVED"), approve: (id, input, actor) => mutate(id, input, actor, "APPROVED") };
+}
+var LIMIT, suggestionKey;
+var init_service = __esm({
+  "forge/src/review/service.mjs"() {
+    init_fence();
+    init_core();
+    init_check_shapes();
+    init_ticket_draft();
+    init_version();
+    LIMIT = 50;
+    suggestionKey = (id) => `check-suggestion-v1:${id}`;
+  }
+});
+
+// forge/src/review/sign-in-path.mjs
+function validateSignInPath(raw, previewUrl) {
+  const value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (value.length > 200) throw Error("Test sign-in link is too long.");
+  if (!value.startsWith("/") || value.startsWith("//")) throw Error("Test sign-in link must be a path on the preview that starts with one \u201C/\u201D.");
+  if (/[\s\u0000-\u001f\u007f\\@#]/.test(value)) throw Error("Test sign-in link cannot contain spaces, \u201C\\\u201D, \u201C@\u201D or \u201C#\u201D.");
+  let origin;
+  try {
+    origin = new URL(previewUrl).origin;
+  } catch {
+    throw Error("Save a preview site before adding a test sign-in link.");
+  }
+  let resolved;
+  try {
+    resolved = new URL(value, origin + "/");
+  } catch {
+    throw Error("Test sign-in link is not a valid path.");
+  }
+  if (resolved.origin !== origin || resolved.username || resolved.password || resolved.hash) throw Error("Test sign-in link must stay on the preview site.");
+  return value;
+}
+var init_sign_in_path = __esm({
+  "forge/src/review/sign-in-path.mjs"() {
+  }
+});
+
+// forge/src/review/project-config.mjs
+function isVercelPreview(raw) {
+  try {
+    const u = new URL(String(raw ?? "").trim());
+    return u.protocol === "https:" && isVercelHost(u.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+function validateAnyHostUrl(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) throw Error("Enter a public HTTPS preview URL.");
+  if (value.length > 500) throw Error("Preview URL is too long.");
+  let u;
+  try {
+    u = new URL(value);
+  } catch {
+    throw Error("Preview URL must be a valid HTTPS address.");
+  }
+  if (u.protocol !== "https:") throw Error("Preview URL must use HTTPS.");
+  if (u.username || u.password || u.port || u.hash || /^[a-z]+:\/\/[^/?#]*[@:]/i.test(value)) throw Error("Preview URL cannot include credentials, custom ports or fragments.");
+  if (u.search || u.pathname !== "/" || /[?#]/.test(value)) throw Error("Use the home address of the site, with nothing after the slash.");
+  const host = u.hostname, typed = value.toLowerCase();
+  if (typed !== u.origin && typed !== u.origin + "/") throw Error(NOT_PUBLIC);
+  const labels = host.split(".");
+  if (host.length > 253 || labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l))) throw Error(NOT_PUBLIC);
+  const tld = labels.at(-1);
+  if (!/^[a-z]{2,63}$/.test(tld) && !/^xn--[a-z0-9-]{1,59}$/.test(tld)) throw Error(NOT_PUBLIC);
+  if (DENIED_HOSTS.some((d) => host === d || host.endsWith("." + d))) throw Error(NOT_PUBLIC);
+  return u.origin + "/";
+}
+function validatePreviewUrl(raw, { anyHost = anyHostEnabled() } = {}) {
+  const value = String(raw ?? "").trim();
+  if (!value) throw Error("Enter a public HTTPS preview URL.");
+  if (value.length > 500) throw Error("Preview URL is too long.");
+  let u;
+  try {
+    u = new URL(value);
+  } catch {
+    throw Error("Preview URL must be a valid HTTPS address.");
+  }
+  if (u.protocol !== "https:") throw Error("Preview URL must use HTTPS.");
+  if (u.username || u.password || u.port || u.hash) throw Error("Preview URL cannot include credentials, custom ports or fragments.");
+  const host = u.hostname.toLowerCase();
+  if (!ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length)) {
+    if (anyHost === true) return validateAnyHostUrl(value);
+    throw Error("Preview URL must be hosted on *.vercel.app.");
+  }
+  return u.href;
+}
+function validateProjectConfig(input = {}) {
+  const repository = String(input.repository ?? "").trim();
+  const vercelProject = String(input.vercelProject ?? "").trim();
+  const vercelTeam = String(input.vercelTeam ?? "").trim();
+  const qaStatus = String(input.qaStatus ?? "Ready for QA").trim() || "Ready for QA";
+  const defaultPreviewUrlRaw = String(input.defaultPreviewUrl ?? "").trim();
+  if (repository && !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(repository)) throw Error("Repository must use owner/repo format.");
+  if (vercelProject && !/^([a-z0-9]+-)*[a-z0-9]+$/.test(vercelProject)) throw Error("Vercel project slug must be lowercase letters, numbers and hyphens.");
+  if (vercelTeam && !/^([a-z0-9]+-)*[a-z0-9]+$/.test(vercelTeam)) throw Error("Vercel team slug must be lowercase letters, numbers and hyphens.");
+  if (qaStatus.length > 80) throw Error("QA status name is too long.");
+  const defaultPreviewUrl = defaultPreviewUrlRaw ? validatePreviewUrl(defaultPreviewUrlRaw) : "";
+  const signInPath = validateSignInPath(input.signInPath, defaultPreviewUrl);
+  return { repository, vercelProject, vercelTeam, qaStatus, defaultPreviewUrl, signInPath };
+}
+function createProjectConfigService({ store: store4, canAdminister: canAdminister2 = async () => false, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+  const key = (projectKey) => `project-config-v1:${String(projectKey).toUpperCase()}`;
+  const assertKey = (projectKey) => {
+    const k = String(projectKey ?? "").trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(k)) throw Error("Invalid Jira project key.");
+    return k;
+  };
+  async function get(projectKey) {
+    const k = assertKey(projectKey);
+    const saved = await store4.get(key(k));
+    return saved ?? { projectKey: k, repository: "", vercelProject: "", vercelTeam: "", qaStatus: "Ready for QA", defaultPreviewUrl: "", signInPath: "", updatedAt: null, updatedBy: null };
+  }
+  async function save(projectKey, input, actor) {
+    if (!actor) throw Error("Sign in to Jira before updating project settings.");
+    const k = assertKey(projectKey);
+    if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+    await assertPrivacyActive(store4);
+    const signInPath = input?.signInPath !== void 0 ? input.signInPath : String(input?.defaultPreviewUrl ?? "").trim() ? (await store4.get(key(k)))?.signInPath ?? "" : "";
+    const clean = validateProjectConfig({ ...input, signInPath });
+    const record = { projectKey: k, ...clean, updatedAt: clock(), updatedBy: actor };
+    const [summaryKey, secretKey] = testAccountKeys(k), prior = await store4.get(key(k));
+    let testAccountRemoved = false;
+    if ((prior?.defaultPreviewUrl ?? "") !== clean.defaultPreviewUrl && await store4.get(summaryKey)) {
+      if (typeof store4.delete !== "function" || typeof store4.deleteSecret !== "function") throw Error("This project has a saved test account. Change the preview on the ReadyCheck release board so the test account is removed with it.");
+      await store4.delete(summaryKey);
+      await store4.deleteSecret(secretKey);
+      testAccountRemoved = true;
+    }
+    let siteTokenRemoved = false;
+    if ((prior?.defaultPreviewUrl ?? "") !== clean.defaultPreviewUrl) {
+      const tokenKey = `site-token-v1:${k}`, token = await store4.get(tokenKey);
+      if (token?.token) {
+        if (typeof store4.delete === "function") await store4.delete(tokenKey);
+        else await store4.set(tokenKey, { invalidatedAt: record.updatedAt });
+        siteTokenRemoved = true;
+      }
+    }
+    if ((prior?.defaultPreviewUrl ?? "") !== clean.defaultPreviewUrl) {
+      const checkKey = `site-check-v1:${k}`;
+      if (await store4.get(checkKey)) {
+        if (typeof store4.delete === "function") await store4.delete(checkKey);
+        else await store4.set(checkKey, { invalidatedAt: record.updatedAt });
+      }
+    }
+    await store4.set(key(k), record);
+    return testAccountRemoved || siteTokenRemoved ? { ...record, ...testAccountRemoved ? { testAccountRemoved: true } : {}, ...siteTokenRemoved ? { siteTokenRemoved: true } : {} } : record;
+  }
+  async function saveSignInPath(projectKey, signInPath, actor) {
+    if (!actor) throw Error("Sign in to Jira before updating project settings.");
+    const k = assertKey(projectKey);
+    if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+    if (typeof signInPath !== "string") throw Error("Enter a sign-in link.");
+    const c = await get(k);
+    return save(k, { repository: c.repository, vercelProject: c.vercelProject, vercelTeam: c.vercelTeam, qaStatus: c.qaStatus, defaultPreviewUrl: c.defaultPreviewUrl, signInPath }, actor);
+  }
+  async function saveQaStatus(projectKey, qaStatus, actor) {
+    if (!actor) throw Error("Sign in to Jira before updating project settings.");
+    const k = assertKey(projectKey);
+    if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+    if (typeof qaStatus !== "string" || !qaStatus.trim()) throw Error("Choose a ticket status.");
+    const c = await get(k);
+    return save(k, { repository: c.repository, vercelProject: c.vercelProject, vercelTeam: c.vercelTeam, qaStatus, defaultPreviewUrl: c.defaultPreviewUrl, signInPath: c.signInPath ?? "" }, actor);
+  }
+  async function permissions(projectKey, actor) {
+    const k = assertKey(projectKey);
+    if (!actor) return { canConfigure: false };
+    try {
+      return { canConfigure: await canAdminister2(k, actor) === true };
+    } catch {
+      return { canConfigure: false };
+    }
+  }
+  return { get, save, saveSignInPath, saveQaStatus, permissions };
+}
+function extractPreviewContext(issue, remoteLinks = []) {
+  const previews = [], pullRequests = [], specs = [];
+  const seen = /* @__PURE__ */ new Set();
+  const addUrl = (raw, title2 = "") => {
+    if (!raw || typeof raw !== "string") return;
+    let u;
+    try {
+      u = new URL(raw.trim());
+    } catch {
+      return;
+    }
+    if (u.protocol !== "https:" || u.username || u.password) return;
+    const href = u.href;
+    if (seen.has(href)) return;
+    seen.add(href);
+    const host = u.hostname.toLowerCase();
+    if (ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length)) {
+      previews.push({ url: href, label: title2 || host });
+    } else if (host === "github.com" && /\/pull\/\d+/.test(u.pathname)) {
+      pullRequests.push({ url: href, label: title2 || u.pathname.slice(1) });
+    } else if (host.endsWith(".atlassian.net") && u.pathname.includes("/wiki/")) {
+      specs.push({ url: href, label: title2 || "Confluence spec" });
+    }
+  };
+  for (const link of Array.isArray(remoteLinks) ? remoteLinks : []) addUrl(link?.object?.url ?? link?.url, link?.object?.title ?? link?.title ?? "");
+  const text = `${issue?.title ?? ""}
+${issue?.description ?? ""}`;
+  for (const match of text.matchAll(/https:\/\/[^\s<>)"'`]+/g)) addUrl(match[0].replace(/[.,;:!?]+$/, ""));
+  return { previews: previews.slice(0, 6), pullRequests: pullRequests.slice(0, 6), specs: specs.slice(0, 6) };
+}
+var testAccountKeys, ALLOWED_PREVIEW_SUFFIXES, anyHostEnabled, isVercelHost, validSiteToken, validBuildLabel, DENIED_HOSTS, HOST_LABEL, NOT_PUBLIC, DEMO_PREVIEWS;
+var init_project_config = __esm({
+  "forge/src/review/project-config.mjs"() {
+    init_fence();
+    init_sign_in_path();
+    testAccountKeys = (k) => [`project-test-account-v1:${k}`, `project-test-secret-v1:${k}`];
+    ALLOWED_PREVIEW_SUFFIXES = [".vercel.app"];
+    anyHostEnabled = () => typeof process !== "undefined" && process?.env?.READYCHECK_ANY_HOST_ENABLED === "true";
+    isVercelHost = (host) => ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length);
+    validSiteToken = (t) => typeof t === "string" && /^rc1_[A-Za-z0-9_-]{22}$/.test(t);
+    validBuildLabel = (b) => typeof b === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(b);
+    DENIED_HOSTS = ["localhost", "local", "internal", "arpa", "test", "invalid", "simakk.co.za", "atlassian.net", "atlassian.com", "atlassian.app", "atlassian-dev.net", "onion", "alt", "home", "lan", "corp", "intranet", "private"];
+    HOST_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+    NOT_PUBLIC = "Preview URL must be a public site name. IP addresses, private names and ReadyCheck or Atlassian addresses are not accepted.";
+    DEMO_PREVIEWS = [
+      { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/", description: "Public sample catalogue made for trying ReadyCheck (Vercel)" }
+    ];
+  }
+});
+
+// forge/src/customer/history.mjs
+function validSlot(value) {
+  return Number.isSafeInteger(value) && value >= 1;
+}
+function createCustomerHistory(store4) {
+  async function tail() {
+    if (!await store4.get(customerJobKey(1))) return 0;
+    let low = 1, high = 2;
+    while (await store4.get(customerJobKey(high))) {
+      low = high;
+      if (high > Number.MAX_SAFE_INTEGER / 2) throw Error("History sequence exhausted");
+      high *= 2;
+    }
+    while (high - low > 1) {
+      const middle = low + Math.floor((high - low) / 2);
+      if (await store4.get(customerJobKey(middle))) low = middle;
+      else high = middle;
+    }
+    return low;
+  }
+  async function range(start, end) {
+    const rows = [];
+    for (let first = start; first <= end; first += 25) {
+      const batch = await Promise.all(Array.from({ length: Math.min(25, end - first + 1) }, (_, i) => store4.get(customerJobKey(first + i))));
+      if (batch.some((j, i) => !j || j.slot !== first + i)) throw Error("Customer history incomplete; no new reservation permitted");
+      rows.push(...batch);
+    }
+    return rows;
+  }
+  return { tail, range, all: async () => range(1, await tail()), async page({ before, limit = 20 } = {}) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50 || before !== void 0 && !validSlot(before)) throw Error("Invalid history cursor or page size");
+    const last = await tail(), end = before === void 0 ? last : Math.min(last, before - 1), start = Math.max(1, end - limit + 1);
+    const items = end ? await range(start, end) : [];
+    return { items: items.reverse(), nextCursor: start > 1 ? start : null };
+  } };
+}
+var customerJobKey;
+var init_history = __esm({
+  "forge/src/customer/history.mjs"() {
+    customerJobKey = (n) => "customer-job-v1:" + n;
+  }
+});
+
+// forge/src/review/test-account.mjs
+function maskUser(raw) {
+  const s = String(raw ?? ""), at = s.lastIndexOf("@");
+  return ((s[0] ?? "") + "\u2022\u2022\u2022" + (at > 0 ? s.slice(at) : "")).slice(0, 80);
+}
+function base32Bytes(raw) {
+  const text = String(raw ?? "").replace(/[\s-]/g, "").replace(/=+$/, "").toUpperCase();
+  if (!/^[A-Z2-7]{16,128}$/.test(text)) throw Error("Authenticator setup key must be letters A to Z and digits 2 to 7, at least 16 characters. It is the text behind the QR code.");
+  let bits = "";
+  for (const c of text) bits += "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0");
+  const out = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(out);
+}
+function totp(keyBytes, timeMs, { digits = 6, step = 30 } = {}) {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(timeMs / 1e3 / step)));
+  const mac = (0, import_node_crypto4.createHmac)("sha1", keyBytes).update(counter).digest(), o = mac[mac.length - 1] & 15;
+  return String((mac.readUInt32BE(o) & 2147483647) % 10 ** digits).padStart(digits, "0");
+}
+async function readTestAccount(store4, projectKey) {
+  const s = await store4.get(testAccountSummaryKey(projectKey));
+  return s && typeof s.accountRevision === "string" ? { loginPath: s.loginPath, usernameMasked: s.usernameMasked, hasTotp: s.hasTotp === true, allowSubmissions: s.allowSubmissions === true, accountRevision: s.accountRevision, origin: s.origin } : null;
+}
+function createTestAccountService({ store: store4, secrets: secrets3, previewUrlFor, canAdminister: canAdminister2 = async () => false, newRevision = () => (0, import_node_crypto4.randomBytes)(12).toString("hex") }) {
+  const assertKey = (projectKey) => {
+    const k = String(projectKey ?? "").trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(k)) throw Error("Invalid Jira project key.");
+    return k;
+  };
+  async function admin(projectKey, actor) {
+    if (!actor) throw Error("Sign in to Jira before updating project settings.");
+    const k = assertKey(projectKey);
+    if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+    await assertPrivacyActive(store4);
+    return k;
+  }
+  return {
+    get: (projectKey) => readTestAccount(store4, assertKey(projectKey)),
+    async save(projectKey, input = {}, actor) {
+      const k = await admin(projectKey, actor), previewUrl = await previewUrlFor(k);
+      if (!previewUrl) throw Error("Save a preview site before adding a test account.");
+      const loginPath = validateSignInPath(input.loginPath, previewUrl);
+      if (!loginPath) throw Error("Enter the sign-in page of the preview, for example /login.");
+      const username = printable(String(input.username ?? "").trim(), 1, 120, "Test username");
+      const password = printable(input.password, 8, 200, "Test password");
+      const totpSecret = normalizeTotpSecret(input.totpSecret);
+      const origin = new URL(previewUrl).origin, accountRevision = newRevision();
+      const summary = { loginPath, usernameMasked: maskUser(username), hasTotp: Boolean(totpSecret), allowSubmissions: input.allowSubmissions === true, accountRevision, origin };
+      await store4.delete(testAccountSummaryKey(k));
+      await secrets3.set(testAccountSecretKey(k), { loginPath, username, password, ...totpSecret ? { totpSecret } : {}, revision: accountRevision, origin });
+      await store4.set(testAccountSummaryKey(k), summary);
+      return summary;
+    },
+    async remove(projectKey, actor) {
+      const k = await admin(projectKey, actor);
+      await store4.delete(testAccountSummaryKey(k));
+      await secrets3.delete(testAccountSecretKey(k));
+      return null;
+    }
+  };
+}
+var import_node_crypto4, testAccountSummaryKey, testAccountSecretKey, normalizeTotpSecret, totpSecondsLeft, printable;
+var init_test_account = __esm({
+  "forge/src/review/test-account.mjs"() {
+    import_node_crypto4 = require("node:crypto");
+    init_fence();
+    init_sign_in_path();
+    testAccountSummaryKey = (projectKey) => `project-test-account-v1:${String(projectKey).toUpperCase()}`;
+    testAccountSecretKey = (projectKey) => `project-test-secret-v1:${String(projectKey).toUpperCase()}`;
+    normalizeTotpSecret = (raw) => {
+      const t = String(raw ?? "").replace(/[\s-]/g, "").replace(/=+$/, "").toUpperCase();
+      if (!t) return "";
+      base32Bytes(t);
+      return t;
+    };
+    totpSecondsLeft = (timeMs, step = 30) => step - Math.floor(timeMs / 1e3) % step;
+    printable = (v, min, max, label) => {
+      if (typeof v !== "string" || v.length < min || v.length > max || /[\u0000-\u001f\u007f]/.test(v)) throw Error(`${label} must be ${min} to ${max} characters with no line breaks.`);
+      return v;
+    };
+  }
+});
+
+// forge/src/own-runner/policy.mjs
+function validateOwnTarget(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text || text.length > 300 || /[\s\u0000-\u001f\u007f\\]/.test(text)) throw Error("Enter the address of your test site, for example https://staging.example.internal/.");
+  let u;
+  try {
+    u = new URL(text);
+  } catch {
+    throw Error("Enter the address of your test site, for example https://staging.example.internal/.");
+  }
+  if (!["https:", "http:"].includes(u.protocol) || !u.hostname) throw Error("The site to check must start with https:// or http://.");
+  if (u.username || u.password) throw Error("Leave sign-in details out of the address.");
+  if (u.hash || text.includes("#")) throw Error("Leave the # part out of the address.");
+  if (u.href.length > 300) throw Error("The address is too long.");
+  return u.href;
+}
+function enforceEvidencePolicy(policy2, r, { criteria = 0, allowSubmissions = false } = {}) {
+  if (!EVIDENCE_POLICIES.includes(policy2) || !r || typeof r !== "object" || Array.isArray(r)) bad();
+  if (Object.keys(r).some((k) => !RESULT_KEYS.includes(k))) bad();
+  if (!VERDICTS.includes(r.verdict) || typeof r.integrity !== "boolean") bad();
+  const c = r.counts;
+  if (!c || typeof c !== "object" || Object.keys(c).some((k) => !["passed", "failed", "total"].includes(k)) || ![c.passed, c.failed, c.total].every((n) => Number.isInteger(n) && n >= 0 && n <= 12) || c.passed + c.failed > c.total || criteria && c.total > criteria) bad();
+  if (!Array.isArray(r.evidence) || !r.evidence.length || r.evidence.length > 24 || !Array.isArray(r.steps) || r.steps.length > 16) bad();
+  if (r.submissions !== void 0 && (allowSubmissions !== true || !Array.isArray(r.submissions) || r.submissions.length > 3 || r.submissions.some((p) => typeof p !== "string" || !p.startsWith("/") || p.length > 300 || policy2 !== "FULL" && needsMasking(p)))) bad();
+  if (policy2 === "VERDICT_ONLY") {
+    if (r.evidence.some((e) => typeof e !== "string" || !/^(PASSED|FAILED|INCONCLUSIVE|BLOCKED): check ([1-9]|1[0-2])$/.test(e))) bad();
+    if (r.steps.some((s) => typeof s !== "string" || !/^[A-Za-z][A-Za-z0-9 ,.]{2,79}$/.test(s) || needsMasking(s))) bad();
+    if (typeof r.reason !== "string" || r.reason.length > 120 || /[“”"'`<>]/.test(r.reason) || needsMasking(r.reason)) bad();
+    if (r.submissions !== void 0) bad();
+    return { ...r, reason: FIXED_REASONS[r.verdict] };
+  }
+  const line = policy2 === "FULL" ? 2e3 : 300, step = policy2 === "FULL" ? 300 : 160;
+  if (r.evidence.some((e) => !plain(e, line)) || r.steps.some((s) => !plain(s, step)) || typeof r.reason !== "string" || r.reason.length > line) bad();
+  if (policy2 === "REDACTED_LINES" && [...r.evidence, ...r.steps, r.reason].some(needsMasking)) bad();
+  return { ...r };
+}
+var EXECUTION_MODES, EVIDENCE_POLICIES, EMAIL, DIGITS, TOKEN, needsMasking, VERDICTS, FIXED_REASONS, RESULT_KEYS, plain, bad;
+var init_policy = __esm({
+  "forge/src/own-runner/policy.mjs"() {
+    EXECUTION_MODES = ["HOSTED", "OWN_RUNNER"];
+    EVIDENCE_POLICIES = ["VERDICT_ONLY", "REDACTED_LINES", "FULL"];
+    EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+    DIGITS = /\d{6,}/;
+    TOKEN = /[A-Za-z0-9_\-.]{24,}/;
+    needsMasking = (text) => EMAIL.test(text) || DIGITS.test(text) || TOKEN.test(text);
+    VERDICTS = ["PASSED", "FAILED", "BLOCKED", "INCONCLUSIVE"];
+    FIXED_REASONS = { PASSED: "All checks passed on your runner.", FAILED: "At least one check failed on your runner.", BLOCKED: "The run was blocked on your runner.", INCONCLUSIVE: "The run did not finish on your runner." };
+    RESULT_KEYS = ["jobId", "missionVersion", "mode", "provenance", "verdict", "reason", "evidence", "steps", "integrity", "counts", "submissions"];
+    plain = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
+    bad = () => {
+      throw Object.assign(Error("Result does not meet the evidence setting"), { runner: true });
+    };
+  }
+});
+
+// forge/src/own-runner/service.mjs
+async function readOwnConfig(store4, projectKey) {
+  const s = await store4.get(ownConfigKey(projectKeyOf(projectKey)));
+  return s && EXECUTION_MODES.includes(s.executionMode) ? { executionMode: s.executionMode, targetUrl: s.targetUrl ?? "", evidencePolicy: EVIDENCE_POLICIES.includes(s.evidencePolicy) ? s.evidencePolicy : "REDACTED_LINES", allowSubmissions: s.allowSubmissions === true, revision: s.revision ?? "", changedAt: s.changedAt ?? null } : null;
+}
+function createOwnRunnerService({ store: store4, secrets: secrets3, canAdminister: canAdminister2 = async () => false, now = Date.now, random = (n) => (0, import_node_crypto5.randomBytes)(n), newRevision = () => (0, import_node_crypto5.randomBytes)(12).toString("hex") }) {
+  async function admin(projectKey, actor) {
+    if (!actor) throw Error("Sign in to Jira before updating project settings.");
+    const k = projectKeyOf(projectKey);
+    if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+    await assertPrivacyActive(store4);
+    return k;
+  }
+  async function tail(k) {
+    for (let n = 1; n <= 400; n++) {
+      const r = await store4.get(ownChainKey(k, n));
+      if (!r) return { n: n - 1, record: n > 1 ? await store4.get(ownChainKey(k, n - 1)) : null };
+    }
+    throw Error("Pairing limit reached for this project.");
+  }
+  async function failures(window2) {
+    let n = 0;
+    for (let i = 1; i <= 5; i++) if (await store4.get(failKey(window2, i))) n++;
+    return n;
+  }
+  async function recordFailure(window2) {
+    for (let i = 1; i <= 5; i++) {
+      try {
+        await store4.create(failKey(window2, i), { at: new Date(now()).toISOString() }, { ttlSeconds: 1200 });
+        return;
+      } catch {
+      }
+    }
+  }
+  return {
+    config: async (projectKey) => await readOwnConfig(store4, projectKey) ?? { ...DEFAULTS },
+    async saveConfig(projectKey, input = {}, actor) {
+      const k = await admin(projectKey, actor), old = await readOwnConfig(store4, k) ?? { ...DEFAULTS };
+      const executionMode = String(input.executionMode ?? "HOSTED");
+      if (!EXECUTION_MODES.includes(executionMode)) throw Error("Choose ReadyCheck\u2019s browser or your own runner.");
+      const own = executionMode === "OWN_RUNNER";
+      const targetUrl = own ? validateOwnTarget(input.targetUrl) : old.targetUrl;
+      const evidencePolicy = own ? String(input.evidencePolicy ?? "REDACTED_LINES") : old.evidencePolicy;
+      if (!EVIDENCE_POLICIES.includes(evidencePolicy)) throw Error("Choose what evidence is sent to Jira.");
+      const allowSubmissions = own ? input.allowSubmissions === true : old.allowSubmissions;
+      const same = old.revision && old.executionMode === executionMode && old.targetUrl === targetUrl && old.evidencePolicy === evidencePolicy && old.allowSubmissions === allowSubmissions;
+      const saved = { executionMode, targetUrl, evidencePolicy, allowSubmissions, revision: same ? old.revision : newRevision(), changedAt: same ? old.changedAt : new Date(now()).toISOString() };
+      await store4.set(ownConfigKey(k), saved);
+      return { ...saved, approvalsReset: !same && Boolean(old.revision || own) };
+    },
+    // Shown once to the admin. Issuing a new code disconnects the runner that was paired before.
+    async createCode(projectKey, actor) {
+      const k = await admin(projectKey, actor), { n } = await tail(k), code = random(16).toString("base64url"), expiresAt = now() + 6e5;
+      await store4.create(ownChainKey(k, n + 1), { operation: "CODE", codeHash: sha(code), expiresAt, createdAt: new Date(now()).toISOString() });
+      await store4.create(codeKey(sha(code)), { projectKey: k, n: n + 1 }, { ttlSeconds: 86400 });
+      return { code, expiresAt: new Date(expiresAt).toISOString() };
+    },
+    async status(projectKey) {
+      const k = projectKeyOf(projectKey), { record } = await tail(k);
+      if (record?.operation === "PAIRED") {
+        const seen = await store4.get(seenKey(record.runnerId));
+        return { state: "PAIRED", runnerId: record.runnerId, pairedAt: record.pairedAt, lastSeen: seen?.at ?? null, version: seen?.version ?? null };
+      }
+      if (record?.operation === "CODE" && now() < record.expiresAt) return { state: "CODE_PENDING", expiresAt: new Date(record.expiresAt).toISOString() };
+      return { state: "NOT_PAIRED" };
+    },
+    async revoke(projectKey, actor) {
+      const k = await admin(projectKey, actor), { n, record } = await tail(k);
+      if (!record || record.operation === "REVOKE") return { state: "NOT_PAIRED" };
+      await store4.create(ownChainKey(k, n + 1), { operation: "REVOKE", at: new Date(now()).toISOString() });
+      if (record.operation === "PAIRED" && typeof secrets3.delete === "function") try {
+        await secrets3.delete(ownChainKey(k, n));
+      } catch {
+      }
+      return { state: "NOT_PAIRED" };
+    },
+    // The current paired runner of a project, or null.
+    async runner(projectKey) {
+      const k = projectKeyOf(projectKey), { n, record } = await tail(k);
+      return record?.operation === "PAIRED" ? { runnerId: record.runnerId, pairing: n } : null;
+    },
+    // UNSIGNED entry point. Fails closed for everyone after five bad codes in a ten-minute window.
+    async pair(input = {}) {
+      await assertPrivacyActive(store4);
+      const window2 = Math.floor(now() / 6e5), invalid = () => refuse("Pairing code is not valid.");
+      if (await failures(window2) >= 5) throw refuse("Pairing is paused. Try again in 10 minutes.");
+      const code = input.code;
+      if (typeof code !== "string" || !/^[A-Za-z0-9_-]{22}$/.test(code)) {
+        await recordFailure(window2);
+        throw invalid();
+      }
+      const hash4 = sha(code), pointer = await store4.get(codeKey(hash4));
+      const record = pointer ? await store4.get(ownChainKey(pointer.projectKey, pointer.n)) : null;
+      if (!pointer || record?.operation !== "CODE" || record.codeHash !== hash4 || now() >= record.expiresAt || await store4.get(ownChainKey(pointer.projectKey, pointer.n + 1))) {
+        await recordFailure(window2);
+        throw invalid();
+      }
+      const runnerId = random(8).toString("hex"), pairing = pointer.n + 1, secret = random(32).toString("base64url");
+      try {
+        await store4.create(ownChainKey(pointer.projectKey, pairing), { operation: "PAIRED", runnerId, pairedAt: new Date(now()).toISOString() });
+      } catch {
+        await recordFailure(window2);
+        throw invalid();
+      }
+      await secrets3.create(ownChainKey(pointer.projectKey, pairing), { secret });
+      await store4.create(idKey(runnerId), { projectKey: pointer.projectKey, n: pairing });
+      return { runnerId, secret, projectKey: pointer.projectKey };
+    },
+    // Who is calling: a runner whose pairing is still the last link of its project's chain.
+    async authenticate(runnerId) {
+      if (typeof runnerId !== "string" || !/^[a-f0-9]{16}$/.test(runnerId)) return null;
+      const pointer = await store4.get(idKey(runnerId));
+      if (!pointer) return null;
+      const record = await store4.get(ownChainKey(pointer.projectKey, pointer.n));
+      if (record?.operation !== "PAIRED" || record.runnerId !== runnerId || await store4.get(ownChainKey(pointer.projectKey, pointer.n + 1))) return null;
+      const saved = await secrets3.get(ownChainKey(pointer.projectKey, pointer.n));
+      return typeof saved?.secret === "string" && saved.secret.length >= 32 ? { runnerId, projectKey: pointer.projectKey, pairing: pointer.n, secret: saved.secret } : null;
+    },
+    // True when this id was a paired runner whose pairing has since been revoked or replaced. Says nothing else about it.
+    async revoked(runnerId) {
+      if (typeof runnerId !== "string" || !/^[a-f0-9]{16}$/.test(runnerId)) return false;
+      const pointer = await store4.get(idKey(runnerId));
+      if (!pointer) return false;
+      const record = await store4.get(ownChainKey(pointer.projectKey, pointer.n));
+      return record?.operation === "PAIRED" && record.runnerId === runnerId && Boolean(await store4.get(ownChainKey(pointer.projectKey, pointer.n + 1)));
+    },
+    // True only the first time a nonce is seen for this runner. Records expire by themselves where the store supports it.
+    async useNonce(runnerId, nonce) {
+      try {
+        await store4.create(nonceKey(runnerId, nonce), { at: now() }, { ttlSeconds: 300 });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async heartbeat(runnerId, version) {
+      const v = typeof version === "string" && /^[0-9A-Za-z.+_-]{1,24}$/.test(version) ? version : null;
+      await store4.set(seenKey(runnerId), { at: new Date(now()).toISOString(), version: v });
+    }
+  };
+}
+var import_node_crypto5, ownConfigKey, ownChainKey, ownPendingKey, codeKey, idKey, seenKey, nonceKey, failKey, sha, projectKeyOf, refuse, DEFAULTS;
+var init_service2 = __esm({
+  "forge/src/own-runner/service.mjs"() {
+    import_node_crypto5 = require("node:crypto");
+    init_fence();
+    init_policy();
+    ownConfigKey = (k) => `own-runner-config-v1:${k}`;
+    ownChainKey = (k, n) => `own-runner-v1:${k}:${n}`;
+    ownPendingKey = (k) => `own-runner-pending-v1:${k}`;
+    codeKey = (h) => `own-runner-code-v1:${h}`;
+    idKey = (id) => `own-runner-id-v1:${id}`;
+    seenKey = (id) => `own-runner-seen-v1:${id}`;
+    nonceKey = (id, n) => `own-runner-nonce-v1:${id}:${n}`;
+    failKey = (w, i) => `own-runner-pair-fail-v1:${w}:${i}`;
+    sha = (x) => (0, import_node_crypto5.createHash)("sha256").update(x).digest("hex");
+    projectKeyOf = (raw) => {
+      const k = String(raw ?? "").trim().toUpperCase();
+      if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(k)) throw Error("Invalid Jira project key.");
+      return k;
+    };
+    refuse = (message) => Object.assign(Error(message), { runner: true });
+    DEFAULTS = { executionMode: "HOSTED", targetUrl: "", evidencePolicy: "REDACTED_LINES", allowSubmissions: false, revision: "", changedAt: null };
+  }
+});
+
+// forge/src/customer/admission.mjs
+function createCustomerAdmission({ store: store4, secrets: secrets3, review: review3, projectConfig: projectConfig3, enabled = () => false, runLimit = () => 0, runPolicy = null, remote, preflight, verifyTarget, siteToken = null, ownRunner = null, now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  const key = customerJobKey, history = createCustomerHistory(store4);
+  const jobs = history.all;
+  const policy2 = () => runPolicy ? runPolicy() : { limit: runLimit(), period: "LIFETIME" };
+  const counted = (list) => list.filter((j) => j.location !== "OWN_RUNNER");
+  const OWN_DAILY_LIMIT = 200;
+  async function allowance() {
+    await assertPrivacyActive(store4);
+    return periodAllowance(await policy2(), counted(await jobs()), enabled(), now());
+  }
+  const digest2 = (x) => (0, import_node_crypto6.createHash)("sha256").update(JSON.stringify(x)).digest("hex");
+  const picture = (s) => s && s.mime === "image/jpeg" && typeof s.data === "string" && s.data.length > 0 && s.data.length <= 18e4 && /^[A-Za-z0-9+/]+=*$/.test(s.data) ? { mime: "image/jpeg", data: s.data } : null;
+  const MAX_FRAMES = 8, num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  const frameOf = (f) => {
+    if (!f || f.mime !== "image/jpeg" || typeof f.data !== "string" || !f.data.length || f.data.length > 6e4 || !/^[A-Za-z0-9+/]+=*$/.test(f.data)) return null;
+    if (!["click", "fill"].includes(f.action) || typeof f.label !== "string" || f.label.length > 80) return null;
+    const v = f.viewport;
+    if (!v || !Number.isInteger(v.width) || !Number.isInteger(v.height) || !num(v.width, 200, 4e3) || !num(v.height, 200, 4e3)) return null;
+    const b = f.box, box = b && num(b.x, -1e4, 1e4) && num(b.y, -1e4, 1e4) && num(b.width, 0, 1e4) && num(b.height, 0, 1e4) ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+    return { mime: "image/jpeg", data: f.data, action: f.action, label: f.label, viewport: { width: v.width, height: v.height }, ...box ? { box } : {} };
+  };
+  const framesOf = async (slot) => {
+    const out = [];
+    for (let i = 0; i < MAX_FRAMES; i++) {
+      const f = frameOf(await store4.get(key(slot) + ":frame:" + i));
+      if (!f) break;
+      out.push(f);
+    }
+    return out;
+  };
+  async function signInPlan(projectKey, cfg, url) {
+    const a = await readTestAccount(store4, projectKey);
+    if (!a) return { signInPath: validateSignInPath(cfg.signInPath, url), revision: "" };
+    if (a.origin !== new URL(url).origin) throw Error("The saved test account belongs to another preview site. Save it again on the ReadyCheck release board. Nothing was started.");
+    const loginPath = validateSignInPath(a.loginPath, url);
+    if (!loginPath) throw Error("The saved test account has no sign-in page.");
+    return { signInPath: "", revision: a.accountRevision, testAccount: { loginPath, accountRevision: a.accountRevision, user: a.usernameMasked }, allowSubmissions: a.allowSubmissions === true };
+  }
+  const sameTarget = (plan, d) => plan.signInPath === (d.signInPath ?? "") && (plan.testAccount?.accountRevision ?? "") === (d.testAccount?.accountRevision ?? "") && (plan.testAccount?.loginPath ?? "") === (d.testAccount?.loginPath ?? "") && plan.allowSubmissions === true === (d.allowSubmissions === true);
+  const scrubbed = (value, needles) => {
+    const n = needles.filter((x) => typeof x === "string" && x.length >= 8), walk = (v) => typeof v === "string" ? n.reduce((t, x) => t.split(x).join("[hidden]"), v) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+    return n.length ? walk(value) : value;
+  };
+  async function approved(id, own = false) {
+    if (own ? ownRunner?.enabled() !== true : enabled() !== true) throw Error(own ? "Own-runner checks are not switched on for this site. Nothing was started." : "Browser checks are paused on this site. Nothing was started.");
+    const s = await review3.load(id);
+    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || now() - Date.parse(s.current.at) > 864e5 || Date.parse(s.current.at) > now()) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
+    return s;
+  }
+  async function connection(projectKey) {
+    for (let n = 1; n <= 100; n++) {
+      const r = await store4.get(`hosted-setup-v1:${projectKey}:${n}`);
+      if (!r) {
+        const p = await store4.get(`hosted-setup-v1:${projectKey}:${n - 1}`);
+        if (p?.operation !== "CONNECT") throw Error("This project is not connected to ReadyCheck's browser yet. A Jira admin can connect it on the ReadyCheck release board.");
+        return n - 1;
+      }
+    }
+    throw Error("Setup limit reached");
+  }
+  async function getAny(input) {
+    await assertPrivacyActive(store4);
+    const n = Number(input.slot ?? input.requestId);
+    if (!validSlot(n)) throw Error("Invalid customer job");
+    const j = await store4.get(key(n));
+    if (!j) throw Error("Unknown customer job");
+    return j;
+  }
+  async function get(input) {
+    const j = await getAny(input);
+    if (j.location === "OWN_RUNNER") throw Error("Unknown customer job");
+    return j;
+  }
+  async function getOwn(input) {
+    const j = await getAny(input);
+    if (j.location !== "OWN_RUNNER") throw refuse("Unknown job");
+    return j;
+  }
+  const CHANGED = "The run location changed after these checks were approved. Approve the checks again. Nothing was started.";
+  const changedSince = (oc, s) => Boolean(oc?.changedAt) && Date.parse(oc.changedAt) > Date.parse(s.current.at);
+  async function ownChecks(j, token) {
+    const secret = await secrets3.get(key(j.slot));
+    if (typeof secret?.token !== "string" || typeof token !== "string" || token !== secret.token) throw refuse("Invalid job credential");
+    if (await store4.get(key(j.slot) + ":result")) throw refuse("Job complete");
+    if (now() >= j.expiresAt) throw refuse("Job expired");
+    let s, cfg, oc;
+    try {
+      s = await approved(j.issueId, true);
+      cfg = await projectConfig3.get(j.projectKey);
+      oc = await ownRunner.config(j.projectKey);
+    } catch {
+      throw refuse("Approval or target changed");
+    }
+    if (s.revision !== j.approval.revision || s.current.mission.version !== j.mission.version || s.issue.status !== cfg.qaStatus || oc?.executionMode !== "OWN_RUNNER" || oc.revision !== j.ownRunner.configRevision || oc.targetUrl !== j.deployment.url || changedSince(oc, s)) throw refuse("Approval or target changed");
+    return secret.token;
+  }
+  async function ownAuthorize(input, ctx) {
+    const j = await getOwn(input);
+    if (!ctx || j.projectKey !== ctx.projectKey || j.ownRunner.pairing !== ctx.pairing) throw refuse("Job belongs to another runner");
+    const claim = await store4.get(key(j.slot) + ":claimed");
+    if (claim?.runnerId !== ctx.runnerId) throw refuse("Job belongs to another runner");
+    await ownChecks(j, input.token);
+    return { authorized: true, jobId: j.id, missionVersion: j.mission.version };
+  }
+  async function requestOwn(id, input, actor, oc) {
+    const s = await approved(id, true);
+    if (!actor || !s.canEdit) throw Error("You need the Edit Issues permission on this ticket to start a run. Nothing was started.");
+    if (input.confirm !== true || input.revision !== s.revision || input.version !== s.current.mission.version || input.sourceHash !== s.sourceHash) throw Error("The approved checks changed, or the run was not confirmed. Refresh, read the approved checks and start the run again.");
+    const projectKey = s.issue.projectKey ?? s.issue.key.split("-")[0], cfg = await projectConfig3.get(projectKey), url = validateOwnTarget(oc.targetUrl);
+    if (changedSince(oc, s)) throw Error(CHANGED);
+    if (String(input.ownRunnerRevision ?? "") !== oc.revision || !oc.revision) throw Error("The own-runner settings changed. Refresh and check them. Nothing was started.");
+    const runner = await ownRunner.runner(projectKey);
+    if (!runner) throw Error("No runner is paired with this project. A Jira admin can pair one on the ReadyCheck release board. Nothing was started.");
+    const waiting = await store4.get(ownPendingKey(projectKey));
+    if (waiting) {
+      const w = await store4.get(key(waiting.slot));
+      if (w && now() < w.expiresAt && !await store4.get(key(w.slot) + ":claimed") && !await store4.get(key(w.slot) + ":result") && !await ownGone(w)) throw Error("A run is already waiting for your runner. Nothing was started.");
+    }
+    const all = await jobs(), base = digest2({ issueId: id, mission: s.current.mission.version, target: url, approval: s.revision }), earlier = all.filter((j) => j.location === "OWN_RUNNER" && (j.base ?? j.id) === base);
+    for (const j of earlier) if (now() < j.expiresAt && !await store4.get(key(j.slot) + ":result") && !await ownGone(j)) throw Error("A run of these checks is still in progress on your runner. Nothing was started.");
+    const idHash = earlier.length ? digest2({ base, run: earlier.length + 1 }) : base;
+    if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached. Nothing was started.");
+    const reservedAt = now(), day = new Date(reservedAt).toISOString().slice(0, 10);
+    if (all.filter((j) => j.location === "OWN_RUNNER" && j.projectKey === projectKey && String(j.startedAt).slice(0, 10) === day).length >= OWN_DAILY_LIMIT) throw Error("Daily limit for your own runner reached. Nothing was started.");
+    const slot = all.length + 1, job = { id: idHash, base, jobKind: "CUSTOMER", location: "OWN_RUNNER", slot, issueId: String(id), issueKey: s.issue.key, projectKey, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", deployment: { url, targetType: "RUNNER_ATTESTED" }, ownRunner: { configRevision: oc.revision, evidencePolicy: oc.evidencePolicy, allowSubmissions: oc.allowSubmissions === true, pairing: runner.pairing }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 18e5 };
+    if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
+    await assertPrivacyActive(store4);
+    await store4.create(key(slot), job);
+    await secrets3.create(key(slot), { token: (0, import_node_crypto6.randomBytes)(32).toString("hex") });
+    await store4.set(ownPendingKey(projectKey), { slot });
+    return { status: "QUEUED", id: idHash, location: "OWN_RUNNER" };
+  }
+  async function authorize(input) {
+    const j = await get(input), secret = await secrets3.get(key(j.slot));
+    if (typeof secret?.token !== "string" || input.token !== secret.token) throw Error("Invalid job credential");
+    if (await store4.get(key(j.slot) + ":result")) throw Error("Job complete");
+    if (now() >= j.expiresAt) throw Error("Job expired");
+    if (!jobWithinAllowance(await policy2(), counted(await jobs()), j)) throw Error("Customer run allowance revoked");
+    const s = await approved(j.issueId), cfg = await projectConfig3.get(j.projectKey);
+    if (s.revision !== j.approval.revision || s.current.mission.version !== j.mission.version || s.issue.status !== cfg.qaStatus || cfg.defaultPreviewUrl !== j.deployment.url || await connection(j.projectKey) !== j.setupRevision) throw Error("Approval or target changed");
+    if (ownRunner) {
+      const oc = await ownRunner.config(j.projectKey);
+      if (oc?.executionMode === "OWN_RUNNER" || changedSince(oc, s)) throw Error("Approval or target changed");
+    }
+    let plan = null;
+    try {
+      plan = await signInPlan(j.projectKey, cfg, j.deployment.url);
+    } catch {
+    }
+    if (!plan || !sameTarget(plan, j.deployment)) throw Error("Approval or target changed");
+    return { authorized: true, jobId: j.id, missionVersion: j.mission.version, build: j.deployment.sha };
+  }
+  return {
+    allowance,
+    async request(id, input, actor) {
+      if (ownRunner) {
+        const peek = await review3.load(id), oc = await ownRunner.config(peek.issue.projectKey ?? peek.issue.key.split("-")[0]);
+        if (oc?.executionMode === "OWN_RUNNER") return requestOwn(id, input, actor, oc);
+      }
+      const s = await approved(id);
+      if (!actor || !s.canEdit) throw Error("You need the Edit Issues permission on this ticket to start a run. Nothing was started.");
+      if (input.confirm !== true || input.revision !== s.revision || input.version !== s.current.mission.version || input.sourceHash !== s.sourceHash) throw Error("The approved checks changed, or the run was not confirmed. Refresh, read the approved checks and start the run again.");
+      const projectKey = s.issue.projectKey ?? s.issue.key.split("-")[0], cfg = await projectConfig3.get(projectKey), url = validatePreviewUrl(cfg.defaultPreviewUrl);
+      if (ownRunner && changedSince(await ownRunner.config(projectKey), s)) throw Error(CHANGED);
+      if (input.previewUrl !== url) throw Error("The saved preview address changed. Refresh, check the address and start the run again.");
+      if (String(input.signInPath ?? "") !== validateSignInPath(cfg.signInPath, url)) throw Error("The saved test sign-in link changed. Refresh and check it. Nothing was started.");
+      const plan = await signInPlan(projectKey, cfg, url), signInPath = plan.signInPath;
+      if (String(input.testAccountRevision ?? "") !== plan.revision) throw Error("The saved test account changed. Refresh and check it. Nothing was started.");
+      if ((await allowance()).remaining === 0) throw Error("No runs are left on this Jira site. Nothing was started.");
+      const setupRevision = await connection(projectKey);
+      if (preflight) {
+        let p;
+        try {
+          p = await preflight({ projectKey, setupRevision });
+        } catch {
+          throw Error(PREFLIGHT_MESSAGE.PREFLIGHT_UNAVAILABLE);
+        }
+        if (p?.accepting !== true) throw Error(PREFLIGHT_MESSAGE[p?.code] ?? PREFLIGHT_MESSAGE.PREFLIGHT_UNAVAILABLE);
+      }
+      const receipt = await verifyTarget(url, { projectKey, setupRevision }), all = await jobs();
+      const baseHash = digest2({ issueId: id, mission: s.current.mission.version, build: receipt.sha, ...plan.testAccount ? { account: plan.revision } : {} });
+      const earlier = all.filter((j) => (j.base ?? j.id) === baseHash);
+      let idHash = baseHash;
+      if (earlier.length) {
+        const prior = earlier.at(-1), last = await store4.get(key(prior.slot) + ":result"), lines = Array.isArray(last?.evidence) ? last.evidence : [];
+        const unconfirmed = !last && Number.isFinite(prior.expiresAt) && now() > prior.expiresAt;
+        if (!unconfirmed && (last?.verdict !== "INCONCLUSIVE" || !lines.length || !lines.every((e) => typeof e === "string" && e.startsWith("Execution stopped")))) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
+        idHash = digest2({ base: baseHash, retry: earlier.length });
+      }
+      if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
+      const reservedAt = now(), charged = periodAllowance(await policy2(), counted(all), enabled(), reservedAt);
+      if (charged.remaining === 0) throw Error("No runs are left on this Jira site. Nothing was started.");
+      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, jobKind: "CUSTOMER", slot, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
+      if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
+      await assertPrivacyActive(store4);
+      await store4.create(key(slot), job);
+      await secrets3.create(key(slot), { token: (0, import_node_crypto6.randomBytes)(32).toString("hex") });
+      const credentials = await secrets3.get(key(slot));
+      await authorize({ slot, token: credentials.token });
+      const accepted = await remote("/v1/run", { projectKey, setupRevision, requestId: String(slot) });
+      return { status: "QUEUED", id: accepted.id };
+    },
+    // A site outside *.vercel.app: the project's site token goes with the job so the browser service can check the owner's
+    // consent before and after the run. It is read now, never saved with the job, and never shown with the run.
+    async admit(input) {
+      const j = await get(input), c = await secrets3.get(key(j.slot));
+      await authorize({ slot: j.slot, token: c?.token });
+      const st = siteToken ? await siteToken(j.projectKey, j.deployment.url) : null;
+      return { ...j, token: c.token, ...st ? { siteToken: st } : {} };
+    },
+    authorize,
+    // Just-in-time disclosure for the deterministic sign-in step. Single use per job: the marker is written before the
+    // secret is read, and anything that goes wrong afterwards fails closed (no second attempt).
+    async credentials(input) {
+      const j = await get(input);
+      if (j.jobKind !== "CUSTOMER" || !j.deployment.testAccount) throw Error("No test account for this job");
+      await authorize(input);
+      try {
+        await store4.create(key(j.slot) + ":cred-fetched", { at: new Date(now()).toISOString() });
+      } catch {
+        throw Error("Test account already used for this run");
+      }
+      const a = await secrets3.get(testAccountSecretKey(j.projectKey));
+      if (!a || a.revision !== j.deployment.testAccount.accountRevision || a.loginPath !== j.deployment.testAccount.loginPath || a.origin !== new URL(j.deployment.url).origin || typeof a.username !== "string" || typeof a.password !== "string") throw Error("Approval or target changed");
+      await authorize(input);
+      return { username: a.username, password: a.password };
+    },
+    // The authenticator key never leaves Jira: only one current code is returned, once, after the password was issued.
+    async totp(input) {
+      const j = await get(input);
+      if (j.jobKind !== "CUSTOMER" || !j.deployment.testAccount) throw Error("No test account for this job");
+      await authorize(input);
+      if (!await store4.get(key(j.slot) + ":cred-fetched")) throw Error("One-time code is not available yet");
+      try {
+        await store4.create(key(j.slot) + ":totp-fetched", { at: new Date(now()).toISOString() });
+      } catch {
+        throw Error("One-time code already used for this run");
+      }
+      const a = await secrets3.get(testAccountSecretKey(j.projectKey));
+      if (!a || a.revision !== j.deployment.testAccount.accountRevision || a.origin !== new URL(j.deployment.url).origin || typeof a.totpSecret !== "string") throw Error("No authenticator key is saved for this test account");
+      const keyBytes = base32Bytes(a.totpSecret), left = totpSecondsLeft(now());
+      if (left < 5) await sleep((left + 1) * 1e3);
+      await authorize(input);
+      return { totpCode: totp(keyBytes, now()) };
+    },
+    projectForJob: async (input) => (await get(input)).projectKey,
+    // ---- Customer-run runner. Called only by the own-runner web trigger, after the runner is authenticated. ----
+    // Hands the project's one waiting job to its paired runner, once. A claimed job is never handed out again.
+    async ownNext(ctx) {
+      await assertPrivacyActive(store4);
+      const waiting = await store4.get(ownPendingKey(ctx.projectKey));
+      if (!waiting || !validSlot(waiting.slot)) return { job: null };
+      const j = await store4.get(key(waiting.slot));
+      if (!j || j.location !== "OWN_RUNNER" || j.projectKey !== ctx.projectKey || j.ownRunner?.pairing !== ctx.pairing || await store4.get(key(j.slot) + ":claimed")) return { job: null };
+      let token;
+      try {
+        token = await ownChecks(j, (await secrets3.get(key(j.slot)))?.token);
+      } catch {
+        return { job: null };
+      }
+      try {
+        await store4.create(key(j.slot) + ":claimed", { runnerId: ctx.runnerId, at: new Date(now()).toISOString() });
+      } catch {
+        return { job: null };
+      }
+      return { job: { id: j.id, slot: j.slot, token, issueKey: j.issueKey, mission: { version: j.mission.version, criteria: j.mission.criteria }, approval: { revision: j.approval.revision }, target: { url: j.deployment.url }, evidencePolicy: j.ownRunner.evidencePolicy, allowSubmissions: j.ownRunner.allowSubmissions === true, expiresAt: j.expiresAt } };
+    },
+    ownAuthorize,
+    // The runner's own attestation. The evidence setting saved with the job is applied again here; nothing outside it is stored.
+    async ownComplete(input, ctx) {
+      const j = await getOwn(input), c = await secrets3.get(key(j.slot)), raw = input.result;
+      if (!ctx || j.projectKey !== ctx.projectKey || j.ownRunner.pairing !== ctx.pairing || (await store4.get(key(j.slot) + ":claimed"))?.runnerId !== ctx.runnerId) throw refuse("Job belongs to another runner");
+      if (typeof c?.token !== "string" || input.token !== c.token || !raw || typeof raw !== "object" || raw.jobId !== j.id || raw.missionVersion !== j.mission.version || raw.mode !== "BROWSER_AGENT" || raw.provenance !== "CUSTOMER_MODEL") throw refuse("Result binding mismatch");
+      const clean = enforceEvidencePolicy(j.ownRunner.evidencePolicy, raw, { criteria: j.mission.criteria.length, allowSubmissions: j.ownRunner.allowSubmissions === true });
+      const hash4 = digest2(raw), old = await store4.get(key(j.slot) + ":result");
+      if (old) {
+        if (old.submittedHash !== hash4) throw refuse("Conflicting result");
+        return old;
+      }
+      let reason = "";
+      try {
+        await ownAuthorize(input, ctx);
+      } catch (e) {
+        reason = e.runner === true ? e.message : "Approval or target changed";
+      }
+      if (clean.integrity !== true && !reason) reason = clean.verdict === "INCONCLUSIVE" && clean.reason.trim() ? clean.reason : "Execution integrity was not established";
+      const result = { ...clean, ...reason ? { verdict: "INCONCLUSIVE", reason } : {}, attestation: "OWN_RUNNER", completedAt: new Date(now()).toISOString(), submittedHash: hash4 };
+      try {
+        await store4.create(key(j.slot) + ":result", result);
+      } catch {
+        const again = await store4.get(key(j.slot) + ":result");
+        if (again?.submittedHash === hash4) return again;
+        throw refuse("Conflicting result");
+      }
+      return result;
+    },
+    async complete(input) {
+      const j = await get(input), c = await secrets3.get(key(j.slot)), raw = input.result;
+      const r = raw && typeof raw === "object" && "screenshot" in raw ? (({ screenshot, ...rest }) => rest)(raw) : raw, shot = picture(input.screenshot);
+      if (typeof c?.token !== "string" || input.token !== c.token || r?.jobId !== j.id || r.missionVersion !== j.mission.version || r.build !== j.deployment.sha || r.mode !== "BROWSER_AGENT" || !["SONNET", "GEMINI"].includes(r.provenance)) throw Error("Result binding mismatch");
+      if (!["PASSED", "FAILED", "BLOCKED", "INCONCLUSIVE"].includes(r.verdict) || typeof r.reason !== "string" || r.reason.length > 2e3 || !Array.isArray(r.evidence) || !r.evidence.length || r.evidence.length > 24 || r.evidence.some((e) => typeof e !== "string" || e.length > 2e3)) throw Error("Invalid result");
+      const si = r.signIn, acct = j.deployment.testAccount;
+      if (si !== void 0) {
+        const bound = si?.method === "ACCOUNT" ? Boolean(acct) && si.path === acct.loginPath && si.user === acct.user && Object.keys(si).length === 4 : Boolean(j.deployment.signInPath) && si?.path === j.deployment.signInPath && Object.keys(si).length === 2;
+        if (!bound || typeof si.landed !== "string" || si.landed.length > 300) throw Error("Invalid result");
+      }
+      if (r.submissions !== void 0 && (j.deployment.allowSubmissions !== true || !Array.isArray(r.submissions) || r.submissions.length > 3 || r.submissions.some((p) => typeof p !== "string" || !p.startsWith("/") || p.length > 300))) throw Error("Invalid result");
+      const hash4 = digest2(r), old = await store4.get(key(j.slot) + ":result");
+      if (old) {
+        if (old.submittedHash !== hash4) throw Error("Conflicting result");
+        return old;
+      }
+      let reason = "";
+      try {
+        await authorize(input);
+      } catch (e) {
+        reason = e.message;
+      }
+      if (r.integrity !== true && !reason) reason = r.verdict === "INCONCLUSIVE" && r.reason.trim() ? r.reason : "Execution integrity was not established";
+      let safe = r;
+      if (acct) {
+        const a = await secrets3.get(testAccountSecretKey(j.projectKey)).catch(() => null);
+        if (a) safe = scrubbed(r, [a.password, a.totpSecret]);
+      }
+      const result = { ...safe, ...reason ? { verdict: "INCONCLUSIVE", reason } : {}, completedAt: new Date(now()).toISOString(), submittedHash: hash4 };
+      if (shot && !acct) try {
+        await store4.create(key(j.slot) + ":shot", shot);
+      } catch {
+      }
+      await store4.create(key(j.slot) + ":result", result);
+      return result;
+    },
+    // One replay frame, sent after the result. Only for a finished job of this token, never for a signed-in run, never overwritten.
+    async frame(input) {
+      const j = await get(input), c = await secrets3.get(key(j.slot));
+      if (typeof c?.token !== "string" || input.token !== c.token) throw Error("Result binding mismatch");
+      if (j.deployment.testAccount) throw Error("No pictures on a signed-in run");
+      const i = input.index, f = frameOf(input.frame);
+      if (!Number.isInteger(i) || i < 0 || i >= MAX_FRAMES || !f) throw Error("Invalid frame");
+      if (!await store4.get(key(j.slot) + ":result")) throw Error("Result not saved yet");
+      try {
+        await store4.create(key(j.slot) + ":frame:" + i, f);
+      } catch {
+      }
+      return { stored: true };
+    },
+    async statusPage(id, input = {}) {
+      const limit = input.limit ?? 20;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw Error("Invalid history page size");
+      let before = input.before, items = [], shown2 = false;
+      do {
+        const page = await history.page({ before, limit: 50 });
+        for (const j of page.items) {
+          if (j.issueId === String(id)) {
+            const item = await present(j, !shown2 && input.before == null);
+            if (item.result) shown2 = true;
+            items.push(item);
+          }
+          if (items.length === limit) return { items, nextCursor: j.slot > 1 ? j.slot : null };
+        }
+        before = page.nextCursor;
+      } while (before !== null);
+      return { items, nextCursor: null };
+    },
+    async status(id) {
+      const out = [];
+      for (const j of await jobs()) if (j.issueId === String(id)) out.push(await present(j));
+      const latest = out.filter((o) => o.result).sort((a, b) => b.slot - a.slot)[0];
+      if (latest) latest.screenshot = picture(await store4.get(key(latest.slot) + ":shot"));
+      return out;
+    }
+  };
+  async function ownGone(j) {
+    if (j.location !== "OWN_RUNNER") return false;
+    try {
+      return (await ownRunner.runner(j.projectKey))?.pairing !== j.ownRunner.pairing;
+    } catch {
+      return false;
+    }
+  }
+  async function present(j, withPicture = false) {
+    const result = await store4.get(key(j.slot) + ":result") ?? null, gone = !result && await ownGone(j), screenshot = result && withPicture ? picture(await store4.get(key(j.slot) + ":shot")) : null;
+    const frames = result && withPicture && j.location !== "OWN_RUNNER" ? await framesOf(j.slot) : [];
+    return { ...j, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames };
+  }
+}
+var import_node_crypto6, NOTHING, PREFLIGHT_MESSAGE;
+var init_admission = __esm({
+  "forge/src/customer/admission.mjs"() {
+    init_fence();
+    import_node_crypto6 = require("node:crypto");
+    init_history();
+    init_allowance();
+    init_project_config();
+    init_sign_in_path();
+    init_test_account();
+    init_policy();
+    init_service2();
+    NOTHING = " Nothing was started and no run was used.";
+    PREFLIGHT_MESSAGE = {
+      PREFLIGHT_GLOBAL_DISABLED: "ReadyCheck's browser is paused." + NOTHING,
+      PREFLIGHT_GLOBAL_EXPIRED: "ReadyCheck's browser is not taking runs right now." + NOTHING,
+      PREFLIGHT_GLOBAL_FULL: "ReadyCheck's browser has no runs available right now. Try again later, or use your own runner." + NOTHING,
+      PREFLIGHT_SITE_NOT_ALLOWED: "This Jira site is not enabled for ReadyCheck's browser. Use your own runner, or contact support to have this site enabled." + NOTHING,
+      // Limits on the shared free runs: per Jira site, number of sites, and slots kept back. The site's own limit in Jira is checked before these.
+      PREFLIGHT_SITE_FULL: "This Jira site has used all its free hosted runs. Ask for more runs, or use your own runner to keep testing." + NOTHING,
+      PREFLIGHT_SITES_FULL: "The free hosted runs for this review period are all taken. Ask for more runs, or use your own runner to keep testing." + NOTHING,
+      PREFLIGHT_RESERVED: "The free hosted runs for this review period are all taken. Ask for more runs, or use your own runner to keep testing." + NOTHING,
+      PREFLIGHT_SERVICE_PAUSED: "ReadyCheck's browser is paused." + NOTHING,
+      PREFLIGHT_CONNECTION_CHANGED: "This project needs connecting to ReadyCheck's browser again in ReadyCheck Setup." + NOTHING,
+      PREFLIGHT_UNAVAILABLE: "ReadyCheck could not confirm that its browser is ready. Try again in a minute." + NOTHING
+    };
+  }
+});
+
+// rovo/src/domain.mjs
+function flatten(node) {
+  if (typeof node === "string") return node;
+  if (node?.type === "text") return node.text ?? "";
+  if (node?.type === "hardBreak") return "\n";
+  if (node?.type === "mention") return node.attrs?.text ?? "";
+  if (node?.type === "emoji") return node.attrs?.text ?? node.attrs?.shortName ?? "";
+  return (node?.content ?? []).map(flatten).join(blockContainers.has(node?.type) ? "\n" : "");
+}
+var blockContainers;
+var init_domain = __esm({
+  "rovo/src/domain.mjs"() {
+    init_core();
+    blockContainers = /* @__PURE__ */ new Set(["doc", "bulletList", "orderedList", "listItem", "blockquote", "panel", "table", "tableRow", "tableCell", "tableHeader", "taskList", "taskItem"]);
+  }
+});
+
+// forge/src/shared/target.mjs
+async function inspectAnyHost(raw, { siteToken, guard }) {
+  const url = validateAnyHostUrl(raw), u = new URL(url);
+  if (typeof guard?.get !== "function" || !validSiteToken(siteToken)) throw Error("Guard and site token required");
+  const marker = await guard.get(u.origin + "/readycheck-fixture.json");
+  if (marker.status !== 200 || String(marker.contentType).split(";")[0].trim().toLowerCase() !== "application/json") throw Error("Marker unavailable");
+  const contract = JSON.parse(marker.text);
+  if (!contract || typeof contract !== "object" || Array.isArray(contract) || !contractOk(contract)) throw Error("Synthetic fresh-browser reset contract required");
+  const owners = contract.owners;
+  if (!Array.isArray(owners) || owners.length < 1 || owners.length > 10 || !owners.every(validSiteToken) || !owners.includes(siteToken)) throw Error("Owner consent missing");
+  if (contract.build !== void 0 && !validBuildLabel(contract.build)) throw Error("Invalid build name");
+  const page = await guard.get(url);
+  if (page.status !== 200) throw Error("Preview unavailable");
+  const html = page.text;
+  if (/<script[^>]+src\s*=/i.test(html)) throw Error("This release supports self-contained static synthetic previews only");
+  if (typeof page.address !== "string" || !page.address) throw Error("No vetted address");
+  return { ...receiptFor(url, u.origin, contract, html), ...contract.build !== void 0 ? { buildLabel: contract.build } : {}, address: page.address };
+}
+async function inspectTarget(raw, { fetcher = fetch, anyHost = false, siteToken, guard } = {}) {
+  if (anyHost === true && !isVercelPreview(raw)) {
+    try {
+      return await inspectAnyHost(raw, { siteToken, guard });
+    } catch {
+      throw Error(INSPECT_FAILED);
+    }
+  }
+  const url = validatePreviewUrl(raw, { anyHost: false }), u = new URL(url);
+  if (u.search || u.pathname !== "/") throw Error("Use the root of a public synthetic preview");
+  async function read(path) {
+    const r = await fetcher(path, { redirect: "error", signal: AbortSignal.timeout(1e4) });
+    if (!r.ok) throw Error("Preview unavailable");
+    const text = await r.text();
+    if (text.length > 5e5) throw Error("Preview too large");
+    return text;
+  }
+  const contract = JSON.parse(await read(u.origin + "/readycheck-fixture.json"));
+  if (!contractOk(contract)) throw Error("Synthetic fresh-browser reset contract required");
+  const html = await read(url);
+  if (/<script[^>]+src\s*=/i.test(html.replace(/<script async data-explicit-opt-in="true"[^>]+><\/script>$/, ""))) throw Error("This release supports self-contained static synthetic previews only");
+  return { ...receiptFor(url, u.origin, contract, html), ...anyHost === true && validBuildLabel(contract.build) ? { buildLabel: contract.build } : {} };
+}
+function remoteReceipt(body, url) {
+  const r = body?.ok === true ? body.receipt : null;
+  if (!r || r.url !== url || r.origin !== new URL(url).origin || !/^[a-f0-9]{40}$/.test(r.sha ?? "") || !/^[a-f0-9]{64}$/.test(r.fixtureHash ?? "") || r.synthetic !== true || r.reset !== "fresh-browser-context" || r.targetType !== "CONTENT_FINGERPRINT" || r.buildLabel !== void 0 && !validBuildLabel(r.buildLabel)) throw Error(INSPECT_FAILED);
+  return { url, sha: r.sha, fixtureHash: r.fixtureHash, origin: r.origin, synthetic: true, reset: "fresh-browser-context", targetType: "CONTENT_FINGERPRINT", ...r.buildLabel !== void 0 ? { buildLabel: r.buildLabel } : {} };
+}
+var import_node_crypto7, INSPECT_FAILED, contractOk, receiptFor;
+var init_target = __esm({
+  "forge/src/shared/target.mjs"() {
+    import_node_crypto7 = require("node:crypto");
+    init_project_config();
+    INSPECT_FAILED = "The site could not be verified. Check the address and the marker file.";
+    contractOk = (contract) => contract.synthetic === true && contract.reset === "fresh-browser-context" && (contract.protocol === "readycheck-browser-v1" && contract.persistence === "browser-only" || ["readycheck-static-catalogue-v1", "readycheck-static-invoice-v1"].includes(contract.protocol));
+    receiptFor = (url, origin, contract, html) => {
+      const bytes = JSON.stringify({ contract, html });
+      return { url, sha: (0, import_node_crypto7.createHash)("sha1").update(bytes).digest("hex"), fixtureHash: (0, import_node_crypto7.createHash)("sha256").update(bytes).digest("hex"), origin, synthetic: true, reset: "fresh-browser-context", targetType: "CONTENT_FINGERPRINT" };
+    };
+  }
+});
+
+// forge/src/review/site-token.mjs
+async function clearSiteCheck(store4, projectKey) {
+  const key = siteCheckKey(projectKey);
+  if (!await store4.get(key)) return;
+  if (typeof store4.delete === "function") await store4.delete(key);
+  else await store4.set(key, { invalidatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+}
+async function readSiteToken(store4, projectKey, previewUrl) {
+  if (!PROJECT.test(projectKey ?? "")) return null;
+  let origin;
+  try {
+    origin = new URL(previewUrl).origin;
+  } catch {
+    return null;
+  }
+  const r = await store4.get(siteTokenKey(projectKey));
+  return r && validSiteToken(r.token) && r.origin === origin ? r : null;
+}
+function createSiteTokenService({ store: store4, canAdminister: canAdminister2 = async () => false, previewUrlFor, enabled = anyHostEnabled, newToken = () => "rc1_" + (0, import_node_crypto8.randomBytes)(16).toString("base64url"), clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+  const assertKey = (projectKey) => {
+    const k = String(projectKey ?? "").trim().toUpperCase();
+    if (!PROJECT.test(k)) throw Error("Invalid Jira project key.");
+    return k;
+  };
+  const shown2 = (r) => r ? { token: r.token, origin: r.origin, createdAt: r.createdAt, marker: markerFor(r.token) } : null;
+  return {
+    available: () => enabled() === true,
+    // Read only. The caller decides who may see it (administrators).
+    async get(projectKey) {
+      if (enabled() !== true) return null;
+      const k = assertKey(projectKey);
+      return shown2(await readSiteToken(store4, k, await previewUrlFor(k)));
+    },
+    // Creates the token, or replaces it. The old token stops working at once. Admin only, checked here.
+    async create(projectKey, actor) {
+      if (!actor) throw Error("Sign in to Jira before updating project settings.");
+      const k = assertKey(projectKey);
+      if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+      if (enabled() !== true) throw Error("Site tokens are not available on this site yet.");
+      await assertPrivacyActive(store4);
+      let url;
+      try {
+        url = validatePreviewUrl(await previewUrlFor(k), { anyHost: true });
+      } catch {
+        throw Error("Save a preview site before creating a site token.");
+      }
+      if (isVercelPreview(url)) throw Error("A *.vercel.app site does not need a site token.");
+      const token = newToken();
+      if (!validSiteToken(token)) throw Error("Site token could not be created.");
+      const record = { token, origin: new URL(url).origin, createdAt: clock(), createdBy: actor };
+      await store4.set(siteTokenKey(k), record);
+      await clearSiteCheck(store4, k);
+      if (await previewUrlFor(k) !== url) throw Error("The preview address changed. Create the site token again.");
+      return shown2(record);
+    }
+  };
+}
+var import_node_crypto8, siteTokenKey, siteCheckKey, PROJECT, markerFor;
+var init_site_token = __esm({
+  "forge/src/review/site-token.mjs"() {
+    import_node_crypto8 = require("node:crypto");
+    init_fence();
+    init_project_config();
+    siteTokenKey = (projectKey) => `site-token-v1:${projectKey}`;
+    siteCheckKey = (projectKey) => `site-check-v1:${projectKey}`;
+    PROJECT = /^[A-Z][A-Z0-9_]{0,19}$/;
+    markerFor = (token) => JSON.stringify({ protocol: "readycheck-browser-v1", synthetic: true, reset: "fresh-browser-context", persistence: "browser-only", owners: [token] });
+  }
+});
+
+// forge/src/customer/target-check.mjs
+function createTargetCheck({ store: store4, inspectLocal, inspectRemote, anyHost = anyHostEnabled }) {
+  const outside = (url) => anyHost() === true && !isVercelPreview(url);
+  const siteToken = async (projectKey, url) => outside(url) ? (await readSiteToken(store4, projectKey, url))?.token ?? null : null;
+  async function verifyTarget(url, binding = {}) {
+    if (anyHost() !== true) return inspectLocal(url, {});
+    if (isVercelPreview(url)) return inspectLocal(url, { anyHost: true });
+    const token = await siteToken(binding.projectKey, url);
+    if (!token) {
+      console.error("site inspection: no token for this address");
+      throw Error(NO_SITE_TOKEN);
+    }
+    let body;
+    try {
+      body = await inspectRemote({ projectKey: binding.projectKey, setupRevision: binding.setupRevision, siteToken: token });
+    } catch (e) {
+      console.error("site inspection call failed:", String(e?.message ?? "").slice(0, 120));
+      throw Error(INSPECT_FAILED);
+    }
+    if (body?.ok !== true && typeof body?.error === "string" && body.error.startsWith("Too many checks")) throw Error(body.error + " Nothing was started.");
+    if (body?.ok !== true) console.error("site inspection refused by the browser service");
+    return remoteReceipt(body, url);
+  }
+  return { verifyTarget, siteToken };
+}
+var NO_SITE_TOKEN;
+var init_target_check = __esm({
+  "forge/src/customer/target-check.mjs"() {
+    init_project_config();
+    init_site_token();
+    init_target();
+    NO_SITE_TOKEN = "This site needs a site token. A Jira admin can create one in ReadyCheck Setup and add it to the marker file. Nothing was started.";
+  }
+});
+
+// forge/src/customer/runtime.mjs
+var runtime_exports = {};
+__export(runtime_exports, {
+  customerAdmission: () => customerAdmission,
+  customerEnabled: () => customerEnabled,
+  makeCustomerAdmission: () => makeCustomerAdmission,
+  ownRunnerEnabled: () => ownRunnerEnabled,
+  ownRunners: () => ownRunners,
+  targetCheck: () => targetCheck
+});
+function makeCustomerAdmission(reviews = review) {
+  return createCustomerAdmission({ store, siteToken: targetCheck.siteToken, secrets, review: reviews, projectConfig: createProjectConfigService({ store }), enabled: customerEnabled, runPolicy: () => synchronizedPolicy({ env: process.env, context: (0, import_api2.getAppContext)(), fetchPolicy: async () => {
+    const r = await (0, import_api2.invokeRemote)("readycheck-onboarding", { path: hostedPath("/v1/billing"), method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (!r.ok) throw Error("Billing unavailable");
+    return r.json();
+  } }), ownRunner: { enabled: ownRunnerEnabled, config: (k) => readOwnConfig(store, k), runner: (k) => ownRunners.runner(k) }, verifyTarget: targetCheck.verifyTarget, preflight: async (body) => {
+    const r = await (0, import_api2.invokeRemote)("readycheck-onboarding", { path: hostedPath("/v1/preflight"), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw Error("Preflight unavailable");
+    return r.json();
+  }, remote: async (path, body) => {
+    const r = await (0, import_api2.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw Error("Admission not confirmed. Refresh; do not automatically retry.");
+    return r.json();
+  } });
+}
+var import_api2, import_kvs2, store, secrets, customerEnabled, ownRunnerEnabled, runnerSecrets, ownRunners, review, targetCheck, customerAdmission;
+var init_runtime = __esm({
+  "forge/src/customer/runtime.mjs"() {
+    init_remote_path();
+    init_billing_policy();
+    import_api2 = require("@forge/api");
+    import_kvs2 = require("@forge/kvs");
+    init_service();
+    init_project_config();
+    init_admission();
+    init_service2();
+    init_domain();
+    init_target();
+    init_target_check();
+    store = { get: (k) => import_kvs2.kvs.get(k), set: (k, v) => import_kvs2.kvs.set(k, v), create: (k, v, o) => import_kvs2.kvs.set(k, v, { keyPolicy: "FAIL_IF_EXISTS", ...o?.ttlSeconds ? { ttl: { unit: "SECONDS", value: o.ttlSeconds } } : {} }) };
+    secrets = { get: (k) => import_kvs2.kvs.getSecret(k), create: (k, v) => import_kvs2.kvs.setSecret(k, v, { keyPolicy: "FAIL_IF_EXISTS" }) };
+    customerEnabled = () => process.env.READYCHECK_CUSTOMER_ENABLED === "true";
+    ownRunnerEnabled = () => process.env.READYCHECK_OWN_RUNNER_ENABLED === "true";
+    runnerSecrets = { get: (k) => import_kvs2.kvs.getSecret(k), create: (k, v) => import_kvs2.kvs.setSecret(k, v, { keyPolicy: "FAIL_IF_EXISTS" }), delete: (k) => import_kvs2.kvs.deleteSecret(k) };
+    ownRunners = createOwnRunnerService({ store, secrets: runnerSecrets });
+    review = createReviewService({ store, canEdit: async () => false, executionMode: () => process.env.READYCHECK_EXECUTION_MODE ?? "REVIEW_ONLY", readIssue: async (id) => {
+      if (!/^\d+$/.test(String(id))) throw Error("Invalid issue");
+      const r = await (0, import_api2.asApp)().requestJira(import_api2.route`/rest/api/3/issue/${id}?fields=summary,description,status,project`);
+      if (!r.ok) throw Error("Jira issue unavailable");
+      const i = await r.json();
+      return { id: i.id, key: i.key, projectKey: i.fields.project.key, title: i.fields.summary, description: flatten(i.fields.description), status: i.fields.status.name };
+    } });
+    targetCheck = createTargetCheck({ store, inspectLocal: (url, options) => inspectTarget(url, { fetcher: import_api2.fetch, ...options }), inspectRemote: async (body) => {
+      const r = await (0, import_api2.invokeRemote)("readycheck-onboarding", { path: hostedPath("/v1/inspect"), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw Error("Inspection unavailable");
+      return r.json();
+    } });
+    customerAdmission = makeCustomerAdmission();
+  }
+});
+
+// forge/src/dashboard/backend.js
+var backend_exports = {};
+__export(backend_exports, {
+  dashboard: () => dashboard,
+  handler: () => handler4,
+  instantChecks: () => instantChecks2,
+  listProjectIssues: () => listProjectIssues,
+  listProjectStatuses: () => listProjectStatuses,
+  ownRunners: () => ownRunners2,
+  projectConfig: () => projectConfig2,
+  signInTests: () => signInTests,
+  siteChecks: () => siteChecks,
+  siteTokens: () => siteTokens,
+  testAccounts: () => testAccounts
+});
+module.exports = __toCommonJS(backend_exports);
+
+// forge/src/privacy/transport.mjs
+var WEEK = 7 * 864e5;
+function reportingCycle(raw) {
+  if (raw == null || raw === "") return { cycleMs: WEEK, cycleSource: "DEFAULT" };
+  const text = String(raw).trim(), m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(text);
+  const ms = m ? ((+(m[1] || 0) * 24 + +(m[2] || 0)) * 3600 + +(m[3] || 0) * 60 + +(m[4] || 0)) * 1e3 : NaN;
+  return Number.isSafeInteger(ms) && ms > 0 && ms <= 366 * 864e5 ? { cycleMs: ms, cycleSource: "HEADER" } : { cycleMs: null, cycleSource: "REVIEW_REQUIRED" };
+}
+function retryDelay(raw, now = Date.now()) {
+  const text = String(raw ?? "").trim();
+  if (/^\d+$/.test(text)) {
+    const ms = Number(text) * 1e3;
+    if (Number.isSafeInteger(ms) && ms > 0 && now + ms < 864e13) return Math.max(36e5, ms);
+  }
+  const date = Date.parse(text);
+  return Number.isFinite(date) && date > now ? Math.max(36e5, date - now) : 36e5;
+}
+function createPrivacyTransport({ request }) {
+  return async (accounts) => {
+    if (!Array.isArray(accounts) || accounts.length < 1 || accounts.length > 90 || accounts.some((a) => !a || !/^[A-Za-z0-9:-]{1,128}$/.test(a.accountId) || a.accountId === "unknown" || !Number.isFinite(Date.parse(a.updatedAt)))) throw Error("Invalid bounded account report");
+    const response = await request({ method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ accounts: accounts.map(({ accountId, updatedAt }) => ({ accountId, updatedAt })) }) });
+    if (![200, 204].includes(response.status)) {
+      const error = Error("Privacy reporting request failed");
+      error.status = response.status;
+      error.headers = { get: (name) => name === "Retry-After" ? response.headers.get(name) : null };
+      throw error;
+    }
+    let updates = [];
+    if (response.status === 200) {
+      const raw = await response.text();
+      if (raw.length > 1e5) throw Error("Oversized privacy response");
+      updates = JSON.parse(raw).accounts;
+    }
+    if (!Array.isArray(updates) || updates.some((u) => !accounts.some((a) => a.accountId === u.accountId) || !["closed", "updated"].includes(u.status)) || new Set(updates.map((u) => u.accountId)).size !== updates.length) throw Error("Invalid privacy response");
+    return { updates, ...reportingCycle(response.headers.get("Cycle-Period")) };
+  };
+}
+
+// forge/src/privacy/reporting.mjs
+var import_node_crypto = require("node:crypto");
+var WEEK2 = 7 * 864e5;
+var account = /^[A-Za-z0-9:-]{1,128}$/;
+var reportKey = (id) => "privacy-report-v1:" + (0, import_node_crypto.createHash)("sha256").update(id).digest("hex");
+function structuredSubjects(value) {
+  const ids = /* @__PURE__ */ new Set();
+  const visit = (v) => {
+    if (!v || typeof v !== "object") return;
+    if (v.type === "mention" && typeof v.attrs?.id === "string" && v.attrs.id !== "unknown" && account.test(v.attrs.id)) ids.add(v.attrs.id);
+    for (const x of Object.values(v)) if (typeof x === "object") visit(x);
+  };
+  visit(value);
+  return [...ids].sort();
+}
+function personalDataInventory(records) {
+  const subjects = /* @__PURE__ */ new Map(), unresolved = [], unknownAge = /* @__PURE__ */ new Set();
+  for (const { key, value } of records) {
+    let walk = function(v) {
+      if (!v || typeof v !== "object") return;
+      for (const [k, x] of Object.entries(v)) {
+        if (["actor", "accountId", "approvedBy", "updatedBy", "creator", "responder", "assignee"].includes(k) && typeof x === "string" && x !== "unknown" && account.test(x)) ids.add(x);
+        if (k === "subjectAccountIds" && Array.isArray(x)) {
+          for (const id of x) if (typeof id === "string" && id !== "unknown" && account.test(id)) ids.add(id);
+        }
+        if (v.type === "mention" && k === "attrs" && typeof x?.id === "string" && account.test(x.id) && x.id !== "unknown") ids.add(x.id);
+        if (typeof x === "object") walk(x);
+      }
+    };
+    if (key.startsWith("privacy-") || value?.privacyErased) continue;
+    const ids = /* @__PURE__ */ new Set();
+    walk(value);
+    const configTime = /^project-config-v1:[A-Z][A-Z0-9_]*$/.test(key) ? value?.updatedAt : null;
+    const times = [value?.at, value?.startedAt, value?.retrievedAt, value?.createdAt, configTime].map(Date.parse).filter(Number.isFinite);
+    if (ids.size && !times.length) {
+      unresolved.push({ key, reason: "MISSING_RETRIEVAL_TIME" });
+      for (const id of ids) unknownAge.add(id);
+      continue;
+    }
+    const time = Math.min(...times);
+    for (const id of ids) {
+      const old = subjects.get(id);
+      subjects.set(id, { accountId: id, updatedAt: new Date(Math.min(time, old ? Date.parse(old.updatedAt) : Infinity)).toISOString() });
+    }
+    if (/^(decision:|review-v1:|check-suggestion-v1:|ai-draft-lease-v1:|customer-job-v1:.*:result|(?:scripted-)?execution-v1:result:)/.test(key)) unresolved.push({ key, reason: "FREE_TEXT_SUBJECTS_REQUIRE_REVIEW" });
+  }
+  return { identifiedSubjects: (/* @__PURE__ */ new Set([...subjects.keys(), ...unknownAge])).size, missingAgeSubjects: unknownAge.size, accounts: [...subjects.values()].filter((a) => !unknownAge.has(a.accountId)).sort((a, b) => a.accountId.localeCompare(b.accountId)), unresolved };
+}
+function createPersonalDataReporter({ store: store4, list, report, now = Date.now, enabled = () => false }) {
+  return { async run() {
+    if (!enabled()) return { state: "DISABLED", reported: 0 };
+    const throttle = await store4.get("privacy-report-throttle-v1");
+    if (throttle?.until > now()) return { state: "BACKOFF", reported: 0 };
+    if (store4.create) {
+      try {
+        await store4.create("privacy-report-lock-v1:" + Math.floor(now() / 36e5), { at: new Date(now()).toISOString() });
+      } catch {
+        return { state: "ALREADY_SCHEDULED", reported: 0 };
+      }
+    }
+    const rows = await list();
+    if (!Array.isArray(rows) || rows.length > 1e4) throw Error("Privacy inventory incomplete");
+    const inventory = personalDataInventory(rows), due = [];
+    for (const a of inventory.accounts) {
+      const state = await store4.get(reportKey(a.accountId));
+      if (state?.action || state?.state === "CYCLE_REVIEW_REQUIRED") continue;
+      if (!state?.nextReportAt || state.nextReportAt <= now()) due.push(a);
+      if (due.length === 90) break;
+    }
+    if (!due.length) return { state: "IDLE", reported: 0, unresolved: inventory.unresolved.length };
+    let updates, cycleMs = WEEK2, cycleSource = "DEFAULT";
+    try {
+      const response = await report(due);
+      if (Array.isArray(response)) updates = response;
+      else {
+        updates = response?.updates;
+        cycleMs = response?.cycleMs;
+        cycleSource = response?.cycleSource;
+      }
+    } catch (e) {
+      await store4.set("privacy-report-throttle-v1", { until: now() + retryDelay(e?.headers?.get?.("Retry-After"), now()) });
+      return { state: "RETRY_LATER", reported: 0 };
+    }
+    if (!Array.isArray(updates) || updates.some((u) => !due.some((a) => a.accountId === u.accountId) || !["closed", "updated"].includes(u.status)) || new Set(updates.map((u) => u.accountId)).size !== updates.length) throw Error("Invalid privacy response");
+    for (const u of updates) await store4.set(reportKey(u.accountId), { accountId: u.accountId, action: u.status, receivedAt: new Date(now()).toISOString(), state: "ERASURE_REQUIRED" });
+    for (const a of due) if (!updates.some((u) => u.accountId === a.accountId)) await store4.set(reportKey(a.accountId), { accountId: a.accountId, oldestRetrievedAt: a.updatedAt, nextReportAt: Number.isSafeInteger(cycleMs) && cycleMs > 0 ? now() + cycleMs : null, state: Number.isSafeInteger(cycleMs) && cycleMs > 0 ? "REPORTED" : "CYCLE_REVIEW_REQUIRED", cycleSource });
+    await store4.set("privacy-report-summary-v1", { at: new Date(now()).toISOString(), reported: due.length, pendingActions: updates.length, cycleSource, unresolved: inventory.unresolved.length });
+    return { state: updates.length ? "ERASURE_REQUIRED" : Number.isSafeInteger(cycleMs) && cycleMs > 0 ? "REPORTED" : "CYCLE_REVIEW_REQUIRED", reported: due.length, unresolved: inventory.unresolved.length };
+  } };
+}
+
+// forge/src/privacy/records.mjs
+var JOB = /^(customer-job-v1:|execution-v1:|scripted-execution-v1:)([1-9]\d*)$/;
+var CONTENT = /^(privacy-rehearsal-v[12]$|privacy-report-lock-v1:|privacy-report-v1:|review-v1:|check-suggestion-v1:|instant-check-v1:|stale-notice-v1:|project-config-v1:|site-token-v1:|site-check-v1:|project-test-account-v1:|signin-test-v1:|signin-test-last-v1:|signin-rate-v1:|hosted-setup-v1:|ai-draft-v1:|ai-draft-lease-v1:|own-runner-(?:config|code|id|seen|nonce|pair-fail|pending)-v1:|own-runner-v1:|customer-job-v1:\d+:(?:result|shot|frame:[0-7]|cred-fetched|totp-fetched|claimed)$|(?:scripted-)?execution-v1:result:)/;
+function classify(key) {
+  if (/^decision:[-a-zA-Z0-9]{1,80}:(run|question|answer|result|revoked)$/.test(key)) return "CONTENT";
+  if (JOB.test(key)) return "RESERVATION";
+  if (key.startsWith("judge-dispatch-v1:")) return "DISPATCH";
+  if (CONTENT.test(key)) return "CONTENT";
+  return "PRESERVE";
+}
+function reservationTombstone(key, value, at) {
+  const match = key.match(JOB);
+  if (!match || !value || Number(match[2]) !== value.slot || typeof value.id !== "string" || !value.id) throw Error("Invalid reservation; stop rather than reset usage");
+  return {
+    id: value.id,
+    slot: value.slot,
+    startedAt: value.startedAt ?? null,
+    expiresAt: 0,
+    ...value.jobKind ? { jobKind: value.jobKind } : {},
+    ...value.allowance ? { allowance: { period: value.allowance.period, startsAt: value.allowance.startsAt, resetsAt: value.allowance.resetsAt, limit: value.allowance.limit } } : {},
+    privacyErased: true,
+    erasedAt: at
+  };
+}
+var ACCOUNTING = /^(?:judge-global-budget-v1:[1-9]\d*(?::request:[1-4])?|global-budget-v1:[1-9]\d*|global-v1:[1-9]\d*|ai-draft-site-v1:(?:[1-9]|10))$/;
+function requiresReview(key) {
+  return classify(key) === "PRESERVE" && !["privacy-erasure-v1", "privacy-report-throttle-v1", "privacy-report-summary-v1"].includes(key) && !ACCOUNTING.test(key);
+}
+function planRecords(records) {
+  const counts = { content: 0, reservations: 0, preserved: 0, unknown: 0 };
+  for (const { key, value } of records) {
+    const type = classify(key);
+    if (type === "RESERVATION") {
+      reservationTombstone(key, value, "validation");
+      counts.reservations++;
+    } else if (type === "CONTENT") counts.content++;
+    else {
+      counts.preserved++;
+      if (requiresReview(key)) counts.unknown++;
+    }
+  }
+  return counts;
+}
+async function eraseRecords({ records, store: store4, executionDisabled, confirm, hostedErased, at = (/* @__PURE__ */ new Date()).toISOString() }) {
+  if (executionDisabled !== true || confirm !== "ERASE READYCHECK CONTENT" || hostedErased !== true) throw Error("Paused execution, explicit confirmation and verified hosted erasure required");
+  if (planRecords(records).unknown) throw Error("Unclassified storage records require support review before removal");
+  await store4.set("privacy-erasure-v1", { state: "ERASING", at });
+  for (const { key, value } of records) {
+    const type = classify(key);
+    if (type === "RESERVATION") {
+      await store4.set(key, reservationTombstone(key, value, at));
+      if (key.startsWith("customer-job-v1:")) await store4.deleteSecret(key);
+    } else if (type === "DISPATCH") {
+      await store4.set(key, { privacyErased: true });
+    } else if (type === "CONTENT") {
+      if (/^hosted-setup-v1:[A-Z][A-Z0-9_]*:[1-9]\d*$/.test(key)) await store4.deleteSecret(key.replace("hosted-setup-v1:", "hosted-callback-v1:"));
+      if (/^project-test-account-v1:[A-Z][A-Z0-9_]*$/.test(key)) await store4.deleteSecret(key.replace("project-test-account-v1:", "project-test-secret-v1:"));
+      if (/^signin-test-v1:[A-Z][A-Z0-9_]*:[1-9]\d*$/.test(key)) await store4.deleteSecret(key);
+      if (/^own-runner-v1:[A-Z][A-Z0-9_]*:[1-9]\d*$/.test(key)) await store4.deleteSecret(key);
+      await store4.delete(key);
+    }
+  }
+  await store4.set("privacy-erasure-v1", { state: "ERASED", at });
+  return { ...planRecords(records), state: "ERASED", executionEnabled: false };
+}
+
+// forge/src/privacy/rehearsal.mjs
+var TEST_ACCOUNTS = { active: "5be24ad8b1653240376955d2", closed: "5be24ba3f91c106033269289" };
+function createPrivacyRehearsal({ store: store4, report, canAdminister: canAdminister2, environmentType, executionDisabled, now = Date.now }) {
+  return async (actor) => {
+    if (environmentType !== "DEVELOPMENT" || !actor || !await canAdminister2(actor) || !executionDisabled()) throw Error("Paused development and Jira administrator required");
+    const receipt = "privacy-rehearsal-v2";
+    const old = await store4.get(receipt);
+    if (old?.state === "PASSED") return old;
+    await store4.create(receipt, { state: "STARTED", at: new Date(now()).toISOString() });
+    const at = new Date(now()).toISOString(), map = /* @__PURE__ */ new Map([
+      ["review-v1:900001:1", { actor: TEST_ACCOUNTS.active, at, mission: { criteria: ["Fictional active subject"] } }],
+      ["review-v1:900002:1", { actor: TEST_ACCOUNTS.closed, at, mission: { criteria: ["Fictional closed subject"] } }],
+      ["customer-job-v1:1", { id: "synthetic-reservation", slot: 1, startedAt: at, mission: { criteria: ["Fictional subject"] } }],
+      ["global-budget-v1:1", { reserved: 0.25 }]
+    ]);
+    const memory = { get: async (k) => map.get(k), set: async (k, v) => map.set(k, v), delete: async (k) => map.delete(k), deleteSecret: async () => {
+    } };
+    try {
+      let response;
+      const observedReport = async (accounts) => {
+        response = await report(accounts);
+        return response;
+      };
+      const result = await createPersonalDataReporter({ store: memory, list: async () => [...map].map(([key, value]) => ({ key, value })), report: observedReport, enabled: () => true, now }).run();
+      if (result.reported !== 2 || map.get(reportKey(TEST_ACCOUNTS.closed))?.action !== "closed" || map.get(reportKey(TEST_ACCOUNTS.active))?.action === "closed") throw Error("Designated test account response did not match expectations");
+      const queued = map.get(reportKey(TEST_ACCOUNTS.closed)).state === "ERASURE_REQUIRED";
+      await eraseRecords({ store: memory, records: [...map].map(([key, value]) => ({ key, value })), executionDisabled: true, hostedErased: true, confirm: "ERASE READYCHECK CONTENT", at });
+      if (map.has("review-v1:900002:1") || map.get("customer-job-v1:1")?.privacyErased !== true || map.get("global-budget-v1:1")?.reserved !== 0.25) throw Error("Synthetic erasure verification failed");
+      const proof = { state: "PASSED", at, reported: 2, closedAccountQueued: queued, syntheticContentErased: true, reservationPreserved: true, scope: "ATLASSIAN_TEST_ACCOUNTS_AND_MEMORY_FIXTURE_ONLY", modelCalls: 0, transport: "APP_REQUEST_V2", cycleSource: response?.cycleSource ?? "LEGACY_TEST_FIXTURE", cycleMs: response?.cycleMs ?? null, scheduleVerified: response?.cycleSource === "DEFAULT" || response?.cycleSource === "HEADER" };
+      await store4.set(receipt, proof);
+      return proof;
+    } catch (e) {
+      await store4.set(receipt, { state: "FAILED", at, reason: "Privacy rehearsal failed; inspect before retrying.", httpStatus: Number.isInteger(e?.status) ? e.status : null });
+      throw Error("Privacy rehearsal failed; no automatic retry.");
+    }
+  };
+}
+
+// forge/src/privacy/backend.js
+var import_api = require("@forge/api");
+var import_kvs = require("@forge/kvs");
+
+// forge/src/privacy/service.mjs
+var import_node_crypto2 = require("node:crypto");
+init_fence();
+var hash = (records) => (0, import_node_crypto2.createHash)("sha256").update(JSON.stringify(records.filter((r) => r.key !== PRIVACY_FENCE).sort((a, b) => a.key.localeCompare(b.key)))).digest("hex");
+function createPrivacyService({ store: store4, list, canAdminister: canAdminister2, executionDisabled, hostedErased, installationId, now = Date.now }) {
+  async function admin(actor) {
+    if (!actor || await canAdminister2(actor) !== true) throw Error("Jira administrator permission required for installation-wide data removal");
+  }
+  async function inventory() {
+    const records = await list();
+    if (!Array.isArray(records) || records.length > 1e4) throw Error("Inventory incomplete; contact support");
+    return records;
+  }
+  async function inspect(actor) {
+    await admin(actor);
+    const rows = await inventory(), pi = personalDataInventory(rows);
+    return { installationId, counts: planRecords(rows), unclassifiedKeys: rows.filter((r) => requiresReview(r.key)).map((r) => r.key), reporting: { cycleReview: rows.filter((r) => r.key.startsWith("privacy-report-v1:") && r.value?.state === "CYCLE_REVIEW_REQUIRED").length, subjects: pi.identifiedSubjects, reportable: pi.accounts.length, missingAge: pi.missingAgeSubjects, unresolved: pi.unresolved.length, reviewRecords: pi.unresolved, pendingActions: rows.filter((r) => r.key.startsWith("privacy-report-v1:") && r.value?.action).map((r) => ({ accountId: r.value.accountId, action: r.value.action, state: r.value.state })) }, digest: hash(rows), fence: await store4.get(PRIVACY_FENCE) ?? null, hostedErased: hostedErased() === true, executionDisabled: executionDisabled() === true };
+  }
+  async function freeze(actor, input) {
+    await admin(actor);
+    if (executionDisabled() !== true) throw Error("Publisher must disable all execution first");
+    if (input?.confirm !== `FREEZE ${installationId}`) throw Error("Explicit installation confirmation required");
+    if (!await store4.get(PRIVACY_FENCE)) await store4.create(PRIVACY_FENCE, { state: "FROZEN", at: new Date(now()).toISOString() });
+    return inspect(actor);
+  }
+  async function erase(actor, input) {
+    await admin(actor);
+    if (executionDisabled() !== true || hostedErased() !== true) throw Error("Publisher must verify paused execution and hosted cleanup first");
+    if (input?.confirm !== `ERASE ${installationId}`) throw Error("Confirm permanent installation-wide content removal");
+    const fence = await store4.get(PRIVACY_FENCE);
+    if (!fence || !Number.isFinite(Date.parse(fence.at)) || now() - Date.parse(fence.at) < 12e4) throw Error("Freeze writes and wait at least two minutes before removal");
+    const records = await inventory();
+    if (input.digest !== hash(records)) throw Error("Inventory changed; inspect again before confirming");
+    await admin(actor);
+    const result = await eraseRecords({ records, store: store4, executionDisabled: executionDisabled() === true, hostedErased: hostedErased() === true, confirm: "ERASE READYCHECK CONTENT", at: fence.at });
+    const remaining = planRecords(await inventory());
+    if (remaining.content !== 0 || remaining.unknown !== 0) {
+      await store4.set(PRIVACY_FENCE, { state: "REVIEW_REQUIRED", at: fence.at });
+      throw Error("Cleanup not yet confirmed; keep frozen and inspect again");
+    }
+    return { ...result, retainedReservations: remaining.reservations, externalCopies: "Support must reconcile backups, exports, Jira comments and provider logs separately." };
+  }
+  return { inspect, freeze, erase };
+}
+
+// forge/src/privacy/backend.js
+function registerPrivacy(resolver3) {
+  const store4 = { get: (k) => import_kvs.kvs.get(k), set: (k, v) => import_kvs.kvs.set(k, v), create: (k, v) => import_kvs.kvs.set(k, v, { keyPolicy: "FAIL_IF_EXISTS" }), delete: (k) => import_kvs.kvs.delete(k), deleteSecret: (k) => import_kvs.kvs.deleteSecret(k) };
+  const disabled = () => ["READYCHECK_CUSTOMER_ENABLED", "READYCHECK_GLOBAL_ENABLED", "READYCHECK_CUSTOMER_GLOBAL_ENABLED", "READYCHECK_JUDGE_DISPATCH_ENABLED"].every((k) => process.env[k] !== "true") && Number(process.env.READYCHECK_MAX_RUNS ?? 0) === 0 && Number(process.env.READYCHECK_SCRIPTED_MAX_RUNS ?? 0) === 0;
+  resolver3.define("dashboard.privacyRehearse", async ({ context }) => {
+    try {
+      const test = createPrivacyRehearsal({
+        store: store4,
+        report: createPrivacyTransport({ request: (options) => (0, import_api.asApp)().requestAtlassian(import_api.route`/app/report-accounts`, options) }),
+        environmentType: (0, import_api.getAppContext)().environmentType,
+        executionDisabled: disabled,
+        canAdminister: async () => {
+          const r = await (0, import_api.asUser)().requestJira(import_api.route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
+          return r.ok && (await r.json()).permissions?.ADMINISTER?.havePermission === true;
+        }
+      });
+      return { ok: true, data: await test(context?.accountId) };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+  for (const action of ["inspect", "freeze", "erase"]) resolver3.define("dashboard.privacy" + action[0].toUpperCase() + action.slice(1), async ({ context, payload }) => {
+    try {
+      const installationId = (0, import_api.getAppContext)().installationAri.toString();
+      const service2 = createPrivacyService({
+        store: store4,
+        installationId,
+        executionDisabled: disabled,
+        // Publisher sets this exact installation binding only after the stopped-service
+        // cleanup and backup review. The frontend cannot self-attest hosted erasure.
+        hostedErased: () => process.env.READYCHECK_PRIVACY_HOSTED_ERASED_INSTALLATION === installationId,
+        canAdminister: async () => {
+          const r = await (0, import_api.asUser)().requestJira(import_api.route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
+          return r.ok && (await r.json()).permissions?.ADMINISTER?.havePermission === true;
+        },
+        list: async () => {
+          let cursor;
+          const rows = [];
+          for (let page = 0; page < 100; page++) {
+            let query = import_kvs.kvs.query().limit(100);
+            if (cursor) query = query.cursor(cursor);
+            const result = await query.getMany();
+            rows.push(...result.results);
+            if (!result.nextCursor) return rows;
+            if (result.nextCursor === cursor) throw Error("Inventory cursor stalled");
+            cursor = result.nextCursor;
+          }
+          throw Error("Inventory exceeds supported limit; contact support");
+        }
+      });
+      const data = await service2[action](context?.accountId, payload ?? {});
+      return { ok: true, data: { ...data, installationCheck: { environment: (0, import_api.getAppContext)().environmentType, license: (0, import_api.getAppContext)().license?.active === true ? "ACTIVE" : (0, import_api.getAppContext)().license?.active === false ? "INACTIVE" : "NOT_REPORTED", simulated: (0, import_api.getAppContext)().environmentType !== "PRODUCTION" }, rehearsalAvailable: (0, import_api.getAppContext)().environmentType === "DEVELOPMENT" && disabled(), rehearsal: await store4.get("privacy-rehearsal-v2") ?? null } };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+}
+
+// forge/src/dashboard/backend.js
+init_remote_path();
+
+// forge/src/customer/backend.js
+init_runtime();
+var import_api4 = require("@forge/api");
+var import_kvs4 = require("@forge/kvs");
+
+// forge/src/review/callback.mjs
+init_fence();
+var import_node_crypto10 = require("node:crypto");
+
+// forge/src/execution/transport.mjs
+var import_node_crypto9 = require("node:crypto");
+function signature(secret, timestamp, body) {
+  return (0, import_node_crypto9.createHmac)("sha256", secret).update(timestamp + "\n" + body).digest("hex");
+}
+function createGateway({ service: service2, secret, now = Date.now, actions = ["mission", "claim", "authorize", "complete"], maxBytes = 64e3 }) {
+  return async (request) => {
+    const reply = (statusCode, data) => ({ statusCode, headers: { "Content-Type": ["application/json"], "Cache-Control": ["no-store"] }, body: JSON.stringify(data) });
+    if (!secret || secret.length < 32) return reply(503, { error: "Runner connection is not configured." });
+    if (request.method !== "POST") return reply(405, { error: "POST required." });
+    const body = request.body ?? "";
+    if (Buffer.byteLength(body) > maxBytes) return reply(413, { error: "Request too large." });
+    const headers = Object.fromEntries(Object.entries(request.headers ?? {}).map(([k, v]) => [k.toLowerCase(), Array.isArray(v) ? v[0] : v]));
+    const stamp = headers["x-readycheck-time"], supplied = headers["x-readycheck-signature"];
+    if (!/^\d{13}$/.test(stamp ?? "") || Math.abs(now() - Number(stamp)) > 6e4 || !/^[a-f0-9]{64}$/.test(supplied ?? "") || !(0, import_node_crypto9.timingSafeEqual)(Buffer.from(supplied, "hex"), Buffer.from(signature(secret, stamp, body), "hex"))) return reply(401, { error: "Invalid runner authentication." });
+    try {
+      const { action, ...input } = JSON.parse(body);
+      if (!actions.includes(action)) return reply(400, { error: "Unknown operation." });
+      const data = await service2[action](action === "mission" ? input.issueId : input);
+      return reply(200, { ok: true, data });
+    } catch (e) {
+      return reply(409, { ok: false, error: e.message });
+    }
+  };
+}
+
+// runner/agent/browser.mjs
+var SIGN_IN_ERRORS = { SIGN_IN_FAILED: "SIGN_IN_FAILED: Sign-in did not complete.", SIGN_IN_FORM_UNSUPPORTED: "SIGN_IN_FORM_UNSUPPORTED: The sign-in page has no standard password form that posts to the preview site.", SIGN_IN_OTP_UNAVAILABLE: "SIGN_IN_OTP_UNAVAILABLE: The site asked for a one-time code that could not be supplied." };
+function secretVariants(value) {
+  const v = String(value ?? "");
+  if (!v) return [];
+  const html = v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return [.../* @__PURE__ */ new Set([v, encodeURIComponent(v), encodeURIComponent(v).replace(/%20/g, "+"), html, html.replace(/&#39;/g, "&#x27;")])].sort((a, b) => b.length - a.length);
+}
+
+// forge/src/review/sign-in-test-codes.mjs
+var plain2 = (text) => String(text).replace(/^[A-Z_]+: /, "");
+var SIGN_IN_TEST_MESSAGES = Object.freeze({
+  SIGN_IN_OK: "Signed in. The site went to {path}.",
+  ...Object.fromEntries(Object.entries(SIGN_IN_ERRORS).map(([code, text]) => [code, plain2(text)])),
+  SIGN_IN_TEST_RATE_LIMITED: "You can test sign-in 3 times an hour for each project. Try again a little later.",
+  SIGN_IN_TEST_BUSY: "ReadyCheck's browser is busy. Try again in a minute.",
+  SIGN_IN_TEST_PREVIEW_UNVERIFIED: "The marker file was not found on the preview, or the preview did not pass its check.",
+  SIGN_IN_TEST_CHANGED: "The test account or preview changed. Refresh and try again.",
+  SIGN_IN_TEST_UNAVAILABLE: "ReadyCheck's browser could not run the test. Try again in a minute.",
+  SIGN_IN_TEST_EXPIRED: "No result within 3 minutes. Try again."
+});
+var HOSTED_RESULT_CODES = Object.freeze(["SIGN_IN_OK", ...Object.keys(SIGN_IN_ERRORS), "SIGN_IN_TEST_PREVIEW_UNVERIFIED", "SIGN_IN_TEST_CHANGED", "SIGN_IN_TEST_UNAVAILABLE"]);
+var SIGN_IN_TEST_ACTIONS = Object.freeze(["signin-admit", "signin-credentials", "signin-totp", "signin-complete"]);
+var LANDED_MAX = 120;
+var validRequestId = (v) => typeof v === "string" && /^[1-9]\d{0,14}$/.test(v);
+var validLanded = (v) => typeof v === "string" && v.length >= 1 && v.length <= LANDED_MAX && /^\/[\x21-\x7e]*$/.test(v) && !/[?#]/.test(v);
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function scrubLanded(raw, { password = "", username = "", codes = [] } = {}) {
+  if (typeof raw !== "string" || raw.length >= 300) return "";
+  const user = String(username ?? ""), local = user.includes("@") ? user.slice(0, user.lastIndexOf("@")) : "";
+  const secrets3 = [password, user, local.length >= 3 ? local : "", ...Array.isArray(codes) ? codes : []].map((v) => String(v ?? "")).filter(Boolean);
+  const needles = [...new Set(secrets3.flatMap(secretVariants))].sort((a, b) => b.length - a.length);
+  let path = raw.split(/[?#]/)[0];
+  for (const n of needles) path = path.replace(new RegExp(escapeRe(n), "gi"), "[hidden]");
+  path = path.slice(0, LANDED_MAX);
+  if (!validLanded(path)) return "";
+  let decoded = path;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+  }
+  const low = [path.toLowerCase(), decoded.toLowerCase()];
+  if (secrets3.some((s) => low.some((t) => t.includes(s.toLowerCase())))) return "";
+  return path;
+}
+
+// forge/src/review/callback.mjs
+var callbackKey = (project, revision) => `hosted-callback-v1:${project}:${revision}`;
+var CALLBACK_MAX_BYTES = 256e3;
+function createCallbackSetup({ secrets: secrets3, getUrl, identity: identity2 }) {
+  return async (projectKey, setupRevision) => {
+    const key = callbackKey(projectKey, setupRevision);
+    let saved = await secrets3.get(key);
+    if (!saved) {
+      const binding = await identity2();
+      const value = { url: await getUrl(), secret: (0, import_node_crypto10.randomBytes)(32).toString("hex"), ...binding, projectKey, setupRevision };
+      await secrets3.create(key, value);
+      saved = value;
+    }
+    return saved;
+  };
+}
+function createCallbackHandler({ secrets: secrets3, store: store4, identity: identity2, execution: execution2, projectForJob, customer: customer2, signInTest: signInTest2 = null, draft: draft2 = null, now = Date.now }) {
+  return async (request) => {
+    const deny = () => ({ statusCode: 403, headers: { "Content-Type": ["application/json"], "Cache-Control": ["no-store"] }, body: JSON.stringify({ error: "Callback unavailable" }) });
+    let input;
+    try {
+      if (Buffer.byteLength(request.body ?? "") > CALLBACK_MAX_BYTES) return deny();
+      input = JSON.parse(request.body);
+    } catch {
+      return deny();
+    }
+    const { projectKey, setupRevision } = input;
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(projectKey ?? "") || !Number.isInteger(setupRevision) || setupRevision < 1 || setupRevision > 100) return deny();
+    const secret = await secrets3.get(callbackKey(projectKey, setupRevision));
+    if (!secret) return deny();
+    const binding = await identity2();
+    if (["appId", "environmentId", "installationId"].some((k) => secret[k] !== binding[k])) return deny();
+    const active = async () => {
+      await assertPrivacyActive(store4);
+      const operation = await store4.get(`hosted-setup-v1:${projectKey}:${setupRevision}`);
+      if (operation?.operation !== "CONNECT" || await store4.get(`hosted-setup-v1:${projectKey}:${setupRevision + 1}`)) throw Error("Connection superseded or disconnected");
+    };
+    const service2 = { probe: async () => {
+      await active();
+      return { ...binding, projectKey, setupRevision, executionEnabled: false };
+    } };
+    for (const action of ["admit", "authorize", "complete", "credentials", "totp", "frame"]) service2[action] = async (args) => {
+      await active();
+      const target = args.jobKind === "CUSTOMER" ? customer2 : null;
+      if (["admit", "credentials", "totp", "frame"].includes(action) && !target) throw Error("Customer admission required");
+      if (await (target ? target.projectForJob(args) : projectForJob(args)) !== projectKey) throw Error("Job belongs to another project");
+      if (action === "complete" && !["SONNET", "GEMINI"].includes(args.result?.provenance)) throw Error("Recorded evidence cannot become a live result");
+      return (target ?? execution2)[action](args);
+    };
+    for (const action of SIGN_IN_TEST_ACTIONS) service2[action] = async (args) => {
+      await active();
+      if (!signInTest2 || args.jobKind !== void 0 || args.slot !== void 0) throw Error("Not a sign-in test");
+      return signInTest2[action.slice(7)](args);
+    };
+    service2.authorizeDraft = async (args) => {
+      await active();
+      if (!draft2 || args.jobKind !== void 0 || args.slot !== void 0) throw Error("Not a draft");
+      return draft2.authorize({ ...args, projectKey, setupRevision });
+    };
+    service2.draft = async (args) => {
+      await active();
+      if (!draft2 || args.jobKind !== void 0 || args.slot !== void 0) throw Error("Not a draft");
+      return draft2.complete({ ...args, projectKey, setupRevision });
+    };
+    return createGateway({ service: service2, secret: secret.secret, now, actions: ["probe", "admit", "authorize", "complete", "credentials", "totp", "frame", ...SIGN_IN_TEST_ACTIONS, "authorizeDraft", "draft"], maxBytes: CALLBACK_MAX_BYTES })(request);
+  };
+}
+
+// forge/src/execution/installation.mjs
+function bindInstallation(service2, { expected, actual }) {
+  const allowed = () => {
+    try {
+      const id = expected();
+      return typeof id === "string" && /^[a-f0-9-]{36}$/.test(id) && actual() === id;
+    } catch {
+      return false;
+    }
+  };
+  const bound = {};
+  for (const name of ["mission", "claim", "authorize", "complete"]) bound[name] = async (...args) => {
+    if (!allowed()) throw Error("Runner installation is not registered.");
+    return service2[name](...args);
+  };
+  bound.status = async (...args) => {
+    const s = await service2.status(...args);
+    return allowed() ? s : { ...s, enabled: false, remaining: 0, reason: "Runner installation is not registered." };
+  };
+  return bound;
+}
+
+// forge/src/execution/backend.js
+var import_api3 = require("@forge/api");
+var import_kvs3 = require("@forge/kvs");
+init_service();
+
+// forge/src/execution/service.mjs
+init_fence();
+var import_node_crypto12 = require("node:crypto");
+
+// runner/integration/remote-fixture.mjs
+var import_node_crypto11 = require("node:crypto");
+var hash2 = (text) => (0, import_node_crypto11.createHash)("sha256").update(text).digest("hex");
+var fixtureSource = (text) => text.replace(/<script async data-explicit-opt-in="true" data-deployment-id="dpl_[A-Za-z0-9]+" src="https:\/\/vercel\.live\/_next-live\/feedback\/feedback\.js"><\/script>$/, "");
+function validatePreviewReceipt(d, policy2) {
+  const u = new URL(d?.url);
+  if (d.environment !== "preview" || d.status !== "success" || d.repository !== policy2.repository || !new RegExp("^" + policy2.vercelProject + "-[a-z0-9]+-" + policy2.vercelTeam + "\\.vercel\\.app$").test(u.hostname) || u.protocol !== "https:" || u.username || u.password || u.port || u.pathname !== "/" || u.search || u.hash || !/^[a-f0-9]{40}$/.test(d.sha)) throw Error("Unverified synthetic preview receipt");
+  return u.origin;
+}
+
+// runner/hosted/profile.mjs
+var PROFILE = "catalogue-scripted-v1";
+var normalize = (s) => s.trim().replace(/[.]$/, "").toLowerCase();
+var supported = new Map([
+  ["Show all three products", "all"],
+  ["Selecting Available only shows the two available products", "available"],
+  ["Clearing the filter restores all three products", "clear"],
+  ["Show the visible product count beside the filter", "count"]
+].map(([text, id]) => [normalize(text), id]));
+function compile(mission) {
+  const checks = mission.criteria.map((text) => ({ text, id: supported.get(normalize(text)) }));
+  if (checks.some((c) => !c.id) || new Set(checks.map((c) => c.id)).size !== checks.length || mission.questions?.length) throw Error("This scripted profile supports only the displayed catalogue criteria. Unsupported requirements need a different approved test profile.");
+  return { profile: PROFILE, checks };
+}
+
+// forge/src/execution/service.mjs
+var hash3 = (v) => (0, import_node_crypto12.createHash)("sha256").update(JSON.stringify(v)).digest("hex");
+var digest = (s) => (0, import_node_crypto12.createHash)("sha256").update(String(s)).digest();
+var equal = (a, b) => (0, import_node_crypto12.timingSafeEqual)(digest(a), digest(b));
+function createExecutionService({ store: store4, review: review3, policy: policy2, now = Date.now, nonce = () => (0, import_node_crypto12.randomBytes)(32).toString("hex") }) {
+  const mode = policy2.mode === "SCRIPTED_BROWSER" ? "SCRIPTED_BROWSER" : "BROWSER_AGENT";
+  const prefix = mode === "SCRIPTED_BROWSER" ? "scripted-execution-v1:" : "execution-v1:";
+  const cap2 = Number.isInteger(policy2.maxRuns) && policy2.maxRuns >= 0 && policy2.maxRuns <= 10 ? policy2.maxRuns : 0;
+  async function jobs() {
+    const out = [];
+    for (let n = 1; n <= 10; n++) {
+      const j = await store4.get(prefix + n);
+      if (!j) break;
+      out.push(j);
+    }
+    return out;
+  }
+  async function current(issueId) {
+    if (!policy2.issueIds?.includes(String(issueId))) throw Error("Issue is not configured for this runner.");
+    return review3.load(String(issueId));
+  }
+  async function approved(issueId) {
+    const s = await current(issueId);
+    if (s.status !== "APPROVED" || s.current.type !== "APPROVED") throw Error("Approve the current criteria in Jira first.");
+    if (s.current.executionMode !== mode) throw Error("Approval does not authorize this execution mode. Review and approve again in Jira.");
+    if (s.issue.status !== policy2.qaStatus) throw Error("Ticket is not in the configured QA status.");
+    if (now() - Date.parse(s.current.at) > 864e5 || Date.parse(s.current.at) > now()) throw Error("Approval expired. Save and approve the checks again.");
+    return s;
+  }
+  const publicJob = (j, r) => ({ id: j.id, ...j.repeatOf ? { repeatOf: j.repeatOf } : {}, slot: j.slot, issueId: j.issueId, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, previewUrl: j.deployment.url, startedAt: j.startedAt, mode: j.mode, result: r ?? null, status: r ? "COMPLETED" : now() > j.expiresAt ? "INCONCLUSIVE" : "RUNNING" });
+  async function status(issueId) {
+    const all = await jobs(), list = [];
+    for (const j of all.filter((j2) => j2.issueId === String(issueId))) list.push(publicJob(j, await store4.get(prefix + "result:" + j.slot)));
+    return { mode, enabled: cap2 > 0, remaining: Math.max(0, cap2 - all.length), reason: cap2 === 0 ? "Execution disabled: zero additional runs authorized." : all.length >= cap2 ? "Run allowance reached." : "Waiting for approved checks and a verified preview.", jobs: list };
+  }
+  async function claim({ issueId, deployment }) {
+    const s = await approved(issueId);
+    if (mode === "SCRIPTED_BROWSER") compile(s.current.mission);
+    validatePreviewReceipt(deployment, policy2);
+    const key = s.issue.key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!new RegExp(`(^|[^A-Z0-9])${key}(?=$|[^A-Z0-9])`, "i").test(deployment.branch ?? "")) throw Error("Preview branch does not match this Jira ticket.");
+    const all = await jobs();
+    const baseId = hash3({ issueId: String(issueId), mission: s.current.mission.version, sha: deployment.sha });
+    let id = baseId, repeatOf;
+    if (policy2.repeatOf) {
+      const prior = all.find((j) => j.id === policy2.repeatOf), result = prior && await store4.get(prefix + "result:" + prior.slot);
+      if (mode !== "BROWSER_AGENT" || !prior || prior.issueId !== String(issueId) || prior.mission.version !== s.current.mission.version || prior.deployment.sha !== deployment.sha || prior.approval.revision !== s.revision || result?.verdict !== "INCONCLUSIVE") throw Error("Explicit repeat does not match a completed inconclusive job and its current approval.");
+      repeatOf = prior.id;
+      id = hash3({ baseId, repeatOf, attempt: prior.slot + 1 });
+    }
+    if (all.some((j) => j.id === id)) throw Error("This version of the checks and this build already have a reserved run. No automatic retry.");
+    if (all.length >= cap2) throw Error("Run allowance reached. No agent was started.");
+    const token = nonce();
+    const job = { id, ...repeatOf ? { repeatOf } : {}, slot: all.length + 1, issueId: String(issueId), mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, deployment, mode, startedAt: new Date(now()).toISOString(), expiresAt: now() + 15 * 6e4, tokenHash: hash3(token) };
+    await assertPrivacyActive(store4);
+    await store4.create(prefix + job.slot, job);
+    const fresh = await approved(issueId);
+    if (fresh.revision !== s.revision) throw Error("Approval changed during reservation. Run remains consumed; no execution is permitted.");
+    return { ...job, token, tokenHash: void 0 };
+  }
+  async function jobFor(input) {
+    await assertPrivacyActive(store4);
+    const slot = input.slot;
+    if (!Number.isInteger(slot) || slot < 1 || slot > 10) throw Error("Invalid job.");
+    const j = await store4.get(prefix + slot);
+    if (!j || !equal(hash3(input.token), j.tokenHash)) throw Error("Invalid job credential.");
+    return j;
+  }
+  async function authorize(input) {
+    if (cap2 === 0) throw Error("Execution disabled: zero allowance.");
+    const j = await jobFor(input);
+    if (await store4.get(prefix + "result:" + j.slot)) throw Error("Job already completed.");
+    if (now() > j.expiresAt) throw Error("Job lease expired; do not restart it.");
+    const s = await approved(j.issueId);
+    if (s.revision !== j.approval.revision || s.current.mission.version !== j.mission.version) throw Error("Approval changed; execution is no longer authorized.");
+    return { authorized: true, jobId: j.id, missionVersion: j.mission.version, build: j.deployment.sha };
+  }
+  async function complete(input) {
+    const j = await jobFor(input), r = input.result;
+    if (!r || r.jobId !== j.id || r.missionVersion !== j.mission.version || r.build !== j.deployment.sha || r.mode !== mode) throw Error("Result does not match the reserved checks version, build and execution mode.");
+    if (!["PASSED", "FAILED", "BLOCKED", "INCONCLUSIVE"].includes(r.verdict) || typeof r.reason !== "string" || r.reason.length > 2e3 || !Array.isArray(r.evidence) || !r.evidence.length || r.evidence.length > 24 || r.evidence.some((x) => typeof x !== "string" || !x.trim() || x.length > 2e3)) throw Error("Result needs a valid verdict and bounded observations.");
+    const submittedHash = hash3(r), existing = await store4.get(prefix + "result:" + j.slot);
+    if (existing) {
+      if (existing.submittedHash === submittedHash) return existing;
+      throw Error("A different result is already recorded.");
+    }
+    let invalid = "";
+    try {
+      await authorize(input);
+    } catch (e) {
+      invalid = e.message;
+    }
+    if (r.integrity !== true && !invalid) invalid = r.verdict === "INCONCLUSIVE" ? r.reason : "Execution integrity was not established; the submitted verdict cannot be accepted.";
+    const result = { ...r, verdict: invalid ? "INCONCLUSIVE" : r.verdict, reason: invalid || r.reason, completedAt: new Date(now()).toISOString(), submittedHash };
+    await store4.create(prefix + "result:" + j.slot, result);
+    return result;
+  }
+  return { status, claim, authorize, complete, mission: async (issueId) => {
+    const s = await approved(issueId);
+    return { issue: s.issue, mission: s.current.mission, approval: s.current, execution: await status(issueId) };
+  } };
+}
+
+// forge/src/execution/mode.mjs
+function executionConfiguration(env = {}) {
+  const cap2 = (value) => {
+    const n = Number(value ?? 0);
+    return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  };
+  const agent = cap2(env.READYCHECK_MAX_RUNS), scripted = cap2(env.READYCHECK_SCRIPTED_MAX_RUNS);
+  const requested = env.READYCHECK_EXECUTION_MODE;
+  const mode = requested === void 0 || requested === "" ? agent > 0 && scripted > 0 ? "REVIEW_ONLY" : scripted > 0 ? "SCRIPTED_BROWSER" : agent > 0 ? "BROWSER_AGENT" : "REVIEW_ONLY" : ["REVIEW_ONLY", "SCRIPTED_BROWSER", "BROWSER_AGENT"].includes(requested) ? requested : "REVIEW_ONLY";
+  return { mode, agentCap: mode === "BROWSER_AGENT" ? agent : 0, scriptedCap: mode === "SCRIPTED_BROWSER" ? scripted : 0 };
+}
+
+// forge/src/execution/backend.js
+init_domain();
+var store2 = { get: (key) => import_kvs3.kvs.get(key), create: (key, value) => import_kvs3.kvs.set(key, value, { keyPolicy: "FAIL_IF_EXISTS" }) };
+var policy = {
+  issueIds: (process.env.READYCHECK_ISSUE_IDS ?? "").split(",").filter((v) => /^\d+$/.test(v)),
+  repository: process.env.READYCHECK_REPOSITORY ?? "",
+  vercelProject: process.env.READYCHECK_VERCEL_PROJECT ?? "",
+  vercelTeam: process.env.READYCHECK_VERCEL_TEAM ?? "",
+  qaStatus: process.env.READYCHECK_QA_STATUS ?? "Ready for QA",
+  // No new allowance is created by installing or deploying this app.
+  repeatOf: process.env.READYCHECK_REPEAT_OF ?? "",
+  maxRuns: executionConfiguration(process.env).agentCap
+};
+var activeExecutionMode = () => executionConfiguration(process.env).mode;
+var review2 = createReviewService({ store: store2, executionMode: activeExecutionMode, canEdit: async () => false, readIssue: async (id) => {
+  const r = await (0, import_api3.asApp)().requestJira(import_api3.route`/rest/api/3/issue/${id}?fields=summary,description,status`);
+  if (!r.ok) throw Error("Configured Jira issue is unavailable.");
+  const i = await r.json();
+  return { id: i.id, key: i.key, title: i.fields.summary, description: flatten(i.fields.description), status: i.fields.status.name };
+} });
+var installation = { expected: () => process.env.READYCHECK_RUNNER_INSTALLATION_ID, actual: () => (0, import_api3.getAppContext)().installationAri.installationId };
+var installationExecution = createExecutionService({ store: store2, review: review2, policy });
+var execution = bindInstallation(installationExecution, installation);
+var handler = createGateway({ service: execution, secret: process.env.READYCHECK_RUNNER_SECRET });
+var scriptedExecution = bindInstallation(createExecutionService({ store: store2, review: review2, policy: { ...policy, mode: "SCRIPTED_BROWSER", maxRuns: executionConfiguration(process.env).scriptedCap } }), installation);
+var scriptedHandler = createGateway({ service: scriptedExecution, secret: process.env.READYCHECK_RUNNER_SECRET });
+async function executionStatus(id, { paginate = false } = {}) {
+  const [agent, scripted] = await Promise.all([execution.status(id), scriptedExecution.status(id)]);
+  const { customerAdmission: customerAdmission2 } = await Promise.resolve().then(() => (init_runtime(), runtime_exports));
+  const page = paginate ? await customerAdmission2.statusPage(id) : null;
+  const customerJobs = page ? page.items : await customerAdmission2.status(id);
+  return { ...scripted.enabled ? scripted : agent, agentRemaining: agent.remaining, customerHistoryCursor: page?.nextCursor ?? null, jobs: [...agent.jobs, ...scripted.jobs, ...customerJobs].sort((a, b) => a.startedAt.localeCompare(b.startedAt)) };
+}
+
+// forge/src/review/sign-in-test-callbacks.mjs
+var import_node_crypto14 = require("node:crypto");
+init_fence();
+init_test_account();
+
+// forge/src/review/sign-in-test.mjs
+var import_node_crypto13 = require("node:crypto");
+init_fence();
+init_project_config();
+init_sign_in_path();
+init_test_account();
+var signInTestKey = (projectKey, n) => `signin-test-v1:${projectKey}:${n}`;
+var signInLastKey = (projectKey) => `signin-test-last-v1:${projectKey}`;
+var signInRateKey = (scope, window2, n) => `signin-rate-v1:${scope}:${window2}:${n}`;
+var SIGN_IN_TEST_TTL_MS = 18e4;
+var PROJECT_HOURLY = 3;
+var SITE_DAILY = 20;
+var PROJECT2 = /^[A-Z][A-Z0-9_]{0,19}$/;
+async function currentConnection(store4, projectKey) {
+  for (let n = 1; n <= 100; n++) {
+    if (!await store4.get(`hosted-setup-v1:${projectKey}:${n}`)) {
+      const last = n > 1 ? await store4.get(`hosted-setup-v1:${projectKey}:${n - 1}`) : null;
+      return last?.operation === "CONNECT" ? n - 1 : 0;
+    }
+  }
+  return 0;
+}
+async function claimRate(store4, scope, window2, max, at, ttlSeconds) {
+  for (let n = 1; n <= max; n++) {
+    try {
+      await store4.create(signInRateKey(scope, window2, n), { at }, { ttlSeconds });
+      return n;
+    } catch {
+    }
+  }
+  return 0;
+}
+async function signInTestProblem({ store: store4, previewUrlFor, now }, record) {
+  if (now() >= record.expiresAt) return "SIGN_IN_TEST_EXPIRED";
+  if (await currentConnection(store4, record.projectKey) !== record.setupRevision) return "SIGN_IN_TEST_CHANGED";
+  const a = await readTestAccount(store4, record.projectKey);
+  if (!a || a.accountRevision !== record.accountRevision || a.loginPath !== record.loginPath || a.origin !== record.origin) return "SIGN_IN_TEST_CHANGED";
+  let url;
+  try {
+    url = validatePreviewUrl(await previewUrlFor(record.projectKey));
+  } catch {
+    return "SIGN_IN_TEST_CHANGED";
+  }
+  if (url !== record.previewUrl || new URL(url).origin !== record.origin) return "SIGN_IN_TEST_CHANGED";
+  return "";
+}
+var validRecord = (r, projectKey, id) => Boolean(r) && r.kind === "SIGN_IN_TEST" && r.projectKey === projectKey && String(r.n) === id && Number.isSafeInteger(r.expiresAt);
+async function readSignInRecord(store4, projectKey, requestId) {
+  if (!PROJECT2.test(projectKey ?? "") || !validRequestId(requestId)) return null;
+  const r = await store4.get(signInTestKey(projectKey, requestId));
+  return validRecord(r, projectKey, requestId) ? r : null;
+}
+var shown = (result) => ({ code: result.code, ...result.code === "SIGN_IN_OK" && validLanded(result.landed) ? { landed: result.landed } : {} });
+function createSignInTestService({ store: store4, secrets: secrets3, canAdminister: canAdminister2 = async () => false, previewUrlFor, remote, enabled = () => false, now = Date.now, newHex = () => (0, import_node_crypto13.randomBytes)(32).toString("hex") }) {
+  const deps = { store: store4, previewUrlFor, now };
+  const assertKey = (projectKey) => {
+    const k = String(projectKey ?? "").trim().toUpperCase();
+    if (!PROJECT2.test(k)) throw Error("Invalid Jira project key.");
+    return k;
+  };
+  const refused = (code) => ({ state: "DONE", code });
+  async function finish(key, code) {
+    try {
+      await store4.create(key + ":result", { code, at: new Date(now()).toISOString() });
+    } catch {
+    }
+  }
+  async function forget(projectKey, n) {
+    const key = signInTestKey(projectKey, n);
+    try {
+      await secrets3.delete(key);
+      for (const k of [key, key + ":result", key + ":admitted", key + ":cred-fetched", key + ":totp-fetched"]) await store4.delete(k);
+    } catch {
+    }
+  }
+  return {
+    available: () => enabled() === true,
+    // Admin only, with the same server-side check as saving the test account.
+    async start(projectKey, actor) {
+      if (!actor) throw Error("Sign in to Jira before updating project settings.");
+      const k = assertKey(projectKey);
+      if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+      if (enabled() !== true) throw Error("Test sign-in is not available on this site yet.");
+      await assertPrivacyActive(store4);
+      const account2 = await readTestAccount(store4, k);
+      if (!account2) throw Error("Save a test account before testing sign-in.");
+      let previewUrl;
+      try {
+        previewUrl = validatePreviewUrl(await previewUrlFor(k));
+      } catch {
+        throw Error("Save a preview site before testing sign-in.");
+      }
+      const origin = new URL(previewUrl).origin;
+      if (account2.origin !== origin) return refused("SIGN_IN_TEST_CHANGED");
+      let loginPath = "";
+      try {
+        loginPath = validateSignInPath(account2.loginPath, previewUrl);
+      } catch {
+      }
+      if (!loginPath || loginPath !== account2.loginPath) return refused("SIGN_IN_TEST_CHANGED");
+      const setupRevision = await currentConnection(store4, k);
+      if (!setupRevision) throw Error("Connect ReadyCheck's browser before testing sign-in.");
+      const prior = (await store4.get(signInLastKey(k)))?.n, old = validRequestId(String(prior ?? "")) ? await readSignInRecord(store4, k, String(prior)) : null;
+      if (old && !await store4.get(signInTestKey(k, old.n) + ":result") && !await signInTestProblem(deps, old)) return refused("SIGN_IN_TEST_BUSY");
+      const at = now(), iso = new Date(at).toISOString(), hour = iso.slice(0, 13), day = iso.slice(0, 10);
+      const turn = await claimRate(store4, k, hour, PROJECT_HOURLY, iso, 7200);
+      if (!turn) return refused("SIGN_IN_TEST_RATE_LIMITED");
+      if (!await claimRate(store4, "site", day, SITE_DAILY, iso, 172800)) return refused("SIGN_IN_TEST_RATE_LIMITED");
+      const n = Math.floor(at / 36e5) * 10 + turn, key = signInTestKey(k, n);
+      const record = { kind: "SIGN_IN_TEST", id: newHex(), n, projectKey: k, setupRevision, accountRevision: account2.accountRevision, loginPath, previewUrl, origin, actor, startedAt: iso, expiresAt: at + SIGN_IN_TEST_TTL_MS };
+      await assertPrivacyActive(store4);
+      await store4.create(key, record);
+      await secrets3.create(key, { token: newHex() });
+      if (old) await forget(k, old.n);
+      await store4.set(signInLastKey(k), { n });
+      let reply = null;
+      try {
+        reply = await remote("/v1/sign-in-test", { projectKey: k, setupRevision, requestId: String(n) });
+      } catch {
+      }
+      if (reply?.accepted === true) return { state: "PENDING", requestId: String(n) };
+      const code = reply?.accepted === false && ["SIGN_IN_TEST_BUSY", "SIGN_IN_TEST_RATE_LIMITED"].includes(reply.code) ? reply.code : "SIGN_IN_TEST_UNAVAILABLE";
+      await finish(key, code);
+      return refused(code);
+    },
+    // Read only. Returns the state, the fixed code and the landing path, and only to the person who started the test.
+    async status(projectKey, requestId, actor) {
+      const k = assertKey(projectKey), gone = { state: "EXPIRED", code: "SIGN_IN_TEST_EXPIRED" };
+      const r = await readSignInRecord(store4, k, String(requestId ?? ""));
+      if (!r || !actor || r.actor !== actor) return gone;
+      const result = await store4.get(signInTestKey(k, r.n) + ":result");
+      if (result) return { state: "DONE", ...shown(result) };
+      const problem = await signInTestProblem(deps, r);
+      if (problem === "SIGN_IN_TEST_EXPIRED") return gone;
+      if (problem) return refused(problem);
+      return { state: "PENDING" };
+    },
+    // For the setup checklist: the last finished test's code and time. No landing path.
+    async last(projectKey) {
+      const k = assertKey(projectKey), n = (await store4.get(signInLastKey(k)))?.n;
+      const r = await readSignInRecord(store4, k, String(n ?? ""));
+      if (!r) return null;
+      const a = await readTestAccount(store4, k);
+      if (!a || a.accountRevision !== r.accountRevision) return null;
+      const result = await store4.get(signInTestKey(k, r.n) + ":result");
+      return result && typeof result.code === "string" && typeof result.at === "string" ? { code: result.code, at: result.at } : null;
+    }
+  };
+}
+
+// forge/src/review/sign-in-test-callbacks.mjs
+var sameText = (a, b) => {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const x = Buffer.from(a), y = Buffer.from(b);
+  return x.length === y.length && (0, import_node_crypto14.timingSafeEqual)(x, y);
+};
+var only = (input, keys) => Object.keys(input).every((k) => keys.includes(k));
+function createSignInTestCallbacks({ store: store4, secrets: secrets3, previewUrlFor, siteToken = null, now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  const deps = { store: store4, previewUrlFor, now };
+  async function check(r) {
+    if (await store4.get(signInTestKey(r.projectKey, r.n) + ":result")) throw Error("Sign-in test complete");
+    const problem = await signInTestProblem(deps, r);
+    if (problem) throw Error(problem);
+  }
+  async function load(input, keys, withToken = true) {
+    await assertPrivacyActive(store4);
+    if (!input || typeof input !== "object" || !only(input, ["projectKey", "setupRevision", "requestId", ...keys]) || input.jobKind !== void 0 || input.slot !== void 0) throw Error("Not a sign-in test");
+    const r = await readSignInRecord(store4, input.projectKey, input.requestId);
+    if (!r || r.setupRevision !== input.setupRevision) throw Error("Unknown sign-in test");
+    const key = signInTestKey(r.projectKey, r.n);
+    if (withToken && !sameText(input.token, (await secrets3.get(key))?.token)) throw Error("Invalid sign-in test credential");
+    await check(r);
+    return { r, key };
+  }
+  const stamp = () => ({ at: new Date(now()).toISOString() });
+  const account2 = async (r) => {
+    const a = await secrets3.get(testAccountSecretKey(r.projectKey));
+    if (!a || a.revision !== r.accountRevision || a.loginPath !== r.loginPath || a.origin !== r.origin || typeof a.username !== "string" || typeof a.password !== "string") throw Error("SIGN_IN_TEST_CHANGED");
+    return a;
+  };
+  return {
+    // Once per test. Hands the browser service what it needs to find the sign-in page, and the test's own credential.
+    async admit(input) {
+      const { r, key } = await load(input, [], false);
+      try {
+        await store4.create(key + ":admitted", stamp());
+      } catch {
+        throw Error("Sign-in test already started");
+      }
+      const token = (await secrets3.get(key))?.token;
+      if (typeof token !== "string" || token.length < 32) throw Error("Unknown sign-in test");
+      await check(r);
+      const st = siteToken ? await siteToken(r.projectKey, r.previewUrl) : null;
+      return { id: r.id, token, previewUrl: r.previewUrl, loginPath: r.loginPath, accountRevision: r.accountRevision, ...st ? { siteToken: st } : {} };
+    },
+    // Single use: the marker is written before the secret is read, and anything that goes wrong afterwards fails closed.
+    async credentials(input) {
+      const { r, key } = await load(input, ["token"]);
+      if (!await store4.get(key + ":admitted")) throw Error("Sign-in test not started");
+      try {
+        await store4.create(key + ":cred-fetched", stamp());
+      } catch {
+        throw Error("Test account already used for this test");
+      }
+      const a = await account2(r);
+      await check(r);
+      return { username: a.username, password: a.password };
+    },
+    // The authenticator key never leaves Jira: one current code, once, after the password was issued.
+    async totp(input) {
+      const { r, key } = await load(input, ["token"]);
+      if (!await store4.get(key + ":cred-fetched")) throw Error("One-time code is not available yet");
+      try {
+        await store4.create(key + ":totp-fetched", stamp());
+      } catch {
+        throw Error("One-time code already used for this test");
+      }
+      const a = await account2(r);
+      if (typeof a.totpSecret !== "string") throw Error("No authenticator key is saved for this test account");
+      const keyBytes = base32Bytes(a.totpSecret), left = totpSecondsLeft(now());
+      if (left < 5) await sleep((left + 1) * 1e3);
+      await check(r);
+      return { totpCode: totp(keyBytes, now()) };
+    },
+    // Stores {code, landed, at} and nothing else. Extra fields, unknown codes and anything that is not a plain path are refused.
+    async complete(input) {
+      const { r, key } = await load(input, ["token", "code", "landed"]);
+      if (!HOSTED_RESULT_CODES.includes(input.code)) throw Error("Invalid result");
+      if (input.landed !== void 0 && (input.code !== "SIGN_IN_OK" || !validLanded(input.landed))) throw Error("Invalid result");
+      if (!await store4.get(key + ":admitted")) throw Error("Sign-in test not started");
+      let landed = "";
+      if (input.code === "SIGN_IN_OK") {
+        if (!await store4.get(key + ":cred-fetched")) throw Error("Invalid result");
+        if (input.landed !== void 0) {
+          const a = await account2(r), codes = [];
+          if (typeof a.totpSecret === "string") {
+            const bytes = base32Bytes(a.totpSecret);
+            for (let step = -7; step <= 1; step++) codes.push(totp(bytes, now() + step * 3e4));
+          }
+          landed = scrubLanded(input.landed, { password: a.password, username: a.username, codes });
+        }
+      }
+      const result = { code: input.code, ...landed ? { landed } : {}, at: new Date(now()).toISOString() };
+      try {
+        await store4.create(key + ":result", result);
+      } catch {
+        throw Error("Sign-in test complete");
+      }
+      return { recorded: true };
+    }
+  };
+}
+
+// forge/src/customer/backend.js
+init_project_config();
+
+// forge/src/review/ai-draft.mjs
+var import_node_crypto16 = require("node:crypto");
+init_fence();
+init_check_shapes();
+init_ticket_draft();
+
+// forge/src/review/site-check.mjs
+var import_node_crypto15 = require("node:crypto");
+init_fence();
+init_project_config();
+init_site_token();
+init_target();
+var SITE_VERIFIED = "Site verified. The marker file and token are in place.";
+var SITE_VERIFIED_VERCEL = "Site verified. The marker file is in place.";
+var CHECK_RATE_LIMITED = "Too many checks of this site were asked for in the last hour. Try again later.";
+var CONNECT_FIRST = "Connect ReadyCheck's browser first, then check the site.";
+var CHECK_CHANGED = "The preview or the token changed. Check the site again.";
+var PROJECT3 = /^[A-Z][A-Z0-9_]{0,19}$/;
+var tokenRef = (token) => (0, import_node_crypto15.createHash)("sha256").update(String(token)).digest("hex").slice(0, 16);
+async function hostedRevision(store4, projectKey) {
+  for (let n = 1; n <= 100; n++) {
+    if (!await store4.get(`hosted-setup-v1:${projectKey}:${n}`)) {
+      const last = n > 1 ? await store4.get(`hosted-setup-v1:${projectKey}:${n - 1}`) : null;
+      return last?.operation === "CONNECT" ? n - 1 : null;
+    }
+  }
+  return null;
+}
+async function readSiteCheck(store4, projectKey, previewUrl) {
+  if (!PROJECT3.test(projectKey ?? "")) return null;
+  let origin;
+  try {
+    origin = new URL(previewUrl).origin;
+  } catch {
+    return null;
+  }
+  const vercel = isVercelPreview(previewUrl), token = vercel ? null : await readSiteToken(store4, projectKey, previewUrl);
+  const r = await store4.get(siteCheckKey(projectKey));
+  const current = Boolean(r) && typeof r.ok === "boolean" && r.origin === origin && (vercel ? r.tokenRef === void 0 : Boolean(token) && r.tokenRef === tokenRef(token.token));
+  return { hasToken: Boolean(token), ok: current ? r.ok : null, at: current ? r.at : null, origin };
+}
+function createSiteCheckService({ store: store4, canAdminister: canAdminister2 = async () => false, previewUrlFor, verifyTarget, connectionFor = (k) => hostedRevision(store4, k), clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+  const assertKey = (projectKey) => {
+    const k = String(projectKey ?? "").trim().toUpperCase();
+    if (!PROJECT3.test(k)) throw Error("Invalid Jira project key.");
+    return k;
+  };
+  return {
+    // Read only.
+    async view(projectKey) {
+      const k = assertKey(projectKey);
+      return readSiteCheck(store4, k, await previewUrlFor(k));
+    },
+    // Admin only, checked here. Always the saved preview address: the page sends no address.
+    async check(projectKey, actor) {
+      if (!actor) throw Error("Sign in to Jira before checking the site.");
+      const k = assertKey(projectKey);
+      if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to check the site.");
+      await assertPrivacyActive(store4);
+      const url = await previewUrlFor(k);
+      let origin;
+      try {
+        origin = new URL(url).origin;
+      } catch {
+        throw Error("Save a preview site before checking it.");
+      }
+      const vercel = isVercelPreview(url), token = vercel ? null : await readSiteToken(store4, k, url);
+      let setupRevision;
+      if (!vercel) {
+        setupRevision = await connectionFor(k);
+        if (!setupRevision) return { ok: false, text: CONNECT_FIRST };
+      }
+      let ok = false;
+      try {
+        await verifyTarget(url, { projectKey: k, setupRevision });
+        ok = true;
+      } catch (e) {
+        if (String(e?.message ?? "").startsWith("Too many checks")) return { ok: false, text: CHECK_RATE_LIMITED };
+      }
+      if (await previewUrlFor(k) !== url || !vercel && ((await readSiteToken(store4, k, url))?.token ?? null) !== (token?.token ?? null)) return { ok: false, text: CHECK_CHANGED };
+      const record = { ok, at: clock(), origin, ...token ? { tokenRef: tokenRef(token.token) } : {} };
+      await store4.set(siteCheckKey(k), record);
+      return { ok, text: ok ? vercel ? SITE_VERIFIED_VERCEL : SITE_VERIFIED : INSPECT_FAILED, check: { hasToken: Boolean(token), ok, at: record.at, origin } };
+    }
+  };
+}
+
+// forge/src/review/ai-draft.mjs
+init_project_config();
+init_service();
+
+// forge/src/shared/draft-grounding.mjs
+init_check_shapes();
+var N = "Criterion \\d{1,2}: ";
+var Q = '"[^"\\n]{1,300}"';
+var DRAFT_QUESTION_PATTERNS = Object.freeze([
+  N + "what exact words should a check look for\\?",
+  N + "what exact words should the start page show\\?",
+  N + `the start page does not show ${Q}\\. Where should it appear\\?`,
+  N + "what exact words must never show\\?",
+  N + "which words on the start page show where the click starts\\?",
+  N + `the start page has no control named ${Q}\\. Which control should be clicked\\?`,
+  N + "which control on the start page should be clicked\\?",
+  `After clicking ${Q}, what new words should show\\? ${Q} is already on the start page\\.`,
+  `After clicking ${Q}, what exact words should show\\?`,
+  N + `two clicks start from ${Q}\\. Which one should be checked\\?`,
+  N + "which words on the start page show where the typing starts\\?",
+  N + "which field on the start page should be typed into\\?",
+  N + `what exact value should be typed into ${Q}\\?`,
+  `After typing into ${Q}, what new words should show\\? ${Q} is already on the start page\\.`,
+  `After typing into ${Q}, what exact words should show\\?`
+].map((p) => new RegExp("^" + p + "$")));
+var isDraftQuestion = (v) => typeof v === "string" && v.length <= 700 && DRAFT_QUESTION_PATTERNS.some((r) => r.test(v));
+
+// forge/src/review/ai-draft.mjs
+var AI_DRAFT_AGENT = "ReadyCheck draft (Claude Sonnet)";
+var AI_DRAFT_MARK = "AI_DRAFT";
+var DRAFTS_PER_VERSION = 3;
+var DRAFTS_PER_SITE = 10;
+var PENDING_MS = 10 * 6e4;
+var COMPLETE_MS = 15 * 6e4;
+var LEASE_SLOTS = 6;
+var aiDraftEnabled = () => typeof process !== "undefined" && process?.env?.READYCHECK_AI_DRAFT_ENABLED === "true";
+var pointerKey = (id) => `ai-draft-v1:${id}`;
+var leaseKey = (id, sourceHash, n) => `ai-draft-lease-v1:${id}:${sourceHash}:${n}`;
+var siteSlotKey = (k) => `ai-draft-site-v1:${k}`;
+var sha2 = (v) => (0, import_node_crypto16.createHash)("sha256").update(String(v)).digest("hex");
+var ISSUE = /^\d{1,18}$/;
+var TOKEN2 = /^[a-f0-9]{64}$/;
+var PROJECT4 = /^[A-Z][A-Z0-9_]{0,19}$/;
+var DRAFT_REASONS = Object.freeze({
+  SITE_UNAVAILABLE: "ReadyCheck's browser could not open the preview start page. Check the site in Setup, then try again.",
+  SITE_BUSY: "Another check was using the preview site. Try again in a few minutes.",
+  MODEL_UNAVAILABLE: "The draft could not be made this time. Try again later.",
+  MODEL_OUTPUT_INVALID: "The draft could not be made this time. Try again later.",
+  CONNECTION_CHANGED: "The project's connection to ReadyCheck's browser changed. Refresh and try again.",
+  DRAFT_DISABLED: "AI draft checks are paused on ReadyCheck's browser. Try again later.",
+  DRAFT_RATE_LIMITED: "Too many drafts were asked for on this site in the last hour. Try again later.",
+  DRAFT_BUSY: "ReadyCheck's browser is busy with other drafts. Try again in a few minutes.",
+  UNREACHABLE: "ReadyCheck's browser could not be reached. Try again in a few minutes.",
+  TIMED_OUT: "ReadyCheck's browser did not answer in time. Try again.",
+  DRAFT_TOO_LARGE: "The preview page or the ticket was too long to draft from. Shorten the acceptance criteria, then try again.",
+  SUGGESTION_WAITING: "A coding agent's suggestion is waiting. Save or edit those checks first.",
+  NO_CHECKS: "No check could be matched to the preview page. Add the exact words the page should show to the acceptance criteria, then try again."
+});
+var AVAILABILITY_REASONS = Object.freeze({
+  CONNECT: "Connect this project to ReadyCheck\u2019s browser in Setup first.",
+  SITE: "Verify your site in Setup first.",
+  USED_VERSION: `This version of the ticket has had its ${DRAFTS_PER_VERSION} AI drafts. Change the ticket, or write the checks yourself.`,
+  USED_SITE: `This Jira site has used its ${DRAFTS_PER_SITE} AI drafts.`,
+  SUGGESTION: "A coding agent\u2019s suggestion is waiting. Save or edit those checks first.",
+  UNKNOWN: "AI drafts could not be checked just now. Refresh to try again."
+});
+var REFUSED = /* @__PURE__ */ new Set(["DRAFT_DISABLED", "DRAFT_RATE_LIMITED", "DRAFT_BUSY", "CONNECTION_CHANGED", "UNREACHABLE", "DRAFT_TOO_LARGE", "SITE_BUSY"]);
+var reasonOf = (code) => DRAFT_REASONS[code] ?? DRAFT_REASONS.MODEL_UNAVAILABLE;
+function draftCriteriaOf(issue) {
+  const { criteria, sources, ticketCriteria } = draftChecksFromTicket(String(issue?.description ?? ""));
+  const exact = sources.filter((_, i) => parseCheck(criteria[i]).kind !== "FREE_TEXT");
+  const out = [];
+  for (const line of [...exact, ...ticketCriteria]) {
+    const t = cleanText(line).slice(0, 300);
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out.slice(0, MAX_CHECKS);
+}
+function revalidateDraft(result, lease) {
+  const ticket = [lease.summary, ...lease.criteria].filter((t) => typeof t === "string").map(cleanText).filter(Boolean);
+  const inTicket = (s) => ticket.some((t) => t.includes(s));
+  const checks = [], questions = [], seen = /* @__PURE__ */ new Set();
+  for (const c of Array.isArray(result?.checks) ? result.checks.slice(0, MAX_CHECKS) : []) {
+    if (!c || !CHECK_KINDS.includes(c.kind) || typeof c.text !== "string" || !Number.isInteger(c.criterion) || c.criterion < 1 || c.criterion > lease.criteria.length) continue;
+    let check;
+    try {
+      check = normaliseCheck({ kind: c.kind, text: c.text });
+    } catch {
+      continue;
+    }
+    if (check.text !== c.text || seen.has(check.text)) continue;
+    const p = parseCheck(check.text);
+    if (p.kind !== c.kind) continue;
+    if (["CLICK_THEN_SEE", "FILL_THEN_SEE", "NOT_SEE"].includes(p.kind) && !inTicket(p.see)) continue;
+    if (p.kind === "FILL_THEN_SEE" && p.value && !inTicket(p.value)) continue;
+    seen.add(check.text);
+    checks.push({ kind: check.kind, text: check.text, source: lease.criteria[c.criterion - 1] });
+  }
+  for (const raw of Array.isArray(result?.openQuestions) ? result.openQuestions.slice(0, 8) : []) {
+    if (typeof raw !== "string" || raw.length > 700) continue;
+    const t = cleanText(raw);
+    if (isDraftQuestion(t) && !questions.includes(t)) questions.push(t);
+  }
+  const order = { SEE: 0, CLICK_THEN_SEE: 1, FILL_THEN_SEE: 2, NOT_SEE: 3 };
+  return { checks: checks.map((c, i) => ({ c, i })).sort((a, b) => order[a.c.kind] - order[b.c.kind] || a.i - b.i).map((x) => x.c), openQuestions: questions };
+}
+function createAiDraftService({ store: store4, review: review3 = null, enabled = aiDraftEnabled, remote = null, previewUrlFor = null, siteToken = async () => null, connectionFor = (k) => hostedRevision(store4, k), siteCheck = (k, url) => readSiteCheck(store4, k, url), currentSourceHash = null, now = Date.now, newToken = () => (0, import_node_crypto16.randomBytes)(32).toString("hex") }) {
+  const iso = () => new Date(now()).toISOString();
+  async function latest(issueId) {
+    const pointer = await store4.get(pointerKey(issueId));
+    if (!pointer || typeof pointer.sourceHash !== "string" || !Number.isInteger(pointer.n)) return null;
+    const key = leaseKey(issueId, pointer.sourceHash, pointer.n), lease = await store4.get(key);
+    return lease ? { key, lease, result: await store4.get(key + ":result") } : null;
+  }
+  async function usedForVersion(issueId, sourceHash) {
+    let used = 0, next = null;
+    for (let n = 1; n <= LEASE_SLOTS; n++) {
+      const lease = await store4.get(leaseKey(issueId, sourceHash, n));
+      if (!lease) {
+        next = n;
+        break;
+      }
+      const result = await store4.get(leaseKey(issueId, sourceHash, n) + ":result");
+      if (!(result?.state === "FAILED" && result.refused === true)) used++;
+    }
+    return { used, next };
+  }
+  async function siteUsed() {
+    let used = 0;
+    for (let k = 1; k <= DRAFTS_PER_SITE; k++) if (await store4.get(siteSlotKey(k))) used++;
+    return used;
+  }
+  async function claimSiteSlot() {
+    for (let k = 1; k <= DRAFTS_PER_SITE; k++) {
+      if (await store4.get(siteSlotKey(k))) continue;
+      try {
+        await store4.create(siteSlotKey(k), { at: iso() });
+        return k;
+      } catch {
+      }
+    }
+    return null;
+  }
+  const releaseSiteSlot = async (k) => {
+    if (k && typeof store4.delete === "function") await store4.delete(siteSlotKey(k)).catch(() => {
+    });
+  };
+  function view(found, sourceHash) {
+    if (!found) return { state: "none" };
+    const { lease, result } = found, base = { at: lease.at, stale: lease.sourceHash !== sourceHash };
+    if (result?.state === "READY") return { ...base, state: "ready", checks: result.checks ?? 0, questions: result.questions ?? 0 };
+    if (result?.state === "FAILED") return { ...base, state: "failed", reason: reasonOf(result.code) };
+    if (now() - lease.startedAt > PENDING_MS) return { ...base, state: "failed", reason: DRAFT_REASONS.TIMED_OUT };
+    return { ...base, state: "pending" };
+  }
+  async function availability(state, left) {
+    if (state.canEdit !== true) return { blocked: "EDIT" };
+    const projectKey = state.issue.projectKey ?? String(state.issue.key).split("-")[0];
+    if (!await connectionFor(projectKey)) return { blocked: "CONNECT", blockedReason: AVAILABILITY_REASONS.CONNECT };
+    const previewUrl = previewUrlFor ? await previewUrlFor(projectKey) : null;
+    if (!isVercelPreview(previewUrl) && (await siteCheck(projectKey, previewUrl))?.ok !== true) return { blocked: "SITE", blockedReason: AVAILABILITY_REASONS.SITE };
+    if (!draftCriteriaOf(state.issue).length) return { blocked: "CRITERIA" };
+    if (await waitingAgentSuggestion(state.issue.id, state.sourceHash)) return { blocked: "SUGGESTION", blockedReason: AVAILABILITY_REASONS.SUGGESTION };
+    if (left.leftForVersion <= 0) return { blocked: "USED_VERSION", blockedReason: AVAILABILITY_REASONS.USED_VERSION };
+    if (left.leftForSite <= 0) return { blocked: "USED_SITE", blockedReason: AVAILABILITY_REASONS.USED_SITE };
+    return { blocked: null };
+  }
+  async function status(id, loaded = null) {
+    if (enabled() !== true) return { enabled: false };
+    const state = loaded ?? await review3.load(id);
+    const { used } = await usedForVersion(state.issue.id, state.sourceHash);
+    const left = { leftForVersion: Math.max(0, DRAFTS_PER_VERSION - used), leftForSite: Math.max(0, DRAFTS_PER_SITE - await siteUsed()) };
+    const access = await availability(state, left).catch(() => ({ blocked: "UNKNOWN", blockedReason: AVAILABILITY_REASONS.UNKNOWN }));
+    return { enabled: true, ...view(await latest(state.issue.id), state.sourceHash), ...left, available: access.blocked === null, ...access };
+  }
+  async function request(id, actor) {
+    if (enabled() !== true) throw Error("AI draft checks are not available on this site yet.");
+    if (!actor) throw Error("Sign in to Jira before asking for a draft.");
+    await assertPrivacyActive(store4);
+    const state = await review3.load(id);
+    if (state.canEdit !== true) throw Error("You need Edit Issues permission on this ticket to ask for a draft. Nothing was started.");
+    const issueId = state.issue.id, projectKey = state.issue.projectKey ?? String(state.issue.key).split("-")[0];
+    const setupRevision = await connectionFor(projectKey);
+    if (!setupRevision) throw Error("Connect this project to ReadyCheck's browser in Setup first. Nothing was started.");
+    const previewUrl = await previewUrlFor(projectKey);
+    if (!isVercelPreview(previewUrl) && (await siteCheck(projectKey, previewUrl))?.ok !== true) throw Error("Check the preview site in ReadyCheck Setup first. A draft is only made from a verified site. Nothing was started.");
+    const criteria = draftCriteriaOf(state.issue);
+    if (!criteria.length) throw Error("Add acceptance criteria to the ticket first. Nothing was started.");
+    const summary = cleanText(state.issue.title ?? "").slice(0, 255);
+    if (await waitingAgentSuggestion(issueId, state.sourceHash)) throw Error(DRAFT_REASONS.SUGGESTION_WAITING + " Nothing was started.");
+    const current = await latest(issueId);
+    if (current && !current.result && now() - current.lease.startedAt <= PENDING_MS) throw Error("A draft is already being made for this ticket. Wait for it to finish.");
+    const { used, next } = await usedForVersion(issueId, state.sourceHash);
+    if (used >= DRAFTS_PER_VERSION || !next) throw Error(`This version of the ticket has had its ${DRAFTS_PER_VERSION} drafts. Change the ticket, or write the checks yourself.`);
+    await assertPrivacyActive(store4);
+    const slot = await claimSiteSlot();
+    if (!slot) throw Error(`This Jira site has used its ${DRAFTS_PER_SITE} AI drafts.`);
+    const token = newToken(), key = leaseKey(issueId, state.sourceHash, next);
+    const lease = { issueId, projectKey, setupRevision, sourceHash: state.sourceHash, n: next, siteSlot: slot, tokenHash: sha2(token), criteria, summary, actor, at: iso(), startedAt: now() };
+    try {
+      await store4.create(key, lease);
+    } catch {
+      await releaseSiteSlot(slot);
+      throw Error("Another draft started at the same time. Refresh the panel.");
+    }
+    await store4.set(pointerKey(issueId), { sourceHash: state.sourceHash, n: next, at: lease.at });
+    let reply = null;
+    try {
+      const st = await siteToken(projectKey, previewUrl);
+      reply = await remote("/v1/draft", { projectKey, setupRevision, issueId, leaseToken: token, criteria, summary, ...st ? { siteToken: st } : {} });
+    } catch {
+      reply = { accepted: false, code: "UNREACHABLE" };
+    }
+    if (reply?.accepted !== true) {
+      const code = REFUSED.has(reply?.code) ? reply.code : "UNREACHABLE";
+      try {
+        await store4.create(key + ":result", { state: "FAILED", code, refused: true, at: iso() });
+        await releaseSiteSlot(slot);
+      } catch {
+      }
+    }
+    return status(id);
+  }
+  async function waitingAgentSuggestion(issueId, sourceHash) {
+    const saved = await store4.get(suggestionKey(issueId));
+    return Boolean(saved && Array.isArray(saved.checks) && saved.checksFrom !== AI_DRAFT_MARK && saved.sourceHash === sourceHash);
+  }
+  async function leaseFor({ issueId, leaseToken, projectKey, setupRevision }, windowMs) {
+    if (enabled() !== true) throw Error("AI draft checks are disabled");
+    if (!ISSUE.test(issueId ?? "") || !TOKEN2.test(leaseToken ?? "") || !PROJECT4.test(projectKey ?? "") || !Number.isInteger(setupRevision)) throw Error("Invalid draft lease");
+    const found = await latest(issueId);
+    const hash4 = Buffer.from(sha2(leaseToken), "hex");
+    if (!found || !TOKEN2.test(found.lease.tokenHash ?? "") || !(0, import_node_crypto16.timingSafeEqual)(hash4, Buffer.from(found.lease.tokenHash, "hex"))) throw Error("Unknown or replaced draft lease");
+    if (found.lease.projectKey !== projectKey || found.lease.setupRevision !== setupRevision) throw Error("Draft lease belongs to another connection");
+    if (now() - found.lease.startedAt > windowMs) throw Error("Draft lease expired");
+    return found;
+  }
+  async function authorize(args) {
+    const { key, lease, result } = await leaseFor(args, PENDING_MS);
+    if (result) throw Error("Draft already answered");
+    if (currentSourceHash && await currentSourceHash(lease.issueId) !== lease.sourceHash) throw Error("The ticket changed");
+    return { authorized: true, issueId: lease.issueId, draftId: sha2(key + ":" + lease.tokenHash), criteria: lease.criteria, summary: lease.summary };
+  }
+  async function complete(args) {
+    const { key, lease, result: previous } = await leaseFor(args, COMPLETE_MS);
+    if (previous) return { issueId: lease.issueId, state: previous.state };
+    const input = args.result;
+    await assertPrivacyActive(store4);
+    if (input?.outcome === "READY") {
+      const { checks, openQuestions } = revalidateDraft(input, lease);
+      if (await waitingAgentSuggestion(lease.issueId, lease.sourceHash)) {
+        await store4.create(key + ":result", { state: "FAILED", code: "SUGGESTION_WAITING", at: iso() });
+        return { issueId: lease.issueId, state: "FAILED" };
+      }
+      if (!checks.length && !openQuestions.length) {
+        await store4.create(key + ":result", { state: "FAILED", code: "NO_CHECKS", at: iso() });
+        return { issueId: lease.issueId, state: "FAILED" };
+      }
+      await store4.create(key + ":result", { state: "READY", checks: checks.length, questions: openQuestions.length, at: iso() });
+      await store4.set(suggestionKey(lease.issueId), { checks, agent: AI_DRAFT_AGENT, checksFrom: AI_DRAFT_MARK, openQuestions, ...lease.actor ? { actor: lease.actor } : {}, at: iso(), sourceHash: lease.sourceHash });
+      return { issueId: lease.issueId, state: "READY" };
+    }
+    const code = typeof input?.code === "string" && Object.hasOwn(DRAFT_REASONS, input.code) ? input.code : "MODEL_UNAVAILABLE";
+    const refused = REFUSED.has(code);
+    await store4.create(key + ":result", { state: "FAILED", code, ...refused ? { refused: true } : {}, at: iso() });
+    if (refused) await releaseSiteSlot(lease.siteSlot);
+    return { issueId: lease.issueId, state: "FAILED" };
+  }
+  return { request, status, authorize, complete };
+}
+
+// forge/src/customer/backend.js
+init_core();
+init_domain();
+var store3 = { get: (key) => import_kvs4.kvs.get(key) };
+var secrets2 = { get: (key) => import_kvs4.kvs.getSecret(key), create: (key, value) => import_kvs4.kvs.setSecret(key, value, { keyPolicy: "FAIL_IF_EXISTS" }) };
+function identity() {
+  const c = (0, import_api4.getAppContext)();
+  return { appId: c.appAri.toString(), environmentId: c.environmentAri.toString(), installationId: c.installationAri.toString() };
+}
+var prepareCallback = createCallbackSetup({ secrets: secrets2, identity, getUrl: () => import_api4.webTrigger.getUrl("readycheck-customer-callback") });
+var testStore = { get: (key) => import_kvs4.kvs.get(key), create: (key, value) => import_kvs4.kvs.set(key, value, { keyPolicy: "FAIL_IF_EXISTS" }) };
+var signInTest = createSignInTestCallbacks({ siteToken: targetCheck.siteToken, store: testStore, secrets: { get: (key) => import_kvs4.kvs.getSecret(key) }, previewUrlFor: async (k) => (await createProjectConfigService({ store: testStore }).get(k)).defaultPreviewUrl });
+var draftStore = { get: (key) => import_kvs4.kvs.get(key), set: (key, value) => import_kvs4.kvs.set(key, value), create: (key, value) => import_kvs4.kvs.set(key, value, { keyPolicy: "FAIL_IF_EXISTS" }), delete: (key) => import_kvs4.kvs.delete(key) };
+var draft = createAiDraftService({ store: draftStore, currentSourceHash: async (issueId) => {
+  const r = await (0, import_api4.asApp)().requestJira(import_api4.route`/rest/api/3/issue/${issueId}?fields=summary,description`);
+  if (!r.ok) throw Error("Jira issue unavailable");
+  const i = await r.json();
+  return issueFingerprint({ key: i.key, title: i.fields.summary, description: flatten(i.fields.description) });
+} });
+var handler2 = createCallbackHandler({ secrets: secrets2, store: store3, identity, signInTest, draft, customer: customerAdmission, execution: installationExecution, projectForJob: async ({ slot }) => {
+  if (!Number.isInteger(slot) || slot < 1 || slot > 10) throw Error("Invalid job");
+  const job = await import_kvs4.kvs.get("execution-v1:" + slot);
+  if (!job) throw Error("Unknown job");
+  const response = await (0, import_api4.asApp)().requestJira(import_api4.route`/rest/api/3/issue/${job.issueId}?fields=project`);
+  if (!response.ok) throw Error("Jira issue unavailable");
+  return (await response.json()).fields.project.key;
+} });
+
+// forge/src/review/hosted-setup.mjs
+init_fence();
+init_project_config();
+function createHostedSetup({ store: store4, projectConfig: projectConfig3, remote, enabled = () => false, prepareCallback: prepareCallback2, now = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+  const key = (project, n) => `hosted-setup-v1:${project}:${n}`;
+  async function history(project) {
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(project ?? "")) throw Error("Invalid project");
+    const entries = [];
+    for (let n = 1; n <= 100; n++) {
+      const record = await store4.get(key(project, n));
+      if (!record) break;
+      entries.push(record);
+    }
+    return entries;
+  }
+  async function status(project) {
+    const records = await history(project), last = records.at(-1);
+    let state = "NOT_CONNECTED";
+    if (enabled() !== true) state = "UNAVAILABLE";
+    else if (last) {
+      try {
+        const current = await remote("/v1/status", { projectKey: project });
+        const allowed = ["CONNECTED_PAUSED", "DISCONNECTED", "REVOKED", "NOT_CONNECTED"];
+        state = allowed.includes(current?.state) && current.executionEnabled === false && current.approvalRequired === true && current.remainingRuns === 0 ? current.state : "SETUP_UNCONFIRMED";
+        if (state === "CONNECTED_PAUSED" && current.setupRevision !== last.revision) state = "SETUP_UNCONFIRMED";
+        if (state === "CONNECTED_PAUSED" && current.previewUrl !== (await projectConfig3.get(project)).defaultPreviewUrl) state = "PREVIEW_CHANGED";
+      } catch {
+        state = "SETUP_UNCONFIRMED";
+      }
+    }
+    return { state, executionEnabled: false, approvalRequired: true, remainingRuns: 0 };
+  }
+  async function change(project, actor, disconnect = false) {
+    await assertPrivacyActive(store4);
+    if (enabled() !== true) throw Error("Connecting to ReadyCheck's browser is not available on this site yet. Your preview is saved; browser checks stay paused.");
+    if ((await projectConfig3.permissions(project, actor)).canConfigure !== true) throw Error("You need to be a Jira administrator and an administrator of this project to do this.");
+    const cfg = await projectConfig3.get(project);
+    const preview = disconnect ? "" : validatePreviewUrl(cfg.defaultPreviewUrl);
+    if (preview && new URL(preview).search) throw Error("Use a preview URL without query parameters.");
+    const entries = await history(project);
+    if (entries.length >= 100) throw Error("Setup history limit reached.");
+    const revision = entries.length + 1;
+    await store4.create(key(project, revision), { revision, actor, retrievedAt: now(), operation: disconnect ? "DISCONNECT" : "CONNECT" });
+    if ((await projectConfig3.permissions(project, actor)).canConfigure !== true) throw Error("Administrator access changed.");
+    if (!disconnect && (await projectConfig3.get(project)).defaultPreviewUrl !== cfg.defaultPreviewUrl) throw Error("Preview changed. Save it again before connecting.");
+    const response = await remote(disconnect ? "/v1/disconnect" : "/v1/provision", { projectKey: project, setupRevision: revision, ...disconnect ? {} : { previewUrl: preview, ...prepareCallback2 ? { callback: await prepareCallback2(project, revision) } : {} } });
+    if (response?.state !== (disconnect ? "DISCONNECTED" : "CONNECTED_PAUSED") || response.executionEnabled !== false || response.approvalRequired !== true || response.remainingRuns !== 0 || response.setupRevision !== revision) throw Error("ReadyCheck's browser did not confirm the change. Browser checks stay paused. Refresh, then try again.");
+    await store4.create(key(project, revision) + ":result", { state: response.state });
+    return status(project);
+  }
+  return { status, connect: (p, a) => change(p, a), disconnect: (p, a) => change(p, a, true) };
+}
+
+// forge/src/dashboard/backend.js
+var ResolverModule2 = __toESM(require("@forge/resolver"));
+var import_api6 = require("@forge/api");
+var import_kvs6 = require("@forge/kvs");
+init_domain();
+
+// forge/src/review/backend.js
+init_remote_path();
+init_runtime();
+init_service2();
+
+// forge/src/execution/judge-request.mjs
+function createJudgeRequest({ store: store4, review: review3, mission, configuration, fetcher }) {
+  const config = () => {
+    const p = configuration();
+    if (p.enabled !== true || !/^[-\w]+\/[-\w]+$/.test(p.repository ?? "") || !/^[-\w]+\.ya?ml$/.test(p.workflow ?? "") || !["main", "readycheck-sonnet-bounded-test"].includes(p.ref) || !/^[a-f0-9]{40}$/.test(p.build ?? "") || !p.token) throw Error("Running on GitHub Actions is not set up for this site. Nothing was started.");
+    return p;
+  };
+  async function request(id, input, actor, siteId) {
+    const p = config();
+    if (!p.siteId || siteId !== p.siteId) throw Error("This Jira site is not set up to run on GitHub Actions. Nothing was started.");
+    if (String(id) !== p.issueId) throw Error("This ticket is not set up to run on GitHub Actions. Nothing was started.");
+    if (!actor) throw Error("Sign in to Jira first.");
+    const state = await review3.load(id);
+    if (!state.canEdit) throw Error("You need the Edit Issues permission on this ticket to start a run.");
+    if (input.confirm !== true || input.revision !== state.revision || input.version !== state.current?.mission.version || input.sourceHash !== state.sourceHash) throw Error("The checks changed, or the run was not confirmed. Refresh, read the approved checks and start the run again.");
+    const approved = await mission(id);
+    if (!approved.execution.enabled || approved.execution.remaining < 1) throw Error("Browser checks are paused or no runs are left on this site. Nothing was started.");
+    if (p.repeatOf) {
+      const prior = approved.execution.jobs.find((j) => j.id === p.repeatOf);
+      if (!/^[a-f0-9]{64}$/.test(p.repeatOf) || !prior || prior.status !== "COMPLETED" || prior.result?.verdict !== "INCONCLUSIVE" || prior.missionVersion !== approved.mission.version || prior.approvalRevision !== approved.approval.revision || prior.build !== p.build) throw Error("A repeat run is only allowed for the same approved checks and build after an inconclusive result. Nothing was started.");
+    }
+    const options = { redirect: "error", signal: AbortSignal.timeout(15e3), headers: { Authorization: "Bearer " + p.token, Accept: "application/vnd.github+json", "Content-Type": "application/json" } };
+    const repo = await fetcher("https://api.github.com/repos/" + p.repository, options);
+    if (!repo.ok || (await repo.json()).private !== false) throw Error("Only a verified public repository may host the free judge workflow.");
+    await store4.create(`judge-dispatch-v1:${id}:${state.revision}:${p.build}${p.repeatOf ? `:repeat:${p.repeatOf}` : ""}`, { actor, retrievedAt: (/* @__PURE__ */ new Date()).toISOString(), revision: state.revision, missionVersion: input.version, build: p.build });
+    const fresh = await mission(id);
+    if (fresh.approval.revision !== approved.approval.revision || fresh.mission.version !== approved.mission.version) throw Error("The approval changed while the run was being requested, so it was stopped. This request still counts and is not retried.");
+    const latest = config();
+    if (["repository", "workflow", "ref", "build", "siteId", "issueId", "repeatOf"].some((k) => latest[k] !== p[k]) || !fresh.execution.enabled || fresh.execution.remaining < 1) throw Error("The run settings changed, or browser checks were paused, while the run was being requested. Nothing was started.");
+    const r = await fetcher(`https://api.github.com/repos/${p.repository}/actions/workflows/${p.workflow}/dispatches`, { ...options, signal: AbortSignal.timeout(15e3), method: "POST", body: JSON.stringify({ ref: p.ref, inputs: { missionVersion: approved.mission.version, approvalRevision: String(approved.approval.revision), build: p.build } }) });
+    if (r.status !== 204) throw Error("GitHub did not confirm that the run started. It is not retried automatically. Refresh before trying again.");
+    return { status: "REQUESTED", revision: approved.approval.revision, missionVersion: approved.mission.version, build: p.build, message: "The run was requested. The approval and the run limit are checked again before it starts. Refresh to see the result." };
+  }
+  return { request, available: (siteId) => {
+    try {
+      const p = config();
+      return !!p.siteId && p.siteId === siteId;
+    } catch {
+      return false;
+    }
+  } };
+}
+
+// runner/integration/github-vercel.mjs
+var block = (reason) => ({ status: "BLOCKED", reason });
+function selectPullRequest(prs, { repository, issueKey }) {
+  const key = issueKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const boundary = new RegExp(`(^|[^A-Z0-9])${key}(?=$|[^A-Z0-9])`, "i");
+  const matches = prs.filter((p) => p.state === "open" && p.base?.repo?.full_name === repository && p.head?.repo?.full_name === repository && boundary.test(p.head.ref));
+  if (matches.length !== 1) return block(matches.length ? "Multiple open PRs match this issue" : "No open same-repository PR matches this issue");
+  if (!/^[a-f0-9]{40}$/.test(matches[0].head.sha)) return block("Invalid PR commit SHA");
+  return { status: "RESOLVED", pr: matches[0] };
+}
+function selectVercelPreview(pr, deployments, statuses, { repository, projectName }) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(projectName ?? "")) return block("Configure the exact Vercel project name");
+  const candidates = [];
+  for (const d of deployments) {
+    if (d.sha !== pr.head.sha || ![pr.head.ref, pr.head.sha].includes(d.ref) || d.production_environment !== false || String(d.environment).toLowerCase() !== "preview" || d.creator?.login !== "vercel[bot]" || d.creator?.type !== "Bot") continue;
+    const latest = (statuses[d.id] ?? []).slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+    if (latest?.state !== "success" || latest.creator?.login !== "vercel[bot]" || latest.creator?.type !== "Bot") continue;
+    let u;
+    try {
+      u = new URL(latest.environment_url);
+    } catch {
+      continue;
+    }
+    if (u.protocol !== "https:" || u.username || u.password || u.port || u.pathname !== "/" || u.search || u.hash || !u.hostname.startsWith(projectName + "-") || !u.hostname.endsWith(".vercel.app")) continue;
+    candidates.push({ id: String(d.id), sha: d.sha, branch: pr.head.ref, repository, url: u.origin + "/", origin: u.origin, provider: "GitHub deployment status from vercel[bot]", pullRequest: pr.number, environment: "preview", status: "success" });
+  }
+  if (candidates.length !== 1) return block(candidates.length ? "Multiple successful Vercel previews match this commit" : "No verified Vercel preview for the exact PR commit");
+  return { status: "RESOLVED", deployment: candidates[0] };
+}
+async function discoverPreview(config, { fetcher = fetch } = {}) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(config.repository) || !/^[A-Z][A-Z0-9]*-\d+$/.test(config.issueKey)) throw Error("Invalid repository or Jira issue key");
+  let requests = 0;
+  const get = async (path) => {
+    if (++requests > 12) throw Error("Discovery request cap reached");
+    const r = await fetcher("https://api.github.com/repos/" + config.repository + path, { headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, redirect: "error", signal: AbortSignal.timeout(1e4) });
+    if (!r.ok) throw Error(`GitHub returned ${r.status}; no automatic retry`);
+    return r.json();
+  };
+  const prs = await get("/pulls?state=open&per_page=100");
+  if (prs.length === 100) return block("PR listing may be truncated; narrow the scope");
+  const selected = selectPullRequest(prs, config);
+  if (selected.status !== "RESOLVED") return selected;
+  const deployments = await get(`/deployments?sha=${selected.pr.head.sha}&per_page=100`);
+  if (deployments.length === 100) return block("Deployment listing may be truncated");
+  const relevant = deployments.filter((d) => d.sha === selected.pr.head.sha && d.creator?.login === "vercel[bot]" && d.production_environment === false);
+  if (relevant.length > 10) return block("Too many deployment candidates; narrow the scope");
+  const statuses = {};
+  for (const d of relevant) {
+    const values = await get(`/deployments/${d.id}/statuses?per_page=100`);
+    if (values.length === 100) return block("Deployment status listing may be truncated");
+    statuses[d.id] = values;
+  }
+  return { ...selectVercelPreview(selected.pr, relevant, statuses, config), requests };
+}
+
+// runner/agent/preview.mjs
+async function verifyAgentPreview(d, { policy: policy2, fetcher = fetch } = {}) {
+  const origin = validatePreviewReceipt(d, policy2);
+  const get = async (url) => {
+    const r = await fetcher(url, { redirect: "error", signal: AbortSignal.timeout(1e4) });
+    if (!r.ok) throw Error(`Preview verification failed (${r.status}).`);
+    const text = await r.text();
+    if (text.length > 5e5) throw Error("Preview exceeds static pilot size limit.");
+    return text;
+  };
+  const raw = await get(origin + "/readycheck-fixture.json"), contract = JSON.parse(raw);
+  const legacy = ["readycheck-static-invoice-v1", "readycheck-static-catalogue-v1"].includes(contract.protocol);
+  if (contract.synthetic !== true || contract.reset !== "fresh-browser-context" || !legacy && (contract.protocol !== "readycheck-browser-v1" || contract.persistence !== "browser-only")) throw Error("Only synthetic browser-local state with a fresh-context reset is supported.");
+  const pinnedContract = JSON.parse(await get(`https://raw.githubusercontent.com/${d.repository}/${d.sha}/readycheck-fixture.json`));
+  if (JSON.stringify(contract) !== JSON.stringify(pinnedContract)) throw Error("Preview setup contract differs from the pinned commit.");
+  const html = await get(origin + "/"), pinned = await get(`https://raw.githubusercontent.com/${d.repository}/${d.sha}/index.html`);
+  if (hash2(fixtureSource(html)) !== hash2(pinned)) throw Error("Preview differs from the pinned commit.");
+  return { origin, fixtureHash: hash2(fixtureSource(html)), reset: "fresh-browser-context", synthetic: true, protocol: contract.protocol };
+}
+
+// forge/src/review/external-readiness.mjs
+var row = (id, label, status, detail, next = "") => ({ id, label, status, detail, next });
+async function checkExternal({ issueKey, policy: policy2 }, { fetcher = fetch, now = Date.now } = {}) {
+  const checkedAt = new Date(now()).toISOString();
+  let requests = 0, stage = "github";
+  let github = row("github", "GitHub", "unknown", "Not checked.");
+  const result = (preview) => ({ checkedAt, requests, github, preview, readOnly: true });
+  if (!/^[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(policy2.repository ?? "") || !/^([a-z0-9]+-)*[a-z0-9]+$/.test(policy2.vercelProject ?? "") || !/^([a-z0-9]+-)*[a-z0-9]+$/.test(policy2.vercelTeam ?? "") || !/^[A-Z][A-Z0-9]*-\d+$/.test(issueKey ?? "")) return result(row("preview", "Preview", "blocked", "Read-only repository/project/team mapping is missing or invalid.", "Ask the operator to configure the read-only mapping. Run allowances can stay zero."));
+  const deadline = now() + 18e3;
+  let previewOrigin;
+  const get = async (url) => {
+    const u = new URL(url);
+    const api = u.origin === "https://api.github.com" && u.pathname.startsWith("/repos/" + policy2.repository + "/");
+    const metadata = u.origin === "https://api.github.com" && u.pathname === "/repos/" + policy2.repository;
+    const raw = u.origin === "https://raw.githubusercontent.com" && new RegExp("^/" + policy2.repository.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "/[a-f0-9]{40}/(index.html|readycheck-fixture.json)$").test(u.pathname) && !u.search;
+    const preview = previewOrigin && u.origin === previewOrigin && ["/", "/readycheck-fixture.json"].includes(u.pathname) && !u.search;
+    if (u.username || u.password || u.hash || !api && !metadata && !raw && !preview) throw Error("UNSAFE_TARGET");
+    if (++requests > 17 || now() >= deadline) throw Error("CHECK_LIMIT");
+    const r = await fetcher(url, { method: "GET", redirect: "manual", headers: { Accept: api || metadata ? "application/vnd.github+json" : "text/plain", "X-GitHub-Api-Version": "2022-11-28" }, signal: AbortSignal.timeout(Math.max(1, Math.min(5e3, deadline - now()))) });
+    if (r.status >= 300 && r.status < 400) throw Error("REDIRECT");
+    if (!r.ok) {
+      const e = Error("HTTP_" + r.status);
+      e.status = r.status;
+      throw e;
+    }
+    const text = await r.text();
+    if (text.length > 5e5) throw Error("RESPONSE_LIMIT");
+    return { ok: true, status: r.status, text: async () => text, json: async () => JSON.parse(text) };
+  };
+  try {
+    const repo = await (await get("https://api.github.com/repos/" + policy2.repository)).json();
+    if (repo.private !== false || repo.full_name?.toLowerCase() !== policy2.repository.toLowerCase()) throw Error("PUBLIC_REPOSITORY_REQUIRED");
+    github = row("github", "GitHub", "ready", "The public repository can be read. This does not check the runner connection.");
+    const discovery = await discoverPreview({ repository: policy2.repository, issueKey, projectName: policy2.vercelProject }, { fetcher: get });
+    if (discovery.status !== "RESOLVED") return result(row("preview", "Preview", "blocked", discovery.reason, "Use one open same-repository PR containing this Jira key and one successful preview for its current commit."));
+    stage = "preview";
+    const d = discovery.deployment;
+    if (!new RegExp("^" + policy2.vercelProject + "-[a-z0-9]+-" + policy2.vercelTeam + "\\.vercel\\.app$").test(new URL(d.url).hostname)) throw Error("PREVIEW_HOST");
+    previewOrigin = new URL(d.url).origin;
+    await verifyAgentPreview(d, { policy: policy2, fetcher: get });
+    return result({ ...row("preview", "Preview", "ready", "The preview for this ticket was found and its page matches the latest commit. Nothing was checked in a browser."), build: d.sha, pr: d.pullRequest });
+  } catch (e) {
+    let detail = e.status === 403 || e.status === 429 ? "Read-only check rate-limited or access denied. No retry was attempted." : e.status === 404 ? "Repository or preview resource was not found." : e.status === 401 ? "Authentication is required; this check does not send credentials." : e.message === "REDIRECT" ? "A redirect was refused; the preview may require sign-in." : e.message === "PUBLIC_REPOSITORY_REQUIRED" ? "Only the configured public synthetic repository is supported." : e.name === "TimeoutError" || e.name === "AbortError" || e.message === "CHECK_LIMIT" ? "Read-only check timed out or reached its request limit." : e.message === "RESPONSE_LIMIT" ? "Response exceeded the read-only size limit." : stage === "preview" ? "Preview identity, reset contract or pinned source could not be verified." : "GitHub could not be checked. No automatic retry was attempted.";
+    if (stage === "github") github = row("github", "GitHub", "blocked", detail, "Check repository access or wait for the API limit to clear, then check again manually.");
+    return result(row("preview", "Preview", stage === "preview" ? "blocked" : "unknown", stage === "preview" ? detail : "The preview was not looked at because GitHub could not be read.", "Fix the repository access or the deployment, then choose \u201CCheck GitHub and the preview\u201D again. This does not start a run."));
+  }
+}
+
+// runner/agent/action-evidence.mjs
+function evidenceRequirement(criterion) {
+  const text = criterion.trim();
+  let m = /^See "([^"\n]+)"\.?$/.exec(text);
+  if (m) return { kind: "state", after: m[1] };
+  m = /^From "([^"\n]+)", click "([^"\n]+)", then see "([^"\n]+)"\.?$/.exec(text);
+  if (m) return { kind: "transition", before: m[1], action: "click", control: m[2], value: "", after: m[3] };
+  m = /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/.exec(text);
+  if (m) return { kind: "transition", before: m[1], action: "fill", control: m[2], value: m[3], after: m[4] };
+  return null;
+}
+
+// forge/src/review/readiness.mjs
+function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mode = "REVIEW_ONLY", customer: customer2 = null, now = Date.now() } = {}) {
+  const rows = [];
+  const add = (id, label, status, detail, next = "") => rows.push({ id, label, status, detail, next });
+  const m = state.current?.mission;
+  const age = now - Date.parse(state.current?.at);
+  const expired = state.status === "APPROVED" && (!Number.isFinite(age) || age < 0 || age > 864e5);
+  const approval = state.status === "APPROVED" && !expired && state.current?.executionMode === mode;
+  const n = m?.criteria?.length ?? 0;
+  add("mission", "Approval", approval ? "ready" : "blocked", approval ? "The current version is approved." : expired ? "This approval is more than 24 hours old, or its time could not be read." : { EMPTY: "No checks are saved yet.", STALE: "The ticket changed after these checks were saved.", MODE_CHANGED: "The approval was given for a different kind of run.", NEEDS_CLARIFICATION: "Open questions need answers first." }[state.status] ?? "The current version has not been approved yet.", approval ? "" : expired ? "Save the checks again, then approve the new version. An approval lasts 24 hours." : "Answer any open questions, save the checks, then approve them in this panel.");
+  const unsupported = (m?.criteria ?? []).flatMap((c, i) => evidenceRequirement(c) ? [] : [i + 1]);
+  if (mode !== "BROWSER_AGENT") add("criteria", "Check wording", "unknown", "The wording of checks is only looked at for browser-agent runs, which this site is not set to use.", "Ask whoever set up ReadyCheck for your site which kind of run is intended. Changing it means approving the checks again.");
+  else add("criteria", "Check wording", !n || unsupported.length ? "blocked" : "ready", !n ? "No saved checks to look at." : unsupported.length ? (unsupported.length === 1 ? "Check " + unsupported[0] + " is" : "Checks " + unsupported.join(", ") + " are") + " written in your own words, so a browser run may not be able to confirm " + (unsupported.length === 1 ? "it." : "them.") : (n === 1 ? "The 1 check is" : "All " + n + " checks are") + " worded so a browser run can confirm " + (n === 1 ? "it" : "them") + ". This looks at the wording only, not at whether the app works.", !n || unsupported.length ? 'Choose \u201CEdit checks\u201D and add checks with the picker, or word them as See "text" or From "before", click "control", then see "after". Then save.' : "");
+  if (!customer2) {
+    const inScope = policy2.issueIds?.includes(String(state.issue.id));
+    add("scope", "Ticket setup", inScope ? "ready" : "blocked", inScope ? "This ticket is set up for browser checks." : "This ticket is not set up for browser checks.", "Ask whoever set up ReadyCheck for your site to add this ticket.");
+  }
+  const qa = state.issue.status === policy2.qaStatus;
+  add("status", "QA status", qa ? "ready" : "blocked", qa ? "The ticket is in the status your project uses for QA." : "The ticket is not in the status your project uses for QA.", policy2.qaStatus ? "Move the ticket to \u201C" + policy2.qaStatus + "\u201D when it is ready to test. ReadyCheck never changes the ticket status." : "Move the ticket to your QA status when it is ready to test. ReadyCheck never changes the ticket status.");
+  if (!customer2) {
+    const configured = /^[\w.-]+\/[\w.-]+$/.test(policy2.repository ?? "") && !!policy2.vercelProject && !!policy2.vercelTeam;
+    add("preview", "Preview", configured ? "unknown" : "blocked", configured ? "The repository and Vercel project are set. Whether a current preview exists has not been checked yet." : "The repository, or the Vercel project and team, is not set.", configured ? "Choose \u201CCheck GitHub and the preview\u201D below to look for the current preview. An older result does not show that the current preview is ready." : "A Jira admin can add the repository and the Vercel project and team on the ReadyCheck release board, under Setup.");
+    add("runner", "Runner connection", secretConfigured ? "unknown" : "blocked", secretConfigured ? "The runner credential is set. The GitHub connection and workflow are not checked from here." : "No runner credential is set for this site.", secretConfigured ? "Follow HOSTED-SETUP.md to check the GitHub connection. Doing so does not turn browser checks on." : "Follow HOSTED-SETUP.md to set up the connection. Never paste credentials into Jira.");
+  } else if (state.ownRunner) {
+    add("preview", "Site to check", state.ownRunner.targetUrl ? "ready" : "blocked", state.ownRunner.targetUrl ? "Your runner opens the site saved for this project. ReadyCheck never contacts it." : "No site to check is saved for this project.", state.ownRunner.targetUrl ? "" : "A Jira admin can save the site to check on the ReadyCheck release board, under Setup.");
+    add("own-runner", "Your runner", state.ownRunner.paired ? "ready" : "blocked", state.ownRunner.paired ? "A runner is paired with this project." : "No runner is paired with this project.", state.ownRunner.paired ? "" : "A Jira admin can pair a runner on the ReadyCheck release board, under Setup.");
+  } else {
+    const preview = !!state.projectConfig?.defaultPreviewUrl;
+    add("preview", "Saved preview", preview ? "unknown" : "blocked", preview ? "A preview address is saved for this project. It is checked again each time a run starts. Saving it does not test anything." : "No preview address is saved for this project.", preview ? "" : "A Jira admin can save the preview address on the ReadyCheck release board, under Setup.");
+    const connected = customer2.state === "CONNECTED_PAUSED";
+    const why = { NOT_CONNECTED: "This project is not connected to ReadyCheck\u2019s browser yet.", DISCONNECTED: "This project was disconnected from ReadyCheck\u2019s browser.", REVOKED: "Access to ReadyCheck\u2019s browser was withdrawn for this project.", PREVIEW_CHANGED: "The preview address changed after this project was connected.", UNAVAILABLE: "Connecting to ReadyCheck\u2019s browser is not available on this site yet." }[customer2.state] ?? "The connection to ReadyCheck\u2019s browser could not be confirmed.";
+    add("runner", "ReadyCheck\u2019s browser", connected ? "ready" : "blocked", connected ? "This project is connected to ReadyCheck\u2019s browser." : why, "A Jira admin can connect, or connect again, on the ReadyCheck release board. No terminal or access token is needed.");
+  }
+  const ex = customer2 ? state.customerAllowance ?? {} : state.execution ?? {};
+  const paused = !(customer2 ? ex.executionEnabled : ex.enabled) || !(ex.remaining > 0);
+  add("execution", "Browser checks", paused ? "paused" : "unknown", paused ? "Paused: no runs are available on this site right now. This is separate from the setup items above." : "Runs are available. This list only reports what is set up; it never starts a run.", paused ? "Saved results stay available. Nothing in this list approves checks or uses a run." : "");
+  const blockers = rows.filter((r) => r.status === "blocked");
+  return { path: customer2 ? "CUSTOMER" : "LEGACY", checkedAt: new Date(now).toISOString(), summary: blockers.length ? blockers.length === 1 ? "1 item to finish" : blockers.length + " items to finish" : "Nothing to finish here. The preview and the connection are checked again when a run starts", rows, next: blockers[0]?.next ?? "Nothing to do here. The preview and the connection are checked again when a run starts.", readOnly: true };
+}
+
+// forge/src/review/backend.js
+init_test_account();
+init_project_config();
+
+// forge/src/review/live-check.mjs
+var import_node_crypto17 = require("node:crypto");
+init_project_config();
+init_preview_plan();
+var INSTANT_LIMIT = 25;
+var MAX_HTML_BYTES = 1e6;
+var APPROVAL_TTL_MS = 864e5;
+var sha256 = (v) => (0, import_node_crypto17.createHash)("sha256").update(String(v)).digest("hex");
+function decodeEntities(s) {
+  return String(s ?? "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
+}
+function parseHtml(html) {
+  const raw = String(html ?? "");
+  const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title2 = titleMatch ? decodeEntities(titleMatch[1]) : "";
+  const withoutCode = raw.replace(/<!--[\s\S]*?-->/g, " ").replace(/<(script|style|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi, " ");
+  const visibleText = decodeEntities(withoutCode.replace(/<[^>]+>/g, " "));
+  const controls = [];
+  for (const m of withoutCode.matchAll(/<(button|a)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const label = decodeEntities(m[2].replace(/<[^>]+>/g, " "));
+    if (label) controls.push(label);
+  }
+  for (const m of withoutCode.matchAll(/<input\b[^>]*\b(?:value|aria-label|placeholder)=["']([^"']+)["'][^>]*>/gi)) {
+    const label = decodeEntities(m[1]);
+    if (label) controls.push(label);
+  }
+  for (const m of withoutCode.matchAll(/\baria-label=["']([^"']+)["']/gi)) {
+    const label = decodeEntities(m[1]);
+    if (label) controls.push(label);
+  }
+  const headings = [];
+  for (const m of withoutCode.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)) {
+    const text = decodeEntities(m[1].replace(/<[^>]+>/g, " "));
+    if (text) headings.push(text);
+  }
+  const errorPatterns = [/\b404\b.{0,24}\bnot found\b/i, /\binternal server error\b/i, /\bapplication error\b/i, /\bDEPLOYMENT_NOT_FOUND\b/i];
+  const errorSignals = errorPatterns.filter((p) => p.test(visibleText)).map((p) => p.source);
+  return { title: title2, visibleText, controls: [...new Set(controls)], headings, errorSignals };
+}
+var quotedStrings = (s) => [...String(s ?? "").matchAll(/["“”]([^"“”]{1,200})["“”]/g)].map((m) => m[1].trim()).filter(Boolean);
+var includesCI = (haystack, needle) => String(haystack ?? "").toLowerCase().includes(String(needle ?? "").toLowerCase());
+function evaluateCriterion(criterion, page, httpStatus) {
+  const text = String(criterion ?? "").trim();
+  const quotes = quotedStrings(text);
+  if (previewCriterionKind(text) === "HTTP_STATUS") return {
+    criterion: text,
+    status: httpStatus === 200 ? "PASSED" : "FAILED",
+    observation: `The page answered with HTTP ${httpStatus}. This does not show that the page renders or that its scripts work.`
+  };
+  if (previewCriterionKind(text) === "DOCUMENT_TITLE" && quotes.length === 1) {
+    const ok = includesCI(page.title, quotes[0]);
+    return { criterion: text, status: ok ? "PASSED" : "FAILED", observation: `The page title was "${page.title}"; this check expects "${quotes[0]}". Nothing was checked in a browser.` };
+  }
+  return { criterion: text, status: "NEEDS_BROWSER", observation: "This can only be confirmed in a real browser. Run a browser check on the approved checks." };
+}
+function createInstantCheckService({ store: store4, review: review3, fetcher = fetch, clock = () => (/* @__PURE__ */ new Date()).toISOString(), now = Date.now, executionAllowed = () => false }) {
+  const key = (issueId, n) => `instant-check-v1:${issueId}:${n}`;
+  async function list(issueId) {
+    const out = [];
+    for (let n = 1; n <= INSTANT_LIMIT; n++) {
+      const r = await store4.get(key(issueId, n));
+      if (!r) break;
+      out.push(r.evidenceScope === "HTTP_AND_DOCUMENT_TITLE_ONLY" ? r : {
+        ...r,
+        verdict: "PARTIAL",
+        summary: "Older quick page check: nothing was checked in a browser. Run a browser check on the approved checks instead.",
+        criteriaResults: (r.criteriaResults ?? []).map((c) => ({ ...c, status: "NEEDS_BROWSER", observation: "This older result does not count as a browser check." }))
+      });
+    }
+    return out;
+  }
+  async function run(issueId, { previewUrl, origin = "JIRA_PANEL" } = {}, actor) {
+    if (await executionAllowed() !== true) throw Error("The quick page check is paused. To test the preview, approve the checks and choose \u201CRun browser check\u201D.");
+    if (!actor) throw Error("Sign in to Jira before running a quick page check.");
+    const url = validatePreviewUrl(previewUrl, { anyHost: false });
+    const state = await review3.load(String(issueId));
+    if (state.status !== "APPROVED" || state.current?.type !== "APPROVED") throw Error("Approve the current version of the checks before running a quick page check.");
+    const age = now() - Date.parse(state.current.at);
+    if (!Number.isFinite(age) || age < 0 || age > APPROVAL_TTL_MS) throw Error("This approval is more than 24 hours old. Save the checks again and approve the new version.");
+    const prior = await list(state.issue.id);
+    if (prior.length >= INSTANT_LIMIT) throw Error("This ticket has reached the limit of 25 quick page checks. Earlier results are kept.");
+    const started = now();
+    let httpStatus = 0, html = "", fetchError = "";
+    try {
+      const res = await fetcher(url, { method: "GET", redirect: "manual", headers: { Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", "User-Agent": "ReadyCheck-Forge/6.0" }, signal: AbortSignal.timeout(8e3) });
+      httpStatus = res.status;
+      if (res.status >= 300 && res.status < 400) fetchError = `The preview redirected (HTTP ${res.status}). Previews that need a login or are protected cannot be checked.`;
+      else if (!res.ok) fetchError = `The preview answered with HTTP ${res.status}.`;
+      else {
+        html = await res.text();
+        if (html.length > MAX_HTML_BYTES) fetchError = "The preview page is larger than 1 MB, which is more than a quick page check reads.";
+      }
+    } catch (e) {
+      fetchError = e?.name === "TimeoutError" || e?.name === "AbortError" ? "The preview did not answer within 8 seconds." : "The preview address could not be reached.";
+    }
+    const elapsedMs = Math.max(0, now() - started);
+    let verdict, summary, criteriaResults = [], pageTitle = "", contentSha256 = "";
+    if (fetchError) {
+      verdict = "BLOCKED";
+      summary = fetchError;
+      criteriaResults = state.current.mission.criteria.map((c) => ({ criterion: c, status: "BLOCKED", observation: fetchError }));
+    } else {
+      const page = parseHtml(html);
+      pageTitle = page.title;
+      contentSha256 = sha256(html);
+      criteriaResults = state.current.mission.criteria.map((c) => evaluateCriterion(c, page, httpStatus));
+      const passed = criteriaResults.filter((c) => c.status === "PASSED").length;
+      const failed = criteriaResults.filter((c) => c.status === "FAILED").length;
+      const needsBrowser = criteriaResults.filter((c) => c.status === "NEEDS_BROWSER").length;
+      if (failed > 0) {
+        verdict = "FAILED";
+        summary = `Quick page check: ${passed} passed, ${failed} failed. ${needsBrowser} ${needsBrowser === 1 ? "check still needs" : "checks still need"} a browser run.`;
+      } else if (needsBrowser > 0) {
+        verdict = "PARTIAL";
+        summary = `Quick page check: ${passed} passed. ${needsBrowser} ${needsBrowser === 1 ? "check" : "checks"} can only be confirmed by a browser run.`;
+      } else {
+        verdict = "PASSED";
+        summary = `${passed === 1 ? "The 1 page-level check" : "All " + passed + " page-level checks"} passed (HTTP ${httpStatus}, ${elapsedMs} ms). Nothing was checked in a browser.`;
+      }
+    }
+    const slot = prior.length + 1;
+    const record = {
+      id: `instant-${state.issue.id}-${slot}-${sha256(url + started).slice(0, 8)}`,
+      slot,
+      mode: "FORGE_INSTANT_PREVIEW",
+      evidenceScope: "HTTP_AND_DOCUMENT_TITLE_ONLY",
+      evidenceLabel: "Preview checks \u2014 HTTP / document title only",
+      browserBehavior: "UNVERIFIED",
+      coverage: {
+        previewPassed: criteriaResults.filter((c) => c.status === "PASSED").length,
+        previewFailed: criteriaResults.filter((c) => c.status === "FAILED").length,
+        browserRequired: state.current.mission.criteria.filter((c) => previewCriterionKind(c) === "BROWSER_REQUIRED").length
+      },
+      issueId: state.issue.id,
+      issueKey: state.issue.key,
+      missionVersion: state.current.mission.version,
+      approvalRevision: state.revision,
+      checksVersion: state.checksVersion,
+      sourceHash: state.sourceHash,
+      previewUrl: url,
+      httpStatus,
+      elapsedMs,
+      pageTitle,
+      contentSha256,
+      verdict,
+      summary,
+      criteriaResults,
+      actor,
+      origin: origin === "ATLASSIAN_MCP" ? "ATLASSIAN_MCP" : "JIRA_PANEL",
+      at: clock()
+    };
+    await store4.create(key(state.issue.id, slot), record);
+    return record;
+  }
+  return { list, run };
+}
+function formatEvidenceComment(record) {
+  const icon = { PASSED: "[PASSED]", FAILED: "[FAILED]", PARTIAL: "[PARTLY CHECKED \u2014 NEEDS A BROWSER RUN]", BLOCKED: "[BLOCKED]" }[record.verdict] ?? `[${record.verdict}]`;
+  const lines = [
+    `ReadyCheck quick page check ${icon} \u2014 ${record.summary}`,
+    "What was checked: the page response and its title only. Nothing was checked in a browser.",
+    `Preview: ${record.previewUrl} (HTTP ${record.httpStatus || "\u2014"}, ${record.elapsedMs} ms)`,
+    `Approved version: ${record.checksVersion ?? record.approvalRevision} \xB7 Checks ${String(record.missionVersion).slice(0, 12)} \xB7 Page content ${String(record.contentSha256 || "\u2014").slice(0, 12)}`,
+    "",
+    ...record.criteriaResults.map((c, i) => `${i + 1}. [${c.status}] ${c.criterion} \u2014 ${c.observation}`),
+    "",
+    "ReadyCheck did not change the ticket status. A person still decides whether to accept this ticket."
+  ];
+  return {
+    type: "doc",
+    version: 1,
+    content: lines.map((text) => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] }))
+  };
+}
+
+// forge/src/review/backend.js
+var ResolverModule = __toESM(require("@forge/resolver"));
+var import_api5 = require("@forge/api");
+var import_kvs5 = require("@forge/kvs");
+init_service();
+init_domain();
+var Resolver = ResolverModule.default?.default ?? ResolverModule.default;
+async function json(path, optional = false) {
+  const r = await (0, import_api5.asUser)().requestJira(path, { method: "GET", headers: { Accept: "application/json" } });
+  if (optional && r.status === 404) return null;
+  if (!r.ok) throw Error(`Jira access failed (${r.status}). Check your access and app consent.`);
+  return r.json();
+}
+var kvStore = { get: (key) => import_kvs5.kvs.get(key), set: (key, value) => import_kvs5.kvs.set(key, value), delete: (key) => import_kvs5.kvs.delete(key), deleteSecret: (key) => import_kvs5.kvs.deleteSecret(key), create: (key, value) => import_kvs5.kvs.set(key, value, { keyPolicy: "FAIL_IF_EXISTS" }) };
+var service = createReviewService({
+  executionMode: activeExecutionMode,
+  store: kvStore,
+  readIssue: async (id) => {
+    const i = await json(import_api5.route`/rest/api/3/issue/${id}?fields=summary,description,status,project`);
+    return { id: i.id, key: i.key, projectKey: i.fields.project?.key ?? i.key.split("-")[0], title: i.fields.summary, description: flatten(i.fields.description), subjectAccountIds: structuredSubjects(i.fields.description), status: i.fields.status.name };
+  },
+  canEdit: async (id) => {
+    const p = await json(import_api5.route`/rest/api/3/mypermissions?issueId=${id}&permissions=EDIT_ISSUES`);
+    return p.permissions?.EDIT_ISSUES?.havePermission === true;
+  }
+});
+var projectConfig = createProjectConfigService({ store: kvStore });
+var hostedSetup = createHostedSetup({ store: kvStore, projectConfig, enabled: () => process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true", remote: async (path, body) => {
+  const r = await (0, import_api5.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw Error("ReadyCheck's browser could not be reached to confirm the connection. Refresh in a few minutes.");
+  return r.json();
+} });
+var instantChecks = createInstantCheckService({ store: kvStore, review: service, fetcher: import_api5.fetch });
+var judgeRequest = createJudgeRequest({ store: kvStore, review: service, mission: (id) => execution.mission(id), fetcher: import_api5.fetch, configuration: () => ({ enabled: process.env.READYCHECK_JUDGE_DISPATCH_ENABLED === "true", issueId: process.env.READYCHECK_JUDGE_ISSUE_ID, siteId: process.env.READYCHECK_JUDGE_INSTALLATION_ID, repository: process.env.READYCHECK_JUDGE_REPOSITORY, workflow: process.env.READYCHECK_JUDGE_WORKFLOW, ref: process.env.READYCHECK_JUDGE_REF ?? "main", build: process.env.READYCHECK_JUDGE_BUILD, repeatOf: process.env.READYCHECK_REPEAT_OF ?? "", token: process.env.READYCHECK_JUDGE_GITHUB_TOKEN }) });
+var basePreviewPolicy = { repository: process.env.READYCHECK_READONLY_REPOSITORY ?? policy.repository, vercelProject: process.env.READYCHECK_READONLY_VERCEL_PROJECT ?? policy.vercelProject, vercelTeam: process.env.READYCHECK_READONLY_VERCEL_TEAM ?? policy.vercelTeam };
+function mergedPolicy(cfg) {
+  return {
+    ...policy,
+    repository: cfg?.repository || basePreviewPolicy.repository,
+    vercelProject: cfg?.vercelProject || basePreviewPolicy.vercelProject,
+    vercelTeam: cfg?.vercelTeam || basePreviewPolicy.vercelTeam,
+    qaStatus: cfg?.qaStatus || policy.qaStatus
+  };
+}
+async function enrich(data) {
+  const pKey = data.issue.projectKey ?? data.issue.key.split("-")[0];
+  const [exec, checks, cfg, remoteLinks, staleNotice] = await Promise.all([
+    executionStatus(data.issue.id, { paginate: true }),
+    instantChecks.list(data.issue.id),
+    projectConfig.get(pKey).catch(() => null),
+    json(import_api5.route`/rest/api/3/issue/${data.issue.id}/remotelink`, true).catch(() => []),
+    kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(() => null)
+  ]);
+  const effPolicy = mergedPolicy(cfg);
+  data.execution = exec;
+  data.customerAllowance = { ...await customer.allowance(), installationId: (0, import_api5.getAppContext)().installationAri.installationId };
+  const own = ownRunnerEnabled() ? await readOwnConfig(kvStore, pKey).catch(() => null) : null;
+  data.ownRunner = own?.executionMode === "OWN_RUNNER" ? { executionMode: "OWN_RUNNER", targetUrl: own.targetUrl, evidencePolicy: own.evidencePolicy, allowSubmissions: own.allowSubmissions, revision: own.revision, changedAt: own.changedAt, paired: Boolean(await ownRunners.runner(pKey).catch(() => null)) } : null;
+  if (data.ownRunner) data.customerAllowance = { ...data.customerAllowance, executionEnabled: true };
+  data.customerExecutionAvailable = data.ownRunner ? data.ownRunner.paired === true : customerEnabled() && data.customerAllowance.remaining > 0;
+  data.judgeRequestAvailable = judgeRequest.available((0, import_api5.getAppContext)().installationAri.installationId);
+  data.instantChecks = checks;
+  data.projectConfig = cfg;
+  data.testAccount = await readTestAccount(kvStore, pKey).catch(() => null);
+  data.demoPreviews = DEMO_PREVIEWS;
+  if (anyHostEnabled()) data.anyHost = true;
+  data.linkedContext = extractPreviewContext(data.issue, remoteLinks);
+  data.staleNotice = data.status === "STALE" ? staleNotice : null;
+  if (aiDraftEnabled()) data.aiDraft = await aiDraft.status(data.issue.id, data).catch(() => null);
+  const customerSetup = process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true" ? await hostedSetup.status(pKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })) : null;
+  data.readiness = readinessOf(data, { customer: data.ownRunner ? { state: "OWN_RUNNER" } : customerSetup, policy: effPolicy, mode: activeExecutionMode(), secretConfigured: (process.env.READYCHECK_RUNNER_SECRET ?? "").length >= 32 });
+  return data;
+}
+var customer = makeCustomerAdmission(service);
+var aiDraft = createAiDraftService({ store: kvStore, review: service, previewUrlFor: async (k) => (await projectConfig.get(k))?.defaultPreviewUrl, siteToken: (k, url) => targetCheck.siteToken(k, url), remote: async (path, body) => {
+  const r = await (0, import_api5.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw Error("Draft not started");
+  return r.json();
+} });
+var resolver = new Resolver();
+resolver.define("review.customerHistory", async ({ payload, context }) => {
+  try {
+    const { id } = panelRequest(context, payload);
+    await service.load(id);
+    return { ok: true, data: await customer.statusPage(id, { before: payload?.before, limit: 20 }) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.requestCustomerCheck", async ({ payload, context }) => {
+  try {
+    const { id, actor } = panelRequest(context, payload);
+    return { ok: true, data: await customer.request(id, payload ?? {}, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.requestJudgeCheck", async ({ payload, context }) => {
+  try {
+    const { id, actor } = panelRequest(context, payload);
+    return { ok: true, data: await judgeRequest.request(id, payload ?? {}, actor, (0, import_api5.getAppContext)().installationAri.installationId) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.external", async ({ context }) => {
+  try {
+    const { id } = panelRequest(context);
+    const data = await service.load(id);
+    if (process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true") return { ok: false, error: "This site uses the saved project preview and ReadyCheck's browser. Refresh the panel to see the connection status." };
+    const cfg = await projectConfig.get(data.issue.projectKey ?? data.issue.key.split("-")[0]).catch(() => null);
+    return { ok: true, data: await checkExternal({ issueKey: data.issue.key, policy: mergedPolicy(cfg) }, { fetcher: import_api5.fetch }) };
+  } catch {
+    return { ok: false, error: "Unable to read this Jira issue for the check. Refresh and confirm your access." };
+  }
+});
+resolver.define("review.instantCheck", async ({ payload, context }) => {
+  try {
+    const { id, actor } = panelRequest(context, payload);
+    const record = await instantChecks.run(id, { previewUrl: payload?.previewUrl, origin: "JIRA_PANEL" }, actor);
+    const data = await enrich(await service.load(id));
+    return { ok: true, data: { record, state: data } };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.postComment", async ({ payload, context }) => {
+  try {
+    const { id } = panelRequest(context, payload);
+    const checks = await instantChecks.list(id);
+    const target = payload?.checkId ? checks.find((c) => c.id === payload.checkId) : checks.at(-1);
+    if (!target) throw Error("There is no quick page check result to post yet.");
+    const r = await (0, import_api5.asUser)().requestJira(import_api5.route`/rest/api/3/issue/${id}/comment`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ body: formatEvidenceComment(target) }) });
+    if (!r.ok) throw Error(`Could not post Jira comment (${r.status}). Check your Add Comments permission.`);
+    const created = await r.json();
+    return { ok: true, data: { commentId: created.id, checkId: target.id } };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.saveProjectConfig", async ({ payload, context }) => {
+  try {
+    const { id, actor } = panelRequest(context, payload);
+    const loaded = await service.load(id);
+    const pKey = loaded.issue.projectKey ?? loaded.issue.key.split("-")[0];
+    const saved = await projectConfig.save(pKey, payload ?? {}, actor);
+    return { ok: true, data: saved };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.requestDraft", async ({ payload, context }) => {
+  try {
+    const { id, actor } = panelRequest(context, payload);
+    return { ok: true, data: await aiDraft.request(id, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.draftStatus", async ({ payload, context }) => {
+  try {
+    const { id } = panelRequest(context, payload);
+    return { ok: true, data: await aiDraft.status(id) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver.define("review.dismissSuggestion", async ({ payload, context }) => {
+  try {
+    const { id, actor } = panelRequest(context, payload);
+    return { ok: true, data: await service.dismissSuggestion(id, actor, { at: payload?.at }) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+for (const name of ["load", "suggest", "save", "approve"]) resolver.define("review." + name, async ({ payload, context }) => {
+  try {
+    const { id, actor, input } = panelRequest(context, payload);
+    const data = await service[name](id, input, actor);
+    if (name !== "suggest") await enrich(data);
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+var handler3 = resolver.getDefinitions();
+
+// forge/src/review/settings-permission.mjs
+function canManageSettings(body) {
+  return body?.permissions?.ADMINISTER?.havePermission === true && body?.permissions?.ADMINISTER_PROJECTS?.havePermission === true;
+}
+
+// forge/src/dashboard/backend.js
+init_project_config();
+init_site_token();
+
+// forge/src/dashboard/service.mjs
+init_core();
+init_service();
+init_version();
+
+// forge/src/dashboard/setup-steps.mjs
+init_project_config();
+var RECENT_MS = 2 * 60 * 1e3;
+var statusMatch = (statuses, qaStatus) => Array.isArray(statuses) ? statuses.includes(qaStatus) : null;
+
+// forge/src/dashboard/service.mjs
+function statusNames(body) {
+  if (!Array.isArray(body)) return null;
+  const out = [], seen = /* @__PURE__ */ new Set();
+  for (const type of body) for (const s of Array.isArray(type?.statuses) ? type.statuses : []) {
+    const name = s?.name;
+    if (typeof name !== "string" || !name || name !== name.trim() || name.length > 80 || seen.has(name)) continue;
+    seen.add(name);
+    out.push(name);
+    if (out.length === 50) return out;
+  }
+  return out.length ? out : null;
+}
+function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = [], hostedJobs = [], staleNotice = null }) {
+  const current = reviewState?.current ?? null;
+  const reviewStatus = reviewState?.status ?? statusOf(current, issue);
+  const missionVersion = current?.mission?.version ?? null;
+  const currentInstant = instantChecks3.slice().reverse().find((r) => r.missionVersion === missionVersion && r.approvalRevision === reviewState?.revision) ?? null;
+  const currentHosted = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision && j.result) ?? null;
+  let latestVerdict = null, latestMode = null, latestAt = null, latestSummary = "", latestPreviewUrl = "";
+  if (currentHosted && (!currentInstant || Date.parse(currentHosted.result.completedAt ?? currentHosted.startedAt) >= Date.parse(currentInstant.at))) {
+    latestVerdict = currentHosted.result.verdict;
+    latestMode = currentHosted.mode;
+    latestAt = currentHosted.result.completedAt ?? currentHosted.startedAt;
+    latestSummary = currentHosted.result.reason ?? "";
+    latestPreviewUrl = currentHosted.previewUrl ?? "";
+  } else if (currentInstant) {
+    latestVerdict = currentInstant.verdict;
+    latestMode = currentInstant.mode;
+    latestAt = currentInstant.at;
+    latestSummary = currentInstant.summary ?? "";
+    latestPreviewUrl = currentInstant.previewUrl ?? "";
+  }
+  let bucket = "NOT_STARTED";
+  if (reviewStatus === "STALE") bucket = "STALE";
+  else if (reviewStatus === "APPROVED") {
+    if (latestVerdict === "PASSED") bucket = latestMode === "FORGE_INSTANT_PREVIEW" ? "NEEDS_BROWSER" : "VERIFIED_PASSED";
+    else if (latestVerdict === "FAILED" || latestVerdict === "BLOCKED") bucket = "FAILED";
+    else if (latestVerdict === "PARTIAL" || latestVerdict === "INCONCLUSIVE") bucket = "NEEDS_BROWSER";
+    else bucket = "APPROVED_PENDING_CHECK";
+  } else if (reviewStatus === "DRAFT" || reviewStatus === "NEEDS_CLARIFICATION" || reviewStatus === "MODE_CHANGED") {
+    bucket = "AWAITING_APPROVAL";
+  }
+  return {
+    id: issue.id,
+    key: issue.key,
+    title: issue.title,
+    jiraStatus: issue.status,
+    assignee: issue.assignee ?? "Unassigned",
+    reviewStatus,
+    revision: reviewState?.revision ?? 0,
+    // The number people see; `revision` stays the raw history position.
+    checksVersion: reviewState?.checksVersion ?? checksVersionOf(reviewState?.history ?? [], reviewState?.revision),
+    criteriaCount: current?.mission?.criteria?.length ?? 0,
+    bucket,
+    latestVerdict,
+    latestMode,
+    latestAt,
+    latestSummary,
+    latestPreviewUrl,
+    staleDetectedAt: reviewStatus === "STALE" ? staleNotice?.detectedAt ?? null : null
+  };
+}
+function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+  const counts = {
+    total: rows.length,
+    verifiedPassed: 0,
+    failed: 0,
+    stale: 0,
+    needsBrowser: 0,
+    approvedPendingCheck: 0,
+    awaitingApproval: 0,
+    notStarted: 0
+  };
+  for (const r of rows) {
+    if (r.bucket === "VERIFIED_PASSED") counts.verifiedPassed++;
+    else if (r.bucket === "FAILED") counts.failed++;
+    else if (r.bucket === "STALE") counts.stale++;
+    else if (r.bucket === "NEEDS_BROWSER") counts.needsBrowser++;
+    else if (r.bucket === "APPROVED_PENDING_CHECK") counts.approvedPendingCheck++;
+    else if (r.bucket === "AWAITING_APPROVAL") counts.awaitingApproval++;
+    else counts.notStarted++;
+  }
+  const blockers = rows.filter((r) => ["FAILED", "STALE"].includes(r.bucket)).map((r) => `${r.key} (${r.bucket === "STALE" ? "out of date: ticket changed since review" : r.latestVerdict})`);
+  const shipConfidence = counts.failed > 0 || counts.stale > 0 ? "BLOCKED" : counts.total > 0 && counts.verifiedPassed === counts.total ? "HIGH" : counts.verifiedPassed > 0 ? "PARTIAL" : "UNVERIFIED";
+  return {
+    projectKey,
+    generatedAt: clock(),
+    shipConfidence,
+    counts,
+    blockers,
+    config,
+    rows
+  };
+}
+function createDashboardService({ listProjectIssues: listProjectIssues2, listProjectStatuses: listProjectStatuses2 = null, review: review3, instantChecks: instantChecks3, executionStatus: executionStatus2, projectConfig: projectConfig3, staleStore, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+  async function loadBoard(projectKey) {
+    const k = String(projectKey ?? "").trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(k)) throw Error("Invalid Jira project key.");
+    const readStatuses = async () => {
+      try {
+        return statusNames(await listProjectStatuses2(k));
+      } catch {
+        return null;
+      }
+    };
+    const [config, issues, statuses] = await Promise.all([projectConfig3.get(k), listProjectIssues2(k), listProjectStatuses2 ? readStatuses() : null]);
+    const rows = await Promise.all(issues.map(async (issue) => {
+      const [reviewState, instant, exec, staleNotice] = await Promise.all([
+        review3.load(issue.id).catch(() => ({ issue, sourceHash: issueFingerprint(issue), revision: 0, status: "EMPTY", current: null, history: [] })),
+        instantChecks3.list(issue.id).catch(() => []),
+        executionStatus2(issue.id).catch(() => ({ jobs: [] })),
+        staleStore.get(`stale-notice-v1:${issue.id}`).catch(() => null)
+      ]);
+      return classifyIssueRow({ issue, reviewState, instantChecks: instant, hostedJobs: exec?.jobs ?? [], staleNotice });
+    }));
+    const board = summarizeBoard(k, rows, config, clock);
+    const statusCounts = {};
+    for (const i of issues) if (typeof i.status === "string") statusCounts[i.status] = (statusCounts[i.status] ?? 0) + 1;
+    return listProjectStatuses2 ? { ...board, statuses, statusCounts, qaStatusInProject: statusMatch(statuses, config.qaStatus) } : board;
+  }
+  return { loadBoard };
+}
+
+// forge/src/dashboard/backend.js
+init_test_account();
+init_service2();
+init_runtime();
+
+// forge/src/dashboard/panel-pin.mjs
+var PANEL_MODULE_KEY = "readycheck-review";
+function panelPropertyKey(appId, environmentId) {
+  const ok = (s) => typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s);
+  if (!ok(appId) || !ok(environmentId)) return null;
+  return `ari:cloud:ecosystem::extension/${appId}/${environmentId}/static/${PANEL_MODULE_KEY}`;
+}
+var panelShown = (value) => Array.isArray(value) && value.length > 0;
+var panelEntry = (now = Date.now(), random = Math.random) => ({ id: Math.floor(random() * 4294967295).toString(16).padStart(8, "0"), added: now, collapsed: false });
+function ticketsNeedingPanel(issues, alreadyAdded, limit = 25) {
+  return (Array.isArray(issues) ? issues : []).filter((i) => i && !panelShown(i.panelValue) && !alreadyAdded.has(String(i.id))).slice(0, limit);
+}
+
+// forge/src/dashboard/backend.js
+var Resolver2 = ResolverModule2.default?.default ?? ResolverModule2.default;
+var kvStore2 = { get: (k) => import_kvs6.kvs.get(k), set: (k, v) => import_kvs6.kvs.set(k, v), delete: (k) => import_kvs6.kvs.delete(k), deleteSecret: (k) => import_kvs6.kvs.deleteSecret(k), create: (k, v, o) => import_kvs6.kvs.set(k, v, { keyPolicy: "FAIL_IF_EXISTS", ...o?.ttlSeconds ? { ttl: { unit: "SECONDS", value: o.ttlSeconds } } : {} }) };
+var accountSecrets = { set: (k, v) => import_kvs6.kvs.setSecret(k, v), create: (k, v) => import_kvs6.kvs.setSecret(k, v, { keyPolicy: "FAIL_IF_EXISTS" }), delete: (k) => import_kvs6.kvs.deleteSecret(k) };
+var canAdminister = async (projectKey) => {
+  const response = await (0, import_api6.asUser)().requestJira(import_api6.route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER,ADMINISTER_PROJECTS`, { method: "GET", headers: { Accept: "application/json" } });
+  if (!response.ok) throw Error("Unable to verify Jira administrator permission. Settings were not changed.");
+  const body = await response.json();
+  return canManageSettings(body);
+};
+var projectConfig2 = createProjectConfigService({ store: kvStore2, canAdminister });
+var testAccounts = createTestAccountService({ store: kvStore2, secrets: accountSecrets, canAdminister, previewUrlFor: async (k) => (await projectConfig2.get(k)).defaultPreviewUrl });
+var siteTokens = createSiteTokenService({ store: kvStore2, canAdminister, previewUrlFor: async (k) => (await projectConfig2.get(k)).defaultPreviewUrl });
+var siteChecks = createSiteCheckService({ store: kvStore2, canAdminister, previewUrlFor: async (k) => (await projectConfig2.get(k)).defaultPreviewUrl, verifyTarget: targetCheck.verifyTarget });
+var ownRunners2 = createOwnRunnerService({ store: kvStore2, secrets: { delete: (k) => import_kvs6.kvs.deleteSecret(k) }, canAdminister });
+var ownRunnerView = async (projectKey) => ({ available: ownRunnerEnabled(), config: await ownRunners2.config(projectKey), runner: await ownRunners2.status(projectKey) });
+var hostedSetup2 = createHostedSetup({ store: kvStore2, projectConfig: projectConfig2, prepareCallback, enabled: () => process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true", remote: async (path, body) => {
+  const response = await (0, import_api6.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw Error("ReadyCheck's browser could not be reached. Your preview is saved and nothing was started. Try again in a few minutes.");
+  return response.json();
+} });
+var signInTests = createSignInTestService({ store: kvStore2, secrets: accountSecrets, canAdminister, previewUrlFor: async (k) => (await projectConfig2.get(k)).defaultPreviewUrl, enabled: () => process.env.READYCHECK_SIGN_IN_TEST_ENABLED === "true", remote: async (path, body) => {
+  const response = await (0, import_api6.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!response.ok) throw Error("Unavailable");
+  return response.json();
+} });
+var runsLeft = async () => {
+  const a = await customerAdmission.allowance();
+  return { remaining: a.remaining, limit: a.limit, period: a.period, scope: a.scope, executionEnabled: a.executionEnabled, ...a.billingStatus ? { billingStatus: a.billingStatus } : {}, installationId: (0, import_api6.getAppContext)().installationAri.installationId };
+};
+var instantChecks2 = createInstantCheckService({ store: kvStore2, review: service, fetcher: import_api6.fetch });
+var panelKey = () => {
+  try {
+    const c = (0, import_api6.getAppContext)();
+    return panelPropertyKey(c.appAri?.appId, c.environmentAri?.environmentId);
+  } catch {
+    return null;
+  }
+};
+async function addMissingPanels(issues, key) {
+  if (!key) return;
+  const marks = await Promise.all(issues.map((i) => import_kvs6.kvs.get(`panel-added-v1:${i.id}`).then((v) => v ? String(i.id) : null).catch(() => null)));
+  const todo = ticketsNeedingPanel(issues, new Set(marks.filter(Boolean)));
+  await Promise.allSettled(todo.map(async (i) => {
+    const r = await (0, import_api6.asUser)().requestJira(import_api6.route`/rest/api/3/issue/${i.key}/properties/${encodeURIComponent(key)}`, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify([panelEntry()]) });
+    if (r.ok) await import_kvs6.kvs.set(`panel-added-v1:${i.id}`, true);
+  }));
+}
+async function listProjectIssues(projectKey) {
+  const jql = `project = "${projectKey}" ORDER BY updated DESC`;
+  const key = panelKey();
+  const path = key ? import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=25&fields=summary,description,status,assignee,issuetype&properties=${key}` : import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=25&fields=summary,description,status,assignee,issuetype`;
+  const r = await (0, import_api6.asUser)().requestJira(path, { method: "GET", headers: { Accept: "application/json" } });
+  if (!r.ok) throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
+  const body = await r.json();
+  if (body.nextPageToken || body.isLast === false) throw Error("Project results are incomplete (more than one page). No project readiness score is available.");
+  const issues = (body.issues ?? []).filter((i) => !(Number(i.fields?.issuetype?.hierarchyLevel) > 0)).map((i) => ({
+    id: String(i.id),
+    key: i.key,
+    title: i.fields?.summary ?? "",
+    description: flatten(i.fields?.description),
+    status: i.fields?.status?.name ?? "Unknown",
+    assignee: i.fields?.assignee?.displayName ?? "Unassigned",
+    panelValue: key ? i.properties?.[key] : void 0
+  }));
+  await addMissingPanels(issues, key).catch(() => {
+  });
+  return issues.map(({ panelValue, ...rest }) => rest);
+}
+async function listProjectStatuses(projectKey) {
+  const r = await (0, import_api6.asUser)().requestJira(import_api6.route`/rest/api/3/project/${projectKey}/statuses`, { method: "GET", headers: { Accept: "application/json" } });
+  if (!r.ok) throw Error(`Jira project statuses could not be read (${r.status}).`);
+  return r.json();
+}
+var dashboard = createDashboardService({ listProjectIssues, listProjectStatuses, review: service, instantChecks: instantChecks2, executionStatus, projectConfig: projectConfig2, staleStore: kvStore2 });
+function projectKeyFrom(context) {
+  const key = context?.extension?.project?.key;
+  if (!context?.accountId || !/^[A-Z][A-Z0-9_]{0,19}$/i.test(String(key ?? ""))) throw Error("Open the ReadyCheck Release board inside a Jira project while signed in.");
+  return { projectKey: String(key).toUpperCase(), actor: context.accountId };
+}
+var resolver2 = new Resolver2();
+registerPrivacy(resolver2);
+resolver2.define("dashboard.load", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    const [data, permissions, hosted, testAccount, ownRunner, lastSignInTest, allowance] = await Promise.all([dashboard.loadBoard(projectKey), projectConfig2.permissions(projectKey, actor), hostedSetup2.status(projectKey), testAccounts.get(projectKey), ownRunnerView(projectKey), signInTests.last(projectKey).catch(() => null), runsLeft().catch(() => null)]);
+    const anyHost = anyHostEnabled() ? { anyHost: true, siteToken: permissions?.canConfigure === true ? await siteTokens.get(projectKey).catch(() => null) : null, siteCheck: await siteChecks.view(projectKey).catch(() => null) } : {};
+    return { ok: true, data: { ...data, permissions, hostedSetup: hosted, testAccount, ownRunner, signInTest: { available: signInTests.available(), last: permissions?.canConfigure === true ? lastSignInTest : null }, allowance, ...anyHost } };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.saveConfig", async ({ payload, context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    const config = await projectConfig2.save(projectKey, payload ?? {}, actor);
+    return { ok: true, data: config };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.saveSignInLink", async ({ payload, context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await projectConfig2.saveSignInPath(projectKey, payload?.signInPath, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.saveQaStatus", async ({ payload, context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await projectConfig2.saveQaStatus(projectKey, payload?.qaStatus, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.saveTestAccount", async ({ payload, context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await testAccounts.save(projectKey, payload ?? {}, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.removeTestAccount", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await testAccounts.remove(projectKey, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.createSiteToken", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await siteTokens.create(projectKey, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.checkSite", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await siteChecks.check(projectKey, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.testSignIn", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await signInTests.start(projectKey, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.signInTestStatus", async ({ payload, context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await signInTests.status(projectKey, payload?.requestId, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.saveOwnRunner", async ({ payload, context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    const saved = await ownRunners2.saveConfig(projectKey, payload ?? {}, actor);
+    return { ok: true, data: { ...await ownRunnerView(projectKey), approvalsReset: saved.approvalsReset } };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.pairOwnRunner", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    const issued = await ownRunners2.createCode(projectKey, actor);
+    return { ok: true, data: { ...await ownRunnerView(projectKey), pairing: { ...issued, url: await import_api6.webTrigger.getUrl("readycheck-own-runner") } } };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.ownRunnerStatus", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    if ((await projectConfig2.permissions(projectKey, actor)).canConfigure !== true) throw Error("Jira administrator permission and Administer Projects permission are required.");
+    return { ok: true, data: { ...await ownRunnerView(projectKey), checkedAt: (/* @__PURE__ */ new Date()).toISOString() } };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.revokeOwnRunner", async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    await ownRunners2.revoke(projectKey, actor);
+    return { ok: true, data: await ownRunnerView(projectKey) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+for (const action of ["connect", "disconnect"]) resolver2.define("dashboard." + action, async ({ context }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context);
+    return { ok: true, data: await hostedSetup2[action](projectKey, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+var handler4 = resolver2.getDefinitions();
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  dashboard,
+  handler,
+  instantChecks,
+  listProjectIssues,
+  listProjectStatuses,
+  ownRunners,
+  projectConfig,
+  signInTests,
+  siteChecks,
+  siteTokens,
+  testAccounts
+});

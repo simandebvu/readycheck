@@ -1,0 +1,81 @@
+// Replay of a hosted browser run: one picture before each action, with a ring where the browser clicked or typed,
+// then the final page. Pure helpers plus a small player that survives the panel re-rendering itself.
+const B64=/^[A-Za-z0-9+/]+=*$/;
+const pct=(v,of)=>Math.max(0,Math.min(100,v/of*100));
+
+// Frames to show, in order. Returns [] when the run has no replay frames (older runs, own runner, signed-in runs).
+export function replayFrames(run){
+ const frames=Array.isArray(run?.frames)?run.frames:[],out=[];
+ for(const f of frames.slice(0,8)){
+  if(f?.mime!=='image/jpeg'||typeof f.data!=='string'||!B64.test(f.data))continue;
+  const label=typeof f.label==='string'&&f.label.trim()?`“${f.label.trim().replace(/\s+/g,' ').slice(0,80)}”`:'a control';
+  const w=f.viewport?.width,h=f.viewport?.height,b=f.box;
+  const ring=b&&w>0&&h>0&&[b.x,b.y,b.width,b.height].every(Number.isFinite)?{left:pct(b.x,w),top:pct(b.y,h),width:pct(b.width,w),height:pct(b.height,h)}:null;
+  out.push({src:'data:image/jpeg;base64,'+f.data,caption:f.action==='fill'?`Types into ${label}`:`Clicks ${label}`,ring});
+ }
+ if(!out.length)return [];
+ const s=run?.screenshot;
+ if(s?.mime==='image/jpeg'&&typeof s.data==='string'&&B64.test(s.data))out.push({src:'data:image/jpeg;base64,'+s.data,caption:'The page at the end of the run',ring:null});
+ return out;
+}
+
+const STEP_MS=1600;
+let list=[],index=0,timer=null,runKey=null;
+
+export function replayHtml(run,esc){
+ const frames=replayFrames(run);
+ if(!frames.length)return '';
+ return `<section class="rc-replay" id="rc-replay" aria-label="Replay of this run">
+  <div class="rc-replay-head"><strong>Replay</strong><span class="muted" id="rc-replay-count"></span></div>
+  <div class="rc-replay-stage"><img id="rc-replay-img" alt=""><span class="rc-ring" id="rc-replay-ring" aria-hidden="true"></span></div>
+  <p class="rc-replay-cap" id="rc-replay-cap" aria-live="polite"></p>
+  <div class="rc-replay-bar">
+   <button id="rc-replay-prev" aria-label="Previous step">‹ Back</button>
+   <button id="rc-replay-play" class="primary"></button>
+   <button id="rc-replay-next" aria-label="Next step">Next ›</button>
+  </div>
+  <ol class="rc-replay-steps">${frames.map((f,i)=>`<li><button class="link" data-replay="${i}">${i+1}. ${esc(f.caption)}</button></li>`).join('')}</ol>
+ </section>`;
+}
+
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+function show(i){
+ const img=document.getElementById('rc-replay-img');
+ if(!img||!list.length){stop();return;}
+ index=Math.max(0,Math.min(list.length-1,i));
+ const f=list[index],ring=document.getElementById('rc-replay-ring');
+ if(img.getAttribute('src')!==f.src)img.src=f.src;
+ img.alt=`Step ${index+1} of ${list.length}: ${f.caption}`;
+ if(ring){
+  ring.hidden=!f.ring;
+  if(f.ring)Object.assign(ring.style,{left:f.ring.left+'%',top:f.ring.top+'%',width:f.ring.width+'%',height:f.ring.height+'%'});
+  ring.classList.remove('is-new');void ring.offsetWidth;ring.classList.add('is-new');
+ }
+ const cap=document.getElementById('rc-replay-cap');if(cap)cap.textContent=f.caption;
+ const count=document.getElementById('rc-replay-count');if(count)count.textContent=`Step ${index+1} of ${list.length}`;
+ const play=document.getElementById('rc-replay-play');if(play)play.textContent=timer?'❚❚ Pause':index===list.length-1?'↺ Play again':'▶ Play';
+ const prev=document.getElementById('rc-replay-prev');if(prev)prev.disabled=index===0;
+ const next=document.getElementById('rc-replay-next');if(next)next.disabled=index===list.length-1;
+ for(const b of document.querySelectorAll('[data-replay]')){const on=Number(b.dataset.replay)===index;b.classList.toggle('is-current',on);if(on)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');}
+}
+
+// Called after every render. Keeps the step and the play state when the panel redraws the same run.
+export function bindReplay(run){
+ const key=run?`${run.slot??run.id}:${run.result?.completedAt??''}`:null;
+ const frames=replayFrames(run);
+ if(key!==runKey){stop();index=0;runKey=key;}
+ list=frames;
+ if(!list.length||!document.getElementById('rc-replay')){stop();return;}
+ const play=()=>{
+  if(timer){stop();show(index);return;}
+  if(index>=list.length-1)index=0;
+  timer=setInterval(()=>{if(index>=list.length-1){stop();show(index);}else show(index+1);},STEP_MS);
+  show(index);
+ };
+ const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
+ on('rc-replay-play',play);
+ on('rc-replay-prev',()=>{stop();show(index-1);});
+ on('rc-replay-next',()=>{stop();show(index+1);});
+ for(const b of document.querySelectorAll('[data-replay]'))b.onclick=()=>{stop();show(Number(b.dataset.replay));};
+ show(index);
+}

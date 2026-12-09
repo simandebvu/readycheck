@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "model": "claude-sonnet-5-5",
+  "case": "filtered_select_clear",
+  "seconds": 1.6839862369233742,
+  "response": {
+    "id": "chatcmpl-365e8aed-068c-4b9d-a966-ef4c9eeb70db",
+    "created": 1796558912,
+    "model": "claude-sonnet-5-5",
+    "object": "chat.completion",
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "{\"action\":\"click\",\"target\":\"c2\",\"value\":\"\",\"reason\":\"The 'Available only' click already produced '2 products' in observation 1. The remaining approved transition is clicking 'Clear filter' from the 2-product state, which should return '3 products'.\",\"outcomes\":[]}",
+          "role": "assistant",
+          "provider_specific_fields": {
+            "citations": null,
+            "thinking_blocks": null
+          }
+        }
+      }
+    ],
+    "usage": {
+      "completion_tokens": 91,
+      "prompt_tokens": 2643,
+      "total_tokens": 2734,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "text_tokens": 91
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 2643,
+        "cache_creation_tokens": 0,
+        "cache_creation_token_details": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        }
+      },
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "inference_geo": "global",
+      "service_tier": "standard"
+    }
+  },
+  "routing": {
+    "x-litellm-response-cost": "0.006196",
+    "x-litellm-model-group": "claude-sonnet-5-5",
+    "x-litellm-attempted-retries": "0",
+    "x-litellm-attempted-fallbacks": "0"
+  }
+}

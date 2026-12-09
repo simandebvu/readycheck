@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-04",
+  "liveModelCalls": 0,
+  "liveForgeWrites": 0,
+  "agentRunsAdded": 0,
+  "executionHost": "local",
+  "description": "Isolated Chromium with replayed decisions; not Gemini performance validation.",
+  "results": [
+    {
+      "scenario": "preferences",
+      "verdict": "PASSED",
+      "provenance": "RECORDED_RESPONSES",
+      "modelCalls": 0,
+      "evidence": [
+        "PASSED: From \"Theme: light\", click \"Enable dark mode\", then see \"Theme: dark\". [observation 1] Theme: dark",
+        "PASSED: From \"No name saved\", click \"Save name\", then see \"Saved name: Ada\". [observation 3] Saved name: Ada"
+      ]
+    },
+    {
+      "scenario": "fixed-catalogue",
+      "verdict": "PASSED",
+      "provenance": "RECORDED_RESPONSES",
+      "modelCalls": 0,
+      "evidence": [
+        "PASSED: See \"3 products\". [observation 0] 3 products",
+        "PASSED: From \"3 products\", click \"Available only\", then see \"2 products\". [observation 1] 2 products",
+        "PASSED: From \"2 products\", click \"Clear filter\", then see \"3 products\". [observation 2] 3 products"
+      ]
+    },
+    {
+      "scenario": "broken-catalogue",
+      "verdict": "REJECTED_UNGROUNDED_REPLAY",
+      "modelCalls": 0
+    }
+  ]
+}
