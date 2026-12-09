@@ -1,16 +1,226 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Ledger · ReadyCheck synthetic fixture</title>
-<style>body{font:18px system-ui;max-width:820px;margin:48px auto;padding:24px;color:#172b4d;background:#fafbfc}a,button{color:#0052cc}button{font:inherit;padding:12px;cursor:pointer}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:14px;border-bottom:1px solid #ccc}nav,small{color:#626f86}nav{margin-bottom:32px}</style>
-<nav>Ledger · Synthetic test workspace</nav><main id="view"></main><footer><p><small>ReadyCheck test fixture. Fictional customer and invoice. No payments, accounts, tracking or backend.</small></p><button id="reset" type="button">Reset synthetic data</button></footer>
-<script>
-const EXPORTED_TOTAL='1,150.00';
-const view=document.getElementById('view');
-function render(){
- const created=sessionStorage.getItem('readycheck.invoice')==='created';
- const exported=location.hash==='#export';
- if(!created){view.innerHTML='<h1>Invoices</h1><p>Create an invoice for the seeded customer, Acme Studio.</p><p>No invoices yet.</p><p>Design services: R1,000.00 before VAT. VAT rate: 15%.</p><button id="create" type="button">Create invoice for Acme Studio</button>';document.getElementById('create').onclick=()=>{sessionStorage.setItem('readycheck.invoice','created');location.hash='invoice';render();};return;}
- view.innerHTML='<h1>'+(exported?'Exported invoice':'Invoice')+' INV-1042</h1><p>Customer: Acme Studio</p><table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody><tr><td>Design services</td><td>R1,000.00</td></tr><tr><td>Subtotal</td><td>R1,000.00</td></tr><tr><td>VAT (15%)</td><td>R150.00</td></tr><tr><th>Total due</th><td>R'+(exported?EXPORTED_TOTAL:'1,150.00')+'</td></tr></tbody></table><p><a href="'+(exported?'#invoice':'#export')+'">'+(exported?'Back to invoice':'Export invoice')+'</a></p>'+(exported?'<p>Standalone HTML invoice export · synthetic data</p>':'');
-}
-document.getElementById('reset').onclick=()=>{sessionStorage.removeItem('readycheck.invoice');location.hash='';render();};
-addEventListener('hashchange',render);render();
-</script></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReadyCheck · Browser-checked acceptance criteria for Jira</title>
+<meta name="description" content="ReadyCheck is a Jira app. Your team writes what a ticket should do as exact checks, a person approves them, and ReadyCheck runs them in a real browser against the ticket's preview site and saves the result on the ticket.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ReadyCheck · Browser-checked acceptance criteria for Jira">
+<meta property="og:description" content="Write exact checks, approve them, run them in a real browser against the preview site, and keep the result on the Jira ticket.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6;color:#1d2530;background:#fafaf7}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header.top{padding:12px 0;border-bottom:1px solid #e3e1da}
+nav a{margin-right:14px;font-size:.9rem}
+nav{display:flex;flex-wrap:wrap;gap:4px 0}
+a{color:#0b5cad}
+h1{font-size:2rem;line-height:1.2;margin:.4em 0}
+h2{font-size:1.5rem;line-height:1.25;margin:0 0 .6em}
+h3{font-size:1.1rem;margin:1.2em 0 .3em}
+section{padding:32px 0;border-bottom:1px solid #e3e1da}
+.hero{padding:40px 0 32px}
+.sub{font-size:1.1rem}
+.btn{display:inline-block;padding:10px 18px;background:#0b5cad;color:#fff;text-decoration:none;border-radius:4px;font-weight:600;margin:4px 12px 4px 0}
+.btn:hover{background:#094a8c}
+.note{background:#f0eee6;border-left:4px solid #b9b49f;padding:10px 14px;margin:16px 0}
+code{background:#eeece4;padding:1px 4px;border-radius:3px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:#eeece4;padding:10px;overflow-x:auto;border-radius:4px;font-size:.85rem}
+ul,ol{padding-left:22px}
+li{margin:.3em 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.95rem}
+th,td{border:1px solid #d6d3c8;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f0eee6}
+.tablewrap{overflow-x:auto}
+details{margin:10px 0;padding:8px 12px;background:#fff;border:1px solid #e3e1da;border-radius:4px}
+summary{cursor:pointer;font-weight:600}
+footer{padding:28px 0 48px;font-size:.95rem}
+footer a{margin-right:14px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<nav aria-label="Page sections">
+<a href="#problem">Problem</a>
+<a href="#how-it-works">How it works</a>
+<a href="#features">Features</a>
+<a href="#trust">Trust and safety</a>
+<a href="#free-runs">Free runs</a>
+<a href="#try-it">Try it</a>
+<a href="#faq">FAQ</a>
+</nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="hero" class="hero">
+<h1>Check each Jira ticket's requirements in a real browser, after a person approves them.</h1>
+<p class="sub">ReadyCheck is a Jira app. Your team writes what a ticket should do as exact checks, a person approves them, and ReadyCheck runs them against the ticket's preview site. The result stays on the ticket: pass or fail for each check, what the browser did, and a screenshot of the last page.</p>
+<p>
+<a class="btn" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install in Jira</a>
+<a href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md">Read the install guide</a>
+</p>
+<p>Built on Atlassian Forge for the Atlassian Codegeist 2026 hackathon. Each new Jira site gets 6 free hosted runs until 5 February 2027.</p>
+</section>
+
+<section id="problem">
+<h2>The problem</h2>
+<p>AI makes code faster to produce. It does not make yesterday's QA evidence true after today's requirement change.</p>
+<p>For a small software team, "ready for QA" still means finding the preview site, reading the ticket, going through each acceptance line by hand and bringing the evidence back to Jira. After a fix, the team repeats all of it. And a ticket's status label does not show whether the requirement was checked, or whether it was checked against the latest wording.</p>
+<p>ReadyCheck ties that handoff together. The approved Jira checks become the test. If the ticket changes, the old approval and result are marked out of date.</p>
+</section>
+
+<section id="how-it-works">
+<h2>How it works</h2>
+<ol>
+<li><strong>Write checks.</strong> In the ReadyCheck panel on a ticket, a person writes what the ticket should do as exact checks. A ticket can have up to 12 checks.</li>
+<li><strong>Approve.</strong> A person reads the checks, ticks the box and approves them. Approval is recorded under their Jira name. Saving a draft is not approval.</li>
+<li><strong>Run in a browser.</strong> When the ticket is in the QA status chosen in Setup, a person starts the run. ReadyCheck opens the preview site in a real browser. An AI model (Anthropic Claude Sonnet) judges each check against the visible page.</li>
+<li><strong>Result on the ticket.</strong> The result is saved beside the ticket: pass or fail for each check, what the browser did, and a screenshot of the last page. A run takes about a minute and a half.</li>
+</ol>
+
+<h3>The three kinds of check</h3>
+<p>The "Add a check" picker in the panel writes all three. Use the exact text as it appears on the page.</p>
+<div class="tablewrap">
+<table>
+<tr><th>Type in the picker</th><th>Saved as</th></tr>
+<tr><td>Page shows</td><td><code>See "TEXT".</code></td></tr>
+<tr><td>Click, then shows</td><td><code>From "BEFORE", click "CONTROL", then see "AFTER".</code></td></tr>
+<tr><td>Type, then shows</td><td><code>From "BEFORE", fill "FIELD" with "VALUE", then see "AFTER".</code></td></tr>
+</table>
+</div>
+<p>Example checks for the built-in demo shop:</p>
+<pre>See "Pack for your next adventure."
+See "3 products"
+From "3 products", click "Available only", then see "2 products".</pre>
+</section>
+
+<section id="features">
+<h2>Features</h2>
+
+<h3>Setup checklist</h3>
+<p>The project's Setup shows five steps: Preview site, Sign-in, Where checks run, Ticket status, First check. Each step that is not done links to its control. Setup also shows "Runs left on this Jira site: N of 6".</p>
+
+<h3>ReadyCheck Board</h3>
+<p>Each project gets a ReadyCheck Board in its Apps menu. It shows counts for Failed, Out of date, Needs approval, Approved (not run yet), No checks yet and Passed. Tickets that need work are listed first.</p>
+
+<h3>Out-of-date detection</h3>
+<p>If a ticket's description changes after approval, the panel says "Out of date" and "The ticket changed after approval". The old approval and result no longer count. An update trigger watches for these changes. An approval also lasts 24 hours and is checked again before a run starts.</p>
+
+<h3>Sites outside Vercel, with a site token</h3>
+<p>You can check any public https test site that serves the marker file <code>/readycheck-fixture.json</code>. A site on <code>*.vercel.app</code> needs only the marker file. A site elsewhere must also list a site token in that file. A Jira administrator creates the token in Setup. It shows that the site's owner agreed to these checks. It is not a password. Check site tests the setup and is not counted as a run.</p>
+
+<h3>Test sign-in</h3>
+<p>If the site asks visitors to sign in, an administrator can save a test account in Setup: a sign-in page, a test username and password, and optionally an authenticator setup key for sites that ask for a 6-digit code. The Test sign-in button checks that the account works. A test is not counted as a run. Use test accounts only, never a real person's login.</p>
+
+<h3>Your own runner</h3>
+<p>Where it is offered, the browser can run inside your own network with your own model key instead. Jira receives only the result, at the level you choose: "Pass or fail only", "Short lines, sensitive text hidden" or "Full evidence lines". Page content goes to your model endpoint, not to ReadyCheck. You need Docker and the ReadyCheck source folder. These runs do not use the site's hosted runs. The ticket shows them as "Verified by your runner".</p>
+
+<h3>Rovo MCP tools for coding agents</h3>
+<p>ReadyCheck has an Atlassian MCP server with four tools: read a ticket's checks, explain saved results, report project readiness, and suggest checks. An agent can suggest up to 12 checks. They appear in the panel tagged "Suggested by agent". A person must still save and approve them. No MCP tool can save a version, approve checks or start a run. A site administrator must switch on MCP exposure, and each user authorizes their own client.</p>
+
+<h3>What the browser did, and a screenshot</h3>
+<p>After a hosted run, the ticket shows "What the browser saw", a fold named "What the browser did" (each click and typed value) and a fold named "Screenshot of the last page". Each result names the version of the checks it counts for. The Version history lists every saved version and every approval, and entries are never edited or removed.</p>
+</section>
+
+<section id="trust">
+<h2>Trust and safety</h2>
+<ul>
+<li><strong>A person approves exact checks before every run.</strong> The model only judges checks that a person read and approved, on the version they approved. Approval needs the Edit Issues permission on the ticket.</li>
+<li><strong>Nothing runs on install or from an agent.</strong> Installing, saving checks, connecting the browser and MCP calls never start a run.</li>
+<li><strong>You decide what happens to the ticket.</strong> ReadyCheck never changes a ticket's status and never moves it to Done.</li>
+<li><strong>Test accounts only.</strong> Use public test sites with fictional data. Real customer data and production transactions are not supported in the hosted browser. A check that fills a password, card, key, secret or token field is refused.</li>
+<li><strong>Site consent.</strong> ReadyCheck only opens a site that serves the marker file. The home page must not load script files.</li>
+<li><strong>Run limits.</strong> A run stops if the browser cannot start in 30 seconds or takes more than 10 minutes. Runs are not retried.</li>
+<li><strong>Sign-in secrets.</strong> A test password and authenticator key are kept in the app's encrypted secret storage in Jira. They are never sent to the AI model. The authenticator key stays in Jira and only a 6-digit code is sent.</li>
+</ul>
+
+<h3>What is sent to the AI model</h3>
+<ul>
+<li>Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.</li>
+<li>ReadyCheck's browser reads the visible page text and the names of buttons, links and fields on the preview.</li>
+<li>That text is sent to an AI model (Anthropic Claude Sonnet) to judge the checks. The result is saved in Jira.</li>
+<li>The screenshot is not sent to the AI model.</li>
+<li>With your own runner, page content goes to your model endpoint instead.</li>
+</ul>
+<p>Text typed by a check is stored with the check and sent to the model, so use fictional values only. Full detail on storage, retention and deletion is in the <a href="/privacy.html">privacy notice</a>.</p>
+</section>
+
+<section id="free-runs">
+<h2>Free runs for judges</h2>
+<p>Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser. This lasts for the Codegeist judging period, until 5 February 2027 01:00 UTC. No terminal, API key or payment details are needed.</p>
+<ul>
+<li>The count shows on the ticket panel and in Setup: "Runs left on this Jira site: N of 6".</li>
+<li>Hosted runs are for up to 10 new Jira sites in total, within a shared budget. If the budget is used up, the app says so and nothing is started.</li>
+<li>With 2 or fewer runs left, "Need more runs? Ask for more" appears. It makes a ready-made request. Nothing is sent from Jira. Email it to <a href="mailto:info@simakk.co.za">info@simakk.co.za</a>.</li>
+<li>Each run uses one run, even if it is interrupted. A refusal before the run starts uses none.</li>
+</ul>
+</section>
+
+<section id="try-it">
+<h2>Try it in 5 minutes</h2>
+<p>You need a Jira Cloud site where you are an administrator, and one project with at least one ticket. The steps take about 5 minutes plus one run of about a minute and a half.</p>
+<ol>
+<li><a href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install ReadyCheck in Jira</a>. Choose your site and review the permissions. Tickets get a ReadyCheck panel and the project gets ReadyCheck Board in its Apps menu.</li>
+<li>Open ReadyCheck Board. Click "Use the ReadyCheck demo shop", then "Save preview". The demo shop is a public sample catalogue called Field Supply.</li>
+<li>Under "Ticket status for QA", pick the status that means ready for QA and click "Save status".</li>
+<li>Click "Connect ReadyCheck's browser". Connecting does not start a run.</li>
+<li>Open a ticket and its ReadyCheck panel. Click "Try it with example checks", then "Save 3 checks".</li>
+<li>Read the checks, tick "I have read these 3 checks and they describe what this ticket should do." and click "Approve these 3 checks".</li>
+<li>Move the ticket to the status you picked in Setup.</li>
+<li>Click "Run browser check", then "Start the check". Wait about a minute and a half. You should see "All 3 checks passed", "What the browser saw", the screenshot and "What the browser did".</li>
+<li>Optional: edit the ticket's description and watch the panel say "Out of date".</li>
+</ol>
+<p>Full steps are in the <a href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md">install guide</a>.</p>
+</section>
+
+<section id="faq">
+<h2>FAQ</h2>
+
+<details><summary>Who is ReadyCheck for?</summary>
+<p>Software teams that track work in Jira and deploy a preview site before QA.</p></details>
+
+<details><summary>Does ReadyCheck run anything when I install it?</summary>
+<p>No. Installing, saving checks, connecting the browser and MCP calls never start a run. A person must approve the exact saved checks in Jira before every run.</p></details>
+
+<details><summary>What can a check test today?</summary>
+<p>Text visible on a page, a click followed by visible text, and typing into a field followed by visible text. You can also write checks in your own words, but a browser run may not be able to confirm those. A "Must not see" check cannot be confirmed by a browser run yet.</p></details>
+
+<details><summary>What happens when the ticket changes after approval?</summary>
+<p>The approval is cancelled and the panel says "Out of date". The earlier result no longer counts for the new ticket text. The checks need a fresh approval.</p></details>
+
+<details><summary>Can I check a site that is not on Vercel?</summary>
+<p>Yes. It must be a public https test site. Add the marker file <code>/readycheck-fixture.json</code>, create a site token in Setup and list it in that file, then click Check site. The address cannot be an IP address or use a port.</p></details>
+
+<details><summary>Can ReadyCheck sign in to my site?</summary>
+<p>Yes, with a test account saved in Setup, plus an optional authenticator setup key. The password and key are kept in encrypted secret storage in Jira and are never sent to the AI model. A run that signs in with a test account stores no screenshot. Use test accounts only.</p></details>
+
+<details><summary>Does a coding agent get to approve or run checks?</summary>
+<p>No. Through MCP an agent can read a ticket's checks and suggest up to 12 checks. A suggestion needs the Edit Issues permission on the ticket, and a person must still save and approve it. No MCP tool can approve checks or start a run.</p></details>
+
+<details><summary>What happens if a run fails or stops?</summary>
+<p>A failed check shows as failed on the ticket. If a run stops, the ticket gives the reason and a line that starts with "What to do:". A run that stopped before trying any check can be run again, and it uses another run. A ticket cannot be run twice on the same build and checks, and that refusal uses no run.</p></details>
+
+<details><summary>What if I use up my 6 free runs?</summary>
+<p>Ask for more at <a href="mailto:info@simakk.co.za">info@simakk.co.za</a>, or use your own runner to keep testing. Paid plans are not active during the judging period, and the app is not yet published on the Atlassian Marketplace.</p></details>
+
+<details><summary>Has ReadyCheck been proven to save time?</summary>
+<p>Customer time savings have not been measured. In a production test on 6 December 2026 on the synthetic demo catalogue, all six approved checks passed in 1 minute 37 seconds. That is a test duration, not a measured saving. The verified browser scope is the synthetic demo shop. Other sites and Test sign-in are available but not broadly proven.</p></details>
+</section>
+
+</main>
+
+<footer>
+<div class="wrap">
+<p>
+<a href="https://github.com/simandebvu/readycheck">GitHub</a>
+<a href="/privacy.html">Privacy</a>
+<a href="https://github.com/simandebvu/readycheck/blob/main/CUSTOMER-TERMS.md">Terms</a>
+<a href="mailto:info@simakk.co.za">Support</a>
+</p>
+<p>Built by Simakk for Atlassian Codegeist 2026</p>
+</div>
+</footer>
+</body>
+</html>
