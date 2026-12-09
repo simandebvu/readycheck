@@ -5,7 +5,26 @@ const chromium=process.env.READYCHECK_TEST_CHROME==='1'?{launch:options=>engine.
 const tape=JSON.parse(await readFile(new URL('fixtures/preferences-responses.json',import.meta.url)));
 const saved=JSON.parse(await readFile(new URL('fixtures/saved-catalogue-clicks.json',import.meta.url)));
 const results=[];
-async function withPage(html,fn){const server=http.createServer((_req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;let driver;try{driver=await createBrowserDriver(chromium,{origin});await driver.open(origin);return await fn(driver);}finally{await driver?.close();await new Promise(r=>server.close(r));}}
+// "no longer see" / "still see" in real Chromium: the click is chosen by control name, the verdict by the runner alone.
+// A single-page app that shows "Loading…" after the click must be waited for (settle), and one that lands on an error
+// that keeps only the header must not pass.
+const ABSENT='From "Trail Backpack", click "Available only", then no longer see "Camp Mug".',KEPT='From "Trail Backpack", click "Available only", then still see "Rain Jacket".';
+const clickThenFinish=()=>{let n=0;return {kind:'RECORDED',async decide(input){const seen=input.observations.at(-1);if(n++===0)return {action:'click',target:seen.controls.find(c=>c.name==='Available only').id,value:'',reason:'Filter.',outcomes:[]};return {action:'finish',target:'',value:'',reason:'Done.',outcomes:[0,1].map(criterion=>({criterion,status:'PASSED',observation:1,quote:'FIELD SUPPLY'}))};}};};
+const SLOW_SPA=`<main><strong>FIELD SUPPLY</strong><nav>Home</nav><button id="b">Available only</button><div id="list"><p>5 products</p><p>Trail Backpack</p><p>Camp Mug</p><p>Rain Jacket</p><p>Headlamp</p><p>Water Bottle</p></div><footer>Fictional products</footer></main><script>document.getElementById('b').onclick=async()=>{const l=document.getElementById('list');l.innerHTML='<p>Loading…</p>';l.innerHTML=await (await fetch('/api')).text();};</script>`;
+test('anchored checks in real Chromium: the filter passes, a broken filter fails, a slow render is waited for, an error page is not a pass',async()=>{
+ const fixture=await readFile(new URL('../search-fixture/index.html',import.meta.url),'utf8');
+ const cases=[[fixture,undefined,'PASSED',['PASSED','PASSED']],[fixture.replace('FILTER_FIXED=true','FILTER_FIXED=false'),undefined,'FAILED',['FAILED','INCONCLUSIVE']],
+  [SLOW_SPA,'<p>4 products</p><p>Trail Backpack</p><p>Rain Jacket</p><p>Headlamp</p><p>Water Bottle</p>','PASSED',['PASSED','PASSED']],
+  // The error keeps the header, nav, button and footer (4 of 9 counted lines): not a pass. Rain Jacket is gone from a settled page: still see fails.
+  [SLOW_SPA,'<p>Something went wrong.</p>','FAILED',['INCONCLUSIVE','FAILED']]];
+ for(const [html,api,verdict,statuses] of cases)await withPage(html,async browser=>{
+  const r=await runBrowserLoop({mission:{criteria:[ABSENT,KEPT],questions:[]},browser,provider:clickThenFinish(),authorize:async()=>{}});
+  assert.equal(r.observations[1].unsettled,undefined);
+  assert.deepEqual(r.evidenceChecks.map(c=>c.reviewedStatus),statuses,JSON.stringify(r.observations.map(o=>o.text)));assert.equal(r.verdict,verdict);
+ },api);
+});
+// `api`, when given, is what GET /api answers, 700 ms late (a slow data fetch in a single-page app).
+async function withPage(html,fn,api){const server=http.createServer((req,res)=>{const send=body=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(body);};if(api!==undefined&&req.url==='/api')setTimeout(()=>send(api),700);else send(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;let driver;try{driver=await createBrowserDriver(chromium,{origin});await driver.open(origin);return await fn(driver);}finally{await driver?.close();await new Promise(r=>server.close(r));}}
 test('real Chromium replay performs a generic settings journey without criterion-to-script mappings',async()=>{
  const html=await readFile(new URL('fixtures/preferences.html',import.meta.url),'utf8');
  await withPage(html,async browser=>{const provider=recordedProvider(tape.responses);const r=await runBrowserLoop({mission:{criteria:tape.criteria,questions:[]},browser,provider,authorize:async()=>{}});assert.equal(r.verdict,'PASSED');assert.equal(r.provenance,'RECORDED_RESPONSES');assert.equal(provider.calls,0);assert.match(r.evidence[1],/Saved name: Ada/);results.push({scenario:'preferences',verdict:r.verdict,provenance:r.provenance,modelCalls:0,evidence:r.evidence});});

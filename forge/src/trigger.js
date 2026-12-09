@@ -44,10 +44,39 @@ function flatten(node) {
 }
 
 // forge/src/review/check-shapes.mjs
+var ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
+var isFill = (kind) => kind.startsWith("FILL_");
+var STRICT = {
+  SEE: /^See "([^"\n]+)"\.?$/,
+  NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? new RegExp(`^From "([^"\\n]+)", fill "([^"\\n]+)" with "([^"\\n]*)", then ${e} "([^"\\n]+)"\\.?$`) : new RegExp(`^From "([^"\\n]+)", click "([^"\\n]+)", then ${e} "([^"\\n]+)"\\.?$`)]))
+};
+var LENIENT = {
+  SEE: /^see\s*"([^"]+)"\s*\.?$/i,
+  NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => {
+    const end = e.replace(/ /g, "\\s+");
+    return [k, isFill(k) ? new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*fill\\s*"([^"]+)"\\s*with\\s*"([^"]*)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i") : new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*click\\s*"([^"]+)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i")];
+  }))
+};
+var compose = {
+  SEE: ([a]) => `See "${a}".`,
+  NOT_SEE: ([a]) => `Must not see "${a}".`,
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then ${e} "${d}".` : ([a, b, c]) => `From "${a}", click "${b}", then ${e} "${c}".`]))
+};
+var CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
+var FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
+var LAST = { see: "see", "no longer see": "noLongerSee", "still see": "stillSee" };
+var FIELDS = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]));
+var HELP = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]));
 var EXAMPLE_CHECKS = Object.freeze([
   'See "Pack for your next adventure."',
   'See "3 products"',
-  'From "3 products", click "Available only", then see "2 products".'
+  'From "3 products", click "Available only", then see "2 products".',
+  // The demo catalogue (runner/search-fixture/index.html): Camp Mug is the one sold-out product, so the filter must hide it
+  // and keep Trail Backpack. A filter that hid the wrong product would still show "2 products".
+  'From "3 products", click "Available only", then no longer see "Camp Mug".',
+  'From "3 products", click "Available only", then still see "Trail Backpack".'
 ]);
 
 // forge/src/review/ticket-draft.mjs

@@ -31,8 +31,11 @@ export function resultTone(verdict){
 // The builder saves exactly the sentence forms the runner parses. The grammar itself
 // lives in review/check-shapes.mjs; nothing here invents another one.
 const clean=v=>String(v??'').replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g,'').replace(/\s+/g,' ').trim();
-export const BUILDER_KINDS=['SEE','CLICK_THEN_SEE','FILL_THEN_SEE'];
-const partsOf=(kind,values)=>kind==='CLICK_THEN_SEE'?[values.before,values.control,values.after]:kind==='FILL_THEN_SEE'?[values.before,values.field,values.value,values.after]:[values.text];
+export const BUILDER_KINDS=['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE'];
+// The anchored kinds use the same boxes as their "then see" kind; `after` holds the text that goes away or stays.
+const clickKind=k=>/^CLICK_THEN_/.test(k),fillKind=k=>/^FILL_THEN_/.test(k),goneKind=k=>/_NO_LONGER_SEE$/.test(k),keptKind=k=>/_STILL_SEE$/.test(k);
+const lastField=k=>goneKind(k)?'noLongerSee':keptKind(k)?'stillSee':'see';
+const partsOf=(kind,values)=>clickKind(kind)?[values.before,values.control,values.after]:fillKind(kind)?[values.before,values.field,values.value,values.after]:[values.text];
 export function builderProblem(kind,values={}){
  if(!BUILDER_KINDS.includes(kind))return 'Pick a kind of check first.';
  for(const raw of partsOf(kind,values)){
@@ -44,13 +47,16 @@ export function builderProblem(kind,values={}){
 }
 function build(kind,values){
  const [a,b,c,d]=partsOf(kind,values).map(clean);
- return normaliseCheck(kind==='CLICK_THEN_SEE'?{kind,from:a,click:b,see:c}:kind==='FILL_THEN_SEE'?{kind,from:a,fill:b,with:c,see:d}:{kind,text:`See "${a}".`}).text;
+ return normaliseCheck(clickKind(kind)?{kind,from:a,click:b,[lastField(kind)]:c}:fillKind(kind)?{kind,from:a,fill:b,with:c,[lastField(kind)]:d}:{kind,text:`See "${a}".`}).text;
 }
 export function canonicalCheck(kind,values={}){
  if(!BUILDER_KINDS.includes(kind))return '';
  if(partsOf(kind,values).some(raw=>/"/.test(String(raw??''))||!clean(raw)))return '';
  try{return build(kind,values);}catch{return '';}
 }
+// "No longer shows “Camp Mug” after clicking “Available only”", for the anchored kinds.
+const actionWords=s=>s.click!==undefined?`clicking “${s.click}”`:`typing “${s.value}” into “${s.fill}”`;
+const afterAction=s=>`${goneKind(s.kind)?'no longer shows':'still shows'} “${s.see}” after ${actionWords(s)}`;
 // Friendlier wording for display only. Unknown wording is shown untouched.
 export function friendlyCheck(criterion){
  const text=String(criterion??'').trim(),shape=parseCheck(text);
@@ -58,6 +64,7 @@ export function friendlyCheck(criterion){
  if(shape.kind==='NOT_SEE')return `The page does not show “${shape.see}”`;
  if(shape.kind==='CLICK_THEN_SEE')return `Starting from “${shape.from}”, clicking “${shape.click}” then shows “${shape.see}”`;
  if(shape.kind==='FILL_THEN_SEE')return `Starting from “${shape.from}”, typing “${shape.value}” into “${shape.fill}” then shows “${shape.see}”`;
+ if(goneKind(shape.kind)||keptKind(shape.kind))return `Starting from “${shape.from}”, ${afterAction(shape)}`;
  let m;
  m=/^Has button "([^"\n]+)"[.!]?$/i.exec(text);
  if(m)return `The page has a button “${m[1]}”`;
@@ -99,7 +106,17 @@ const WHY={
  MISSING_COMPLETED_ACTION:'The click was not completed.',
  REQUIRED_ACTION_NOT_PERFORMED:'The click this check asks for was not performed.',
  STARTING_STATE_NOT_ESTABLISHED:'The starting text was not on the page before the click.',
- RESULT_ALREADY_SHOWN:'The expected text was already on the page before the click, so the click did not change anything this check can show. Pick text that only appears after the click.'
+ RESULT_ALREADY_SHOWN:'The expected text was already on the page before the click, so the click did not change anything this check can show. Pick text that only appears after the click.',
+ // "then no longer see" and "then still see" (runner/agent/action-evidence.mjs anchoredEvidence).
+ TEXT_NOT_SHOWN_BEFORE:'The text was not on the page before the action, so the run could not show it going away or staying. Pick text the starting page shows.',
+ TEXT_STILL_SHOWN:'The text was still on the page after the action.',
+ TEXT_NO_LONGER_SHOWN:'The text was gone from the page after the action.',
+ TEXT_STILL_MENTIONED:'The text was still on the page after the action as part of other words or in different capitals, so it was not counted as gone.',
+ AFTER_STATE_UNREADABLE:'The page read after the action was empty or too long to read in full, so the run could not confirm this.',
+ TEXT_SHOWN_AGAIN:'The text was back on the page in a later read, with no other action in between.',
+ AFTER_STATE_UNSETTLED:'The page was still changing when it was read after the action (for example still loading), so the run could not confirm this.',
+ AFTER_STATE_UNRELATED:'The page after the action was at a different address, or kept too little of the page before it (for example only the site header), so the run could not tell it was still the same page.',
+ ACTION_CHANGED_NOTHING:'The page did not change after the action, so the run could not show the action did anything.'
 };
 // The same reasons for a check that types into a field instead of clicking.
 const WHY_FILL={
@@ -138,6 +155,9 @@ export function perCheckResults(criteria=[],evidence=[]){
     const m=/^(\d+)\] ([\s\S]*?)(?: \[([A-Z_]+)\])?$/.exec(line.slice(head.length));
     const code=m?shownCode(criterion,m[3],m[2]):undefined;
     if(m)row={criterion,status,seen:m[2].trim(),...(code?{code}:{}),why:code?whyFor(criterion,code):'',observation:`Saw “${m[2]}”.${code?' '+whyFor(criterion,code):''}`.trim()};
+    // A passed "no longer see" saves the runner's note, not a quote: the text cannot be quoted from a page without it.
+    const shape=m&&status==='PASSED'&&parseCheck(criterion);
+    if(shape&&goneKind(shape.kind))row={...row,seen:'',observation:`“${shape.see}” was on the page before the action and gone after it.`};
    }
    if(!row)for(const [word,status] of [['PASS','PASSED'],['FAIL','FAILED']]){
     const head=`${word}: ${criterion}. Observed `;
@@ -157,7 +177,9 @@ export function resultDetail(row){
  const expected=shape.kind==='CLICK_THEN_SEE'?`Expected “${shape.see}” after clicking “${shape.click}”.`
   :shape.kind==='FILL_THEN_SEE'?`Expected “${shape.see}” after typing into “${shape.fill}”.`
   :shape.kind==='SEE'?`Expected “${shape.see}”.`
-  :shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”.`:'';
+  :shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”.`
+  :goneKind(shape.kind)?`Expected “${shape.see}” to go away after ${actionWords(shape)}.`
+  :keptKind(shape.kind)?`Expected “${shape.see}” to still show after ${actionWords(shape)}.`:'';
  const seen=typeof row?.seen==='string'&&row.seen?`Saw “${row.seen}”.`:typeof row?.seen==='string'?'No matching text was found.':String(row?.observation??'');
  return [expected,seen,row?.why??''].filter(Boolean).join(' ');
 }
@@ -185,15 +207,58 @@ export function shortCheck(criterion){
  const shape=parseCheck(String(criterion??'').trim());
  if(shape.kind==='CLICK_THEN_SEE')return `Clicking “${shape.click}” shows “${shape.see}”`;
  if(shape.kind==='FILL_THEN_SEE')return `Typing “${shape.value}” into “${shape.fill}” shows “${shape.see}”`;
+ if(goneKind(shape.kind)||keptKind(shape.kind)){const s=afterAction(shape);return s[0].toUpperCase()+s.slice(1);}
  return friendlyCheck(criterion);
 }
 // The one fact that matters on a row that did not pass: what was expected and what the browser read.
 export function resultLine(row){
  const shape=parseCheck(row?.criterion);
- const expected=shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”`:shape.see?`Expected “${shape.see}”`:'';
+ const expected=shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”`:goneKind(shape.kind)?`Expected “${shape.see}” to go away`:keptKind(shape.kind)?`Expected “${shape.see}” to stay`:shape.see?`Expected “${shape.see}”`:'';
  const seen=typeof row?.seen==='string'&&row.seen?`Saw “${row.seen}”`:typeof row?.seen==='string'?'No matching text found':'';
  if(!expected&&!seen)return String(row?.observation??'');
  return [[expected,seen].filter(Boolean).join(' · '),row?.why??''].filter(Boolean).join('. ');
+}
+// On a passed click-then-see or fill-then-see check: how the page text changed across the action, from the run's own
+// record of what the browser read before and after it. Labelled as what was read, not as more proof. The lines come
+// from the customer's page, so callers show the result as text only. '' when the record is missing (older results).
+export const READ_MAX=4;
+export function browserRead(criterion,result){
+ const shape=parseCheck(String(criterion??'').trim());
+ if(!['CLICK_THEN_SEE','FILL_THEN_SEE'].includes(shape.kind))return '';
+ const obs=Array.isArray(result?.observations)?result.observations:[],hist=Array.isArray(result?.history)?result.history:[];
+ const head=`PASSED: ${String(criterion).trim()} [observation `;
+ const line=(Array.isArray(result?.evidence)?result.evidence:[]).find(l=>typeof l==='string'&&l.startsWith(head));
+ const id=line?Number(/^(\d+)\]/.exec(line.slice(head.length))?.[1]):NaN;
+ if(!Number.isInteger(id))return '';
+ // The action whose next reading is the cited one, as the runner pairs them (runner/agent/action-evidence.mjs).
+ const act=hist.find(h=>h?.observation+1===id),before=act&&obs.find(o=>o?.id===act.observation),after=obs.find(o=>o?.id===id);
+ if(typeof before?.text!=='string'||typeof after?.text!=='string')return '';
+ // Lines with no letter or number (icons, dividers) say nothing on their own.
+ const lines=t=>[...new Set(t.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(l=>/[\p{L}\p{N}]/u.test(l)))];
+ const was=lines(before.text),now=lines(after.text);
+ const part=(label,list)=>{if(!list.length)return '';const cut=l=>l.length>60?l.slice(0,59)+'…':l;return `${label}: ${list.slice(0,READ_MAX).map(cut).join(', ')}${list.length>READ_MAX?` +${list.length-READ_MAX} more`:''}`;};
+ const gone=part('no longer shown',was.filter(l=>!now.includes(l))),added=part('newly shown',now.filter(l=>!was.includes(l)));
+ return gone||added?`What the browser read: ${[gone,added].filter(Boolean).join(' · ')}`:'';
+}
+// Where the checks in a new draft came from, counted from the kept rows' own sources, for the editor's heading.
+// Checks the person typed are never called suggested; ReadyCheck's demo store is named only for its example checks.
+const ORIGINS=[['ticket','from the ticket'],['ai','drafted by Claude'],['agent','from your coding agent'],['added','added by you'],['saved','saved earlier'],['example','examples from ReadyCheck’s demo store']];
+export function draftOrigin(rows=[]){
+ const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+ const kind=r=>r?.ai?'ai':['ticket','agent','saved','example'].includes(r?.source)?r.source:'added';
+ const counts={};for(const r of Array.isArray(rows)?rows:[])counts[kind(r)]=(counts[kind(r)]??0)+1;
+ const parts=ORIGINS.filter(([k])=>counts[k]),total=parts.reduce((n,[k])=>n+counts[k],0);
+ if(!total)return {title:'No checks yet',lead:'',mine:false};
+ if(parts.length>1)return {title:`${plural(total,'check')}: ${parts.map(([k,w])=>`${counts[k]} ${w}`).join(', ')}`,lead:'Each check says where it came from.',mine:false};
+ const [k]=parts[0],n=counts[k],come=n===1?'It comes':'They come';
+ return ({
+  added:{title:n===1?'1 check you added':`${n} checks you added`,lead:n===1?'You wrote this check.':'You wrote these checks.',mine:true},
+  ticket:{title:`We drafted ${plural(n,'check')} from the ticket`,lead:`${come} from the ticket.`,mine:false},
+  ai:{title:`Claude drafted ${plural(n,'check')} for you`,lead:`${come} from the ticket and your preview page.`,mine:false},
+  agent:{title:`${plural(n,'check')} suggested by your coding agent`,lead:`${come} from your coding agent.`,mine:false},
+  saved:{title:plural(n,'saved check'),lead:`${n===1?'It was':'They were'} saved earlier.`,mine:false},
+  example:{title:`${plural(n,'example check')} from ReadyCheck’s demo store`,lead:`${come} from ReadyCheck’s demo store, not from this ticket.`,mine:false}
+ })[k];
 }
 // Failed first, then what could not be confirmed, then passed. Order within a group is kept.
 const RESULT_ORDER={FAILED:0,BLOCKED:1,INCONCLUSIVE:2,PASSED:3};
@@ -234,6 +299,13 @@ export function resultSummary(reason){
 // An approval allows a run for 24 hours (the backend refuses older ones when a run starts).
 export const APPROVAL_HOURS=24;
 export function approvalTooOld(at,now=Date.now()){const age=now-Date.parse(at);return !Number.isFinite(age)||age<0||age>APPROVAL_HOURS*3600000;}
+// Where the checks run (the project's run target settings, in any mode) changed after the approval: the approval no longer covers a run.
+// The one rule used by admission, the server's re-approve check, readiness, the panel and the board.
+export const targetChangedSince=(target,at)=>Boolean(target?.changedAt)&&Date.parse(target.changedAt)>Date.parse(at);
+// Why an approval can no longer start a run: `expired` (older than APPROVAL_HOURS, or unreadable) wins over `moved`.
+export const approvalLapse=({at,target=null,now=Date.now()}={})=>{const expired=approvalTooOld(at,now);return {expired,moved:!expired&&targetChangedSince(target,at)};};
+// An approval that can no longer start a run, so the same version may be approved again.
+export const approvalLapsed=(input={})=>{const l=approvalLapse(input);return l.expired||l.moved;};
 // A name an agent gave itself is always shown after "Suggested by agent:", so it cannot pass for a person or a role.
 export const agentTag=name=>typeof name==='string'&&name.trim()?'Suggested by agent: '+name.trim():'Suggested by an agent';
 // Add an agent's suggested sentences to the editor's rows. Returns true when at least one
@@ -302,7 +374,7 @@ export function ticketStep({stale=false,examples=false,partly=false,ai=false}={}
 
 // ---- "What to do" after a result that did not pass ----
 // Codes that say the check itself could not be tried as written; the preview is not to blame.
-const CHECK_SIDE=new Set(['RESULT_ALREADY_SHOWN','STARTING_STATE_NOT_ESTABLISHED','CRITERION_NEEDS_OBSERVABLE_REQUIREMENT']);
+const CHECK_SIDE=new Set(['RESULT_ALREADY_SHOWN','STARTING_STATE_NOT_ESTABLISHED','CRITERION_NEEDS_OBSERVABLE_REQUIREMENT','TEXT_NOT_SHOWN_BEFORE']);
 // True when the run was not confirmed (not failed) and every check that did not pass was not confirmed
 // for a reason on the check's side: a check-side code, or a plain sentence with no exact text to try.
 export function checkSideOnly(verdict,rows){
@@ -327,7 +399,7 @@ export function evidenceLine(line){
  const m=/^(PASSED|FAILED|BLOCKED|INCONCLUSIVE): ([\s\S]+?) \[observation \d+\] ?([\s\S]*?)(?: \[([A-Z_]+)\])?$/.exec(text);
  if(!m)return text;
  const [,status,criterion,seenRaw,raw]=m,seen=seenRaw.trim(),code=shownCode(criterion,raw,seen),shape=parseCheck(criterion.trim());
- const sawUseful=seen&&!(status==='PASSED'&&shape.see&&sameText(shape.see,seen));
+ const sawUseful=seen&&!(status==='PASSED'&&(goneKind(shape.kind)||shape.see&&sameText(shape.see,seen)));
  const why=code?whyFor(criterion,code):'';
  return `${resultLabel(status)}: ${friendlyCheck(criterion)}${sawUseful?` \u00B7 Saw “${seen}”`:''}${why?'. '+why:''}`;
 }

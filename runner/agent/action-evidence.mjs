@@ -9,12 +9,106 @@ export function evidenceRequirement(criterion){
  if(m)return {kind:'transition',before:m[1],action:'click',control:m[2],value:'',after:m[3]};
  m=/^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/.exec(text);
  if(m)return {kind:'transition',before:m[1],action:'fill',control:m[2],value:m[3],after:m[4]};
+ // Anchored forms: the text is on the starting page and the action either removes it or keeps it.
+ // Text that must be gone is never put in `after`, so the model is never asked to find it. The hosted gateway
+ // passes only kind/before/action/control/value/after to the model (runner/vps/outbound.py): `absent` stays here.
+ m=/^From "([^"\n]+)", click "([^"\n]+)", then (no longer|still) see "([^"\n]+)"\.?$/.exec(text);
+ if(m)return m[3]==='still'?{kind:'persistence',before:m[1],action:'click',control:m[2],value:'',after:m[4]}:{kind:'absence',before:m[1],action:'click',control:m[2],value:'',absent:m[4]};
+ m=/^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then (no longer|still) see "([^"\n]+)"\.?$/.exec(text);
+ if(m)return m[4]==='still'?{kind:'persistence',before:m[1],action:'fill',control:m[2],value:m[3],after:m[5]}:{kind:'absence',before:m[1],action:'fill',control:m[2],value:m[3],absent:m[5]};
  return null;
 }
 const line=(text,expected)=>typeof text==='string'&&text.split('\n').some(l=>l.trim()===expected.trim());
+// Whether X is anywhere in the text, ignoring case, with line breaks and runs of spaces read as one space.
+// Broader than `line` on purpose: "no longer see" passes only when X is gone in every spelling, so "Mug" left
+// inside "Camp Mug", or "Camp Mug" split over two lines, never reads as gone.
+const fold=s=>s.replace(/\s+/g,' ').trim().toLowerCase();
+const mentions=(text,expected)=>typeof text==='string'&&fold(text).includes(fold(expected));
+// browser.mjs observe() cuts page text at 14000 characters and loop.mjs refuses anything longer. A read that hit
+// the cut may have lost X past the end, so it can never show that X is gone.
+export const OBSERVED_TEXT_LIMIT=14000;
+const complete=o=>typeof o?.text==='string'&&o.text.trim()!==''&&o.text.length<OBSERVED_TEXT_LIMIT;
+const lines=text=>new Set(text.split('\n').map(l=>l.trim()).filter(Boolean));
+// The first completed runner action that matches the approved action from the approved starting text. Same rules
+// as a click/fill transition: one matching control in the read before, the exact action and value, and the read
+// straight after it. History holds only actions whose browser.act call succeeded (loop.mjs).
+function anchoredStep(rule,observations,history){
+ let code=history.length?'REQUIRED_ACTION_NOT_PERFORMED':'MISSING_COMPLETED_ACTION';
+ for(const h of history){
+  const before=observations.find(o=>o.id===h.observation),after=observations.find(o=>o.id===h.observation+1);
+  const matches=before?.controls?.filter(c=>c.name===rule.control&&c.actions.includes(rule.action))??[];
+  if(matches.length!==1||matches[0].id!==h.target||h.action!==rule.action||h.value!==rule.value)continue;
+  if(!line(before.text,rule.before)){code='STARTING_STATE_NOT_ESTABLISHED';continue;}
+  if(!after){code='MISSING_COMPLETED_ACTION';continue;}
+  return {before,after,h};
+ }
+ return {code};
+}
+// Same origin and path, read from runner-owned URLs. Query and hash are ignored on purpose: a filter or a search often
+// writes its state there. A missing or unparsable URL never counts as the same page.
+const samePage=(a,b)=>{try{const x=new URL(a),y=new URL(b);return x.origin===y.origin&&x.pathname===y.pathname;}catch{return false;}};
+// A line with every number replaced, so "3 products" and "2 products" read as one line that changed only in numbers.
+const numberless=l=>l.replace(/\d+(?:[.,]\d+)*/g,'#');
+// Continuity: of the before-read's lines, leaving out X and lines that changed only in numbers, at least half and at
+// least 2 must still be there after. One shared line is not enough: a site header or nav ("Acme Store") is also on the
+// site's loading and error pages, so a page that kept only its header has not been shown to be the same page with X
+// removed. Lines are compared as a set, so a repeated line ("Available") counts once.
+export const CONTINUITY={minKept:2,minShare:0.5};
+export function continuity(beforeText,afterText,x){
+ const now=lines(afterText),nowNumberless=new Set([...now].map(numberless)),gone=x.trim();
+ const counted=[...lines(beforeText)].filter(l=>l!==gone&&!(!now.has(l)&&nowNumberless.has(numberless(l))));
+ const kept=counted.filter(l=>now.has(l)).length;
+ return {kept,counted:counted.length,ok:kept>=CONTINUITY.minKept&&kept>=CONTINUITY.minShare*counted.length};
+}
+// "then no longer see" and "then still see". Decided only from runner-owned observations and history: the model's
+// reported status and quote never decide it. Returns null for every other form; otherwise {status:'PASSED'|'FAILED',...}
+// when decided, or {status:null,code} when the run cannot show either.
+// Fail-closed rule for "no longer see X". PASSED needs all of:
+//  1. the approved action completed from the starting text, as for a transition;
+//  2. X is a whole line in the read before the action (the same exact-line rule as See);
+//  3. the read after is settled: the browser saw the same text on two reads about 300 ms apart (browser.mjs observe),
+//     so a loading or half-drawn page cannot read as "X is gone" (AFTER_STATE_UNSETTLED);
+//  4. the reads before and after have the same origin and path, query and hash ignored (AFTER_STATE_UNRELATED);
+//  5. the read after is a complete page read: not blank and not cut at OBSERVED_TEXT_LIMIT;
+//  6. X is in no form in the read after (`mentions`: case and spacing ignored, inside longer lines too), nor in any
+//     later read reached without another completed action (a later action, such as Clear filter, may bring X back);
+//  7. continuity (above): most of the page before is still there, so it is the same page with X removed.
+// FAILED when X is still a whole line in the settled read after the action, or in a later read reached without another
+// action. X left only inside a longer line is not decided.
+// "still see X": X is a whole line before and after the action, and the read after differs from the read before, so the
+// action demonstrably did something (a no-op click cannot pass). FAILED when a complete read after lacks the X line.
+// The settle and same-path rules apply here too: an unsettled read neither passes nor fails (a page still drawing must
+// not fail), and a read on another path is not this page. Continuity is not needed: the X line itself links the reads.
+export function anchoredEvidence(criterion,observations,history){
+ const rule=evidenceRequirement(criterion);
+ if(rule?.kind!=='absence'&&rule?.kind!=='persistence')return null;
+ const step=anchoredStep(rule,observations,history);
+ if(!step.after)return {status:null,code:step.code};
+ const {before,after,h}=step,x=rule.kind==='absence'?rule.absent:rule.after;
+ const base={kind:rule.kind,before:before.id,after:after.id,action:h.action,control:rule.control};
+ if(!line(before.text,x))return {status:null,code:'TEXT_NOT_SHOWN_BEFORE'};
+ if(after.unsettled===true)return {status:null,code:'AFTER_STATE_UNSETTLED'};
+ if(!samePage(before.url,after.url))return {status:null,code:'AFTER_STATE_UNRELATED'};
+ if(rule.kind==='persistence'){
+  if(line(after.text,x))return after.text===before.text?{status:null,code:'ACTION_CHANGED_NOTHING'}:{status:'PASSED',...base};
+  return complete(after)?{status:'FAILED',code:'TEXT_NO_LONGER_SHOWN',...base}:{status:null,code:'AFTER_STATE_UNREADABLE'};
+ }
+ if(line(after.text,x))return {status:'FAILED',code:'TEXT_STILL_SHOWN',...base};
+ if(!complete(after))return {status:null,code:'AFTER_STATE_UNREADABLE'};
+ if(mentions(after.text,x))return {status:null,code:'TEXT_STILL_MENTIONED'};
+ // Later reads of the same state: every read after `after` up to the next completed action.
+ for(const o of observations.filter(o=>o.id>after.id).sort((a,b)=>a.id-b.id)){
+  if(history.some(e=>e.observation>=after.id&&e.observation<o.id))break;
+  if(o.unsettled!==true&&line(o.text,x))return {status:'FAILED',code:'TEXT_SHOWN_AGAIN',...base,after:o.id};
+  if(mentions(o.text,x))return {status:null,code:'TEXT_STILL_MENTIONED'};
+ }
+ if(!continuity(before.text,after.text,x).ok)return {status:null,code:'AFTER_STATE_UNRELATED'};
+ return {status:'PASSED',...base};
+}
 export function checkPassEvidence(criterion,outcome,observations,history){
  const rule=evidenceRequirement(criterion);
  if(!rule)return {supported:false,code:'CRITERION_NEEDS_OBSERVABLE_REQUIREMENT'};
+ if(rule.kind==='absence'||rule.kind==='persistence'){const r=anchoredEvidence(criterion,observations,history);return r.status==='PASSED'?{supported:true,...r}:{supported:false,code:r.code};}
  const after=observations.find(o=>o.id===outcome.observation);
  if(!after||!line(after.text,rule.after)||outcome.quote.trim()!==rule.after.trim())return {supported:false,code:'EXPECTED_RESULT_NOT_CITED'};
  if(rule.kind==='state')return {supported:true,kind:'state',after:after.id};
@@ -35,8 +129,9 @@ export function checkPassEvidence(criterion,outcome,observations,history){
 export function missionProgress(mission,observations,history,remainingDecisions=4){
  const latest=observations.at(-1),ready=[];
  for(const [criterion,text] of mission.criteria.entries()){
-  const rule=evidenceRequirement(text);if(rule?.kind!=='transition')continue;
-  const supported=observations.some(o=>checkPassEvidence(text,{observation:o.id,quote:rule.after},observations,history).supported);
+  const rule=evidenceRequirement(text);if(!['transition','absence','persistence'].includes(rule?.kind))continue;
+  const anchored=rule.kind!=='transition';
+  const supported=anchored?Boolean(anchoredEvidence(text,observations,history).status):observations.some(o=>checkPassEvidence(text,{observation:o.id,quote:rule.after},observations,history).supported);
   if(supported)continue;
   // An attempted transition is not automatically retried, including a no-op.
   const attempted=history.some(h=>{
@@ -44,9 +139,11 @@ export function missionProgress(mission,observations,history,remainingDecisions=
    const control=before?.controls.find(c=>c.id===h.target);
    return h.action===rule.action&&control?.name===rule.control&&h.value===rule.value&&line(before.text,rule.before);
   });
-  if(attempted||!latest||!line(latest.text,rule.before)||line(latest.text,rule.after))continue;
+  // A transition is ready while its result is not shown yet; an anchored check while its text still is.
+  if(attempted||!latest||!line(latest.text,rule.before)||(anchored?!line(latest.text,rule.absent??rule.after):line(latest.text,rule.after)))continue;
   const matches=latest.controls.filter(c=>c.name===rule.control&&c.actions.includes(rule.action));
-  if(matches.length===1)ready.push({criterion,action:rule.action,target:matches[0].id,value:rule.value,expectedResult:rule.after});
+  // No expectedResult for "no longer see": the model is never pointed at text it should not find.
+  if(matches.length===1)ready.push({criterion,action:rule.action,target:matches[0].id,value:rule.value,...(rule.kind==='absence'?{}:{expectedResult:rule.after})});
  }
  return {remainingDecisions,readyActions:ready,canFinish:remainingDecisions<=1||ready.length===0};
 }

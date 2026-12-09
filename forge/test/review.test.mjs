@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createReviewService,suggest,statusOf,LIMIT,panelRequest} from '../src/review/service.mjs';
+import {createReviewService,suggest,statusOf,LIMIT,panelRequest} from '../src/review/service.mjs';import {EXAMPLE_CHECKS} from '../src/review/check-shapes.mjs';
 import {issueFingerprint} from '../../runner/integration/core.mjs';
 function fixture(){let issue={id:'100',key:'TEST-1',title:'Catalogue',description:'Show three products.\nHide unavailable products when filtered.',status:'QA'},editable=true;const data=new Map();const service=createReviewService({store:{get:async k=>structuredClone(data.get(k)),create:async(k,v)=>{if(data.has(k))throw Error('exists');data.set(k,structuredClone(v));}},readIssue:async()=>({...issue}),canEdit:async()=>editable,clock:()=> '2026-12-04T18:00:00.000Z'});return {service,data,get issue(){return issue},setIssue:i=>issue={...issue,...i},deny:()=>editable=false};}
 const draft={criteria:['Show three products','Filtering hides unavailable products'],questions:[],assumptions:['Synthetic account only']};
@@ -32,4 +32,42 @@ test('approval is bound to trusted execution mode and switching modes requires a
  let s=await review.load('100');s=await review.save('100',{revision:s.revision,sourceHash:s.sourceHash,draft},'reviewer');s=await review.approve('100',{revision:s.revision,sourceHash:s.sourceHash,version:s.current.mission.version,confirm:true,executionMode:'BROWSER_AGENT'},'reviewer');
  assert.equal(s.current.executionMode,'SCRIPTED_BROWSER');mode='BROWSER_AGENT';s=await review.load('100');assert.equal(s.status,'MODE_CHANGED');
  s=await review.approve('100',{revision:s.revision,sourceHash:s.sourceHash,version:s.current.mission.version,confirm:true},'reviewer');assert.equal(s.status,'APPROVED');assert.equal(s.current.executionMode,'BROWSER_AGENT');
+});
+// A lapsed approval is approved again as it stands: same version, same tick, no new save.
+function lapsing(target=null){const f=fixture();let now='2026-12-04T18:00:00.000Z',where=target;const store={get:async k=>structuredClone(f.data.get(k)),create:async(k,v)=>{if(f.data.has(k))throw Error('exists');f.data.set(k,structuredClone(v));}};
+ const review=createReviewService({store,readIssue:async()=>({...f.issue}),canEdit:async()=>true,runTarget:async()=>where,clock:()=>now});
+ const approveAs=async(actor,o={})=>{const s=await review.load('100');return review.approve('100',{revision:s.revision,sourceHash:s.sourceHash,version:s.current.mission.version,confirm:true,...o},actor);};
+ return {f,review,approveAs,at:t=>now=t,moveTo:t=>where=t};}
+test('a current approval still refuses a second approval of the same version',async()=>{
+ const l=lapsing();let s=await l.review.load('100');await l.review.save('100',{revision:s.revision,sourceHash:s.sourceHash,draft},'user-1');await l.approveAs('user-1');
+ l.at('2026-12-05T17:00:00.000Z');await assert.rejects(l.approveAs('user-2'),/already approved/);assert.equal(l.f.data.size,2);
+});
+test('an expired approval is approved again without a new save, with its own actor and time',async()=>{
+ const l=lapsing();let s=await l.review.load('100');await l.review.save('100',{revision:s.revision,sourceHash:s.sourceHash,draft},'user-1');const first=await l.approveAs('user-1');
+ l.at('2026-12-05T18:00:01.000Z');
+ await assert.rejects(l.approveAs('user-2',{confirm:false}),/Explicit/);await assert.rejects(l.approveAs('user-2',{version:'forged'}),/Save and review/);
+ s=await l.approveAs('user-2');
+ assert.equal(s.status,'APPROVED');assert.deepEqual(s.history.map(e=>e.type),['DRAFT_SAVED','APPROVED','APPROVED']);
+ assert.equal(s.checksVersion,1);assert.deepEqual(s.checksVersions,[1,1,1]);assert.equal(s.current.mission.version,first.current.mission.version);
+ assert.equal(s.current.actor,'user-2');assert.equal(s.current.at,'2026-12-05T18:00:01.000Z');assert.equal(s.history[1].actor,'user-1');assert.equal(s.history[1].at,'2026-12-04T18:00:00.000Z');
+ // The fresh approval is current again, so a third one is refused.
+ await assert.rejects(l.approveAs('user-1'),/already approved/);
+});
+test('an approval whose run target changed since may be approved again; an older change does not count',async()=>{
+ const l=lapsing({executionMode:'OWN_RUNNER',changedAt:'2026-12-04T17:00:00.000Z'});let s=await l.review.load('100');await l.review.save('100',{revision:s.revision,sourceHash:s.sourceHash,draft},'user-1');await l.approveAs('user-1');
+ l.at('2026-12-04T19:00:00.000Z');await assert.rejects(l.approveAs('user-1'),/already approved/);
+ l.moveTo({executionMode:'OWN_RUNNER',changedAt:'2026-12-04T18:30:00.000Z'});s=await l.approveAs('user-1');
+ assert.deepEqual(s.history.map(e=>e.type),['DRAFT_SAVED','APPROVED','APPROVED']);assert.equal(s.current.at,'2026-12-04T19:00:00.000Z');
+});
+test('approving again keeps the example mark and the not-covered list of the approved save',async()=>{
+ const l=lapsing();let s=await l.review.load('100');
+ await l.review.save('100',{revision:s.revision,sourceHash:s.sourceHash,draft:{criteria:[EXAMPLE_CHECKS[1]],assumptions:[],questions:[]},examples:true,notCovered:['Hide sold out items']},'user-1');await l.approveAs('user-1');
+ l.at('2026-12-06T09:00:00.000Z');s=await l.approveAs('user-1');
+ assert.equal(s.current.checksFrom,'EXAMPLES');assert.deepEqual(s.current.notCovered,['Hide sold out items']);
+});
+test('a target that cannot be read keeps a current approval from being recorded twice',async()=>{
+ const f=fixture();const store={get:async k=>structuredClone(f.data.get(k)),create:async(k,v)=>{if(f.data.has(k))throw Error('exists');f.data.set(k,structuredClone(v));}};
+ const review=createReviewService({store,readIssue:async()=>({...f.issue}),canEdit:async()=>true,runTarget:async()=>{throw Error('down');},clock:()=>'2026-12-04T18:00:00.000Z'});
+ let s=await review.load('100');s=await review.save('100',{revision:s.revision,sourceHash:s.sourceHash,draft},'u');s=await review.approve('100',{revision:s.revision,sourceHash:s.sourceHash,version:s.current.mission.version,confirm:true},'u');
+ await assert.rejects(review.approve('100',{revision:s.revision,sourceHash:s.sourceHash,version:s.current.mission.version,confirm:true},'u'),/already approved/);
 });

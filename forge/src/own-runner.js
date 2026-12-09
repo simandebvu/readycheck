@@ -139,25 +139,27 @@ var MAX_CHECKS = 12;
 var MAX_CHECK_LENGTH = 300;
 var MAX_AGENT_LENGTH = 40;
 var MAX_INPUT_LENGTH = 8e3;
-var CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE"];
+var CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE"];
+var ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
+var isFill = (kind) => kind.startsWith("FILL_");
 var STRICT = {
   SEE: /^See "([^"\n]+)"\.?$/,
   NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
-  CLICK_THEN_SEE: /^From "([^"\n]+)", click "([^"\n]+)", then see "([^"\n]+)"\.?$/,
-  FILL_THEN_SEE: /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? new RegExp(`^From "([^"\\n]+)", fill "([^"\\n]+)" with "([^"\\n]*)", then ${e} "([^"\\n]+)"\\.?$`) : new RegExp(`^From "([^"\\n]+)", click "([^"\\n]+)", then ${e} "([^"\\n]+)"\\.?$`)]))
 };
 var SENSITIVE_FIELD = /password|credit.?card|card.?number|security.?code|api.?key|secret|token/i;
 var LENIENT = {
   SEE: /^see\s*"([^"]+)"\s*\.?$/i,
   NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
-  CLICK_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*click\s*"([^"]+)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i,
-  FILL_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*fill\s*"([^"]+)"\s*with\s*"([^"]*)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => {
+    const end = e.replace(/ /g, "\\s+");
+    return [k, isFill(k) ? new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*fill\\s*"([^"]+)"\\s*with\\s*"([^"]*)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i") : new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*click\\s*"([^"]+)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i")];
+  }))
 };
 var compose = {
   SEE: ([a]) => `See "${a}".`,
   NOT_SEE: ([a]) => `Must not see "${a}".`,
-  CLICK_THEN_SEE: ([a, b, c]) => `From "${a}", click "${b}", then see "${c}".`,
-  FILL_THEN_SEE: ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then see "${d}".`
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then ${e} "${d}".` : ([a, b, c]) => `From "${a}", click "${b}", then ${e} "${c}".`]))
 };
 function cleanText(value) {
   return String(value).replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, " ").replace(/[\u00AD\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").replace(/\s+/g, " ").trim();
@@ -168,17 +170,18 @@ var SHAPE_HELP = 'Use See "A"., From "A", click "B", then see "C". or the fill f
 var notRecognised = () => Object.assign(Error("Not a recognised check sentence. " + SHAPE_HELP), { notRecognised: true });
 var CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
 var FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
-var FIELDS = { CLICK_THEN_SEE: ["from", "click", "see"], FILL_THEN_SEE: ["from", "fill", "with", "see"] };
-var HELP = { CLICK_THEN_SEE: CLICK_HELP, FILL_THEN_SEE: FILL_HELP };
+var LAST = { see: "see", "no longer see": "noLongerSee", "still see": "stillSee" };
+var FIELDS = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]));
+var HELP = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]));
 function build(kind, parts) {
   const inner = parts.map((p) => cleanText(p));
-  if (inner.some((p, i) => !p && !(kind === "FILL_THEN_SEE" && i === 2))) throw Error("Add text to every quoted part of this check.");
+  if (inner.some((p, i) => !p && !(isFill(kind) && i === 2))) throw Error("Add text to every quoted part of this check.");
   if (inner.some((p) => p.includes('"'))) throw Error("Remove the double quote from inside the text. A check cannot contain one.");
   for (const p of inner) {
     const m = QUOTE_LOOKALIKE.exec(p);
     if (m) throw Error(`Remove the quote-like character ${codePoint(m[0])} from the text. Use plain text inside the quotes.`);
   }
-  if (kind === "FILL_THEN_SEE" && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
+  if (isFill(kind) && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
   const text = compose[kind](inner);
   if (text.length > MAX_CHECK_LENGTH) throw Error(`Shorten this check to at most ${MAX_CHECK_LENGTH} characters.`);
   return { kind, text };
@@ -202,7 +205,7 @@ function normaliseCheck(input) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) throw Error('Send each check as {"kind","text"} or as one sentence.');
   const kind = input.kind;
-  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE or FILL_THEN_SEE.");
+  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE, FILL_THEN_SEE or a NO_LONGER_SEE / STILL_SEE kind.");
   if (FIELDS[kind] && input.text === void 0) {
     const parts = FIELDS[kind].map((f) => input[f]);
     if (parts.some((p) => typeof p !== "string")) throw Error(HELP[kind]);
@@ -220,8 +223,8 @@ function parseCheck(line) {
   for (const kind of CHECK_KINDS) {
     const m = STRICT[kind].exec(text);
     if (!m) continue;
-    if (kind === "FILL_THEN_SEE") return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
-    return kind === "CLICK_THEN_SEE" ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
+    if (isFill(kind)) return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
+    return kind.startsWith("CLICK_") ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
   }
   return { kind: "FREE_TEXT" };
 }
@@ -260,7 +263,11 @@ function cleanAgentName(value) {
 var EXAMPLE_CHECKS = Object.freeze([
   'See "Pack for your next adventure."',
   'See "3 products"',
-  'From "3 products", click "Available only", then see "2 products".'
+  'From "3 products", click "Available only", then see "2 products".',
+  // The demo catalogue (runner/search-fixture/index.html): Camp Mug is the one sold-out product, so the filter must hide it
+  // and keep Trail Backpack. A filter that hid the wrong product would still show "2 products".
+  'From "3 products", click "Available only", then no longer see "Camp Mug".',
+  'From "3 products", click "Available only", then still see "Trail Backpack".'
 ]);
 var onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length > 0 && criteria.every((c) => EXAMPLE_CHECKS.includes(String(c ?? "").trim()));
 
@@ -449,6 +456,22 @@ function checksVersions(history = []) {
   return (Array.isArray(history) ? history : []).map((e) => e?.type === "DRAFT_SAVED" ? ++n : n);
 }
 
+// forge/src/execution/presentation.mjs
+var APPROVAL_HOURS = 24;
+function approvalTooOld(at, now = Date.now()) {
+  const age = now - Date.parse(at);
+  return !Number.isFinite(age) || age < 0 || age > APPROVAL_HOURS * 36e5;
+}
+var targetChangedSince = (target, at) => Boolean(target?.changedAt) && Date.parse(target.changedAt) > Date.parse(at);
+var approvalLapse = ({ at, target = null, now = Date.now() } = {}) => {
+  const expired = approvalTooOld(at, now);
+  return { expired, moved: !expired && targetChangedSince(target, at) };
+};
+var approvalLapsed = (input = {}) => {
+  const l = approvalLapse(input);
+  return l.expired || l.moved;
+};
+
 // forge/src/review/service.mjs
 var LIMIT = 50;
 var suggestionKey = (id) => `check-suggestion-v1:${id}`;
@@ -471,7 +494,7 @@ function statusOf(event, issue) {
   if (event.mission.sourceHash !== issueFingerprint(issue)) return "STALE";
   return event.type === "APPROVED" ? "APPROVED" : event.mission.questions.length ? "NEEDS_CLARIFICATION" : "DRAFT";
 }
-function createReviewService({ store: store2, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+function createReviewService({ store: store2, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", runTarget = async () => null, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (id, n) => `review-v1:${id}:${n}`;
   async function history(id) {
     const events = [];
@@ -535,7 +558,12 @@ function createReviewService({ store: store2, readIssue, canEdit, executionMode 
     let mission;
     if (type === "APPROVED") {
       if (!state.current || state.status === "STALE" || state.current.mission.version !== input.version) throw Error("Save and review the current checks before approving.");
-      if (state.status === "APPROVED") throw Error("This version is already approved.");
+      let target = null;
+      if (state.status === "APPROVED") try {
+        target = await runTarget(state.issue);
+      } catch {
+      }
+      if (state.status === "APPROVED" && !approvalLapsed({ at: state.current.at, target, now: Date.parse(clock()) })) throw Error("This version is already approved.");
       if (state.current.mission.questions.length) throw Error("Resolve the open questions, then save before approving.");
       if (input.confirm !== true) throw Error("Explicit confirmation is required.");
       mission = state.current.mission;
@@ -1064,7 +1092,7 @@ function createCustomerAdmission({ store: store2, secrets: secrets2, review: rev
   async function approved(id, own = false) {
     if (own ? ownRunner?.enabled() !== true : enabled() !== true) throw Error(own ? "Own-runner checks are not switched on for this site. Nothing was started." : "Browser checks are paused on this site. Nothing was started.");
     const s = await review2.load(id);
-    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || now() - Date.parse(s.current.at) > 864e5 || Date.parse(s.current.at) > now()) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
+    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || approvalTooOld(s.current.at, now())) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
     return s;
   }
   async function connection(projectKey) {
@@ -1097,7 +1125,7 @@ function createCustomerAdmission({ store: store2, secrets: secrets2, review: rev
     return j;
   }
   const CHANGED = "The run location changed after these checks were approved. Approve the checks again. Nothing was started.";
-  const changedSince = (oc, s) => Boolean(oc?.changedAt) && Date.parse(oc.changedAt) > Date.parse(s.current.at);
+  const changedSince = (oc, s) => targetChangedSince(oc, s.current.at);
   async function ownChecks(j, token) {
     const secret = await secrets2.get(key(j.slot));
     if (typeof secret?.token !== "string" || typeof token !== "string" || token !== secret.token) throw refuse("Invalid job credential");

@@ -1,11 +1,14 @@
 import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
 import {assertPrivacyActive} from '../privacy/fence.mjs';
-import {cleanText,normaliseCheck,parseCheck,CHECK_KINDS,MAX_CHECKS} from './check-shapes.mjs';
+import {cleanText,normaliseCheck,parseCheck,MAX_CHECKS} from './check-shapes.mjs';
 import {draftChecksFromTicket} from './ticket-draft.mjs';
 import {readSiteCheck,hostedRevision} from './site-check.mjs';
 import {isVercelPreview} from './project-config.mjs'; // *.vercel.app needs no site check, as for runs.
 import {suggestionKey} from './service.mjs';
 import {isDraftQuestion} from '../shared/draft-grounding.mjs';
+// The kinds the browser service drafts (shared/draft-grounding.mjs). It never drafts the anchored "no longer see" or
+// "still see" kinds, so any it returns are dropped here like any other unknown kind.
+const DRAFT_KINDS=['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE'];
 // AI draft checks (Claude Sonnet through ReadyCheck's browser service). Off unless READYCHECK_AI_DRAFT_ENABLED=true.
 // A draft is only ever a suggestion: it lands in the same slot an agent suggestion uses, is never a version,
 // never approves anything and never starts a run. A person still reviews, edits and approves.
@@ -70,7 +73,7 @@ export function revalidateDraft(result,lease){
  const inTicket=s=>ticket.some(t=>t.includes(s));
  const checks=[],questions=[],seen=new Set();
  for(const c of Array.isArray(result?.checks)?result.checks.slice(0,MAX_CHECKS):[]){
-  if(!c||!CHECK_KINDS.includes(c.kind)||typeof c.text!=='string'||!Number.isInteger(c.criterion)||c.criterion<1||c.criterion>lease.criteria.length)continue;
+  if(!c||!DRAFT_KINDS.includes(c.kind)||typeof c.text!=='string'||!Number.isInteger(c.criterion)||c.criterion<1||c.criterion>lease.criteria.length)continue;
   let check;try{check=normaliseCheck({kind:c.kind,text:c.text});}catch{continue;}
   if(check.text!==c.text||seen.has(check.text))continue;
   const p=parseCheck(check.text);

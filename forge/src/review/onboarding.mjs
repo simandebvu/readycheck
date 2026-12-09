@@ -1,5 +1,6 @@
 import {validatePreviewUrl} from './project-config.mjs';
 import {setupSteps,ownRunnerSaved} from '../dashboard/setup-steps.mjs';
+import {runnerHealth} from '../shared/runner-health.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // Onboarding is review setup only. It has no execution, approval or budget writes.
@@ -20,6 +21,8 @@ export function onboardingState(board={}){
  const hasChecks=Array.isArray(board.rows)&&board.rows.some(r=>r?.criteriaCount>0);
  // A project set to "Your own runner" with a saved address is set up without a preview or a hosted connection.
  const ownRunner=ownRunnerSaved(board),paired=ownRunner&&board.ownRunner.runner?.state==='PAIRED';
+ // Online is judged against the server's time from the last read (shared/runner-health.mjs), as on Setup.
+ const health=runnerHealth({paired,lastSeen:board.ownRunner?.runner?.lastSeen,now:Date.parse(board.ownRunner?.checkedAt)||Date.now()});
  // Hosted projects are not finished until the browser is connected (where connecting is offered at all).
  const needsConnect=Boolean(preview)&&!ownRunner&&!['CONNECTED_PAUSED','UNAVAILABLE'].includes(hostedState);
  return {
@@ -31,7 +34,7 @@ export function onboardingState(board={}){
   ownRunner,
   hostedConnection:CONNECTION[hostedState]??['Connection not confirmed','neutral'],
   needsConnect,
-  connection:ownRunner?(paired?['Runner paired','pass']:['Runner not paired','warn']):CONNECTION[hostedState]??['Connection not confirmed','neutral'],
+  connection:ownRunner?(health.online?['Runner online','pass']:paired?['Runner offline','warn']:['Runner not paired','warn']):CONNECTION[hostedState]??['Connection not confirmed','neutral'],
   // Once the site to check is saved, a ticket has saved checks and the connection needs nothing,
   // the card has done its job and lives under the Setup button.
   folded:ownRunner?hasChecks&&paired:Boolean(preview)&&hasChecks&&['CONNECTED_PAUSED','UNAVAILABLE'].includes(hostedState),
@@ -51,7 +54,7 @@ export function connectionText(board){
 }
 const pill=([text,tone])=>`<span class="pill pill-${tone}">${esc(text)}</span>`;
 // The same steps, in the same order and with the same names, as the checklist under Setup.
-const steps=board=>`<ol class="rc-checklist rc-onboard-steps">${setupSteps(board).map(s=>`
+const steps=board=>`<ol class="rc-checklist rc-onboard-steps">${setupSteps(board,Date.parse(board.ownRunner?.checkedAt)||Date.now()).map(s=>`
    <li><strong>${esc(s.title)}</strong><span class="rc-check-status">${esc(s.status)}</span></li>`).join('')}
   </ol>`;
 const INTRO='<p class="rc-lead">Write what a ticket should do as checks, approve them, then run them in a real browser. The result is saved beside the ticket.</p>';

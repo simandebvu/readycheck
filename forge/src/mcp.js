@@ -397,13 +397,13 @@ function cleanText(value) {
 }
 function build(kind, parts) {
   const inner = parts.map((p) => cleanText(p));
-  if (inner.some((p, i) => !p && !(kind === "FILL_THEN_SEE" && i === 2))) throw Error("Add text to every quoted part of this check.");
+  if (inner.some((p, i) => !p && !(isFill(kind) && i === 2))) throw Error("Add text to every quoted part of this check.");
   if (inner.some((p) => p.includes('"'))) throw Error("Remove the double quote from inside the text. A check cannot contain one.");
   for (const p of inner) {
     const m = QUOTE_LOOKALIKE.exec(p);
     if (m) throw Error(`Remove the quote-like character ${codePoint(m[0])} from the text. Use plain text inside the quotes.`);
   }
-  if (kind === "FILL_THEN_SEE" && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
+  if (isFill(kind) && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
   const text = compose[kind](inner);
   if (text.length > MAX_CHECK_LENGTH) throw Error(`Shorten this check to at most ${MAX_CHECK_LENGTH} characters.`);
   return { kind, text };
@@ -427,7 +427,7 @@ function normaliseCheck(input) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) throw Error('Send each check as {"kind","text"} or as one sentence.');
   const kind = input.kind;
-  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE or FILL_THEN_SEE.");
+  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE, FILL_THEN_SEE or a NO_LONGER_SEE / STILL_SEE kind.");
   if (FIELDS[kind] && input.text === void 0) {
     const parts = FIELDS[kind].map((f) => input[f]);
     if (parts.some((p) => typeof p !== "string")) throw Error(HELP[kind]);
@@ -445,8 +445,8 @@ function parseCheck(line) {
   for (const kind of CHECK_KINDS) {
     const m = STRICT[kind].exec(text);
     if (!m) continue;
-    if (kind === "FILL_THEN_SEE") return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
-    return kind === "CLICK_THEN_SEE" ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
+    if (isFill(kind)) return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
+    return kind.startsWith("CLICK_") ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
   }
   return { kind: "FREE_TEXT" };
 }
@@ -482,38 +482,44 @@ function cleanAgentName(value) {
   if (name.length > MAX_AGENT_LENGTH || value.length > 400) throw Error(`Shorten agent to at most ${MAX_AGENT_LENGTH} characters.`);
   return name || null;
 }
-var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, CHECK_SHAPES, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, FIELDS, HELP, classifyCheck, EXAMPLE_CHECKS, onlyExampleChecks;
+var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, CHECK_SHAPES, ENDING, isFill, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, LAST, FIELDS, HELP, classifyCheck, EXAMPLE_CHECKS, onlyExampleChecks;
 var init_check_shapes = __esm({
   "forge/src/review/check-shapes.mjs"() {
     MAX_CHECKS = 12;
     MAX_CHECK_LENGTH = 300;
     MAX_AGENT_LENGTH = 40;
     MAX_INPUT_LENGTH = 8e3;
-    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE"];
+    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE"];
     CHECK_SHAPES = [
       { kind: "SEE", form: 'See "TEXT".', example: 'See "3 products".', meaning: "This exact text is visible on the page." },
       { kind: "NOT_SEE", form: 'Must not see "TEXT".', example: 'Must not see "Internal Server Error".', meaning: "This exact text is not visible on the page. A browser run cannot confirm this yet, so prefer the other shapes." },
       { kind: "CLICK_THEN_SEE", form: 'From "BEFORE", click "CONTROL", then see "AFTER".', example: 'From "3 products", click "Available only", then see "2 products".', meaning: "Starting where BEFORE is visible, clicking the control named CONTROL makes AFTER visible." },
-      { kind: "FILL_THEN_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then see "AFTER".', example: 'From "Total $80.00", fill "Promo code" with "SAVE10", then see "Code ready: SAVE10".', meaning: "Starting where BEFORE is visible, typing VALUE into the field named FIELD makes AFTER visible." }
+      { kind: "FILL_THEN_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then see "AFTER".', example: 'From "Total $80.00", fill "Promo code" with "SAVE10", then see "Code ready: SAVE10".', meaning: "Starting where BEFORE is visible, typing VALUE into the field named FIELD makes AFTER visible." },
+      { kind: "CLICK_THEN_NO_LONGER_SEE", form: 'From "BEFORE", click "CONTROL", then no longer see "TEXT".', example: 'From "3 products", click "Available only", then no longer see "Camp Mug".', meaning: "Starting where BEFORE and TEXT are visible, clicking the control named CONTROL makes TEXT go away." },
+      { kind: "CLICK_THEN_STILL_SEE", form: 'From "BEFORE", click "CONTROL", then still see "TEXT".', example: 'From "3 products", click "Available only", then still see "Trail Backpack".', meaning: "Starting where BEFORE and TEXT are visible, clicking the control named CONTROL changes the page and TEXT stays visible." },
+      { kind: "FILL_THEN_NO_LONGER_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then no longer see "TEXT".', example: 'From "3 products", fill "Search" with "jacket", then no longer see "Camp Mug".', meaning: "Starting where BEFORE and TEXT are visible, typing VALUE into the field named FIELD makes TEXT go away." },
+      { kind: "FILL_THEN_STILL_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then still see "TEXT".', example: 'From "3 products", fill "Search" with "jacket", then still see "Rain Jacket".', meaning: "Starting where BEFORE and TEXT are visible, typing VALUE into the field named FIELD changes the page and TEXT stays visible." }
     ];
+    ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
+    isFill = (kind) => kind.startsWith("FILL_");
     STRICT = {
       SEE: /^See "([^"\n]+)"\.?$/,
       NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
-      CLICK_THEN_SEE: /^From "([^"\n]+)", click "([^"\n]+)", then see "([^"\n]+)"\.?$/,
-      FILL_THEN_SEE: /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? new RegExp(`^From "([^"\\n]+)", fill "([^"\\n]+)" with "([^"\\n]*)", then ${e} "([^"\\n]+)"\\.?$`) : new RegExp(`^From "([^"\\n]+)", click "([^"\\n]+)", then ${e} "([^"\\n]+)"\\.?$`)]))
     };
     SENSITIVE_FIELD = /password|credit.?card|card.?number|security.?code|api.?key|secret|token/i;
     LENIENT = {
       SEE: /^see\s*"([^"]+)"\s*\.?$/i,
       NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
-      CLICK_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*click\s*"([^"]+)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i,
-      FILL_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*fill\s*"([^"]+)"\s*with\s*"([^"]*)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => {
+        const end = e.replace(/ /g, "\\s+");
+        return [k, isFill(k) ? new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*fill\\s*"([^"]+)"\\s*with\\s*"([^"]*)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i") : new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*click\\s*"([^"]+)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i")];
+      }))
     };
     compose = {
       SEE: ([a]) => `See "${a}".`,
       NOT_SEE: ([a]) => `Must not see "${a}".`,
-      CLICK_THEN_SEE: ([a, b, c]) => `From "${a}", click "${b}", then see "${c}".`,
-      FILL_THEN_SEE: ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then see "${d}".`
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then ${e} "${d}".` : ([a, b, c]) => `From "${a}", click "${b}", then ${e} "${c}".`]))
     };
     QUOTE_LOOKALIKE = /[\u02BA\u02EE\u2033\u2034\u2036\u2037\u275D\u275E\u3003\u301D-\u301F\uFF02]|(?![\u2018\u2019])[\p{Pi}\p{Pf}]/u;
     codePoint = (c) => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
@@ -521,13 +527,18 @@ var init_check_shapes = __esm({
     notRecognised = () => Object.assign(Error("Not a recognised check sentence. " + SHAPE_HELP), { notRecognised: true });
     CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
     FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
-    FIELDS = { CLICK_THEN_SEE: ["from", "click", "see"], FILL_THEN_SEE: ["from", "fill", "with", "see"] };
-    HELP = { CLICK_THEN_SEE: CLICK_HELP, FILL_THEN_SEE: FILL_HELP };
+    LAST = { see: "see", "no longer see": "noLongerSee", "still see": "stillSee" };
+    FIELDS = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]));
+    HELP = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]));
     classifyCheck = (line) => parseCheck(line).kind;
     EXAMPLE_CHECKS = Object.freeze([
       'See "Pack for your next adventure."',
       'See "3 products"',
-      'From "3 products", click "Available only", then see "2 products".'
+      'From "3 products", click "Available only", then see "2 products".',
+      // The demo catalogue (runner/search-fixture/index.html): Camp Mug is the one sold-out product, so the filter must hide it
+      // and keep Trail Backpack. A filter that hid the wrong product would still show "2 products".
+      'From "3 products", click "Available only", then no longer see "Camp Mug".',
+      'From "3 products", click "Available only", then still see "Trail Backpack".'
     ]);
     onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length > 0 && criteria.every((c) => EXAMPLE_CHECKS.includes(String(c ?? "").trim()));
   }
@@ -733,6 +744,29 @@ var init_version = __esm({
   }
 });
 
+// forge/src/execution/presentation.mjs
+function approvalTooOld(at, now = Date.now()) {
+  const age = now - Date.parse(at);
+  return !Number.isFinite(age) || age < 0 || age > APPROVAL_HOURS * 36e5;
+}
+var APPROVAL_HOURS, targetChangedSince, approvalLapse, approvalLapsed;
+var init_presentation = __esm({
+  "forge/src/execution/presentation.mjs"() {
+    init_check_shapes();
+    init_version();
+    APPROVAL_HOURS = 24;
+    targetChangedSince = (target, at) => Boolean(target?.changedAt) && Date.parse(target.changedAt) > Date.parse(at);
+    approvalLapse = ({ at, target = null, now = Date.now() } = {}) => {
+      const expired = approvalTooOld(at, now);
+      return { expired, moved: !expired && targetChangedSince(target, at) };
+    };
+    approvalLapsed = (input = {}) => {
+      const l = approvalLapse(input);
+      return l.expired || l.moved;
+    };
+  }
+});
+
 // forge/src/review/service.mjs
 function panelRequest(context2, payload = {}) {
   const id = context2.extension?.issue?.id;
@@ -758,7 +792,7 @@ function statusOf(event, issue) {
   if (event.mission.sourceHash !== issueFingerprint(issue)) return "STALE";
   return event.type === "APPROVED" ? "APPROVED" : event.mission.questions.length ? "NEEDS_CLARIFICATION" : "DRAFT";
 }
-function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", runTarget = async () => null, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (id, n) => `review-v1:${id}:${n}`;
   async function history(id) {
     const events = [];
@@ -822,7 +856,12 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
     let mission;
     if (type === "APPROVED") {
       if (!state.current || state.status === "STALE" || state.current.mission.version !== input.version) throw Error("Save and review the current checks before approving.");
-      if (state.status === "APPROVED") throw Error("This version is already approved.");
+      let target = null;
+      if (state.status === "APPROVED") try {
+        target = await runTarget(state.issue);
+      } catch {
+      }
+      if (state.status === "APPROVED" && !approvalLapsed({ at: state.current.at, target, now: Date.parse(clock()) })) throw Error("This version is already approved.");
       if (state.current.mission.questions.length) throw Error("Resolve the open questions, then save before approving.");
       if (input.confirm !== true) throw Error("Explicit confirmation is required.");
       mission = state.current.mission;
@@ -851,6 +890,7 @@ var init_service = __esm({
     init_check_shapes();
     init_ticket_draft();
     init_version();
+    init_presentation();
     LIMIT = 50;
     suggestionKey = (id) => `check-suggestion-v1:${id}`;
   }
@@ -1251,7 +1291,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
   async function approved(id, own = false) {
     if (own ? ownRunner?.enabled() !== true : enabled() !== true) throw Error(own ? "Own-runner checks are not switched on for this site. Nothing was started." : "Browser checks are paused on this site. Nothing was started.");
     const s = await review3.load(id);
-    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || now() - Date.parse(s.current.at) > 864e5 || Date.parse(s.current.at) > now()) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
+    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || approvalTooOld(s.current.at, now())) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
     return s;
   }
   async function connection(projectKey) {
@@ -1284,7 +1324,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     return j;
   }
   const CHANGED = "The run location changed after these checks were approved. Approve the checks again. Nothing was started.";
-  const changedSince = (oc, s) => Boolean(oc?.changedAt) && Date.parse(oc.changedAt) > Date.parse(s.current.at);
+  const changedSince = (oc, s) => targetChangedSince(oc, s.current.at);
   async function ownChecks(j, token) {
     const secret = await secrets3.get(key(j.slot));
     if (typeof secret?.token !== "string" || typeof token !== "string" || token !== secret.token) throw refuse("Invalid job credential");
@@ -1603,6 +1643,7 @@ var init_admission = __esm({
     init_test_account();
     init_policy();
     init_service2();
+    init_presentation();
     NOTHING = " Nothing was started and no run was used.";
     PREFLIGHT_MESSAGE = {
       PREFLIGHT_GLOBAL_DISABLED: "ReadyCheck's browser is paused." + NOTHING,
@@ -2183,6 +2224,7 @@ var DRAFT_QUESTION_PATTERNS = Object.freeze([
 var isDraftQuestion = (v) => typeof v === "string" && v.length <= 700 && DRAFT_QUESTION_PATTERNS.some((r) => r.test(v));
 
 // forge/src/review/ai-draft.mjs
+var DRAFT_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE"];
 var AI_DRAFT_AGENT = "ReadyCheck draft (Claude Sonnet)";
 var AI_DRAFT_MARK = "AI_DRAFT";
 var DRAFTS_PER_VERSION = 3;
@@ -2238,7 +2280,7 @@ function revalidateDraft(result, lease) {
   const inTicket = (s) => ticket.some((t) => t.includes(s));
   const checks = [], questions = [], seen = /* @__PURE__ */ new Set();
   for (const c of Array.isArray(result?.checks) ? result.checks.slice(0, MAX_CHECKS) : []) {
-    if (!c || !CHECK_KINDS.includes(c.kind) || typeof c.text !== "string" || !Number.isInteger(c.criterion) || c.criterion < 1 || c.criterion > lease.criteria.length) continue;
+    if (!c || !DRAFT_KINDS.includes(c.kind) || typeof c.text !== "string" || !Number.isInteger(c.criterion) || c.criterion < 1 || c.criterion > lease.criteria.length) continue;
     let check;
     try {
       check = normaliseCheck({ kind: c.kind, text: c.text });
@@ -2614,19 +2656,38 @@ function evidenceRequirement(criterion) {
   if (m) return { kind: "transition", before: m[1], action: "click", control: m[2], value: "", after: m[3] };
   m = /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/.exec(text);
   if (m) return { kind: "transition", before: m[1], action: "fill", control: m[2], value: m[3], after: m[4] };
+  m = /^From "([^"\n]+)", click "([^"\n]+)", then (no longer|still) see "([^"\n]+)"\.?$/.exec(text);
+  if (m) return m[3] === "still" ? { kind: "persistence", before: m[1], action: "click", control: m[2], value: "", after: m[4] } : { kind: "absence", before: m[1], action: "click", control: m[2], value: "", absent: m[4] };
+  m = /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then (no longer|still) see "([^"\n]+)"\.?$/.exec(text);
+  if (m) return m[4] === "still" ? { kind: "persistence", before: m[1], action: "fill", control: m[2], value: m[3], after: m[5] } : { kind: "absence", before: m[1], action: "fill", control: m[2], value: m[3], absent: m[5] };
   return null;
 }
 
+// forge/src/shared/runner-health.mjs
+var RUNNER_RECENT_MS = 2 * 60 * 1e3;
+var ageText = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1e3));
+  return s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min" : s < 172800 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d";
+};
+function runnerHealth({ paired = false, lastSeen = null, now = Date.now() } = {}) {
+  if (!paired) return { state: "NOT_PAIRED", online: false, label: "Not paired", ago: "" };
+  const seen = Date.parse(lastSeen);
+  if (!Number.isFinite(seen) || !Number.isFinite(now)) return { state: "NOT_SEEN", online: false, label: "Paired \xB7 not seen yet", ago: "" };
+  const age = Math.max(0, now - seen), ago = ageText(age) + " ago";
+  return age <= RUNNER_RECENT_MS ? { state: "ONLINE", online: true, label: "Paired \xB7 online", age, ago } : { state: "OFFLINE", online: false, label: `Paired \xB7 offline \xB7 last seen ${ago}`, age, ago };
+}
+
 // forge/src/review/readiness.mjs
+init_presentation();
 function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mode = "REVIEW_ONLY", customer: customer2 = null, now = Date.now() } = {}) {
   const rows = [];
   const add = (id, label, status, detail, next = "") => rows.push({ id, label, status, detail, next });
   const m = state.current?.mission;
-  const age = now - Date.parse(state.current?.at);
-  const expired = state.status === "APPROVED" && (!Number.isFinite(age) || age < 0 || age > 864e5);
-  const approval = state.status === "APPROVED" && !expired && state.current?.executionMode === mode;
+  const lapse = state.status === "APPROVED" ? approvalLapse({ at: state.current?.at, target: { changedAt: state.runTargetChangedAt ?? state.ownRunner?.changedAt }, now }) : {};
+  const expired = lapse.expired === true, moved = lapse.moved === true;
+  const approval = state.status === "APPROVED" && !expired && !moved && state.current?.executionMode === mode;
   const n = m?.criteria?.length ?? 0;
-  add("mission", "Approval", approval ? "ready" : "blocked", approval ? "The current version is approved." : expired ? "This approval is more than 24 hours old, or its time could not be read." : { EMPTY: "No checks are saved yet.", STALE: "The ticket changed after these checks were saved.", MODE_CHANGED: "The approval was given for a different kind of run.", NEEDS_CLARIFICATION: "Open questions need answers first." }[state.status] ?? "The current version has not been approved yet.", approval ? "" : expired ? "Save the checks again, then approve the new version. An approval lasts 24 hours." : "Answer any open questions, save the checks, then approve them in this panel.");
+  add("mission", "Approval", approval ? "ready" : "blocked", approval ? "The current version is approved." : expired ? "This approval is more than 24 hours old, or its time could not be read." : moved ? "Where these checks run changed after they were approved." : { EMPTY: "No checks are saved yet.", STALE: "The ticket changed after these checks were saved.", MODE_CHANGED: "The approval was given for a different kind of run.", NEEDS_CLARIFICATION: "Open questions need answers first." }[state.status] ?? "The current version has not been approved yet.", approval ? "" : expired ? "Approve the checks again in this panel. An approval lasts 24 hours." : moved ? "Approve the checks again in this panel. The checks have not changed." : "Answer any open questions, save the checks, then approve them in this panel.");
   const unsupported = (m?.criteria ?? []).flatMap((c, i) => evidenceRequirement(c) ? [] : [i + 1]);
   if (mode !== "BROWSER_AGENT") add("criteria", "Check wording", "unknown", "The wording of checks is only looked at for browser-agent runs, which this site is not set to use.", "Ask whoever set up ReadyCheck for your site which kind of run is intended. Changing it means approving the checks again.");
   else add("criteria", "Check wording", !n || unsupported.length ? "blocked" : "ready", !n ? "No saved checks to look at." : unsupported.length ? (unsupported.length === 1 ? "Check " + unsupported[0] + " is" : "Checks " + unsupported.join(", ") + " are") + " written in your own words, so a browser run may not be able to confirm " + (unsupported.length === 1 ? "it." : "them.") : (n === 1 ? "The 1 check is" : "All " + n + " checks are") + " worded so a browser run can confirm " + (n === 1 ? "it" : "them") + ". This looks at the wording only, not at whether the app works.", !n || unsupported.length ? 'Choose \u201CEdit checks\u201D and add checks with the picker, or word them as See "text" or From "before", click "control", then see "after". Then save.' : "");
@@ -2642,7 +2703,8 @@ function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mo
     add("runner", "Runner connection", secretConfigured ? "unknown" : "blocked", secretConfigured ? "The runner credential is set. The GitHub connection and workflow are not checked from here." : "No runner credential is set for this site.", secretConfigured ? "Follow HOSTED-SETUP.md to check the GitHub connection. Doing so does not turn browser checks on." : "Follow HOSTED-SETUP.md to set up the connection. Never paste credentials into Jira.");
   } else if (state.ownRunner) {
     add("preview", "Site to check", state.ownRunner.targetUrl ? "ready" : "blocked", state.ownRunner.targetUrl ? "Your runner opens the site saved for this project. ReadyCheck never contacts it." : "No site to check is saved for this project.", state.ownRunner.targetUrl ? "" : "A Jira admin can save the site to check on the ReadyCheck release board, under Setup.");
-    add("own-runner", "Your runner", state.ownRunner.paired ? "ready" : "blocked", state.ownRunner.paired ? "A runner is paired with this project." : "No runner is paired with this project.", state.ownRunner.paired ? "" : "A Jira admin can pair a runner on the ReadyCheck release board, under Setup.");
+    const h = runnerHealth({ paired: state.ownRunner.paired === true, lastSeen: state.ownRunner.lastSeen, now });
+    add("own-runner", "Your runner", h.online ? "ready" : h.state === "NOT_PAIRED" ? "blocked" : "offline", h.online ? "A runner is paired with this project and checked in recently." : h.state === "NOT_PAIRED" ? "No runner is paired with this project." : h.state === "OFFLINE" ? `Paired, but offline (last seen ${h.ago}). Start your runner.` : "Paired, but your runner has not checked in yet. Start your runner.", h.online ? "" : h.state === "NOT_PAIRED" ? "A Jira admin can pair a runner on the ReadyCheck release board, under Setup." : "A run started now waits up to 30 minutes for your runner to pick it up.");
   } else {
     const preview = !!state.projectConfig?.defaultPreviewUrl;
     add("preview", "Saved preview", preview ? "unknown" : "blocked", preview ? "A preview address is saved for this project. It is checked again each time a run starts. Saving it does not test anything." : "No preview address is saved for this project.", preview ? "" : "A Jira admin can save the preview address on the ReadyCheck release board, under Setup.");
@@ -2654,7 +2716,7 @@ function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mo
   const paused = !(customer2 ? ex.executionEnabled : ex.enabled) || !(ex.remaining > 0);
   add("execution", "Browser checks", paused ? "paused" : "unknown", paused ? "Paused: no runs are available on this site right now. This is separate from the setup items above." : "Runs are available. This list only reports what is set up; it never starts a run.", paused ? "Saved results stay available. Nothing in this list approves checks or uses a run." : "");
   const blockers = rows.filter((r) => r.status === "blocked");
-  return { path: customer2 ? "CUSTOMER" : "LEGACY", checkedAt: new Date(now).toISOString(), summary: blockers.length ? blockers.length === 1 ? "1 item to finish" : blockers.length + " items to finish" : "Nothing to finish here. The preview and the connection are checked again when a run starts", rows, next: blockers[0]?.next ?? "Nothing to do here. The preview and the connection are checked again when a run starts.", readOnly: true };
+  return { path: customer2 ? "CUSTOMER" : "LEGACY", location: customer2 ? state.ownRunner ? "OWN_RUNNER" : "HOSTED" : "LEGACY", qaStatus: policy2.qaStatus ?? "", checkedAt: new Date(now).toISOString(), summary: blockers.length ? blockers.length === 1 ? "1 item to finish" : blockers.length + " items to finish" : "Nothing to finish here. The preview and the connection are checked again when a run starts", rows, next: blockers[0]?.next ?? "Nothing to do here. The preview and the connection are checked again when a run starts.", readOnly: true };
 }
 
 // forge/src/review/backend.js
@@ -2665,9 +2727,9 @@ init_project_config();
 var import_node_crypto11 = require("node:crypto");
 init_project_config();
 init_preview_plan();
+init_presentation();
 var INSTANT_LIMIT = 25;
 var MAX_HTML_BYTES = 1e6;
-var APPROVAL_TTL_MS = 864e5;
 var sha256 = (v) => (0, import_node_crypto11.createHash)("sha256").update(String(v)).digest("hex");
 function decodeEntities(s) {
   return String(s ?? "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
@@ -2738,8 +2800,7 @@ function createInstantCheckService({ store: store4, review: review3, fetcher = f
     const url = validatePreviewUrl(previewUrl, { anyHost: false });
     const state = await review3.load(String(issueId));
     if (state.status !== "APPROVED" || state.current?.type !== "APPROVED") throw Error("Approve the current version of the checks before running a quick page check.");
-    const age = now() - Date.parse(state.current.at);
-    if (!Number.isFinite(age) || age < 0 || age > APPROVAL_TTL_MS) throw Error("This approval is more than 24 hours old. Save the checks again and approve the new version.");
+    if (approvalTooOld(state.current.at, now())) throw Error("This approval is more than 24 hours old. Approve the checks again in this panel.");
     const prior = await list(state.issue.id);
     if (prior.length >= INSTANT_LIMIT) throw Error("This ticket has reached the limit of 25 quick page checks. Earlier results are kept.");
     const started = now();
@@ -3075,6 +3136,7 @@ async function json(path, optional = false) {
 var kvStore = { get: (key) => import_kvs3.kvs.get(key), set: (key, value) => import_kvs3.kvs.set(key, value), delete: (key) => import_kvs3.kvs.delete(key), deleteSecret: (key) => import_kvs3.kvs.deleteSecret(key), create: (key, value) => import_kvs3.kvs.set(key, value, { keyPolicy: "FAIL_IF_EXISTS" }) };
 var service = createReviewService({
   executionMode: activeExecutionMode,
+  runTarget: (issue) => readOwnConfig(kvStore, issue.projectKey ?? issue.key.split("-")[0]),
   store: kvStore,
   readIssue: async (id) => {
     const i = await json(import_api3.route`/rest/api/3/issue/${id}?fields=summary,description,status,project`);
@@ -3115,8 +3177,10 @@ async function enrich(data) {
   const effPolicy = mergedPolicy(cfg);
   data.execution = exec;
   data.customerAllowance = { ...await customer.allowance(), installationId: (0, import_api3.getAppContext)().installationAri.installationId };
-  const own = ownRunnerEnabled() ? await readOwnConfig(kvStore, pKey).catch(() => null) : null;
-  data.ownRunner = own?.executionMode === "OWN_RUNNER" ? { executionMode: "OWN_RUNNER", targetUrl: own.targetUrl, evidencePolicy: own.evidencePolicy, allowSubmissions: own.allowSubmissions, revision: own.revision, changedAt: own.changedAt, paired: Boolean(await ownRunners.runner(pKey).catch(() => null)) } : null;
+  const cfgOwn = await readOwnConfig(kvStore, pKey).catch(() => null), own = ownRunnerEnabled() ? cfgOwn : null;
+  data.runTargetChangedAt = cfgOwn?.changedAt ?? null;
+  const runner = own?.executionMode === "OWN_RUNNER" ? await ownRunners.status(pKey).catch(() => null) : null, paired = runner?.state === "PAIRED";
+  data.ownRunner = own?.executionMode === "OWN_RUNNER" ? { executionMode: "OWN_RUNNER", targetUrl: own.targetUrl, evidencePolicy: own.evidencePolicy, allowSubmissions: own.allowSubmissions, revision: own.revision, changedAt: own.changedAt, paired, lastSeen: paired ? runner.lastSeen ?? null : null, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : null;
   if (data.ownRunner) data.customerAllowance = { ...data.customerAllowance, executionEnabled: true };
   data.customerExecutionAvailable = data.ownRunner ? data.ownRunner.paired === true : customerEnabled() && data.customerAllowance.remaining > 0;
   data.judgeRequestAvailable = judgeRequest.available((0, import_api3.getAppContext)().installationAri.installationId);
@@ -3895,10 +3959,10 @@ init_version();
 
 // forge/src/dashboard/setup-steps.mjs
 init_project_config();
-var RECENT_MS = 2 * 60 * 1e3;
 var statusMatch = (statuses, qaStatus) => Array.isArray(statuses) ? statuses.includes(qaStatus) : null;
 
 // forge/src/dashboard/service.mjs
+init_presentation();
 function statusNames(body) {
   if (!Array.isArray(body)) return null;
   const out = [], seen = /* @__PURE__ */ new Set();
@@ -3911,7 +3975,8 @@ function statusNames(body) {
   }
   return out.length ? out : null;
 }
-function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = [], hostedJobs = [], staleNotice = null }) {
+var BOARD_LIMIT = 25;
+function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = [], hostedJobs = [], staleNotice = null, runTarget = null, now = Date.now() }) {
   const current = reviewState?.current ?? null;
   const reviewStatus = reviewState?.status ?? statusOf(current, issue);
   const missionVersion = current?.mission?.version ?? null;
@@ -3931,10 +3996,13 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     latestSummary = currentInstant.summary ?? "";
     latestPreviewUrl = currentInstant.previewUrl ?? "";
   }
-  let bucket = "NOT_STARTED";
+  let bucket = "NOT_STARTED", approvalLapsed2 = false;
   if (reviewStatus === "STALE") bucket = "STALE";
   else if (reviewStatus === "APPROVED") {
-    if (latestVerdict === "PASSED") bucket = latestMode === "FORGE_INSTANT_PREVIEW" ? "NEEDS_BROWSER" : "VERIFIED_PASSED";
+    if (latestVerdict === "PASSED" && latestMode !== "FORGE_INSTANT_PREVIEW" && approvalLapsed({ at: current?.at, target: runTarget, now })) {
+      bucket = "AWAITING_APPROVAL";
+      approvalLapsed2 = true;
+    } else if (latestVerdict === "PASSED") bucket = latestMode === "FORGE_INSTANT_PREVIEW" ? "NEEDS_BROWSER" : "VERIFIED_PASSED";
     else if (latestVerdict === "FAILED" || latestVerdict === "BLOCKED") bucket = "FAILED";
     else if (latestVerdict === "PARTIAL" || latestVerdict === "INCONCLUSIVE") bucket = "NEEDS_BROWSER";
     else bucket = "APPROVED_PENDING_CHECK";
@@ -3946,6 +4014,8 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     key: issue.key,
     title: issue.title,
     jiraStatus: issue.status,
+    // In a Done status in Jira: listed, but not counted in the readiness figure.
+    done: issue.statusCategory === "done",
     assignee: issue.assignee ?? "Unassigned",
     reviewStatus,
     revision: reviewState?.revision ?? 0,
@@ -3953,6 +4023,7 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     checksVersion: reviewState?.checksVersion ?? checksVersionOf(reviewState?.history ?? [], reviewState?.revision),
     criteriaCount: current?.mission?.criteria?.length ?? 0,
     bucket,
+    approvalLapsed: approvalLapsed2,
     latestVerdict,
     latestMode,
     latestAt,
@@ -3961,7 +4032,7 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     staleDetectedAt: reviewStatus === "STALE" ? staleNotice?.detectedAt ?? null : null
   };
 }
-function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+function countBuckets(rows) {
   const counts = {
     total: rows.length,
     verifiedPassed: 0,
@@ -3981,6 +4052,12 @@ function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */
     else if (r.bucket === "AWAITING_APPROVAL") counts.awaitingApproval++;
     else counts.notStarted++;
   }
+  return counts;
+}
+function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+  const counts = countBuckets(rows);
+  const open = rows.filter((r) => r.done !== true), readiness = { ...countBuckets(open), done: rows.length - open.length };
+  readiness.withChecks = readiness.total - readiness.notStarted;
   const blockers = rows.filter((r) => ["FAILED", "STALE"].includes(r.bucket)).map((r) => `${r.key} (${r.bucket === "STALE" ? "out of date: ticket changed since review" : r.latestVerdict})`);
   const shipConfidence = counts.failed > 0 || counts.stale > 0 ? "BLOCKED" : counts.total > 0 && counts.verifiedPassed === counts.total ? "HIGH" : counts.verifiedPassed > 0 ? "PARTIAL" : "UNVERIFIED";
   return {
@@ -3988,12 +4065,14 @@ function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */
     generatedAt: clock(),
     shipConfidence,
     counts,
+    readiness,
+    limit: BOARD_LIMIT,
     blockers,
     config,
     rows
   };
 }
-function createDashboardService({ listProjectIssues: listProjectIssues2, listProjectStatuses: listProjectStatuses2 = null, review: review3, instantChecks: instantChecks4, executionStatus: executionStatus2, projectConfig: projectConfig4, staleStore, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+function createDashboardService({ listProjectIssues: listProjectIssues2, listProjectStatuses: listProjectStatuses2 = null, review: review3, instantChecks: instantChecks4, executionStatus: executionStatus2, projectConfig: projectConfig4, staleStore, runTarget = async () => null, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   async function loadBoard(projectKey) {
     const k = String(projectKey ?? "").trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(k)) throw Error("Invalid Jira project key.");
@@ -4004,7 +4083,7 @@ function createDashboardService({ listProjectIssues: listProjectIssues2, listPro
         return null;
       }
     };
-    const [config, issues, statuses] = await Promise.all([projectConfig4.get(k), listProjectIssues2(k), listProjectStatuses2 ? readStatuses() : null]);
+    const [config, issues, statuses, target] = await Promise.all([projectConfig4.get(k), listProjectIssues2(k), listProjectStatuses2 ? readStatuses() : null, runTarget(k).catch(() => null)]);
     const rows = await Promise.all(issues.map(async (issue) => {
       const [reviewState, instant, exec, staleNotice] = await Promise.all([
         review3.load(issue.id).catch(() => ({ issue, sourceHash: issueFingerprint(issue), revision: 0, status: "EMPTY", current: null, history: [] })),
@@ -4012,7 +4091,7 @@ function createDashboardService({ listProjectIssues: listProjectIssues2, listPro
         executionStatus2(issue.id).catch(() => ({ jobs: [] })),
         staleStore.get(`stale-notice-v1:${issue.id}`).catch(() => null)
       ]);
-      return classifyIssueRow({ issue, reviewState, instantChecks: instant, hostedJobs: exec?.jobs ?? [], staleNotice });
+      return classifyIssueRow({ issue, reviewState, instantChecks: instant, hostedJobs: exec?.jobs ?? [], staleNotice, runTarget: target, now: Date.parse(clock()) || Date.now() });
     }));
     const board = summarizeBoard(k, rows, config, clock);
     const statusCounts = {};
@@ -4055,7 +4134,7 @@ var testAccounts = createTestAccountService({ store: kvStore2, secrets: accountS
 var siteTokens = createSiteTokenService({ store: kvStore2, canAdminister, previewUrlFor: async (k) => (await projectConfig2.get(k)).defaultPreviewUrl });
 var siteChecks = createSiteCheckService({ store: kvStore2, canAdminister, previewUrlFor: async (k) => (await projectConfig2.get(k)).defaultPreviewUrl, verifyTarget: targetCheck.verifyTarget });
 var ownRunners2 = createOwnRunnerService({ store: kvStore2, secrets: { delete: (k) => import_kvs6.kvs.deleteSecret(k) }, canAdminister });
-var ownRunnerView = async (projectKey) => ({ available: ownRunnerEnabled(), config: await ownRunners2.config(projectKey), runner: await ownRunners2.status(projectKey) });
+var ownRunnerView = async (projectKey) => ({ available: ownRunnerEnabled(), config: await ownRunners2.config(projectKey), runner: await ownRunners2.status(projectKey), checkedAt: (/* @__PURE__ */ new Date()).toISOString() });
 var hostedSetup2 = createHostedSetup({ store: kvStore2, projectConfig: projectConfig2, prepareCallback, enabled: () => process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true", remote: async (path, body) => {
   const response = await (0, import_api6.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!response.ok) throw Error("ReadyCheck's browser could not be reached. Your preview is saved and nothing was started. Try again in a few minutes.");
@@ -4091,7 +4170,7 @@ async function addMissingPanels(issues, key) {
 async function listProjectIssues(projectKey) {
   const jql = `project = "${projectKey}" ORDER BY updated DESC`;
   const key = panelKey();
-  const path = key ? import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=25&fields=summary,description,status,assignee,issuetype&properties=${key}` : import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=25&fields=summary,description,status,assignee,issuetype`;
+  const path = key ? import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype&properties=${key}` : import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype`;
   const r = await (0, import_api6.asUser)().requestJira(path, { method: "GET", headers: { Accept: "application/json" } });
   if (!r.ok) throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
   const body = await r.json();
@@ -4102,6 +4181,8 @@ async function listProjectIssues(projectKey) {
     title: i.fields?.summary ?? "",
     description: flatten(i.fields?.description),
     status: i.fields?.status?.name ?? "Unknown",
+    // Read from the status field already requested: 'done' tickets are listed but left out of the readiness figure.
+    statusCategory: i.fields?.status?.statusCategory?.key ?? "",
     assignee: i.fields?.assignee?.displayName ?? "Unassigned",
     panelValue: key ? i.properties?.[key] : void 0
   }));
@@ -4114,7 +4195,7 @@ async function listProjectStatuses(projectKey) {
   if (!r.ok) throw Error(`Jira project statuses could not be read (${r.status}).`);
   return r.json();
 }
-var dashboard = createDashboardService({ listProjectIssues, listProjectStatuses, review: service, instantChecks: instantChecks2, executionStatus, projectConfig: projectConfig2, staleStore: kvStore2 });
+var dashboard = createDashboardService({ listProjectIssues, listProjectStatuses, review: service, instantChecks: instantChecks2, executionStatus, projectConfig: projectConfig2, staleStore: kvStore2, runTarget: (k) => readOwnConfig(kvStore2, k) });
 function projectKeyFrom(context2) {
   const key = context2?.extension?.project?.key;
   if (!context2?.accountId || !/^[A-Z][A-Z0-9_]{0,19}$/i.test(String(key ?? ""))) throw Error("Open the ReadyCheck Release board inside a Jira project while signed in.");
@@ -4307,7 +4388,7 @@ function createMcpService({ review: review3, instantChecks: instantChecks4, exec
       pendingSuggestion: state.agentSuggestion ?? null,
       checkShapes: CHECK_SHAPES,
       suggestionLimits: { maxChecks: MAX_CHECKS, maxCheckLength: MAX_CHECK_LENGTH },
-      howToSuggest: "Phrase each check in one of the four checkShapes and send them with the suggest tool. Prefer SEE, CLICK_THEN_SEE and FILL_THEN_SEE: a browser run cannot confirm NOT_SEE yet, so a NOT_SEE suggestion is shown to the reviewer unticked. FILL_THEN_SEE types a value into a named field; use harmless test values only, never a password, card number, key or token. A suggestion is only a draft for a person to review in the ReadyCheck panel on the Jira ticket; agents cannot approve a version or start a run.",
+      howToSuggest: "Phrase each check in one of the checkShapes and send them with the suggest tool. Prefer SEE and the CLICK_THEN_ and FILL_THEN_ kinds: a browser run cannot confirm NOT_SEE yet, so a NOT_SEE suggestion is shown to the reviewer unticked. To check that text goes away, use a NO_LONGER_SEE kind from a page that shows it. FILL_THEN_SEE types a value into a named field; use harmless test values only, never a password, card number, key or token. A suggestion is only a draft for a person to review in the ReadyCheck panel on the Jira ticket; agents cannot approve a version or start a run.",
       currentCriteria: state.current?.mission?.criteria ?? [],
       openQuestions: state.current?.mission?.questions ?? [],
       linkedContext,

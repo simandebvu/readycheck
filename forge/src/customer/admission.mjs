@@ -7,6 +7,7 @@ import {validateSignInPath} from '../review/sign-in-path.mjs';
 import {readTestAccount,testAccountSecretKey,base32Bytes,totp,totpSecondsLeft} from '../review/test-account.mjs';
 import {validateOwnTarget,enforceEvidencePolicy} from '../own-runner/policy.mjs';
 import {ownPendingKey,refuse} from '../own-runner/service.mjs';
+import {approvalTooOld,targetChangedSince} from '../execution/presentation.mjs';
 // Fixed refusals from the hosted pre-flight. Each is shown as written; none of them reserves or uses a run.
 const NOTHING=' Nothing was started and no run was used.';
 export const PREFLIGHT_MESSAGE={
@@ -59,7 +60,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
  async function approved(id,own=false){
   if(own?ownRunner?.enabled()!==true:enabled()!==true)throw Error(own?'Own-runner checks are not switched on for this site. Nothing was started.':'Browser checks are paused on this site. Nothing was started.');
   const s=await review.load(id);
-  if(s.status!=='APPROVED'||s.current?.executionMode!=='BROWSER_AGENT'||s.current.mission.questions.length||now()-Date.parse(s.current.at)>86400000||Date.parse(s.current.at)>now())throw Error('These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.');
+  if(s.status!=='APPROVED'||s.current?.executionMode!=='BROWSER_AGENT'||s.current.mission.questions.length||approvalTooOld(s.current.at,now()))throw Error('These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.');
   return s;
  }
  async function connection(projectKey){for(let n=1;n<=100;n++){const r=await store.get(`hosted-setup-v1:${projectKey}:${n}`);if(!r){const p=await store.get(`hosted-setup-v1:${projectKey}:${n-1}`);if(p?.operation!=='CONNECT')throw Error("This project is not connected to ReadyCheck's browser yet. A Jira admin can connect it on the ReadyCheck release board.");return n-1;}}throw Error('Setup limit reached');}
@@ -68,7 +69,8 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
  async function get(input){const j=await getAny(input);if(j.location==='OWN_RUNNER')throw Error('Unknown customer job');return j;}
  async function getOwn(input){const j=await getAny(input);if(j.location!=='OWN_RUNNER')throw refuse('Unknown job');return j;}
  const CHANGED='The run location changed after these checks were approved. Approve the checks again. Nothing was started.';
- const changedSince=(oc,s)=>Boolean(oc?.changedAt)&&Date.parse(oc.changedAt)>Date.parse(s.current.at);
+ // The same rule as the panel and the re-approve check, in every mode (execution/presentation.mjs).
+ const changedSince=(oc,s)=>targetChangedSince(oc,s.current.at);
  // Everything an own-runner job needs to still be true, except who claimed it.
  async function ownChecks(j,token){
   const secret=await secrets.get(key(j.slot));

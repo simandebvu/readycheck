@@ -3,6 +3,7 @@ import {issueFingerprint,makeMission} from '../../../runner/integration/core.mjs
 import {parseSuggestedChecks,cleanAgentName,onlyExampleChecks} from './check-shapes.mjs';
 import {draftChecksFromTicket} from './ticket-draft.mjs';
 import {checksVersionOf,checksVersions} from './version.mjs';
+import {approvalLapsed} from '../execution/presentation.mjs';
 export {checksVersionOf,checksVersions};
 export const LIMIT=50;
 // One mutable slot per issue. A suggestion is not a version: it is never part of
@@ -33,7 +34,9 @@ export function statusOf(event,issue){
  if(event.mission.sourceHash!==issueFingerprint(issue))return 'STALE';
  return event.type==='APPROVED'?'APPROVED':event.mission.questions.length?'NEEDS_CLARIFICATION':'DRAFT';
 }
-export function createReviewService({store,readIssue,canEdit,executionMode=()=> 'REVIEW_ONLY',clock=()=>new Date().toISOString()}){
+// `runTarget(issue)` reads where this project's checks run (own-runner settings, or null). A change there after an approval
+// lapses that approval, as admission does (customer/admission.mjs), so the same checks may be approved again.
+export function createReviewService({store,readIssue,canEdit,executionMode=()=> 'REVIEW_ONLY',runTarget=async()=>null,clock=()=>new Date().toISOString()}){
  // Immutable, consecutive slots. FAIL_IF_EXISTS is the compare-and-create boundary.
  // No mutable head pointer: concurrent writers cannot silently overwrite a revision.
  const key=(id,n)=>`review-v1:${id}:${n}`;
@@ -91,7 +94,10 @@ export function createReviewService({store,readIssue,canEdit,executionMode=()=> 
   let mission;
   if(type==='APPROVED'){
    if(!state.current||state.status==='STALE'||state.current.mission.version!==input.version)throw Error('Save and review the current checks before approving.');
-   if(state.status==='APPROVED')throw Error('This version is already approved.');
+   // A current approval of this version is never recorded twice. One that has lapsed (older than APPROVAL_HOURS, or the run
+   // target changed since) may be approved again without a new save: the approval stays bound to the same content hash.
+   let target=null;if(state.status==='APPROVED')try{target=await runTarget(state.issue);}catch{}
+   if(state.status==='APPROVED'&&!approvalLapsed({at:state.current.at,target,now:Date.parse(clock())}))throw Error('This version is already approved.');
    if(state.current.mission.questions.length)throw Error('Resolve the open questions, then save before approving.');
    if(input.confirm!==true)throw Error('Explicit confirmation is required.');
    mission=state.current.mission;

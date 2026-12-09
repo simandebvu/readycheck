@@ -57,7 +57,8 @@ test('the chain never says "Ticket matched" for example checks',async()=>{
  assert.doesNotMatch(main,/'Ticket unchanged'/,'the wording lives in one place');
  // The panel sends the mark only for checks that are all examples, and a re-approval keeps it.
  assert.match(main,/const examples=onlyExampleChecks\(d\.criteria\)&&\(ed\.rows\.some\(r=>r\.source==='example'\)\|\|checksFromExamples\(s\.current\)\);/);
- assert.match(main,/questions:m\.questions\},\.\.\.\(checksFromExamples\(s\.current\)\?\{examples:true\}:\{\}\),/);
+ // Approving again saves nothing: the approval keeps the mark of the entry it approves (review/service.mjs).
+ assert.doesNotMatch(main,/on\('reapprove'[^\n]*call\('save'/);
 });
 
 // ---- B. Older "starting text" results that really mean "already shown" ----

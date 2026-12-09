@@ -28,7 +28,10 @@ export function hostResolverArgs(origin,address){
 }
 // storageState, extraOrigins, hide and sessionGuard are optional and used only by the customer-run runner.
 // With their defaults the driver behaves exactly as it does for the hosted service.
-export async function createBrowserDriver(chromium,{origin,testAccount=false,allowSubmissions=false,storageState=null,extraOrigins=[],hide=[],sessionGuard=false,address=null,replay=false}){
+export async function createBrowserDriver(chromium,{origin,testAccount=false,allowSubmissions=false,storageState=null,extraOrigins=[],hide=[],sessionGuard=false,address=null,replay=false,settle={}}){
+ // Settle wait: a read counts as settled when the page text is identical on two reads `intervalMs` apart. A single-page
+ // app fires domcontentloaded at once, so without this the read after an action can catch a loading or half-drawn page.
+ const settleEvery=Number.isFinite(settle?.intervalMs)?settle.intervalMs:300,settleCap=Number.isFinite(settle?.capMs)?settle.capMs:3000;
  const extra=new Set(Array.isArray(extraOrigins)?extraOrigins.filter(o=>typeof o==='string'&&o!==origin):[]);
  // `address` is set only by the hosted service for a site outside *.vercel.app. HTTPS errors are never ignored.
  // A browser that cannot start a page (for example at the service's process limit) must fail, never wait forever.
@@ -56,6 +59,10 @@ export async function createBrowserDriver(chromium,{origin,testAccount=false,all
   const page=await within(context.newPage());page.setDefaultTimeout(5000);
   // Status of the last top-level page load, so an error page can never pass for a successful sign-in.
   let lastStatus=0;page.on('response',r=>{try{if(r.request().isNavigationRequest()&&(typeof r.frame!=='function'||typeof page.mainFrame!=='function'||r.frame()===page.mainFrame()))lastStatus=r.status();}catch{}});
+  // Requests still in flight, with when they started: a page waiting on a fetch is not settled, even if its "Loading…"
+  // text holds still. A request older than the settle cap (a long poll) no longer counts, so it cannot block every read.
+  const inflight=new Map();page.on('request',r=>inflight.set(r,Date.now()));for(const e of ['requestfinished','requestfailed'])page.on(e,r=>inflight.delete(r));
+  const busy=()=>{const since=Date.now()-settleCap;for(const t of inflight.values())if(t>since)return true;return false;};
   page.on('popup',async popup=>{violation='New windows are outside this runner scope.';await popup.close().catch(()=>{});});
   page.on('dialog',async dialog=>{violation='A browser dialog blocked this journey.';await dialog.dismiss().catch(()=>{});});
   page.on('download',async download=>{violation='Downloads require a separately supported evidence handler.';await download.cancel().catch(()=>{});});
@@ -63,7 +70,13 @@ export async function createBrowserDriver(chromium,{origin,testAccount=false,all
   return {
    async open(url){if(new URL(url).origin!==origin)throw Error('Unapproved preview URL.');await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});safe();},
    async observe(id){
-    safe();for(const old of targets.values())await old.handle.dispose();targets=new Map();
+    safe();
+    // Wait (at most settleCap) until the text stops changing and no recent request is in flight; controls are then read
+    // from that settled page.
+    const read=async()=>hideSecrets(await page.locator('body').innerText(),hidden).slice(0,14000);
+    let seenText=await read(),settled=false;const until=Date.now()+settleCap;
+    while(Date.now()<until){await new Promise(r=>setTimeout(r,settleEvery));safe();const next=await read();if(next===seenText&&!busy()){settled=true;break;}seenText=next;}
+    for(const old of targets.values())await old.handle.dispose();targets=new Map();
     const controls=[];
     for(const h of await page.locator('button,a,input,textarea,[role="button"],[role="link"]').elementHandles()){
      if(controls.length>=60){await h.dispose();continue;}
@@ -78,7 +91,10 @@ export async function createBrowserDriver(chromium,{origin,testAccount=false,all
      const control={id:'c'+controls.length,role:meta.role||(meta.tag==='a'?'link':actions[0]==='fill'?'textbox':'button'),name:hideSecrets(meta.name.trim(),hidden).slice(0,200),actions};
      controls.push(control);targets.set(control.id,{handle:h,control});
     }
-    return {id,url:hideSecrets(page.url(),hidden),text:hideSecrets(await page.locator('body').innerText(),hidden).slice(0,14000),controls};
+    // The final read must still match the settled text, or the page changed while the controls were read.
+    const text=await read();if(text!==seenText)settled=false;
+    // `unsettled` is set only when the text never held still: an absence or persistence check on it cannot be decided.
+    return {id,url:hideSecrets(page.url(),hidden),text,controls,...(settled?{}:{unsettled:true})};
    },
    async act(d){safe();const target=targets.get(d.target);if(!target||!target.control.actions.includes(d.action)||!await target.handle.isVisible()||!await target.handle.isEnabled())throw Error('Control changed or is no longer actionable.');// A control that will not take the action ends the run with a plain sentence naming it, never with the browser's own error text.
     await captureFrame(target,d.action);

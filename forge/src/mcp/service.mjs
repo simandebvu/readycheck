@@ -44,7 +44,7 @@ export function createMcpService({review,instantChecks,executionStatus,dashboard
    pendingSuggestion:state.agentSuggestion??null,
    checkShapes:CHECK_SHAPES,
    suggestionLimits:{maxChecks:MAX_CHECKS,maxCheckLength:MAX_CHECK_LENGTH},
-   howToSuggest:'Phrase each check in one of the four checkShapes and send them with the suggest tool. Prefer SEE, CLICK_THEN_SEE and FILL_THEN_SEE: a browser run cannot confirm NOT_SEE yet, so a NOT_SEE suggestion is shown to the reviewer unticked. FILL_THEN_SEE types a value into a named field; use harmless test values only, never a password, card number, key or token. A suggestion is only a draft for a person to review in the ReadyCheck panel on the Jira ticket; agents cannot approve a version or start a run.',
+   howToSuggest:'Phrase each check in one of the checkShapes and send them with the suggest tool. Prefer SEE and the CLICK_THEN_ and FILL_THEN_ kinds: a browser run cannot confirm NOT_SEE yet, so a NOT_SEE suggestion is shown to the reviewer unticked. To check that text goes away, use a NO_LONGER_SEE kind from a page that shows it. FILL_THEN_SEE types a value into a named field; use harmless test values only, never a password, card number, key or token. A suggestion is only a draft for a person to review in the ReadyCheck panel on the Jira ticket; agents cannot approve a version or start a run.',
    currentCriteria:state.current?.mission?.criteria??[],
    openQuestions:state.current?.mission?.questions??[],
    linkedContext,

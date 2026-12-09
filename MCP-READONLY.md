@@ -16,11 +16,13 @@ An assistant connected through Atlassian's MCP endpoint can read a ticket's chec
 ### What `rc-mcp-suggest-checks` can and cannot do
 
 - It needs the invoking user to have Jira **Edit Issues** permission on the ticket, checked as that user.
-- Each check must be one of four sentence shapes, which `rc-mcp-context` returns as `checkShapes`:
+- Each check must be one of these sentence shapes, which `rc-mcp-context` returns as `checkShapes`:
   - `See "TEXT".`
-  - `Must not see "TEXT".`
+  - `Must not see "TEXT".` (a browser run cannot confirm this one yet)
   - `From "BEFORE", click "CONTROL", then see "AFTER".`
   - `From "BEFORE", fill "FIELD" with "VALUE", then see "AFTER".` For example `From "Total $80.00", fill "Promo code" with "SAVE10", then see "Code ready: SAVE10".`
+  - `From "BEFORE", click "CONTROL", then no longer see "TEXT".` and `From "BEFORE", fill "FIELD" with "VALUE", then no longer see "TEXT".` TEXT must be on the page before the action and gone, in any form, after it. This is the way to check that something disappears.
+  - `From "BEFORE", click "CONTROL", then still see "TEXT".` and `From "BEFORE", fill "FIELD" with "VALUE", then still see "TEXT".` TEXT must be on the page before and after the action, and the action must change the page.
 - The value in a fill check is typed into the preview page and stored as part of the check, so use harmless test data. A fill whose field name looks like a password, card, security code, API key, secret or token field is refused with “Remove this fill check. A run never types into a password, card, key, secret or token field.” The browser runner applies the same name pattern and never offers such fields to a run.
 - A new suggestion replaces the previous one for that ticket. A suggestion written for an older version of the ticket text is not shown to the reviewer.
 - In the panel, suggested checks appear in the tick list with a “Suggested by agent: NAME” tag. A `Must not see` suggestion arrives unticked, because a browser run cannot confirm it yet. The reviewer keeps or unticks each one, saves a version and approves it. Only an approved version can run.

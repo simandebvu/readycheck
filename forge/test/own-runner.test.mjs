@@ -314,7 +314,7 @@ test('the ticket panel shows no run-allowance wording for an own-runner project'
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8'),backend=await readFile(new URL('../src/review/backend.js',import.meta.url),'utf8');
  assert.match(main,/const allowanceLine=own\?'':allowanceLineOf\(/);
- assert.match(main,/\$\{own\?'':`This uses 1 of your /);
+ assert.match(main,/\$\{own\?'':repeatJob\?`[^`]*`:`<p class="muted">This uses 1 of your /);
  // Whether a run can start on an own-runner project depends on pairing, not on runs left.
  assert.match(backend,/customerExecutionAvailable=data\.ownRunner\?data\.ownRunner\.paired===true:customerEnabled\(\)&&data\.customerAllowance\.remaining>0/);
 });

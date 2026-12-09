@@ -1,8 +1,8 @@
 import {isVercelPreview} from '../review/project-config.mjs';
+import {runnerHealth} from '../shared/runner-health.mjs';
 // Pure: turns the board data into the five setup steps a first-time admin works through.
 const originOf=raw=>{try{return new URL(String(raw??'')).origin;}catch{return '';}};
 const hostOf=raw=>{try{return new URL(String(raw??'')).host;}catch{return String(raw??'');}};
-const RECENT_MS=2*60*1000;
 // `go` says where an action leads: {focus:'element id'} for a control under Setup, {issue:'KEY-1'} for a ticket, or null for plain text.
 const step=(key,title,state,status,action='',go=null)=>({key,title,state,status,action,go});
 // Set up means there is a site to check: a saved preview, or an own-runner project with a saved address.
@@ -17,12 +17,12 @@ function lastTest(t,now){
 // "Test connection" for your own runner: one plain line from the runner record (state, last check-in, reported version).
 // `now` is the server's time when the record was read. Nothing here contacts the runner.
 export function runnerConnection(runner,now=Date.now()){
- if(runner?.state!=='PAIRED')return {ok:false,text:'No runner paired.'};
- const seen=Date.parse(runner.lastSeen);
- if(!Number.isFinite(seen)||!Number.isFinite(now))return {ok:false,text:'Runner paired but not seen yet. Start it.'};
- const age=Math.max(0,now-seen),version=String(runner.version??'').replace(/^v/,'').replace(/[^\w.+-]/g,'').slice(0,40);
- if(age<=RECENT_MS)return {ok:true,text:`Runner connected. Last seen ${Math.floor(age/1000)} s ago${version?', version '+version:''}.`};
- return {ok:false,text:`Runner paired but not seen for ${Math.floor(age/60000)} min. Start it.`};
+ const h=runnerHealth({paired:runner?.state==='PAIRED',lastSeen:runner?.lastSeen,now});
+ if(h.state==='NOT_PAIRED')return {ok:false,text:'No runner paired.'};
+ if(h.state==='NOT_SEEN')return {ok:false,text:'Runner paired but not seen yet. Start it.'};
+ const version=String(runner.version??'').replace(/^v/,'').replace(/[^\w.+-]/g,'').slice(0,40);
+ if(h.online)return {ok:true,text:`Runner connected. Last seen ${Math.floor(h.age/1000)} s ago${version?', version '+version:''}.`};
+ return {ok:false,text:`Runner paired but not seen for ${Math.floor(h.age/60000)} min. Start it.`};
 }
 // The status a ticket must be in before a run can start (customer/admission.mjs compares the names exactly).
 export const qaStatusOf=board=>String(board?.config?.qaStatus??'')||'Ready for QA';
@@ -57,13 +57,10 @@ export function setupSteps(board,now=Date.now()){
  else steps.push(b.config?.defaultPreviewUrl?step('signin','Sign-in','optional','Not set. Only needed if the site asks visitors to sign in.','Add a test account',{focus:'ta-login'}):step('signin','Sign-in','optional','Not set. Only needed if the site asks visitors to sign in.'));
 
  if(own){
-  const paired=runner?.state==='PAIRED';
-  const seen=paired&&runner.lastSeen?Date.parse(runner.lastSeen):NaN;
-  if(paired&&Number.isFinite(seen)&&now-seen<=RECENT_MS)steps.push(step('location','Where checks run','done',`Runner connected${runner.version?' · v'+String(runner.version).replace(/^v/,''):''}`));
-  else if(paired){
-   const known=Number.isFinite(seen);const m=Math.max(0,Math.floor((now-seen)/60000));
-   steps.push(step('location','Where checks run','attention',known?`Runner paired but not seen for ${m} min.`:'Runner paired but not seen yet.','Start it.'));
-  }else steps.push(step('location','Where checks run','todo','Runner not paired','Pair a runner',{focus:'pair-own-runner'}));
+  const h=runnerHealth({paired:runner?.state==='PAIRED',lastSeen:runner?.lastSeen,now});
+  if(h.online)steps.push(step('location','Where checks run','done',`Runner connected${runner.version?' · v'+String(runner.version).replace(/^v/,''):''}`));
+  else if(h.state!=='NOT_PAIRED')steps.push(step('location','Where checks run','attention',h.state==='OFFLINE'?`Runner paired but not seen for ${Math.floor(h.age/60000)} min.`:'Runner paired but not seen yet.','Start it.'));
+  else steps.push(step('location','Where checks run','todo','Runner not paired','Pair a runner',{focus:'pair-own-runner'}));
  }else{
   const s=b.hostedSetup?.state;
   if(s==='CONNECTED_PAUSED')steps.push(step('location','Where checks run','done','ReadyCheck’s browser connected'));

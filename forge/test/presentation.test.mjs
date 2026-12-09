@@ -7,7 +7,7 @@ test('provider labels follow saved evidence without guessing unknown providers',
 import {canonicalCheck,builderProblem,friendlyCheck,ownWords,suggestionSentence,perCheckResults,checksVersion,resultLabel,durationText,BUILDER_KINDS} from '../src/execution/presentation.mjs';
 import {evidenceRequirement} from '../../runner/agent/action-evidence.mjs';
 test('the picker only offers and saves sentence forms the browser runner parses',()=>{
- assert.deepEqual(BUILDER_KINDS,['SEE','CLICK_THEN_SEE','FILL_THEN_SEE']);
+ assert.deepEqual(BUILDER_KINDS,['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE']);
  const see=canonicalCheck('SEE',{text:' \u201C3 products\u201D '}),click=canonicalCheck('CLICK_THEN_SEE',{before:'3 products',control:'Available only',after:'2 products'});
  assert.equal(see,'See "3 products".');assert.equal(click,'From "3 products", click "Available only", then see "2 products".');
  assert.deepEqual(evidenceRequirement(see),{kind:'state',after:'3 products'});assert.equal(evidenceRequirement(click).control,'Available only');

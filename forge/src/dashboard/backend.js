@@ -14,9 +14,9 @@ import {createProjectConfigService,anyHostEnabled} from '../review/project-confi
 import {createSiteTokenService} from '../review/site-token.mjs';
 import {createSiteCheckService} from '../review/site-check.mjs';
 import {createInstantCheckService} from '../review/live-check.mjs';
-import {createDashboardService} from './service.mjs';
+import {createDashboardService,BOARD_LIMIT} from './service.mjs';
 import {createTestAccountService} from '../review/test-account.mjs';
-import {createOwnRunnerService} from '../own-runner/service.mjs';
+import {createOwnRunnerService,readOwnConfig} from '../own-runner/service.mjs';
 import {ownRunnerEnabled,customerAdmission,targetCheck} from '../customer/runtime.mjs';
 import {createSignInTestService} from '../review/sign-in-test.mjs';
 import {panelPropertyKey,panelEntry,ticketsNeedingPanel} from './panel-pin.mjs';
@@ -37,7 +37,8 @@ export const siteTokens=createSiteTokenService({store:kvStore,canAdminister,prev
 export const siteChecks=createSiteCheckService({store:kvStore,canAdminister,previewUrlFor:async k=>(await projectConfig.get(k)).defaultPreviewUrl,verifyTarget:targetCheck.verifyTarget});
 // Admin-side pairing and settings for a customer-run runner. This instance can delete a runner secret but never reads one.
 export const ownRunners=createOwnRunnerService({store:kvStore,secrets:{delete:k=>kvs.deleteSecret(k)},canAdminister});
-const ownRunnerView=async projectKey=>({available:ownRunnerEnabled(),config:await ownRunners.config(projectKey),runner:await ownRunners.status(projectKey)});
+// checkedAt is the server's time when the runner record was read: the board judges "online" against it, not the browser clock.
+const ownRunnerView=async projectKey=>({available:ownRunnerEnabled(),config:await ownRunners.config(projectKey),runner:await ownRunners.status(projectKey),checkedAt:new Date().toISOString()});
 const hostedSetup=createHostedSetup({store:kvStore,projectConfig,prepareCallback,enabled:()=>process.env.READYCHECK_HOSTED_SETUP_ENABLED==='true',remote:async(path,body)=>{
  const response=await invokeRemote('readycheck-onboarding',{path:hostedPath(path),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  if(!response.ok)throw Error('ReadyCheck\'s browser could not be reached. Your preview is saved and nothing was started. Try again in a few minutes.');
@@ -68,7 +69,7 @@ async function addMissingPanels(issues,key){
 export async function listProjectIssues(projectKey){
  const jql=`project = "${projectKey}" ORDER BY updated DESC`;
  const key=panelKey();
- const path=key?route`/rest/api/3/search/jql?jql=${jql}&maxResults=25&fields=summary,description,status,assignee,issuetype&properties=${key}`:route`/rest/api/3/search/jql?jql=${jql}&maxResults=25&fields=summary,description,status,assignee,issuetype`;
+ const path=key?route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype&properties=${key}`:route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype`;
  const r=await asUser().requestJira(path,{method:'GET',headers:{Accept:'application/json'}});
  if(!r.ok)throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
  const body=await r.json();
@@ -80,6 +81,8 @@ export async function listProjectIssues(projectKey){
   title:i.fields?.summary??'',
   description:flatten(i.fields?.description),
   status:i.fields?.status?.name??'Unknown',
+  // Read from the status field already requested: 'done' tickets are listed but left out of the readiness figure.
+  statusCategory:i.fields?.status?.statusCategory?.key??'',
   assignee:i.fields?.assignee?.displayName??'Unassigned',
   panelValue:key?i.properties?.[key]:undefined
  }));
@@ -92,7 +95,7 @@ export async function listProjectStatuses(projectKey){
  if(!r.ok)throw Error(`Jira project statuses could not be read (${r.status}).`);
  return r.json();
 }
-export const dashboard=createDashboardService({listProjectIssues,listProjectStatuses,review:reviewService,instantChecks,executionStatus,projectConfig,staleStore:kvStore});
+export const dashboard=createDashboardService({listProjectIssues,listProjectStatuses,review:reviewService,instantChecks,executionStatus,projectConfig,staleStore:kvStore,runTarget:k=>readOwnConfig(kvStore,k)});
 function projectKeyFrom(context){
  const key=context?.extension?.project?.key;
  if(!context?.accountId||!/^[A-Z][A-Z0-9_]{0,19}$/i.test(String(key??'')))throw Error('Open the ReadyCheck Release board inside a Jira project while signed in.');

@@ -1,9 +1,9 @@
 import {createHash} from 'node:crypto';
 import {validatePreviewUrl} from './project-config.mjs';
 import {previewCriterionKind} from './preview-plan.mjs';
+import {approvalTooOld} from '../execution/presentation.mjs';
 export const INSTANT_LIMIT=25;
 const MAX_HTML_BYTES=1000000;
-const APPROVAL_TTL_MS=86400000;
 const sha256=v=>createHash('sha256').update(String(v)).digest('hex');
 function decodeEntities(s){
  return String(s??'').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\s+/g,' ').trim();
@@ -77,8 +77,7 @@ export function createInstantCheckService({store,review,fetcher=fetch,clock=()=>
   const url=validatePreviewUrl(previewUrl,{anyHost:false}); // The quick page check stays on *.vercel.app.
   const state=await review.load(String(issueId));
   if(state.status!=='APPROVED'||state.current?.type!=='APPROVED')throw Error('Approve the current version of the checks before running a quick page check.');
-  const age=now()-Date.parse(state.current.at);
-  if(!Number.isFinite(age)||age<0||age>APPROVAL_TTL_MS)throw Error('This approval is more than 24 hours old. Save the checks again and approve the new version.');
+  if(approvalTooOld(state.current.at,now()))throw Error('This approval is more than 24 hours old. Approve the checks again in this panel.');
   const prior=await list(state.issue.id);
   if(prior.length>=INSTANT_LIMIT)throw Error('This ticket has reached the limit of 25 quick page checks. Earlier results are kept.');
   const started=now();

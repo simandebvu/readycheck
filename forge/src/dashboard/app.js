@@ -3,6 +3,7 @@ import {onboardingHtml,onboardingState,connectionText} from '../review/onboardin
 import {resultSummary,boardState,boardCounts} from '../execution/presentation.mjs';
 import {setupSteps,setupSummary,isSetUp,ownRunnerSaved,runnerConnection,qaStatusOf} from './setup-steps.mjs';
 import {signInTestMessage} from '../review/sign-in-test-codes.mjs';
+import {runnerHealth} from '../shared/runner-health.mjs';
 import {view,invoke,router} from '@forge/bridge';
 import {askForMore,MORE_RUNS_NOTE} from '../execution/more-runs.mjs';
 const DEMO_PREVIEW_URL='https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/'; // same address as DEMO_PREVIEWS in review/project-config.mjs
@@ -50,10 +51,12 @@ const BUCKET_META={
 const RESULT_WORDS={PASSED:'passed',FAILED:'failed',BLOCKED:'blocked',INCONCLUSIVE:'not confirmed',PARTIAL:'partly checked'};
 // A browser run that ran but could not be confirmed is not "not run yet": it has its own state.
 const metaOf=r=>BUCKET_META[boardState(r)]??BUCKET_META.NOT_STARTED;
-const bucketLabel=r=>metaOf(r).label;
+// A pass whose approval has lapsed sits with "Needs approval" (dashboard/service.mjs) and says why.
+const bucketLabel=r=>r?.approvalLapsed?'Passed, approval lapsed':metaOf(r).label;
 
-function headline(board){
- const c=board.counts,passed=`${c.verifiedPassed} of ${plural(c.total,'ticket')} passed`;
+// `r` is the readiness count (dashboard/service.mjs summarizeBoard): tickets done in Jira and tickets without checks are not in "X of N".
+function headline(board,r=board.counts){
+ const c=board.counts,checked=r.withChecks??r.total,passed=checked?`${r.verifiedPassed} of ${plural(checked,'ticket')} with checks passed`:'No open ticket has checks yet';
  return ({
   HIGH:{pill:['All passed','pass'],title:c.total===1?'The 1 ticket passed':`All ${c.total} tickets passed`},
   PARTIAL:{pill:['In progress','info'],title:passed},
@@ -61,10 +64,10 @@ function headline(board){
   UNVERIFIED:{pill:['Nothing passed yet','neutral'],title:c.total?'No ticket has passed yet':'No tickets to show yet'}
  })[board.shipConfidence]??{pill:['Nothing passed yet','neutral'],title:'No ticket has passed yet'};
 }
-// What is left, worst first: "1 failed · 1 out of date · 1 not confirmed · 1 needs approval · 2 not run · 2 without checks".
+// What is left, worst first: "1 failed · 1 out of date · 1 not confirmed · 1 needs approval · 2 not run · 2 without checks · 5 done, not counted".
 function remaining(c){
  const notRun=c.approvedPendingCheck+c.needsBrowser;
- return [c.failed?`${c.failed} failed`:'',c.stale?`${c.stale} out of date`:'',c.notConfirmed?`${c.notConfirmed} not confirmed`:'',c.awaitingApproval?`${c.awaitingApproval} ${c.awaitingApproval===1?'needs':'need'} approval`:'',notRun?`${notRun} approved, not run`:'',c.notStarted?`${c.notStarted} without checks`:''].filter(Boolean).join(' · ');
+ return [c.failed?`${c.failed} failed`:'',c.stale?`${c.stale} out of date`:'',c.notConfirmed?`${c.notConfirmed} not confirmed`:'',c.awaitingApproval?`${c.awaitingApproval} ${c.awaitingApproval===1?'needs':'need'} approval`:'',notRun?`${notRun} approved, not run`:'',c.notStarted?`${c.notStarted} without checks`:'',c.done?`${c.done} done, not counted`:''].filter(Boolean).join(' · ');
 }
 // Interactive SVG stacked release bar (zero inline style attributes for Jira Forge CSP).
 function healthBarHtml(c){
@@ -115,7 +118,9 @@ function render(){
  if(!board){app.innerHTML='<div class="rc-skel" role="status" aria-label="Loading the release board"><span></span><span></span><span></span></div>';return;}
  const canConfigure=board.permissions?.canConfigure===true;
  // Tickets whose run was not confirmed are counted on their own, not as "approved, not run".
- const c=boardCounts(board.counts,board.rows),head=headline(board);
+ const c=boardCounts(board.counts,board.rows);
+ // The headline, its line and the bar count only tickets not done in Jira; the filters below still list every ticket.
+ const rc=board.readiness?boardCounts(board.readiness,board.rows.filter(r=>r.done!==true)):c,head=headline(board,rc);
  const savedQa=qaStatusOf(board);
  const q=searchQuery.trim().toLowerCase();
  // Tickets that need work come first; passed tickets last.
@@ -133,7 +138,9 @@ function render(){
  const setup=onboardingState(board),hasPreview=Boolean(board.config?.defaultPreviewUrl);
  // Set up: a saved preview, or an own-runner project with a saved site to check.
  const ready=isSetUp(board);
- const steps=setupSteps(board),stepSum=setupSummary(steps);
+ // Runner health is judged against the server's time from the last read, so a wrong browser clock cannot change it.
+ const serverNow=Date.parse(board.ownRunner?.checkedAt)||Date.now();
+ const steps=setupSteps(board,serverNow),stepSum=setupSummary(steps);
  const remainingSteps=stepSum.total-stepSum.done;
  // An optional step that is not set is not "done": count it apart so the heading does not claim it.
  const optionalLeft=steps.filter(x=>x.state==='optional').length;
@@ -214,8 +221,7 @@ function render(){
    </section>`;
  // What the hosted browser sees and where page text goes (PRIVACY.md, "Automatic hosted connection and customer runs").
  const HOSTED_SEES='ReadyCheck’s browser opens your preview and reads the visible page text and the names of its buttons, links and fields. An AI model (Anthropic Claude Sonnet) reads that text to choose the next approved click or typed value. It does not decide pass or fail: a check passes only when the browser itself finds the exact approved text on the page after the action. The page text is saved with the result in Jira.';
- const ago=ts=>{const m=Math.floor((Date.now()-Date.parse(ts))/60000);return !Number.isFinite(m)?'':m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago';};
- const runnerLine=r=>r?.state==='PAIRED'?(r.lastSeen?['Connected','last seen '+ago(r.lastSeen),r.version?'v'+String(r.version).replace(/^v/,''):''].filter(Boolean).join(' · '):'Paired · not seen yet'):r?.state==='CODE_PENDING'?'Waiting for the runner to use the pairing code':'Not paired';
+ const runnerLine=r=>r?.state==='CODE_PENDING'?'Waiting for the runner to use the pairing code':[runnerHealth({paired:r?.state==='PAIRED',lastSeen:r?.lastSeen,now:serverNow}).label,r?.state==='PAIRED'&&r.version?'v'+String(r.version).replace(/^v/,''):''].filter(Boolean).join(' · ');
  // Same image name, setting names and state volume as runner/own/README.md. Settings go in a file, not on the command line.
  // The model key is the customer's own and is never entered in Jira; only the single-use pairing code is filled in.
  const BUILD_LINE='docker build -f runner/own/Dockerfile -t readycheck-runner .';
@@ -235,11 +241,11 @@ function render(){
     <div class="section-head"><h3 id="rc-own-h">Where checks run</h3>${own&&ownMode!==savedMode?pill('Unsaved switch','warn'):''}</div>
     ${own?`<div class="rc-mode-cards" role="group" aria-label="Where checks run">
      <button type="button" class="rc-mode-card" data-own-mode="HOSTED" aria-pressed="${ownMode==='HOSTED'}" ${busy||!canConfigure?'disabled':''}>
-      <span class="rc-mode-card-head"><span class="rc-mode-card-title">ReadyCheck’s browser</span>${savedMode==='HOSTED'?pill('Active','pass'):''}</span>
+      <span class="rc-mode-card-head"><span class="rc-mode-card-title">ReadyCheck’s browser</span>${savedMode==='HOSTED'?pill('Selected','pass'):''}</span>
       <span class="rc-mode-card-desc">Fastest start for public HTTPS preview sites.</span>
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode==='OWN_RUNNER'}" ${busy||!canConfigure?'disabled':''}>
-      <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode==='OWN_RUNNER'?pill('Active','pass'):''}</span>
+      <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode==='OWN_RUNNER'?pill('Selected','pass'):''}</span>
       <span class="rc-mode-card-desc">Docker runner inside your private network.</span>
      </button>
     </div>`:''}
@@ -415,9 +421,9 @@ function render(){
   <header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
-     <div class="rc-brand">${pill(head.pill[0],head.pill[1])}<span class="muted">${esc(board.projectKey)} · Updated ${esc(when(board.generatedAt))}</span></div>
+     <div class="rc-brand">${pill(head.pill[0],head.pill[1])}<span class="muted">${(board.rows?.length??0)<(board.limit??25)?`All ${esc(board.rows?.length??0)} tickets in ${esc(board.projectKey)}`:`The ${esc(board.limit??25)} most recently updated tickets in ${esc(board.projectKey)}`} · Updated ${esc(when(board.generatedAt))}</span></div>
      <h1>${esc(head.title)}</h1>
-     ${remaining(c)?`<p class="rc-sub">${esc(remaining(c))}</p>`:''}
+     ${remaining(rc)?`<p class="rc-sub">${esc(remaining(rc))}</p>`:''}
     </div>
     <div class="rc-hero-actions">
      ${primaryAction}
@@ -426,7 +432,7 @@ function render(){
      <button id="refresh" ${busy?'disabled':''}>Refresh</button>
     </div>
    </div>
-   ${healthBarHtml(c)}
+   ${healthBarHtml(rc)}
   </header>
 
   ${notice&&!showSettings?`<p role="status" class="rc-notice">${esc(notice)}</p>`:''}
@@ -575,13 +581,13 @@ function render(){
    if(mode==='OWN_RUNNER'&&saved.runner?.state!=='PAIRED'){showSettings=true;setupTab='runner';pendingFocus='pair-own-runner';notice+=' Next: pair a runner.';}});
  };
  const pairOwn=document.getElementById('pair-own-runner');
- if(pairOwn)pairOwn.onclick=()=>ownAction(async()=>{const r=await call('pairOwnRunner');ownPairing=r.pairing;ownNote=null;board.ownRunner={available:r.available,config:r.config,runner:r.runner};notice='Pairing code created. It is shown once.';});
+ if(pairOwn)pairOwn.onclick=()=>ownAction(async()=>{const r=await call('pairOwnRunner');ownPairing=r.pairing;ownNote=null;board.ownRunner={available:r.available,config:r.config,runner:r.runner,checkedAt:r.checkedAt};notice='Pairing code created. It is shown once.';});
  // Reads the runner record again from the server (not the board loaded earlier) and says what it shows.
  // Nothing is sent to the runner or to the site it checks, and no secret is read.
  const testOwn=document.getElementById('test-own-runner');
  if(testOwn)testOwn.onclick=async()=>{
   if(busy)return;busy=true;notice='';ownNote=null;render();
-  try{const r=await call('ownRunnerStatus');board.ownRunner={available:r.available,config:r.config,runner:r.runner};ownNote=runnerConnection(r.runner,Date.parse(r.checkedAt));}
+  try{const r=await call('ownRunnerStatus');board.ownRunner={available:r.available,config:r.config,runner:r.runner,checkedAt:r.checkedAt};ownNote=runnerConnection(r.runner,Date.parse(r.checkedAt));}
   catch(e){ownNote={ok:false,text:e.message};}
   finally{busy=false;render();document.getElementById('test-own-runner')?.focus();}
  };

@@ -21,6 +21,7 @@ async function json(path,optional=false){const r=await asUser().requestJira(path
 const kvStore={get:key=>kvs.get(key),set:(key,value)=>kvs.set(key,value),delete:key=>kvs.delete(key),deleteSecret:key=>kvs.deleteSecret(key),create:(key,value)=>kvs.set(key,value,{keyPolicy:'FAIL_IF_EXISTS'})};
 export const service=createReviewService({
  executionMode:activeExecutionMode,
+ runTarget:issue=>readOwnConfig(kvStore,issue.projectKey??issue.key.split('-')[0]),
  store:kvStore,
  readIssue:async id=>{const i=await json(route`/rest/api/3/issue/${id}?fields=summary,description,status,project`);return {id:i.id,key:i.key,projectKey:i.fields.project?.key??i.key.split('-')[0],title:i.fields.summary,description:flatten(i.fields.description),subjectAccountIds:structuredSubjects(i.fields.description),status:i.fields.status.name};},
  canEdit:async id=>{const p=await json(route`/rest/api/3/mypermissions?issueId=${id}&permissions=EDIT_ISSUES`);return p.permissions?.EDIT_ISSUES?.havePermission===true;}
@@ -57,8 +58,12 @@ async function enrich(data){
  // The installation id is the key of this site's run limit. It is shown in the "ask for more runs" request.
  data.customerAllowance={...await customer.allowance(),installationId:getAppContext().installationAri.installationId};
  // Where this project's checks run. Settings only; no runner secret or pairing code is ever read here.
- const own=ownRunnerEnabled()?await readOwnConfig(kvStore,pKey).catch(()=>null):null;
- data.ownRunner=own?.executionMode==='OWN_RUNNER'?{executionMode:'OWN_RUNNER',targetUrl:own.targetUrl,evidencePolicy:own.evidencePolicy,allowSubmissions:own.allowSubmissions,revision:own.revision,changedAt:own.changedAt,paired:Boolean(await ownRunners.runner(pKey).catch(()=>null))}:null;
+ // Read in every mode, as admission does: run target settings saved after an approval end it, even after switching back to hosted.
+ const cfgOwn=await readOwnConfig(kvStore,pKey).catch(()=>null),own=ownRunnerEnabled()?cfgOwn:null;
+ data.runTargetChangedAt=cfgOwn?.changedAt??null;
+ // The runner record as the release board reads it: paired, and when it last checked in. Read at server time `now`.
+ const runner=own?.executionMode==='OWN_RUNNER'?await ownRunners.status(pKey).catch(()=>null):null,paired=runner?.state==='PAIRED';
+ data.ownRunner=own?.executionMode==='OWN_RUNNER'?{executionMode:'OWN_RUNNER',targetUrl:own.targetUrl,evidencePolicy:own.evidencePolicy,allowSubmissions:own.allowSubmissions,revision:own.revision,changedAt:own.changedAt,paired,lastSeen:paired?runner.lastSeen??null:null,checkedAt:new Date().toISOString()}:null;
  if(data.ownRunner)data.customerAllowance={...data.customerAllowance,executionEnabled:true}; // This path has its own switch, already checked above.
  data.customerExecutionAvailable=data.ownRunner?data.ownRunner.paired===true:customerEnabled()&&data.customerAllowance.remaining>0; // Own-runner runs do not use the site's run allowance.
  data.judgeRequestAvailable=judgeRequest.available(getAppContext().installationAri.installationId);

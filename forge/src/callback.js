@@ -172,13 +172,13 @@ function cleanText(value) {
 }
 function build(kind, parts) {
   const inner = parts.map((p) => cleanText(p));
-  if (inner.some((p, i) => !p && !(kind === "FILL_THEN_SEE" && i === 2))) throw Error("Add text to every quoted part of this check.");
+  if (inner.some((p, i) => !p && !(isFill(kind) && i === 2))) throw Error("Add text to every quoted part of this check.");
   if (inner.some((p) => p.includes('"'))) throw Error("Remove the double quote from inside the text. A check cannot contain one.");
   for (const p of inner) {
     const m = QUOTE_LOOKALIKE.exec(p);
     if (m) throw Error(`Remove the quote-like character ${codePoint(m[0])} from the text. Use plain text inside the quotes.`);
   }
-  if (kind === "FILL_THEN_SEE" && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
+  if (isFill(kind) && SENSITIVE_FIELD.test(inner[1])) throw Error("Remove this fill check. A run never types into a password, card, key, secret or token field.");
   const text = compose[kind](inner);
   if (text.length > MAX_CHECK_LENGTH) throw Error(`Shorten this check to at most ${MAX_CHECK_LENGTH} characters.`);
   return { kind, text };
@@ -202,7 +202,7 @@ function normaliseCheck(input) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) throw Error('Send each check as {"kind","text"} or as one sentence.');
   const kind = input.kind;
-  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE or FILL_THEN_SEE.");
+  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE, FILL_THEN_SEE or a NO_LONGER_SEE / STILL_SEE kind.");
   if (FIELDS[kind] && input.text === void 0) {
     const parts = FIELDS[kind].map((f) => input[f]);
     if (parts.some((p) => typeof p !== "string")) throw Error(HELP[kind]);
@@ -220,8 +220,8 @@ function parseCheck(line) {
   for (const kind of CHECK_KINDS) {
     const m = STRICT[kind].exec(text);
     if (!m) continue;
-    if (kind === "FILL_THEN_SEE") return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
-    return kind === "CLICK_THEN_SEE" ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
+    if (isFill(kind)) return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
+    return kind.startsWith("CLICK_") ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
   }
   return { kind: "FREE_TEXT" };
 }
@@ -257,32 +257,34 @@ function cleanAgentName(value) {
   if (name.length > MAX_AGENT_LENGTH || value.length > 400) throw Error(`Shorten agent to at most ${MAX_AGENT_LENGTH} characters.`);
   return name || null;
 }
-var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, FIELDS, HELP, EXAMPLE_CHECKS, onlyExampleChecks;
+var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, ENDING, isFill, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, LAST, FIELDS, HELP, EXAMPLE_CHECKS, onlyExampleChecks;
 var init_check_shapes = __esm({
   "forge/src/review/check-shapes.mjs"() {
     MAX_CHECKS = 12;
     MAX_CHECK_LENGTH = 300;
     MAX_AGENT_LENGTH = 40;
     MAX_INPUT_LENGTH = 8e3;
-    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE"];
+    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE"];
+    ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
+    isFill = (kind) => kind.startsWith("FILL_");
     STRICT = {
       SEE: /^See "([^"\n]+)"\.?$/,
       NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
-      CLICK_THEN_SEE: /^From "([^"\n]+)", click "([^"\n]+)", then see "([^"\n]+)"\.?$/,
-      FILL_THEN_SEE: /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then see "([^"\n]+)"\.?$/
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? new RegExp(`^From "([^"\\n]+)", fill "([^"\\n]+)" with "([^"\\n]*)", then ${e} "([^"\\n]+)"\\.?$`) : new RegExp(`^From "([^"\\n]+)", click "([^"\\n]+)", then ${e} "([^"\\n]+)"\\.?$`)]))
     };
     SENSITIVE_FIELD = /password|credit.?card|card.?number|security.?code|api.?key|secret|token/i;
     LENIENT = {
       SEE: /^see\s*"([^"]+)"\s*\.?$/i,
       NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
-      CLICK_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*click\s*"([^"]+)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i,
-      FILL_THEN_SEE: /^from\s*"([^"]+)"\s*,?\s*fill\s*"([^"]+)"\s*with\s*"([^"]*)"\s*,?\s*then\s+see\s*"([^"]+)"\s*\.?$/i
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => {
+        const end = e.replace(/ /g, "\\s+");
+        return [k, isFill(k) ? new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*fill\\s*"([^"]+)"\\s*with\\s*"([^"]*)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i") : new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*click\\s*"([^"]+)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i")];
+      }))
     };
     compose = {
       SEE: ([a]) => `See "${a}".`,
       NOT_SEE: ([a]) => `Must not see "${a}".`,
-      CLICK_THEN_SEE: ([a, b, c]) => `From "${a}", click "${b}", then see "${c}".`,
-      FILL_THEN_SEE: ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then see "${d}".`
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then ${e} "${d}".` : ([a, b, c]) => `From "${a}", click "${b}", then ${e} "${c}".`]))
     };
     QUOTE_LOOKALIKE = /[\u02BA\u02EE\u2033\u2034\u2036\u2037\u275D\u275E\u3003\u301D-\u301F\uFF02]|(?![\u2018\u2019])[\p{Pi}\p{Pf}]/u;
     codePoint = (c) => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
@@ -290,12 +292,17 @@ var init_check_shapes = __esm({
     notRecognised = () => Object.assign(Error("Not a recognised check sentence. " + SHAPE_HELP), { notRecognised: true });
     CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
     FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
-    FIELDS = { CLICK_THEN_SEE: ["from", "click", "see"], FILL_THEN_SEE: ["from", "fill", "with", "see"] };
-    HELP = { CLICK_THEN_SEE: CLICK_HELP, FILL_THEN_SEE: FILL_HELP };
+    LAST = { see: "see", "no longer see": "noLongerSee", "still see": "stillSee" };
+    FIELDS = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]));
+    HELP = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]));
     EXAMPLE_CHECKS = Object.freeze([
       'See "Pack for your next adventure."',
       'See "3 products"',
-      'From "3 products", click "Available only", then see "2 products".'
+      'From "3 products", click "Available only", then see "2 products".',
+      // The demo catalogue (runner/search-fixture/index.html): Camp Mug is the one sold-out product, so the filter must hide it
+      // and keep Trail Backpack. A filter that hid the wrong product would still show "2 products".
+      'From "3 products", click "Available only", then no longer see "Camp Mug".',
+      'From "3 products", click "Available only", then still see "Trail Backpack".'
     ]);
     onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length > 0 && criteria.every((c) => EXAMPLE_CHECKS.includes(String(c ?? "").trim()));
   }
@@ -501,6 +508,29 @@ var init_version = __esm({
   }
 });
 
+// forge/src/execution/presentation.mjs
+function approvalTooOld(at, now = Date.now()) {
+  const age = now - Date.parse(at);
+  return !Number.isFinite(age) || age < 0 || age > APPROVAL_HOURS * 36e5;
+}
+var APPROVAL_HOURS, targetChangedSince, approvalLapse, approvalLapsed;
+var init_presentation = __esm({
+  "forge/src/execution/presentation.mjs"() {
+    init_check_shapes();
+    init_version();
+    APPROVAL_HOURS = 24;
+    targetChangedSince = (target, at) => Boolean(target?.changedAt) && Date.parse(target.changedAt) > Date.parse(at);
+    approvalLapse = ({ at, target = null, now = Date.now() } = {}) => {
+      const expired = approvalTooOld(at, now);
+      return { expired, moved: !expired && targetChangedSince(target, at) };
+    };
+    approvalLapsed = (input = {}) => {
+      const l = approvalLapse(input);
+      return l.expired || l.moved;
+    };
+  }
+});
+
 // forge/src/review/service.mjs
 function suggest(issue) {
   const source = issue.description.trim();
@@ -521,7 +551,7 @@ function statusOf(event, issue) {
   if (event.mission.sourceHash !== issueFingerprint(issue)) return "STALE";
   return event.type === "APPROVED" ? "APPROVED" : event.mission.questions.length ? "NEEDS_CLARIFICATION" : "DRAFT";
 }
-function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", runTarget = async () => null, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (id, n) => `review-v1:${id}:${n}`;
   async function history(id) {
     const events = [];
@@ -585,7 +615,12 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
     let mission;
     if (type === "APPROVED") {
       if (!state.current || state.status === "STALE" || state.current.mission.version !== input.version) throw Error("Save and review the current checks before approving.");
-      if (state.status === "APPROVED") throw Error("This version is already approved.");
+      let target = null;
+      if (state.status === "APPROVED") try {
+        target = await runTarget(state.issue);
+      } catch {
+      }
+      if (state.status === "APPROVED" && !approvalLapsed({ at: state.current.at, target, now: Date.parse(clock()) })) throw Error("This version is already approved.");
       if (state.current.mission.questions.length) throw Error("Resolve the open questions, then save before approving.");
       if (input.confirm !== true) throw Error("Explicit confirmation is required.");
       mission = state.current.mission;
@@ -614,6 +649,7 @@ var init_service = __esm({
     init_check_shapes();
     init_ticket_draft();
     init_version();
+    init_presentation();
     LIMIT = 50;
     suggestionKey = (id) => `check-suggestion-v1:${id}`;
   }
@@ -1144,7 +1180,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
   async function approved(id, own = false) {
     if (own ? ownRunner?.enabled() !== true : enabled() !== true) throw Error(own ? "Own-runner checks are not switched on for this site. Nothing was started." : "Browser checks are paused on this site. Nothing was started.");
     const s = await review3.load(id);
-    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || now() - Date.parse(s.current.at) > 864e5 || Date.parse(s.current.at) > now()) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
+    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || approvalTooOld(s.current.at, now())) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
     return s;
   }
   async function connection(projectKey) {
@@ -1177,7 +1213,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     return j;
   }
   const CHANGED = "The run location changed after these checks were approved. Approve the checks again. Nothing was started.";
-  const changedSince = (oc, s) => Boolean(oc?.changedAt) && Date.parse(oc.changedAt) > Date.parse(s.current.at);
+  const changedSince = (oc, s) => targetChangedSince(oc, s.current.at);
   async function ownChecks(j, token) {
     const secret = await secrets3.get(key(j.slot));
     if (typeof secret?.token !== "string" || typeof token !== "string" || token !== secret.token) throw refuse("Invalid job credential");
@@ -1496,6 +1532,7 @@ var init_admission = __esm({
     init_test_account();
     init_policy();
     init_service2();
+    init_presentation();
     NOTHING = " Nothing was started and no run was used.";
     PREFLIGHT_MESSAGE = {
       PREFLIGHT_GLOBAL_DISABLED: "ReadyCheck's browser is paused." + NOTHING,
@@ -2263,6 +2300,7 @@ var DRAFT_QUESTION_PATTERNS = Object.freeze([
 var isDraftQuestion = (v) => typeof v === "string" && v.length <= 700 && DRAFT_QUESTION_PATTERNS.some((r) => r.test(v));
 
 // forge/src/review/ai-draft.mjs
+var DRAFT_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE"];
 var AI_DRAFT_AGENT = "ReadyCheck draft (Claude Sonnet)";
 var AI_DRAFT_MARK = "AI_DRAFT";
 var DRAFTS_PER_VERSION = 3;
@@ -2318,7 +2356,7 @@ function revalidateDraft(result, lease) {
   const inTicket = (s) => ticket.some((t) => t.includes(s));
   const checks = [], questions = [], seen = /* @__PURE__ */ new Set();
   for (const c of Array.isArray(result?.checks) ? result.checks.slice(0, MAX_CHECKS) : []) {
-    if (!c || !CHECK_KINDS.includes(c.kind) || typeof c.text !== "string" || !Number.isInteger(c.criterion) || c.criterion < 1 || c.criterion > lease.criteria.length) continue;
+    if (!c || !DRAFT_KINDS.includes(c.kind) || typeof c.text !== "string" || !Number.isInteger(c.criterion) || c.criterion < 1 || c.criterion > lease.criteria.length) continue;
     let check;
     try {
       check = normaliseCheck({ kind: c.kind, text: c.text });
