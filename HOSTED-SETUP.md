@@ -1,6 +1,6 @@
-# Hosted runner — operator setup and current boundary
+# Hosted runner: operator setup and current boundary
 
-Updated 6 December 2026 for production 5.10.0. This is setup documentation, not authorization to enable execution.
+Updated 9 December 2026. This is setup documentation for the production app. Hosted runs in ReadyCheck's browser are on. Each new Jira site gets 6 free hosted runs until 5 February 2027.
 
 ## Verified architecture
 
@@ -16,12 +16,12 @@ The operator must separately configure:
 4. The existing authoritative lifetime ledger. Never initialize a replacement or reset prior reservations. The operator enforces a lifetime cap and conservative per-request reservations; at most four requests are allowed per authorized job. The current balance is private and must be checked before any separately authorized run. Provider budgets, no-retry/no-fallback settings and credential cleanup remain enforced.
 5. The disabled workflow template in `judge-execution/readycheck-judge.disabled.yml`. Its historical pinned runtime is the version used in the saved test. Current gateway source includes the repaired asset checks. No secrets or enabled workflow are shipped in this package.
 
-Before any future live run, an operator needs explicit authorization, current Jira approval for the exact mission, a verified build, one new immutable site/global slot, matching private connections and a bounded VPS expiry. Site/global cumulative ceilings retain prior reservations. A one-time repeat is allowed only when explicitly configured for an exact completed inconclusive job with matching approval/mission/build. It preserves that job and consumes a new reservation; it never automatically retries.
+Before any run, an operator needs current Jira approval for the exact mission, a verified build, one new immutable site/global slot, matching private connections and a bounded VPS expiry. Site/global cumulative ceilings retain prior reservations. A one-time repeat is allowed only when explicitly configured for an exact completed inconclusive job with matching approval/mission/build. It preserves that job and consumes a new reservation; it never automatically retries.
 
 ## Current state
 
-Production browser allowance zero; judge dispatch false; global execution false; GitHub workflow disabled; VPS disabled with no active window. Jira approval remains mandatory. Neither installation, saving criteria, an MCP call nor this guide enables execution.
+Hosted runs in ReadyCheck's browser are on, with 6 free runs per new Jira site until 5 February 2027 (up to 10 new sites, within a shared budget). Paid plans and licensing are not active during the Codegeist judging period. A person must approve the exact saved checks in Jira before every run. Neither installation, saving checks, an MCP call nor this guide starts a run. The GitHub workflow and VPS gateway described above are the historical legacy judge path; they are not the customer flow.
 
-The single configured judge test passed 6/6 criteria using three Sonnet requests. [Run](https://github.com/simandebvu/readycheck/actions/runs/47661503711). New-site live execution and access arrangements are not verified by that test. The earlier Gemini adapter and evidence are historical alternatives; they are not the provider used in this passing judge run.
+The historical judge test of the legacy path passed 6/6 criteria using three Sonnet requests. [Run](https://github.com/simandebvu/readycheck/actions/runs/47661503711). It is historical evidence and does not cover the current customer flow. The earlier Gemini adapter and evidence are historical alternatives; they are not the provider used in this passing judge run.
 
-Any future run must disable all gates afterward and preserve reservations on failure. Public privacy wording must accurately cover the selected processing path. This refresh performs no deployments, approvals, dispatches, provider calls or budget changes.
+Any run on the legacy judge path must disable all gates afterward and preserve reservations on failure. Public privacy wording must accurately cover the selected processing path. This documentation refresh performs no deployments, approvals, dispatches, provider calls or budget changes.
