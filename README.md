@@ -1,21 +1,69 @@
 # ReadyCheck
 
-Turn approved Jira criteria into browser evidence that stays tied to the work.
+ReadyCheck is a Jira Cloud app built on Atlassian Forge. It is a Codegeist 2026 entry.
 
-For small software teams, moving a ticket to QA starts another handoff: find the preview, translate requirements, try the journey and repeat it after a fix. ReadyCheck keeps the approved mission and the resulting evidence together, and marks changed requirements stale.
+It does one job:
 
-Start with [INSTALL.md](INSTALL.md). The Flight Deck panel handles draft → edit → save → approve; the Board surfaces evidence and blockers. Three read-only Atlassian MCP tools let an assistant inspect context, results and readiness while approval stays in Jira.
+1. A person writes what a ticket should do, as checks.
+2. A person approves the checks in Jira.
+3. ReadyCheck opens the preview site in a real browser.
+4. An AI model (Anthropic Claude Sonnet) judges each check against the visible page.
+5. The result is saved beside the ticket.
 
-## Verified hosted journey
+Facts on this page are as of 9 December 2026 and describe the production app.
 
-On 6 December 2026, the Jira button started one approved synthetic catalogue check on the configured judge site. GitHub Actions ran Playwright; Sonnet selected actions through the private guarded VPS. The browser observed three products, filtered to two, then cleared back to three. All six criteria passed with three model requests, two clicks and zero retries. [Evidence](evidence/judge-live-repaired/RESULTS.md).
+## What a judge gets
 
-Product 6.0.0 / Forge production 5.10.0. Execution is disabled again. The passing test is recorded evidence, not permission for another run. A new installation receives no private runner credentials, allowance or seeded result; follow the guide for the currently available review workflow and access boundary.
+- Install on any Jira Cloud site where you are an administrator.
+- Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser. This lasts for the Codegeist judging period, until 5 February 2027 01:00 UTC.
+- The count is shown on the ticket panel and in the board's Setup: "Runs left on this Jira site: N of 6".
+- No terminal, no API key and no payment details are needed for this path.
 
-## Development and rehearsal
+## The 5-minute path
 
-Node.js 22+, Python 3. Install locked dependencies with `npm ci --ignore-scripts --no-audit --no-fund`, then run `npm run judge:rehearse`. Additional offline gateway checks: `python3 -m unittest discover -s runner/vps -p 'test_*.py'` and `node --test runner/vps/package.test.mjs`. No model calls are required.
+[Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947?signature=AYABeBDyxQuEUQrgEmPRkb5kOzMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBEHCVEtmajVEb969bLtizzgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDPGRW5caLhflEJb%2BUgIBEIA7L%2B%2FnL8vlrOG1GXqQ5obYgUa8sevuMHaHd2dNRzKgMJe5vKRascoH0JusdB0FiP4RptrW63lbLT8mdcoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHr8tca8P%2FMEJi446raGhf5AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMG4Ape2bQnDm7uWKVAgEQgDuhJXul3Tynplkv9VNWhnE%2FLDSxvt4e1i4gOaklfD2zmQ9JByuDZ1Y7Bjd0g3Ewgi73%2B%2FCBS9yCmsv9OgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe6M62CYN3YH8uGXZMar4dIAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyn6Zuf8jZm9uhzraECARCAO2H0wreublk%2BIeTgsszukW1iStU3VjyTJrlHj6ftQANcTRi9Qu3DjGrpYYOZzDjVCYhRft%2FE5TzvQ4S4AgAAAAAMAAAQAAAAAAAAAAAAAAAAAHVfOxJDfUmCO6vl7CC4p6T%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLlXyDBGePfK91ADdBGWCYqyD7YuDsjmUfouclS0YW3xOE%2Ftux%2B1NUTz%2BQe69%2BVeETX9Dthmii8z6ZpnnOAMpiaPMY%3D&product=jira)
 
-See [HOSTED-SETUP.md](HOSTED-SETUP.md) for the operator-only architecture and [MCP-READONLY.md](MCP-READONLY.md) for optional read-only access. [Privacy](https://readycheck-two.vercel.app/privacy.html). Support: info@simakk.co.za.
+1. Install with the link above. Open a Jira project, then open **ReadyCheck Board** in the project's Apps menu.
+2. In Setup, click **Use the ReadyCheck demo shop**. It fills in a public sample catalogue called Field Supply. Click **Save preview**.
+3. Under **Ticket status for QA**, pick the status that means ready for QA. Click **Save status**.
+4. Click **Connect ReadyCheck's browser**.
+5. Open a ticket in that project. Open its **ReadyCheck** panel.
+6. Click **Try it with example checks**. Three checks about the demo shop appear:
+   - See "Pack for your next adventure."
+   - See "3 products"
+   - From "3 products", click "Available only", then see "2 products".
+7. Click **Save 3 checks**.
+8. Read the checks. Tick the box. Click **Approve these 3 checks**. Only a person can approve. Agents cannot.
+9. Move the ticket to the status you picked in step 3.
+10. Click **Run browser check**, then **Start the check**.
 
-Supported proof is bounded to synthetic previews and explicit observable criteria. Import from ticket copies text. CAPTCHA, email verification, payments and broad usability claims are outside the verified journey. Customer impact has not yet been measured.
+A run takes about a minute and a half. The result appears on the ticket on its own. You should see "All 3 checks passed" and a list under "What the browser saw".
+
+[JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md) has the same path as a tick list, with what you should see at each step.
+
+## Limits to know
+
+- Each run uses one of the 6, even if it is interrupted. A refusal that says "Nothing was started" uses no run.
+- A ticket cannot be run twice on the same build and checks. The exception is a run that stopped before trying any check. That one can be run again, and it uses another run.
+- A run stops if the browser cannot start in 30 seconds or the run takes more than 10 minutes. The ticket then says the run stopped.
+- Hosted runs are for up to 10 new Jira sites in total, within a shared budget. If it is used up, the app says so and nothing is started.
+- When 2 or fewer runs are left, a "Need more runs? Ask for more" line appears. It shows a ready-made request with your site's installation id. Send it to info@simakk.co.za. The team answers by email.
+
+## What a run sends where
+
+- Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
+- ReadyCheck's browser opens the preview and reads the visible page text and the names of its buttons, links and fields.
+- That text is sent to an AI model (Anthropic Claude Sonnet) to judge the checks. The result is saved in Jira.
+- Use test sites and test accounts only. No real customer data. Full detail: [PRIVACY.md](PRIVACY.md).
+
+## Coding agents (MCP)
+
+The app has an Atlassian MCP server. A coding agent can read a ticket's checks and results, and can suggest checks. A suggestion is not saved, approved or run until a person does that in the ReadyCheck panel. See [MCP-READONLY.md](MCP-READONLY.md).
+
+## Links
+
+- [INSTALL.md](INSTALL.md): install, setup, your own site, your own runner, troubleshooting.
+- [JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md): tick list for judges.
+- [REVIEWER-GUIDE.md](REVIEWER-GUIDE.md): what to look at for each judging criterion.
+- [PRIVACY.md](PRIVACY.md): privacy notice.
+- Support: info@simakk.co.za
