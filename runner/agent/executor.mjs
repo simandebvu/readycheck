@@ -1,9 +1,10 @@
 import {PartialExecutionError} from './partial-evidence.mjs';
 import {runBrowserLoop} from './loop.mjs';
+import {canRunDeterministically,runDeterministicLoop} from './deterministic.mjs';
 import {validateSignInPath} from '../../forge/src/review/sign-in-path.mjs';
 import {SIGN_IN_ERRORS,secretVariants,hideSecrets,hideSecretsDeep} from './browser.mjs';
 const deepHide=(value,secrets)=>secrets.length?hideSecretsDeep(value,secrets):value;
-export function createApprovedExecutor({call,verify,browserFactory,providerFactory,save=async()=>{}}){
+export function createApprovedExecutor({call,verify,browserFactory,providerFactory,save=async()=>{},preferDeterministic=false}){
  return async job=>{
   if(job.mode!=='BROWSER_AGENT'||!job.token||!job.mission?.version)throw Error('A Forge-reserved agent job is required.');
   const authorize=async()=>{const r=await call('authorize',{slot:job.slot,token:job.token});if(r.authorized!==true||r.jobId!==job.id||r.missionVersion!==job.mission.version||r.build!==job.deployment.sha)throw Error('Forge authorization does not match the job.');};
@@ -43,7 +44,10 @@ export function createApprovedExecutor({call,verify,browserFactory,providerFacto
     if(typeof landed!=='string')throw Error('Test sign-in link did not finish.');
     signIn={path,landed};
    }
-   result=await runBrowserLoop({mission:job.mission,browser,provider:providerFactory(),authorize,save});
+   const useDeterministic=(preferDeterministic===true||typeof providerFactory!=='function')&&canRunDeterministically(job.mission.criteria);
+   result=useDeterministic
+    ?await runDeterministicLoop({mission:job.mission,browser,authorize,maxSteps:12,save})
+    :await runBrowserLoop({mission:job.mission,browser,provider:providerFactory(),authorize,save});
    if(signIn)result={...result,signIn};
    if(account&&d.allowSubmissions===true&&typeof browser.submissions==='function')result={...result,submissions:browser.submissions()};
    if(!account&&job.jobKind==='CUSTOMER'&&typeof browser.frames==='function'){const frames=browser.frames();if(Array.isArray(frames)&&frames.length)result={...result,frames};} // Replay frames travel beside the result like the final picture.

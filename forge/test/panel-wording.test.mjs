@@ -48,12 +48,12 @@ test('saved entries without the mark read as the person’s own checks',()=>{
  assert.equal(checksFromExamples(null),false);assert.equal(checksFromExamples({type:'APPROVED',mission:{criteria:[...EXAMPLE_CHECKS]}}),false);
  assert.equal(checksFromExamples({checksFrom:'EXAMPLES'}),true);
 });
-test('the chain never says "Ticket matched" for example checks',async()=>{
+test('the decision summary never says "Ticket matched" for example checks',async()=>{
  assert.deepEqual(ticketStep({}),{text:'Ticket unchanged',cls:'is-ok'});
  assert.deepEqual(ticketStep({examples:true}),{text:'Example checks',cls:''});
  assert.deepEqual(ticketStep({stale:true,examples:true}),{text:'Ticket edited',cls:'is-warn'});
  const main=await source('../src/main.js');
- assert.match(main,/ticketStep\(\{stale,examples:checksFromExamples\(s\.current\),partly:notCoveredOf\(s\.current\)\.length>0,ai:checksFromAi\(s\.current\)\}\)/);
+ assert.match(main,/decisionSummary\(\{[\s\S]*?examplesOnly:checksFromExamples\(s\.current\)/);
  assert.doesNotMatch(main,/'Ticket unchanged'/,'the wording lives in one place');
  // The panel sends the mark only for checks that are all examples, and a re-approval keeps it.
  assert.match(main,/const examples=onlyExampleChecks\(d\.criteria\)&&\(ed\.rows\.some\(r=>r\.source==='example'\)\|\|checksFromExamples\(s\.current\)\);/);
@@ -100,26 +100,23 @@ test('advice points at the checks only when every open check was not confirmed f
 });
 test('a changed, newly approved checks version may run on the same build (the rule behind the advice)',async()=>{
  const admission=await source('../src/customer/admission.mjs');
- // Hosted: one run per checks version + build (+ test account). Own runner: per approval. Changed checks are a new version.
+ // Hosted: one run per checks version + build (+ test account) by default, with explicit controlled same-build reruns allowed.
  assert.match(admission,/const baseHash=digest\(\{issueId:id,mission:s\.current\.mission\.version,build:receipt\.sha/);
  assert.match(admission,/base=digest\(\{issueId:id,mission:s\.current\.mission\.version,target:url,approval:s\.revision\}\)/);
+ assert.match(admission,/input\.allowSameBuildRerun!==true/);
  const main=await source('../src/main.js');
- assert.match(main,/checkSide\?esc\(checkSideAdvice\(perCheck\)\):'Fix the preview, deploy it, then run again\.'/);
- assert.match(main,/!provedNothing\(currentRun,verdict\)&&!checkSide\?` The same build/);
+ assert.match(main,/checkSide\?checkSideAdvice\(perCheck\):verdict==='FAILED'\?'Review the failed checks and preview behavior\. Correct the checks or the preview, then run again\.'/);
+ assert.match(main,/ack-same-build/);
 });
 
-// ---- D. A run that can only be refused is not the main button ----
-test('the run button is not primary while these checks already ran on the last known build',async()=>{
+// ---- D. Controlled same-build reruns are opt-in and never force artificial deployments ----
+test('the run confirmation offers explicit opt-in for controlled same-build reruns without forcing a deploy',async()=>{
  const main=await source('../src/main.js');
- assert.match(main,/const runControls=\(primary,again,duplicate=false,afterDeploy=false\)=>/);
- assert.match(main,/<button class="\$\{afterDeploy\?'link':primary&&!block&&!duplicate\?'primary':''\}" id="request-customer-check"/);
- // After a result on a known build, "run again" is worded for a new deploy and is not the next step.
- assert.match(main,/I deployed a new build: run again/);
- assert.match(main,/\$\{runControls\(false,true,false,sameBuildRepeat\)\}/);
- assert.match(main,/\$\{runControls\(true,false,Boolean\(duplicateNote\)\)\}/);
- // The panel cannot see the preview's current build, so the button stays usable after a new deploy.
- assert.match(main,/If you have deployed a new build since, you can run the check\./);
- assert.match(main,/A second run on the same build is refused as a duplicate and uses no run\./);
+ assert.match(main,/const runControls=\(primary,again,duplicate=false\)=>/);
+ assert.match(main,/id="ack-same-build"/);
+ assert.match(main,/allowSameBuildRerun:true/);
+ assert.doesNotMatch(main,/I deployed a new build: run again/);
+ assert.match(main,/Leave unticked to run only if a newer build is live \(uses 0 runs if the build has not changed\)\./);
 });
 
 // ---- E. The release board counts "not confirmed" on its own ----
@@ -130,14 +127,12 @@ test('a ticket whose run was not confirmed is its own board state and count',()=
  assert.deepEqual(boardCounts(counts,rows),{total:5,needsBrowser:2,approvedPendingCheck:1,failed:1,notConfirmed:1});
  assert.deepEqual(counts,before);assert.equal(boardCounts({},[]).notConfirmed,0);
 });
-test('the board shows "Not confirmed" in the summary, the bar, a filter and the row pill',async()=>{
+test('the board shows "Not confirmed" in the bar, the single filter row and the row pill',async()=>{
  const app=await source('../src/dashboard/app.js'),css=await source('../static/style.css');
  assert.match(app,/NOT_CONFIRMED:\{label:'Not confirmed',tone:'warn'\}/);
- assert.match(app,/c\.notConfirmed\?`\$\{c\.notConfirmed\} not confirmed`:''/);
  assert.match(app,/\{key:'NOT_CONFIRMED',n:c\.notConfirmed\?\?0,cls:'rc-seg-unconfirmed',label:'Not confirmed'\}/);
- assert.match(app,/Not confirmed \(\$\{c\.notConfirmed\}\)/);
  assert.match(app,/count\('NOT_CONFIRMED',c\.notConfirmed,'Not confirmed','warn'\)/);
- assert.match(app,/const c=boardCounts\(board\.counts,board\.rows\)/);
+ assert.match(app,/const activeScopeCounts=boardCounts\(rawCounts,activeScopeRows\)/);
  assert.doesNotMatch(app,/Approved, run not confirmed/);
  assert.match(css,/\.rc-seg-unconfirmed \{ fill: var\(--rc-amber\);/);
  // Pills wrap inside their table column instead of running into the next one.

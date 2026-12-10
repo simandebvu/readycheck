@@ -7,7 +7,7 @@ import {validateSignInPath} from '../review/sign-in-path.mjs';
 import {readTestAccount,testAccountSecretKey,base32Bytes,totp,totpSecondsLeft} from '../review/test-account.mjs';
 import {validateOwnTarget,enforceEvidencePolicy} from '../own-runner/policy.mjs';
 import {ownPendingKey,refuse} from '../own-runner/service.mjs';
-import {approvalTooOld,targetChangedSince} from '../execution/presentation.mjs';
+import {APPROVAL_HOURS,approvalTooOld,approvalExpiryLabel,targetChangedSince} from '../execution/presentation.mjs';
 // Fixed refusals from the hosted pre-flight. Each is shown as written; none of them reserves or uses a run.
 const NOTHING=' Nothing was started and no run was used.';
 export const PREFLIGHT_MESSAGE={
@@ -60,7 +60,10 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
  async function approved(id,own=false){
   if(own?ownRunner?.enabled()!==true:enabled()!==true)throw Error(own?'Own-runner checks are not switched on for this site. Nothing was started.':'Browser checks are paused on this site. Nothing was started.');
   const s=await review.load(id);
-  if(s.status!=='APPROVED'||s.current?.executionMode!=='BROWSER_AGENT'||s.current.mission.questions.length||approvalTooOld(s.current.at,now()))throw Error('These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.');
+  const projectKey=s.issue.projectKey??s.issue.key.split('-')[0];
+  let expiryHours=APPROVAL_HOURS;
+  try{const cfg=await projectConfig.get(projectKey);if(cfg?.approvalExpiryHours!==undefined)expiryHours=cfg.approvalExpiryHours;}catch{}
+  if(s.status!=='APPROVED'||s.current?.executionMode!=='BROWSER_AGENT'||s.current.mission.questions.length||approvalTooOld(s.current.at,now(),expiryHours))throw Error(`These checks need a current approval before they can run. An approval lasts ${approvalExpiryLabel(expiryHours)}. Approve the checks in the ReadyCheck panel, then start the run again.`);
   return s;
  }
  async function connection(projectKey){for(let n=1;n<=100;n++){const r=await store.get(`hosted-setup-v1:${projectKey}:${n}`);if(!r){const p=await store.get(`hosted-setup-v1:${projectKey}:${n-1}`);if(p?.operation!=='CONNECT')throw Error("This project is not connected to ReadyCheck's browser yet. A Jira admin can connect it on the ReadyCheck release board.");return n-1;}}throw Error('Setup limit reached');}
@@ -152,20 +155,28 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
    const receipt=await verifyTarget(url,{projectKey,setupRevision}),all=await jobs();
    // One run per checks + build + sign-in. A re-saved test account is a changed input, so it may run again (and is charged again).
    const baseHash=digest({issueId:id,mission:s.current.mission.version,build:receipt.sha,...(plan.testAccount?{account:plan.revision}:{})});
-   // A run that stopped before any check was tried (sign-in, or one of our own limits) proved nothing about the build,
-   // so the same build may be tried again. It is a new run and uses the allowance again.
-   const earlier=all.filter(j=>(j.base??j.id)===baseHash);let idHash=baseHash;
+   // One run per checks + build + sign-in by default (prevents accidental double-submits).
+   // A run that stopped before any check was tried (or timed out unconfirmed) can retry automatically,
+   // and a reviewer may explicitly confirm a controlled same-build rerun (`allowSameBuildRerun: true`)
+   // without deploying unchanged software. Each rerun is still a separate, single-use charged job.
+   const earlier=all.filter(j=>(j.base??j.id)===baseHash);let idHash=baseHash,explicitRerun=false;
    if(earlier.length){
     const prior=earlier.at(-1),last=await store.get(key(prior.slot)+':result'),lines=Array.isArray(last?.evidence)?last.evidence:[];
     // A run that never reported back and whose time has run out ("not confirmed") also proved nothing; no late result can arrive for it.
     const unconfirmed=!last&&Number.isFinite(prior.expiresAt)&&now()>prior.expiresAt;
-    if(!unconfirmed&&(last?.verdict!=='INCONCLUSIVE'||!lines.length||!lines.every(e=>typeof e==='string'&&e.startsWith('Execution stopped'))))throw Error('Job limit reached, or a duplicate run of these checks on this build. No automatic retry');
-    idHash=digest({base:baseHash,retry:earlier.length});
+    const inFlight=!last&&!unconfirmed;
+    const stoppedBeforeChecks=last?.verdict==='INCONCLUSIVE'&&lines.length>0&&lines.every(e=>typeof e==='string'&&e.startsWith('Execution stopped'));
+    if(inFlight)throw Error('Job limit reached, or a duplicate run of these checks on this build. No automatic retry');
+    if(!unconfirmed&&!stoppedBeforeChecks){
+     if(input.allowSameBuildRerun!==true)throw Error('Job limit reached, or a duplicate run of these checks on this build. No automatic retry');
+     explicitRerun=true;
+    }
+    idHash=digest({base:baseHash,...(explicitRerun?{rerun:earlier.length}:{retry:earlier.length})});
    }
    if(!Number.isSafeInteger(all.length+1)||all.some(j=>j.id===idHash))throw Error('Job limit reached, or a duplicate run of these checks on this build. No automatic retry');
    const reservedAt=now(),charged=periodAllowance(await policy(),counted(all),enabled(),reservedAt);
    if(charged.remaining===0)throw Error('No runs are left on this Jira site. Nothing was started.');
-   const slot=all.length+1,job={id:idHash,...(idHash!==baseHash?{base:baseHash}:{}),jobKind:'CUSTOMER',slot,issueId:String(id),projectKey,setupRevision,mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},mode:'BROWSER_AGENT',allowance:{period:charged.period,startsAt:charged.startsAt,resetsAt:charged.resetsAt,limit:charged.limit},deployment:{...receipt,url,...(signInPath?{signInPath}:{}),...(plan.testAccount?{testAccount:plan.testAccount,...(plan.allowSubmissions?{allowSubmissions:true}:{})}:{})},startedAt:new Date(reservedAt).toISOString(),expiresAt:reservedAt+900000};
+   const slot=all.length+1,job={id:idHash,...(idHash!==baseHash?{base:baseHash}:{}),...(explicitRerun?{sameBuildRerun:true}:{}),jobKind:'CUSTOMER',slot,issueId:String(id),projectKey,setupRevision,mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},mode:'BROWSER_AGENT',allowance:{period:charged.period,startsAt:charged.startsAt,resetsAt:charged.resetsAt,limit:charged.limit},deployment:{...receipt,url,...(signInPath?{signInPath}:{}),...(plan.testAccount?{testAccount:plan.testAccount,...(plan.allowSubmissions?{allowSubmissions:true}:{})}:{})},startedAt:new Date(reservedAt).toISOString(),expiresAt:reservedAt+900000};
    if(s.issue.status!==cfg.qaStatus)throw Error('Move the ticket to the QA status “'+cfg.qaStatus+'” before starting a run. Nothing was started.');
    // Atomic create reserves a run in append-only history before any dispatch. Failed attempts stay counted.
    await assertPrivacyActive(store);await store.create(key(slot),job);await secrets.create(key(slot),{token:randomBytes(32).toString('hex')});
@@ -218,7 +229,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
   async ownComplete(input,ctx){
    const j=await getOwn(input),c=await secrets.get(key(j.slot)),raw=input.result;
    if(!ctx||j.projectKey!==ctx.projectKey||j.ownRunner.pairing!==ctx.pairing||(await store.get(key(j.slot)+':claimed'))?.runnerId!==ctx.runnerId)throw refuse('Job belongs to another runner');
-   if(typeof c?.token!=='string'||input.token!==c.token||!raw||typeof raw!=='object'||raw.jobId!==j.id||raw.missionVersion!==j.mission.version||raw.mode!=='BROWSER_AGENT'||raw.provenance!=='CUSTOMER_MODEL')throw refuse('Result binding mismatch');
+   if(typeof c?.token!=='string'||input.token!==c.token||!raw||typeof raw!=='object'||raw.jobId!==j.id||raw.missionVersion!==j.mission.version||raw.mode!=='BROWSER_AGENT'||!['CUSTOMER_MODEL','DETERMINISTIC'].includes(raw.provenance))throw refuse('Result binding mismatch');
    const clean=enforceEvidencePolicy(j.ownRunner.evidencePolicy,raw,{criteria:j.mission.criteria.length,allowSubmissions:j.ownRunner.allowSubmissions===true});
    const hash=digest(raw),old=await store.get(key(j.slot)+':result');if(old){if(old.submittedHash!==hash)throw refuse('Conflicting result');return old;}
    let reason='';try{await ownAuthorize(input,ctx);}catch(e){reason=e.runner===true?e.message:'Approval or target changed';}
@@ -231,7 +242,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
    const j=await get(input),c=await secrets.get(key(j.slot)),raw=input.result;
    // The picture is stored beside the result, never inside it: the result hash and its size stay as before.
    const r=raw&&typeof raw==='object'&&'screenshot' in raw?(({screenshot,...rest})=>rest)(raw):raw,shot=picture(input.screenshot);
-   if(typeof c?.token!=='string'||input.token!==c.token||r?.jobId!==j.id||r.missionVersion!==j.mission.version||r.build!==j.deployment.sha||r.mode!=='BROWSER_AGENT'||!['SONNET','GEMINI'].includes(r.provenance))throw Error('Result binding mismatch');
+   if(typeof c?.token!=='string'||input.token!==c.token||r?.jobId!==j.id||r.missionVersion!==j.mission.version||r.build!==j.deployment.sha||r.mode!=='BROWSER_AGENT'||!['SONNET','GEMINI','DETERMINISTIC'].includes(r.provenance))throw Error('Result binding mismatch');
    if(!['PASSED','FAILED','BLOCKED','INCONCLUSIVE'].includes(r.verdict)||typeof r.reason!=='string'||r.reason.length>2000||!Array.isArray(r.evidence)||!r.evidence.length||r.evidence.length>24||r.evidence.some(e=>typeof e!=='string'||e.length>2000))throw Error('Invalid result');
    // A sign-in record is accepted only for the link this job was reserved with.
    const si=r.signIn,acct=j.deployment.testAccount;
@@ -280,5 +291,5 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
  };
  // An own-runner job whose runner was revoked or replaced can never finish: nothing else may claim or complete it.
  async function ownGone(j){if(j.location!=='OWN_RUNNER')return false;try{return (await ownRunner.runner(j.projectKey))?.pairing!==j.ownRunner.pairing;}catch{return false;}}
- async function present(j,withPicture=false){const result=await store.get(key(j.slot)+':result')??null,gone=!result&&await ownGone(j),screenshot=result&&withPicture?picture(await store.get(key(j.slot)+':shot')):null;const frames=result&&withPicture&&j.location!=='OWN_RUNNER'?await framesOf(j.slot):[];return {...j,status:result?'COMPLETED':now()>=j.expiresAt||gone?'INCONCLUSIVE':'RUNNING',...(gone?{stopped:'RUNNER_REVOKED'}:{}),missionVersion:j.mission.version,approvalRevision:j.approval.revision,build:j.deployment.sha,...(j.deployment.buildLabel?{buildLabel:j.deployment.buildLabel}:{}),previewUrl:j.deployment.url,...(j.deployment.signInPath?{signInPath:j.deployment.signInPath}:{}),result,screenshot,frames};}
+ async function present(j,withPicture=false){const result=await store.get(key(j.slot)+':result')??null,gone=!result&&await ownGone(j),screenshot=result&&withPicture?picture(await store.get(key(j.slot)+':shot')):null;const frames=result&&withPicture&&j.location!=='OWN_RUNNER'?await framesOf(j.slot):[];const active=!result&&now()<j.expiresAt&&!gone;const claim=active&&j.location==='OWN_RUNNER'?await store.get(key(j.slot)+':claimed'):null;return {...j,...(active&&j.location==='OWN_RUNNER'?{executionPhase:claim?'EXECUTING':'QUEUED',claimedAt:claim?.at??null}:{}),status:result?'COMPLETED':now()>=j.expiresAt||gone?'INCONCLUSIVE':'RUNNING',...(gone?{stopped:'RUNNER_REVOKED'}:{}),missionVersion:j.mission.version,approvalRevision:j.approval.revision,build:j.deployment.sha,...(j.deployment.buildLabel?{buildLabel:j.deployment.buildLabel}:{}),previewUrl:j.deployment.url,...(j.deployment.signInPath?{signInPath:j.deployment.signInPath}:{}),result,screenshot,frames};}
 }

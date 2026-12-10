@@ -91,13 +91,13 @@ test('criteria left open are saved beside the checks, never as checks or questio
  // Older saves have no list and read as none.
  assert.deepEqual(notCoveredOf(o.current),[]);assert.deepEqual(notCoveredOf(null),[]);
 });
-test('the chain chip is neutral "Ticket partly covered" while criteria are not covered',async()=>{
+test('the decision summary exposes uncovered criteria while criteria are not covered',async()=>{
  assert.deepEqual(ticketStep({partly:true}),{text:'Ticket partly covered',cls:''});
  assert.deepEqual(ticketStep({partly:true,examples:true}),{text:'Example checks',cls:''});
  assert.deepEqual(ticketStep({partly:true,stale:true}),{text:'Ticket edited',cls:'is-warn'});
  assert.deepEqual(ticketStep({partly:false}),{text:'Ticket unchanged',cls:'is-ok'});
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/partly:notCoveredOf\(s\.current\)\.length>0/);
+ assert.match(main,/notCoveredCount:notCovered\.length/);
 });
 test('the saved list is cleaned and capped at twelve',()=>{
  assert.deepEqual(cleanNotCovered('x'),[]);assert.deepEqual(cleanNotCovered(['a',' a ','b',null]),['a','b']);
@@ -107,7 +107,7 @@ test('the saved list is cleaned and capped at twelve',()=>{
 
 test('the panel lists criteria with escaped text and saves the open ones beside the checks',async()=>{
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/<span class="rc-grow">\$\{esc\(c\.text\)\}<\/span>/);
+ assert.match(main,/<span class="rc-grow">\$\{esc\(c\.text\)\}/);
  assert.match(main,/\$\{esc\(fromCriterion\.text\)\}/);
  assert.match(main,/ed\.kind=criterionKind\(c\.text\)/);
  assert.match(main,/const notCovered=openCriteria\(\)\.map\(c=>c\.text\);/);

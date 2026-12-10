@@ -37,7 +37,7 @@ export function createCallbackHandler({secrets,store,identity,execution,projectF
    const target=args.jobKind==='CUSTOMER'?customer:null;
    if(['admit','credentials','totp','frame'].includes(action)&&!target)throw Error('Customer admission required');
    if(await (target?target.projectForJob(args):projectForJob(args))!==projectKey)throw Error('Job belongs to another project');
-   if(action==='complete'&&!['SONNET','GEMINI'].includes(args.result?.provenance))throw Error('Recorded evidence cannot become a live result');
+   if(action==='complete'&&!['SONNET','GEMINI','DETERMINISTIC'].includes(args.result?.provenance))throw Error('Recorded evidence cannot become a live result');
    return (target??execution)[action](args);
   };
   // "Test sign-in" has its own four operations and its own records. They never reach a customer job, and the

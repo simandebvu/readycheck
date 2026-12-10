@@ -38,7 +38,7 @@ test('the board judges runner health against the server time it was read at, not
  assert.match(app,/const runnerLine=r=>[^\n]*runnerHealth\(\{paired:r\?\.state==='PAIRED',lastSeen:r\?\.lastSeen,now:serverNow\}\)\.label/);
  assert.doesNotMatch(app,/'Connected','last seen '/);
  // The saved mode is "Selected": it says nothing about whether the runner is online.
- assert.doesNotMatch(app,/pill\('Active','pass'\)/);assert.equal((app.match(/pill\('Selected','pass'\)/g)??[]).length,2);
+ assert.doesNotMatch(app,/pill\('Active','pass'\)/);assert.equal((app.match(/pill\('Currently saved','neutral'\)/g)??[]).length,2);
 });
 test('the issue panel gets the runner check-in time from the same record as the board',async()=>{
  const backend=await source('../src/review/backend.js');
@@ -93,12 +93,12 @@ test('the panel builds the setup summary from the shared rules',async()=>{
 // ---- A passed result that cannot run again now ----
 test('nothing in the way keeps the green pass',()=>assert.equal(passBlocker({}),null));
 test('an expired or moved approval, the QA status, or missing setup is named first',()=>{
- assert.equal(passBlocker({expired:true}).title,'Passed earlier, approve again to run');
+ assert.equal(passBlocker({expired:true}).title,'Passed earlier — approve again to re-run');
  assert.match(passBlocker({expired:true,moved:true}).why,/changed after they were approved/);
- assert.equal(passBlocker({setupBlockers:[{id:'status',detail:'x'}],qaStatus:'Ready for QA'}).title,'Passed earlier, move the ticket to “Ready for QA”');
- assert.equal(passBlocker({setupBlockers:[{id:'own-runner',detail:'No runner is paired with this project.'}]}).title,'Passed earlier, pair a runner to run again');
- assert.equal(passBlocker({setupBlockers:[{id:'runner',detail:'x'}]}).title,'Passed earlier, connect browser checks to run again');
- assert.equal(passBlocker({block:{kind:'setup',text:'x'}}).title,'Passed earlier, finish setup to run again');
+ assert.equal(passBlocker({setupBlockers:[{id:'status',detail:'x'}],qaStatus:'Ready for QA'}).title,'Passed earlier — move ticket to “Ready for QA” to run');
+ assert.equal(passBlocker({setupBlockers:[{id:'own-runner',detail:'No runner is paired with this project.'}]}).title,'Passed earlier — pair a runner to run again');
+ assert.equal(passBlocker({setupBlockers:[{id:'runner',detail:'x'}]}).title,'Passed earlier — connect browser checks to run again');
+ assert.equal(passBlocker({block:{kind:'setup',text:'x'}}).title,'Passed earlier — finish setup to run again');
  // Site-wide run limits do not make a pass less current.
  for(const kind of ['paused','used','billing'])assert.equal(passBlocker({block:{kind,text:'x'}}),null);
 });
@@ -108,8 +108,8 @@ test('the earlier pass becomes a sub-line with its date and build',()=>{
 });
 test('the panel headline uses one readiness answer for a passed run',async()=>{
  const main=await source('../src/main.js');
- assert.match(main,/const stopNow=approved&&!editor\?passBlocker\(\{expired,moved,setupBlockers,block,qaStatus:s\.readiness\?\.qaStatus\}\):null;/);
- assert.match(main,/if\(verdict==='PASSED'&&stopNow\)head=\{pill:\[stopNow\.pill,'warn'\],title:stopNow\.title,sub:`\$\{lastPassLine\(/);
+ assert.match(main,/const stopNow=approved&&!editor\?passBlocker\(\{expired,moved,sameBuildRepeat,repeatBuild:currentRun\?\.build\?buildOf\(currentRun\):'',setupBlockers,block,qaStatus:s\.readiness\?\.qaStatus,expiryHours\}\):null;/);
+ assert.match(main,/else if\(verdict==='PASSED'&&stopNow\)head=\{pill:\[stopNow\.pill,'warn'\],title:stopNow\.title,sub:meta\};/);
  assert.match(main,/\$\{block\?'':offlineHtml\}/);
 });
 

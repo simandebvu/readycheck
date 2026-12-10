@@ -132,6 +132,12 @@ function validatePreviewUrl(raw, { anyHost = anyHostEnabled() } = {}) {
   }
   return u.href;
 }
+function validateApprovalExpiryHours(raw) {
+  if (raw === void 0 || raw === null || raw === "") return DEFAULT_APPROVAL_EXPIRY_HOURS;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || !APPROVAL_EXPIRY_OPTIONS.includes(n)) throw Error("Approval expiry must be 24 hours, 3 days (72h), 7 days (168h), or no time expiry (0).");
+  return n;
+}
 function validateProjectConfig(input = {}) {
   const repository = String(input.repository ?? "").trim();
   const vercelProject = String(input.vercelProject ?? "").trim();
@@ -144,7 +150,9 @@ function validateProjectConfig(input = {}) {
   if (qaStatus.length > 80) throw Error("QA status name is too long.");
   const defaultPreviewUrl = defaultPreviewUrlRaw ? validatePreviewUrl(defaultPreviewUrlRaw) : "";
   const signInPath = validateSignInPath(input.signInPath, defaultPreviewUrl);
-  return { repository, vercelProject, vercelTeam, qaStatus, defaultPreviewUrl, signInPath };
+  const hasExpiry = input.approvalExpiryHours !== void 0 && input.approvalExpiryHours !== null && input.approvalExpiryHours !== "";
+  const approvalExpiryHours = hasExpiry ? validateApprovalExpiryHours(input.approvalExpiryHours) : void 0;
+  return { repository, vercelProject, vercelTeam, qaStatus, defaultPreviewUrl, signInPath, ...approvalExpiryHours !== void 0 ? { approvalExpiryHours } : {} };
 }
 function createProjectConfigService({ store: store4, canAdminister: canAdminister2 = async () => false, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (projectKey) => `project-config-v1:${String(projectKey).toUpperCase()}`;
@@ -163,10 +171,12 @@ function createProjectConfigService({ store: store4, canAdminister: canAdministe
     const k = assertKey(projectKey);
     if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
     await assertPrivacyActive(store4);
-    const signInPath = input?.signInPath !== void 0 ? input.signInPath : String(input?.defaultPreviewUrl ?? "").trim() ? (await store4.get(key(k)))?.signInPath ?? "" : "";
-    const clean = validateProjectConfig({ ...input, signInPath });
+    const prior = await store4.get(key(k));
+    const signInPath = input?.signInPath !== void 0 ? input.signInPath : String(input?.defaultPreviewUrl ?? "").trim() ? prior?.signInPath ?? "" : "";
+    const approvalExpiryHours = input?.approvalExpiryHours !== void 0 ? input.approvalExpiryHours : prior?.approvalExpiryHours;
+    const clean = validateProjectConfig({ ...input, signInPath, approvalExpiryHours });
     const record = { projectKey: k, ...clean, updatedAt: clock(), updatedBy: actor };
-    const [summaryKey, secretKey] = testAccountKeys(k), prior = await store4.get(key(k));
+    const [summaryKey, secretKey] = testAccountKeys(k);
     let testAccountRemoved = false;
     if ((prior?.defaultPreviewUrl ?? "") !== clean.defaultPreviewUrl && await store4.get(summaryKey)) {
       if (typeof store4.delete !== "function" || typeof store4.deleteSecret !== "function") throw Error("This project has a saved test account. Change the preview on the ReadyCheck release board so the test account is removed with it.");
@@ -207,7 +217,15 @@ function createProjectConfigService({ store: store4, canAdminister: canAdministe
     if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
     if (typeof qaStatus !== "string" || !qaStatus.trim()) throw Error("Choose a ticket status.");
     const c = await get(k);
-    return save(k, { repository: c.repository, vercelProject: c.vercelProject, vercelTeam: c.vercelTeam, qaStatus, defaultPreviewUrl: c.defaultPreviewUrl, signInPath: c.signInPath ?? "" }, actor);
+    return save(k, { repository: c.repository, vercelProject: c.vercelProject, vercelTeam: c.vercelTeam, qaStatus, defaultPreviewUrl: c.defaultPreviewUrl, signInPath: c.signInPath ?? "", approvalExpiryHours: c.approvalExpiryHours }, actor);
+  }
+  async function saveApprovalExpiry(projectKey, approvalExpiryHours, actor) {
+    if (!actor) throw Error("Sign in to Jira before updating project settings.");
+    const k = assertKey(projectKey);
+    if (await canAdminister2(k, actor) !== true) throw Error("Jira administrator permission and Administer Projects permission are required to update project settings.");
+    const cleanHours = validateApprovalExpiryHours(approvalExpiryHours);
+    const c = await get(k);
+    return save(k, { repository: c.repository, vercelProject: c.vercelProject, vercelTeam: c.vercelTeam, qaStatus: c.qaStatus, defaultPreviewUrl: c.defaultPreviewUrl, signInPath: c.signInPath ?? "", approvalExpiryHours: cleanHours }, actor);
   }
   async function permissions(projectKey, actor) {
     const k = assertKey(projectKey);
@@ -218,7 +236,7 @@ function createProjectConfigService({ store: store4, canAdminister: canAdministe
       return { canConfigure: false };
     }
   }
-  return { get, save, saveSignInPath, saveQaStatus, permissions };
+  return { get, save, saveSignInPath, saveQaStatus, saveApprovalExpiry, permissions };
 }
 function extractPreviewContext(issue, remoteLinks = []) {
   const previews = [], pullRequests = [], specs = [];
@@ -250,7 +268,7 @@ ${issue?.description ?? ""}`;
   for (const match of text.matchAll(/https:\/\/[^\s<>)"'`]+/g)) addUrl(match[0].replace(/[.,;:!?]+$/, ""));
   return { previews: previews.slice(0, 6), pullRequests: pullRequests.slice(0, 6), specs: specs.slice(0, 6) };
 }
-var testAccountKeys, ALLOWED_PREVIEW_SUFFIXES, anyHostEnabled, isVercelHost, validSiteToken, validBuildLabel, DENIED_HOSTS, HOST_LABEL, NOT_PUBLIC, DEMO_PREVIEWS;
+var testAccountKeys, ALLOWED_PREVIEW_SUFFIXES, anyHostEnabled, isVercelHost, validSiteToken, validBuildLabel, DENIED_HOSTS, HOST_LABEL, NOT_PUBLIC, DEMO_PREVIEWS, APPROVAL_EXPIRY_OPTIONS, DEFAULT_APPROVAL_EXPIRY_HOURS;
 var init_project_config = __esm({
   "forge/src/review/project-config.mjs"() {
     init_fence();
@@ -267,6 +285,8 @@ var init_project_config = __esm({
     DEMO_PREVIEWS = [
       { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/", description: "Public sample catalogue made for trying ReadyCheck (Vercel)" }
     ];
+    APPROVAL_EXPIRY_OPTIONS = [24, 72, 168, 0];
+    DEFAULT_APPROVAL_EXPIRY_HOURS = 24;
   }
 });
 
@@ -396,6 +416,7 @@ function cleanText(value) {
   return String(value).replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"').replace(/[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, " ").replace(/[\u00AD\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").replace(/\s+/g, " ").trim();
 }
 function build(kind, parts) {
+  if (ZERO_ARG_KINDS.includes(kind)) return { kind, text: compose[kind]([]) };
   const inner = parts.map((p) => cleanText(p));
   if (inner.some((p, i) => !p && !(isFill(kind) && i === 2))) throw Error("Add text to every quoted part of this check.");
   if (inner.some((p) => p.includes('"'))) throw Error("Remove the double quote from inside the text. A check cannot contain one.");
@@ -427,7 +448,16 @@ function normaliseCheck(input) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) throw Error('Send each check as {"kind","text"} or as one sentence.');
   const kind = input.kind;
-  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, NOT_SEE, CLICK_THEN_SEE, FILL_THEN_SEE or a NO_LONGER_SEE / STILL_SEE kind.");
+  if (typeof kind !== "string" || !CHECK_KINDS.includes(kind)) throw Error("Set kind to SEE, CLICK_THEN_SEE, FILL_THEN_SEE, URL_CONTAINS, CLICK_THEN_URL, NO_CONSOLE_ERRORS, etc.");
+  if (ZERO_ARG_KINDS.includes(kind)) {
+    if (input.text !== void 0) {
+      const s = fromSentence(input.text, kind);
+      if (!s) throw Error(`Write ${kind} as ${compose[kind]([])}`);
+      return s;
+    }
+    return build(kind, []);
+  }
+  if (kind === "URL_CONTAINS" && input.text === void 0 && typeof input.path === "string") return build(kind, [input.path]);
   if (FIELDS[kind] && input.text === void 0) {
     const parts = FIELDS[kind].map((f) => input[f]);
     if (parts.some((p) => typeof p !== "string")) throw Error(HELP[kind]);
@@ -445,6 +475,9 @@ function parseCheck(line) {
   for (const kind of CHECK_KINDS) {
     const m = STRICT[kind].exec(text);
     if (!m) continue;
+    if (ZERO_ARG_KINDS.includes(kind)) return { kind };
+    if (kind === "URL_CONTAINS") return { kind, path: m[1] };
+    if (kind === "CLICK_THEN_URL") return { kind, from: m[1], click: m[2], path: m[3] };
     if (isFill(kind)) return { kind, from: m[1], fill: m[2], value: m[3], see: m[4] };
     return kind.startsWith("CLICK_") ? { kind, from: m[1], click: m[2], see: m[3] } : { kind, see: m[1] };
   }
@@ -482,14 +515,14 @@ function cleanAgentName(value) {
   if (name.length > MAX_AGENT_LENGTH || value.length > 400) throw Error(`Shorten agent to at most ${MAX_AGENT_LENGTH} characters.`);
   return name || null;
 }
-var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, CHECK_SHAPES, ENDING, isFill, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, LAST, FIELDS, HELP, classifyCheck, EXAMPLE_CHECKS, onlyExampleChecks;
+var MAX_CHECKS, MAX_CHECK_LENGTH, MAX_AGENT_LENGTH, MAX_INPUT_LENGTH, CHECK_KINDS, CHECK_SHAPES, ENDING, isFill, ZERO_ARG_KINDS, STRICT, SENSITIVE_FIELD, LENIENT, compose, QUOTE_LOOKALIKE, codePoint, SHAPE_HELP, notRecognised, CLICK_HELP, FILL_HELP, LAST, FIELDS, HELP, classifyCheck, EXAMPLE_CHECKS, onlyExampleChecks;
 var init_check_shapes = __esm({
   "forge/src/review/check-shapes.mjs"() {
     MAX_CHECKS = 12;
     MAX_CHECK_LENGTH = 300;
     MAX_AGENT_LENGTH = 40;
     MAX_INPUT_LENGTH = 8e3;
-    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE"];
+    CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE", "URL_CONTAINS", "CLICK_THEN_URL", "NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"];
     CHECK_SHAPES = [
       { kind: "SEE", form: 'See "TEXT".', example: 'See "3 products".', meaning: "This exact text is visible on the page." },
       { kind: "NOT_SEE", form: 'Must not see "TEXT".', example: 'Must not see "Internal Server Error".', meaning: "This exact text is not visible on the page. A browser run cannot confirm this yet, so prefer the other shapes." },
@@ -498,19 +531,32 @@ var init_check_shapes = __esm({
       { kind: "CLICK_THEN_NO_LONGER_SEE", form: 'From "BEFORE", click "CONTROL", then no longer see "TEXT".', example: 'From "3 products", click "Available only", then no longer see "Camp Mug".', meaning: "Starting where BEFORE and TEXT are visible, clicking the control named CONTROL makes TEXT go away." },
       { kind: "CLICK_THEN_STILL_SEE", form: 'From "BEFORE", click "CONTROL", then still see "TEXT".', example: 'From "3 products", click "Available only", then still see "Trail Backpack".', meaning: "Starting where BEFORE and TEXT are visible, clicking the control named CONTROL changes the page and TEXT stays visible." },
       { kind: "FILL_THEN_NO_LONGER_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then no longer see "TEXT".', example: 'From "3 products", fill "Search" with "jacket", then no longer see "Camp Mug".', meaning: "Starting where BEFORE and TEXT are visible, typing VALUE into the field named FIELD makes TEXT go away." },
-      { kind: "FILL_THEN_STILL_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then still see "TEXT".', example: 'From "3 products", fill "Search" with "jacket", then still see "Rain Jacket".', meaning: "Starting where BEFORE and TEXT are visible, typing VALUE into the field named FIELD changes the page and TEXT stays visible." }
+      { kind: "FILL_THEN_STILL_SEE", form: 'From "BEFORE", fill "FIELD" with "VALUE", then still see "TEXT".', example: 'From "3 products", fill "Search" with "jacket", then still see "Rain Jacket".', meaning: "Starting where BEFORE and TEXT are visible, typing VALUE into the field named FIELD changes the page and TEXT stays visible." },
+      { kind: "URL_CONTAINS", form: 'URL contains "PATH".', example: 'URL contains "/checkout".', meaning: "The browser address path or query contains PATH." },
+      { kind: "CLICK_THEN_URL", form: 'From "BEFORE", click "CONTROL", then URL contains "PATH".', example: 'From "3 products", click "Checkout", then URL contains "/checkout".', meaning: "Starting where BEFORE is visible, clicking CONTROL navigates so the browser address contains PATH." },
+      { kind: "NO_CONSOLE_ERRORS", form: "No console errors.", example: "No console errors.", meaning: "Zero browser console errors or uncaught JavaScript exceptions occurred during the run." },
+      { kind: "NO_FAILED_REQUESTS", form: "No failed requests.", example: "No failed requests.", meaning: "Zero HTTP 4xx or 5xx responses occurred during the run." }
     ];
     ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
     isFill = (kind) => kind.startsWith("FILL_");
+    ZERO_ARG_KINDS = ["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"];
     STRICT = {
       SEE: /^See "([^"\n]+)"\.?$/,
       NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
+      URL_CONTAINS: /^URL contains "([^"\n]+)"\.?$/,
+      CLICK_THEN_URL: /^From "([^"\n]+)", click "([^"\n]+)", then URL contains "([^"\n]+)"\.?$/,
+      NO_CONSOLE_ERRORS: /^No console errors\.?$/,
+      NO_FAILED_REQUESTS: /^No failed requests\.?$/,
       ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? new RegExp(`^From "([^"\\n]+)", fill "([^"\\n]+)" with "([^"\\n]*)", then ${e} "([^"\\n]+)"\\.?$`) : new RegExp(`^From "([^"\\n]+)", click "([^"\\n]+)", then ${e} "([^"\\n]+)"\\.?$`)]))
     };
     SENSITIVE_FIELD = /password|credit.?card|card.?number|security.?code|api.?key|secret|token/i;
     LENIENT = {
       SEE: /^see\s*"([^"]+)"\s*\.?$/i,
       NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
+      URL_CONTAINS: /^url\s+contains\s*"([^"]+)"\s*\.?$/i,
+      CLICK_THEN_URL: /^from\s*"([^"]+)"\s*,?\s*click\s*"([^"]+)"\s*,?\s*then\s+url\s+contains\s*"([^"]+)"\s*\.?$/i,
+      NO_CONSOLE_ERRORS: /^no\s+console\s+errors\s*\.?$/i,
+      NO_FAILED_REQUESTS: /^no\s+failed\s+requests\s*\.?$/i,
       ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => {
         const end = e.replace(/ /g, "\\s+");
         return [k, isFill(k) ? new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*fill\\s*"([^"]+)"\\s*with\\s*"([^"]*)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i") : new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*click\\s*"([^"]+)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i")];
@@ -519,6 +565,10 @@ var init_check_shapes = __esm({
     compose = {
       SEE: ([a]) => `See "${a}".`,
       NOT_SEE: ([a]) => `Must not see "${a}".`,
+      URL_CONTAINS: ([a]) => `URL contains "${a}".`,
+      CLICK_THEN_URL: ([a, b, c]) => `From "${a}", click "${b}", then URL contains "${c}".`,
+      NO_CONSOLE_ERRORS: () => "No console errors.",
+      NO_FAILED_REQUESTS: () => "No failed requests.",
       ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then ${e} "${d}".` : ([a, b, c]) => `From "${a}", click "${b}", then ${e} "${c}".`]))
     };
     QUOTE_LOOKALIKE = /[\u02BA\u02EE\u2033\u2034\u2036\u2037\u275D\u275E\u3003\u301D-\u301F\uFF02]|(?![\u2018\u2019])[\p{Pi}\p{Pf}]/u;
@@ -528,8 +578,14 @@ var init_check_shapes = __esm({
     CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
     FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
     LAST = { see: "see", "no longer see": "noLongerSee", "still see": "stillSee" };
-    FIELDS = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]));
-    HELP = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]));
+    FIELDS = {
+      CLICK_THEN_URL: ["from", "click", "path"],
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]))
+    };
+    HELP = {
+      CLICK_THEN_URL: 'Write CLICK_THEN_URL as From "A", click "B", then URL contains "/path".',
+      ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]))
+    };
     classifyCheck = (line) => parseCheck(line).kind;
     EXAMPLE_CHECKS = Object.freeze([
       'See "Pack for your next adventure."',
@@ -541,6 +597,22 @@ var init_check_shapes = __esm({
       'From "3 products", click "Available only", then still see "Trail Backpack".'
     ]);
     onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length > 0 && criteria.every((c) => EXAMPLE_CHECKS.includes(String(c ?? "").trim()));
+  }
+});
+
+// forge/src/review/behavior-intent.mjs
+function impliedControl(text) {
+  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
+}
+function hasBehavior(text) {
+  const t = norm(text);
+  return EXPLICIT.test(t.replace(/"[^"\n]*"/g, '""').replace(/\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi, "")) || Boolean(impliedControl(t));
+}
+var norm, EXPLICIT;
+var init_behavior_intent = __esm({
+  "forge/src/review/behavior-intent.mjs"() {
+    norm = (t) => String(t ?? "").replace(/[“”]/g, '"');
+    EXPLICIT = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|submit(?:s|ted|ting)?|narrow(?:s|ed|ing)?|clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|filter(?:s|ed|ing)?)\b/i;
   }
 });
 
@@ -578,7 +650,12 @@ function readLine(raw, seen) {
   const keep = () => [{ check: raw.slice(0, MAX_RAW), prose: true }];
   const exact = (check) => ({ check, prose: false });
   const text = cleanText(raw);
-  if (text && (previewCriterionKind(text) !== "BROWSER_REQUIRED" || OTHER_FORM.test(text) || parseCheck(text).kind === "FILL_THEN_SEE")) return [exact(text)];
+  if (text && ["FILL_THEN_SEE", "URL_CONTAINS", "CLICK_THEN_URL", "NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(parseCheck(text).kind)) return [exact(normaliseCheck(text).text)];
+  if (text && (previewCriterionKind(text) !== "BROWSER_REQUIRED" || OTHER_FORM.test(text))) return [exact(text)];
+  if (text && NO_CONSOLE_LINE.test(text)) return [exact("No console errors.")];
+  if (text && NO_FAILED_REQ_LINE.test(text)) return [exact("No failed requests.")];
+  const urlLine = /^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:the\s+)?(?:page\s+|browser\s+)?url\s+(?:contains|includes|matches)\s+"([^"\n]+)"\.?$/i.exec(text);
+  if (urlLine) return [exact(normaliseCheck({ kind: "URL_CONTAINS", path: urlLine[1] }).text)];
   if (!text.includes('"')) return keep();
   try {
     const known = normaliseCheck(text), shape = parseCheck(known.text);
@@ -597,6 +674,7 @@ function readLine(raw, seen) {
   };
   if (AVOID.test(masked) || quotes.some((_, i) => negated(masked, quotes, i))) return prose();
   try {
+    if (!verbs.length && hasBehavior(text)) return prose();
     if (!verbs.length) return quotes.map((q) => {
       const c = normaliseCheck({ kind: "SEE", text: q.text }).text;
       note(seen, q.text);
@@ -686,10 +764,11 @@ function ticketCriteriaOf(lines, exactLines) {
   }
   return { ticketCriteria: out.slice(0, MAX_CHECKS), ticketCriteriaCut: out.length > MAX_CHECKS };
 }
-var MAX_QUOTED, MAX_RAW, ACTION, CONTROL_GAP, OUTCOME, POSITIVE, NEGATIVE, NEGATED_VERB, AUX, NEGATED_AFTER, STATE_NOT_ACTION, OTHER_FORM, stripBullet, lastIndex, skeleton, AVOID, HEADING_MARK, AC_TITLE, OTHER_TITLE, title, words, INLINE_AC, NOT_CRITERION;
+var MAX_QUOTED, MAX_RAW, ACTION, CONTROL_GAP, OUTCOME, POSITIVE, NEGATIVE, NEGATED_VERB, AUX, NEGATED_AFTER, STATE_NOT_ACTION, OTHER_FORM, NO_CONSOLE_LINE, NO_FAILED_REQ_LINE, stripBullet, lastIndex, skeleton, AVOID, HEADING_MARK, AC_TITLE, OTHER_TITLE, title, words, INLINE_AC, NOT_CRITERION;
 var init_ticket_draft = __esm({
   "forge/src/review/ticket-draft.mjs"() {
     init_check_shapes();
+    init_behavior_intent();
     init_preview_plan();
     MAX_QUOTED = 200;
     MAX_RAW = 2e3;
@@ -703,6 +782,8 @@ var init_ticket_draft = __esm({
     NEGATED_AFTER = new RegExp(`^\\s*(?:(?:button|link|text|message|label|badge|banner|item|option|row|card)\\s+)?(?:${AUX}n['\u2019]t\\b|(?:${AUX}\\s+)?(?:(?:also|then|now)\\s+)?(?:not\\b|no\\s+longer\\b|never\\b|hidden\\b|gone\\b|removed\\b|missing\\b|absent\\b|disappears?\\b))`, "i");
     STATE_NOT_ACTION = /\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi;
     OTHER_FORM = /^(?:HTTP 200[.!]?|Has button "[^"]+"[.!]?)$/i;
+    NO_CONSOLE_LINE = /^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:there\s+are\s+)?(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\.?$/i;
+    NO_FAILED_REQ_LINE = /^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:there\s+are\s+)?(?:no|zero|0)\s+(?:failed|failing|4xx|5xx|4xx\/5xx)\s+(?:http\s+|network\s+|api\s+)?(?:requests?|responses?|calls?)\.?$/i;
     stripBullet = (s) => s.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim();
     lastIndex = (re, text) => {
       let at = -1;
@@ -744,26 +825,144 @@ var init_version = __esm({
   }
 });
 
-// forge/src/execution/presentation.mjs
-function approvalTooOld(at, now = Date.now()) {
-  const age = now - Date.parse(at);
-  return !Number.isFinite(age) || age < 0 || age > APPROVAL_HOURS * 36e5;
+// forge/src/review/requirement-notes.mjs
+function isFixtureNote(text) {
+  const value = String(text ?? "").trim().replace(/[.!]+$/, "").toLowerCase();
+  return value === "synthetic test only" || value === "no real customers, payments or emails";
 }
-var APPROVAL_HOURS, targetChangedSince, approvalLapse, approvalLapsed;
+var init_requirement_notes = __esm({
+  "forge/src/review/requirement-notes.mjs"() {
+  }
+});
+
+// forge/src/execution/presentation.mjs
+function shownCode(criterion, code, seen) {
+  if (code !== "STARTING_STATE_NOT_ESTABLISHED") return code;
+  const shape = parseCheck(String(criterion ?? "").trim());
+  return ["CLICK_THEN_SEE", "FILL_THEN_SEE"].includes(shape.kind) && shape.see && sameText(shape.see, seen) ? "RESULT_ALREADY_SHOWN" : code;
+}
+function perCheckResults(criteria = [], evidence = []) {
+  if (!criteria.length || !Array.isArray(evidence)) return null;
+  if (evidence.length === criteria.length && evidence.every((l) => typeof l === "string" && /^(PASSED|FAILED|BLOCKED|INCONCLUSIVE): check \d{1,2}$/.test(l))) {
+    const byCheck = new Map(evidence.map((l) => {
+      const m = /^([A-Z]+): check (\d+)$/.exec(l);
+      return [Number(m[2]), m[1]];
+    }));
+    return byCheck.size === criteria.length && criteria.every((_, i) => byCheck.has(i + 1)) ? criteria.map((criterion, i) => ({ criterion, status: byCheck.get(i + 1), why: "", observation: "" })) : null;
+  }
+  const used = /* @__PURE__ */ new Set(), rows = [];
+  for (const criterion of criteria) {
+    let row2 = null;
+    for (const [i, line] of evidence.entries()) {
+      if (used.has(i) || typeof line !== "string") continue;
+      for (const status of ["PASSED", "FAILED", "BLOCKED", "INCONCLUSIVE"]) {
+        const head = `${status}: ${criterion} [observation `;
+        if (!line.startsWith(head)) continue;
+        const m = /^(\d+)\] ([\s\S]*?)(?: \[([A-Z_]+)\])?$/.exec(line.slice(head.length));
+        const code = m ? shownCode(criterion, m[3], m[2]) : void 0;
+        if (m) row2 = { criterion, status, seen: m[2].trim(), ...code ? { code } : {}, why: code ? whyFor(criterion, code) : "", observation: `Saw \u201C${m[2]}\u201D.${code ? " " + whyFor(criterion, code) : ""}`.trim() };
+        const shape = m && status === "PASSED" && parseCheck(criterion);
+        if (shape && goneKind(shape.kind)) row2 = { ...row2, seen: "", observation: `\u201C${shape.see}\u201D was on the page before the action and gone after it.` };
+      }
+      if (!row2) for (const [word, status] of [["PASS", "PASSED"], ["FAIL", "FAILED"]]) {
+        const head = `${word}: ${criterion}. Observed `;
+        if (line.startsWith(head)) row2 = { criterion, status, why: "", observation: "Saw " + line.slice(head.length) };
+      }
+      if (row2) {
+        used.add(i);
+        break;
+      }
+    }
+    if (!row2) return null;
+    rows.push(row2);
+  }
+  return rows;
+}
+function telemetryLines(evidence = []) {
+  return (Array.isArray(evidence) ? evidence : []).filter((l) => typeof l === "string" && l.startsWith("Telemetry: ")).map((l) => l.slice("Telemetry: ".length));
+}
+function stageProgressSummary(result, criteria = []) {
+  if (result?.stageProgress && Number.isInteger(result.stageProgress.total) && result.stageProgress.total > 0) {
+    const { passed: passed2 = 0, failed: failed2 = 0, inconclusive: inconclusive2 = 0, total, percent } = result.stageProgress;
+    return { passed: passed2, failed: failed2, inconclusive: inconclusive2, total, percent: Number.isFinite(percent) ? percent : Math.round(passed2 / total * 100) };
+  }
+  const rows = perCheckResults(criteria, result?.evidence);
+  if (!rows || !rows.length) return null;
+  const passed = rows.filter((r) => r.status === "PASSED").length;
+  const failed = rows.filter((r) => r.status === "FAILED").length;
+  const inconclusive = rows.length - passed - failed;
+  return { passed, failed, inconclusive, total: rows.length, percent: Math.round(passed / rows.length * 100) };
+}
+function approvalExpiryHoursOf(raw) {
+  if (raw === 0 || raw === "0") return 0;
+  const n = Number(raw);
+  return Number.isInteger(n) && [24, 72, 168].includes(n) ? n : APPROVAL_HOURS;
+}
+function approvalExpiryLabel(hours = APPROVAL_HOURS) {
+  const h = approvalExpiryHoursOf(hours);
+  if (h === 0) return "no time expiry";
+  if (h === 24) return "24 hours";
+  if (h === 72) return "3 days";
+  if (h === 168) return "7 days";
+  return `${h} hours`;
+}
+function approvalTooOld(at, now = Date.now(), expiryHours = APPROVAL_HOURS) {
+  const age = now - Date.parse(at);
+  if (!Number.isFinite(age) || age < 0) return true;
+  const h = approvalExpiryHoursOf(expiryHours);
+  if (h === 0) return false;
+  return age > h * 36e5;
+}
+var goneKind, WHY, WHY_FILL, whyFor, sameText, APPROVAL_HOURS, targetChangedSince, approvalLapse, approvalLapsed, NEEDS_PERSON, needsPerson;
 var init_presentation = __esm({
   "forge/src/execution/presentation.mjs"() {
+    init_behavior_intent();
+    init_requirement_notes();
     init_check_shapes();
     init_version();
+    goneKind = (k) => /_NO_LONGER_SEE$/.test(k);
+    WHY = {
+      CRITERION_NEEDS_OBSERVABLE_REQUIREMENT: "This check is not worded in a way the browser can confirm exactly.",
+      EXPECTED_RESULT_NOT_CITED: "The expected text was not seen exactly as written.",
+      MISSING_COMPLETED_ACTION: "The click was not completed.",
+      REQUIRED_ACTION_NOT_PERFORMED: "The click this check asks for was not performed.",
+      STARTING_STATE_NOT_ESTABLISHED: "The starting text was not on the page before the click.",
+      RESULT_ALREADY_SHOWN: "The expected text was already on the page before the click, so the click did not change anything this check can show. Pick text that only appears after the click.",
+      // "then no longer see" and "then still see" (runner/agent/action-evidence.mjs anchoredEvidence).
+      TEXT_NOT_SHOWN_BEFORE: "The text was not on the page before the action, so the run could not show it going away or staying. Pick text the starting page shows.",
+      TEXT_STILL_SHOWN: "The text was still on the page after the action.",
+      TEXT_NO_LONGER_SHOWN: "The text was gone from the page after the action.",
+      TEXT_STILL_MENTIONED: "The text was still on the page after the action as part of other words or in different capitals, so it was not counted as gone.",
+      AFTER_STATE_UNREADABLE: "The page read after the action was empty or too long to read in full, so the run could not confirm this.",
+      TEXT_SHOWN_AGAIN: "The text was back on the page in a later read, with no other action in between.",
+      AFTER_STATE_UNSETTLED: "The page was still changing when it was read after the action (for example still loading), so the run could not confirm this.",
+      AFTER_STATE_UNRELATED: "The page after the action was at a different address, or kept too little of the page before it (for example only the site header), so the run could not tell it was still the same page.",
+      ACTION_CHANGED_NOTHING: "The page did not change after the action, so the run could not show the action did anything.",
+      EXPECTED_URL_NOT_REACHED: "The browser did not navigate to the expected URL path.",
+      CONSOLE_ERRORS_OBSERVED: "The browser recorded at least one console or JavaScript exception during the run.",
+      FAILED_REQUESTS_OBSERVED: "The browser recorded at least one HTTP 4xx or 5xx response during the run.",
+      TELEMETRY_UNAVAILABLE: "This runner did not report browser error or network telemetry."
+    };
+    WHY_FILL = {
+      MISSING_COMPLETED_ACTION: "The typing was not completed.",
+      REQUIRED_ACTION_NOT_PERFORMED: "The typing this check asks for was not performed.",
+      STARTING_STATE_NOT_ESTABLISHED: "The starting text was not on the page before typing.",
+      RESULT_ALREADY_SHOWN: "The expected text was already on the page before typing, so the typing did not change anything this check can show. Pick text that only appears after typing."
+    };
+    whyFor = (criterion, code) => (classifyCheck(criterion) === "FILL_THEN_SEE" ? WHY_FILL[code] : void 0) ?? WHY[code] ?? "";
+    sameText = (a, b) => String(a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === String(b ?? "").replace(/\s+/g, " ").trim().toLowerCase();
     APPROVAL_HOURS = 24;
     targetChangedSince = (target, at) => Boolean(target?.changedAt) && Date.parse(target.changedAt) > Date.parse(at);
-    approvalLapse = ({ at, target = null, now = Date.now() } = {}) => {
-      const expired = approvalTooOld(at, now);
+    approvalLapse = ({ at, target = null, now = Date.now(), expiryHours = APPROVAL_HOURS } = {}) => {
+      const expired = approvalTooOld(at, now, expiryHours);
       return { expired, moved: !expired && targetChangedSince(target, at) };
     };
     approvalLapsed = (input = {}) => {
       const l = approvalLapse(input);
       return l.expired || l.moved;
     };
+    NEEDS_PERSON = /\b(?:keyboard|screen ?reader|accessib\w*|a11y|manual(?:ly)?|by hand|on (?:a |an )?(?:phone|mobile device|tablet|iphone|android)|load(?:s|ing)? (?:in|within|under)|performance|email (?:is |gets |will be )?sent|receives? an email|log (?:anything|a bug|bugs)|exploratory)\b/i;
+    needsPerson = (text) => NEEDS_PERSON.test(String(text ?? ""));
   }
 });
 
@@ -792,7 +991,7 @@ function statusOf(event, issue) {
   if (event.mission.sourceHash !== issueFingerprint(issue)) return "STALE";
   return event.type === "APPROVED" ? "APPROVED" : event.mission.questions.length ? "NEEDS_CLARIFICATION" : "DRAFT";
 }
-function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", runTarget = async () => null, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+function createReviewService({ store: store4, readIssue, canEdit, executionMode = () => "REVIEW_ONLY", runTarget = async () => null, approvalExpiry = async () => APPROVAL_HOURS, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (id, n) => `review-v1:${id}:${n}`;
   async function history(id) {
     const events = [];
@@ -805,14 +1004,26 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
   }
   async function load(id) {
     await assertPrivacyActive(store4);
-    const issue = await readIssue(id);
+    let issue, events, savedSuggestion, editable;
+    if (/^\d+$/.test(String(id ?? ""))) {
+      const sid = String(id);
+      [issue, events, savedSuggestion, editable] = await Promise.all([readIssue(id), history(sid), store4.get(suggestionKey(sid)), canEdit(sid)]);
+      if (String(issue.id) !== sid) [events, savedSuggestion, editable] = await Promise.all([history(issue.id), store4.get(suggestionKey(issue.id)), canEdit(issue.id)]);
+    } else {
+      issue = await readIssue(id);
+      [events, savedSuggestion, editable] = await Promise.all([history(issue.id), store4.get(suggestionKey(issue.id)), canEdit(issue.id)]);
+    }
+    const current = events.at(-1), sourceHash = issueFingerprint(issue);
+    return { issue, sourceHash, agentSuggestion: formatSuggestion(savedSuggestion, sourceHash), revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, canEdit: editable, execution: "DISABLED" };
+  }
+  async function loadSummary(issue) {
+    await assertPrivacyActive(store4);
     const events = await history(issue.id);
     const current = events.at(-1);
     const sourceHash = issueFingerprint(issue);
-    return { issue, sourceHash, agentSuggestion: await suggestionFor(issue.id, sourceHash), revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, canEdit: await canEdit(issue.id), execution: "DISABLED" };
+    return { issue, sourceHash, revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, execution: "DISABLED" };
   }
-  async function suggestionFor(id, sourceHash) {
-    const saved = await store4.get(suggestionKey(id));
+  function formatSuggestion(saved, sourceHash) {
     if (!saved || !Array.isArray(saved.checks)) return null;
     const out = { checks: saved.checks.filter((c) => typeof c?.kind === "string" && typeof c?.text === "string").map((c) => ({ kind: c.kind, text: c.text, ...typeof c.source === "string" && c.source.trim() ? { source: c.source.trim().slice(0, 300) } : {} })), agent: typeof saved.agent === "string" ? saved.agent : null, at: saved.at ?? null, stale: saved.sourceHash !== sourceHash };
     if (saved.checksFrom === "AI_DRAFT") out.checksFrom = "AI_DRAFT";
@@ -856,22 +1067,29 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
     let mission;
     if (type === "APPROVED") {
       if (!state.current || state.status === "STALE" || state.current.mission.version !== input.version) throw Error("Save and review the current checks before approving.");
-      let target = null;
-      if (state.status === "APPROVED") try {
-        target = await runTarget(state.issue);
-      } catch {
+      let target = null, expiryHours = APPROVAL_HOURS;
+      if (state.status === "APPROVED") {
+        try {
+          target = await runTarget(state.issue);
+        } catch {
+        }
+        try {
+          expiryHours = await approvalExpiry(state.issue);
+        } catch {
+        }
       }
-      if (state.status === "APPROVED" && !approvalLapsed({ at: state.current.at, target, now: Date.parse(clock()) })) throw Error("This version is already approved.");
+      if (state.status === "APPROVED" && !approvalLapsed({ at: state.current.at, target, now: Date.parse(clock()), expiryHours })) throw Error("This version is already approved.");
       if (state.current.mission.questions.length) throw Error("Resolve the open questions, then save before approving.");
       if (input.confirm !== true) throw Error("Explicit confirmation is required.");
       mission = state.current.mission;
     } else mission = makeMission(state.issue, input.draft);
     const fromExamples = type === "APPROVED" ? state.current.checksFrom === "EXAMPLES" : input.examples === true && onlyExampleChecks(mission.criteria);
     const notCovered = type === "APPROVED" ? cleanNotCovered(state.current.notCovered) : cleanNotCovered(input.notCovered);
+    const coverageReviewed = !fromExamples && !notCovered.length && (type === "APPROVED" ? input.coverageReviewed === true || input.coverageReviewed === void 0 && state.current.coverageReviewed === true : input.coverageReviewed === true);
     const fromAi = !fromExamples && (type === "APPROVED" ? state.current.checksFrom === "AI_DRAFT" : input.checksFrom === "AI_DRAFT" && await fromAiDraft(state, mission.criteria));
     const latest = await readIssue(state.issue.id);
     if (issueFingerprint(latest) !== state.sourceHash) throw Error("The Jira ticket changed while you were reviewing. Refresh and try again.");
-    const event = { revision: state.revision + 1, type, mission, actor, at: clock(), ...type === "APPROVED" ? { executionMode: executionMode() } : {}, subjectAccountIds: Array.isArray(state.issue.subjectAccountIds) ? state.issue.subjectAccountIds : [], source: type === "DRAFT_SAVED" ? input.origin === "ROVO" ? "ROVO" : "JIRA_PANEL" : "JIRA_PANEL", ...fromExamples ? { checksFrom: "EXAMPLES" } : fromAi ? { checksFrom: "AI_DRAFT" } : {}, ...notCovered.length ? { notCovered } : {} };
+    const event = { revision: state.revision + 1, type, mission, actor, at: clock(), ...type === "APPROVED" ? { executionMode: executionMode() } : {}, subjectAccountIds: Array.isArray(state.issue.subjectAccountIds) ? state.issue.subjectAccountIds : [], source: type === "DRAFT_SAVED" ? input.origin === "ROVO" ? "ROVO" : "JIRA_PANEL" : "JIRA_PANEL", ...fromExamples ? { checksFrom: "EXAMPLES" } : fromAi ? { checksFrom: "AI_DRAFT" } : {}, ...notCovered.length ? { notCovered } : {}, ...coverageReviewed ? { coverageReviewed: true } : {} };
     try {
       await assertPrivacyActive(store4);
       await store4.create(key(state.issue.id, event.revision), event);
@@ -880,7 +1098,7 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
     }
     return load(state.issue.id);
   }
-  return { load, suggestChecks: suggestChecks2, dismissSuggestion, suggest: async (id) => suggest(await readIssue(id)), save: (id, input, actor) => mutate(id, input, actor, "DRAFT_SAVED"), approve: (id, input, actor) => mutate(id, input, actor, "APPROVED") };
+  return { load, loadSummary, suggestChecks: suggestChecks2, dismissSuggestion, suggest: async (id) => suggest(await readIssue(id)), save: (id, input, actor) => mutate(id, input, actor, "DRAFT_SAVED"), approve: (id, input, actor) => mutate(id, input, actor, "APPROVED") };
 }
 var LIMIT, suggestionKey;
 var init_service = __esm({
@@ -1291,7 +1509,14 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
   async function approved(id, own = false) {
     if (own ? ownRunner?.enabled() !== true : enabled() !== true) throw Error(own ? "Own-runner checks are not switched on for this site. Nothing was started." : "Browser checks are paused on this site. Nothing was started.");
     const s = await review3.load(id);
-    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || approvalTooOld(s.current.at, now())) throw Error("These checks need a current approval before they can run. An approval lasts 24 hours. Approve the checks in the ReadyCheck panel, then start the run again.");
+    const projectKey = s.issue.projectKey ?? s.issue.key.split("-")[0];
+    let expiryHours = APPROVAL_HOURS;
+    try {
+      const cfg = await projectConfig4.get(projectKey);
+      if (cfg?.approvalExpiryHours !== void 0) expiryHours = cfg.approvalExpiryHours;
+    } catch {
+    }
+    if (s.status !== "APPROVED" || s.current?.executionMode !== "BROWSER_AGENT" || s.current.mission.questions.length || approvalTooOld(s.current.at, now(), expiryHours)) throw Error(`These checks need a current approval before they can run. An approval lasts ${approvalExpiryLabel(expiryHours)}. Approve the checks in the ReadyCheck panel, then start the run again.`);
     return s;
   }
   async function connection(projectKey) {
@@ -1427,17 +1652,23 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
       const receipt = await verifyTarget(url, { projectKey, setupRevision }), all = await jobs();
       const baseHash = digest2({ issueId: id, mission: s.current.mission.version, build: receipt.sha, ...plan.testAccount ? { account: plan.revision } : {} });
       const earlier = all.filter((j) => (j.base ?? j.id) === baseHash);
-      let idHash = baseHash;
+      let idHash = baseHash, explicitRerun = false;
       if (earlier.length) {
         const prior = earlier.at(-1), last = await store4.get(key(prior.slot) + ":result"), lines = Array.isArray(last?.evidence) ? last.evidence : [];
         const unconfirmed = !last && Number.isFinite(prior.expiresAt) && now() > prior.expiresAt;
-        if (!unconfirmed && (last?.verdict !== "INCONCLUSIVE" || !lines.length || !lines.every((e) => typeof e === "string" && e.startsWith("Execution stopped")))) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
-        idHash = digest2({ base: baseHash, retry: earlier.length });
+        const inFlight = !last && !unconfirmed;
+        const stoppedBeforeChecks = last?.verdict === "INCONCLUSIVE" && lines.length > 0 && lines.every((e) => typeof e === "string" && e.startsWith("Execution stopped"));
+        if (inFlight) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
+        if (!unconfirmed && !stoppedBeforeChecks) {
+          if (input.allowSameBuildRerun !== true) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
+          explicitRerun = true;
+        }
+        idHash = digest2({ base: baseHash, ...explicitRerun ? { rerun: earlier.length } : { retry: earlier.length } });
       }
       if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
       const reservedAt = now(), charged = periodAllowance(await policy2(), counted(all), enabled(), reservedAt);
       if (charged.remaining === 0) throw Error("No runs are left on this Jira site. Nothing was started.");
-      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, jobKind: "CUSTOMER", slot, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
+      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, ...explicitRerun ? { sameBuildRerun: true } : {}, jobKind: "CUSTOMER", slot, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
       if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
       await assertPrivacyActive(store4);
       await store4.create(key(slot), job);
@@ -1517,7 +1748,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     async ownComplete(input, ctx) {
       const j = await getOwn(input), c = await secrets3.get(key(j.slot)), raw = input.result;
       if (!ctx || j.projectKey !== ctx.projectKey || j.ownRunner.pairing !== ctx.pairing || (await store4.get(key(j.slot) + ":claimed"))?.runnerId !== ctx.runnerId) throw refuse("Job belongs to another runner");
-      if (typeof c?.token !== "string" || input.token !== c.token || !raw || typeof raw !== "object" || raw.jobId !== j.id || raw.missionVersion !== j.mission.version || raw.mode !== "BROWSER_AGENT" || raw.provenance !== "CUSTOMER_MODEL") throw refuse("Result binding mismatch");
+      if (typeof c?.token !== "string" || input.token !== c.token || !raw || typeof raw !== "object" || raw.jobId !== j.id || raw.missionVersion !== j.mission.version || raw.mode !== "BROWSER_AGENT" || !["CUSTOMER_MODEL", "DETERMINISTIC"].includes(raw.provenance)) throw refuse("Result binding mismatch");
       const clean = enforceEvidencePolicy(j.ownRunner.evidencePolicy, raw, { criteria: j.mission.criteria.length, allowSubmissions: j.ownRunner.allowSubmissions === true });
       const hash4 = digest2(raw), old = await store4.get(key(j.slot) + ":result");
       if (old) {
@@ -1544,7 +1775,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     async complete(input) {
       const j = await get(input), c = await secrets3.get(key(j.slot)), raw = input.result;
       const r = raw && typeof raw === "object" && "screenshot" in raw ? (({ screenshot, ...rest }) => rest)(raw) : raw, shot = picture(input.screenshot);
-      if (typeof c?.token !== "string" || input.token !== c.token || r?.jobId !== j.id || r.missionVersion !== j.mission.version || r.build !== j.deployment.sha || r.mode !== "BROWSER_AGENT" || !["SONNET", "GEMINI"].includes(r.provenance)) throw Error("Result binding mismatch");
+      if (typeof c?.token !== "string" || input.token !== c.token || r?.jobId !== j.id || r.missionVersion !== j.mission.version || r.build !== j.deployment.sha || r.mode !== "BROWSER_AGENT" || !["SONNET", "GEMINI", "DETERMINISTIC"].includes(r.provenance)) throw Error("Result binding mismatch");
       if (!["PASSED", "FAILED", "BLOCKED", "INCONCLUSIVE"].includes(r.verdict) || typeof r.reason !== "string" || r.reason.length > 2e3 || !Array.isArray(r.evidence) || !r.evidence.length || r.evidence.length > 24 || r.evidence.some((e) => typeof e !== "string" || e.length > 2e3)) throw Error("Invalid result");
       const si = r.signIn, acct = j.deployment.testAccount;
       if (si !== void 0) {
@@ -1628,7 +1859,9 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
   async function present(j, withPicture = false) {
     const result = await store4.get(key(j.slot) + ":result") ?? null, gone = !result && await ownGone(j), screenshot = result && withPicture ? picture(await store4.get(key(j.slot) + ":shot")) : null;
     const frames = result && withPicture && j.location !== "OWN_RUNNER" ? await framesOf(j.slot) : [];
-    return { ...j, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames };
+    const active = !result && now() < j.expiresAt && !gone;
+    const claim = active && j.location === "OWN_RUNNER" ? await store4.get(key(j.slot) + ":claimed") : null;
+    return { ...j, ...active && j.location === "OWN_RUNNER" ? { executionPhase: claim ? "EXECUTING" : "QUEUED", claimedAt: claim?.at ?? null } : {}, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames };
   }
 }
 var import_node_crypto5, NOTHING, PREFLIGHT_MESSAGE;
@@ -2123,6 +2356,7 @@ init_site_token();
 init_target();
 var SITE_VERIFIED = "Site verified. The marker file and token are in place.";
 var SITE_VERIFIED_VERCEL = "Site verified. The marker file is in place.";
+var SITE_DYNAMIC_APP = "This preview loads external script files (such as React, Next.js, or Vue). ReadyCheck\u2019s hosted browser supports static HTML previews only \u2014 switch to Your own runner in Setup.";
 var CHECK_RATE_LIMITED = "Too many checks of this site were asked for in the last hour. Try again later.";
 var CONNECT_FIRST = "Connect ReadyCheck's browser first, then check the site.";
 var CHECK_CHANGED = "The preview or the token changed. Check the site again.";
@@ -2181,17 +2415,19 @@ function createSiteCheckService({ store: store4, canAdminister: canAdminister2 =
         setupRevision = await connectionFor(k);
         if (!setupRevision) return { ok: false, text: CONNECT_FIRST };
       }
-      let ok = false;
+      let ok = false, dynamicApp = false;
       try {
         await verifyTarget(url, { projectKey: k, setupRevision });
         ok = true;
       } catch (e) {
-        if (String(e?.message ?? "").startsWith("Too many checks")) return { ok: false, text: CHECK_RATE_LIMITED };
+        const msg = String(e?.message ?? "");
+        if (msg.startsWith("Too many checks")) return { ok: false, text: CHECK_RATE_LIMITED };
+        if (vercel && /self-contained static synthetic previews only/i.test(msg)) dynamicApp = true;
       }
       if (await previewUrlFor(k) !== url || !vercel && ((await readSiteToken(store4, k, url))?.token ?? null) !== (token?.token ?? null)) return { ok: false, text: CHECK_CHANGED };
       const record = { ok, at: clock(), origin, ...token ? { tokenRef: tokenRef(token.token) } : {} };
       await store4.set(siteCheckKey(k), record);
-      return { ok, text: ok ? vercel ? SITE_VERIFIED_VERCEL : SITE_VERIFIED : INSPECT_FAILED, check: { hasToken: Boolean(token), ok, at: record.at, origin } };
+      return { ok, text: ok ? vercel ? SITE_VERIFIED_VERCEL : SITE_VERIFIED : dynamicApp ? SITE_DYNAMIC_APP : INSPECT_FAILED, check: { hasToken: Boolean(token), ok, at: record.at, origin } };
     }
   };
 }
@@ -2660,6 +2896,12 @@ function evidenceRequirement(criterion) {
   if (m) return m[3] === "still" ? { kind: "persistence", before: m[1], action: "click", control: m[2], value: "", after: m[4] } : { kind: "absence", before: m[1], action: "click", control: m[2], value: "", absent: m[4] };
   m = /^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then (no longer|still) see "([^"\n]+)"\.?$/.exec(text);
   if (m) return m[4] === "still" ? { kind: "persistence", before: m[1], action: "fill", control: m[2], value: m[3], after: m[5] } : { kind: "absence", before: m[1], action: "fill", control: m[2], value: m[3], absent: m[5] };
+  m = /^URL contains "([^"\n]+)"\.?$/.exec(text);
+  if (m) return { kind: "url", path: m[1] };
+  m = /^From "([^"\n]+)", click "([^"\n]+)", then URL contains "([^"\n]+)"\.?$/.exec(text);
+  if (m) return { kind: "url_transition", before: m[1], action: "click", control: m[2], value: "", path: m[3] };
+  if (/^No console errors\.?$/i.test(text)) return { kind: "no_console_errors" };
+  if (/^No failed requests\.?$/i.test(text)) return { kind: "no_failed_requests" };
   return null;
 }
 
@@ -2683,11 +2925,13 @@ function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mo
   const rows = [];
   const add = (id, label, status, detail, next = "") => rows.push({ id, label, status, detail, next });
   const m = state.current?.mission;
-  const lapse = state.status === "APPROVED" ? approvalLapse({ at: state.current?.at, target: { changedAt: state.runTargetChangedAt ?? state.ownRunner?.changedAt }, now }) : {};
+  const expiryHours = state.projectConfig?.approvalExpiryHours ?? APPROVAL_HOURS;
+  const expLabel = approvalExpiryLabel(expiryHours);
+  const lapse = state.status === "APPROVED" ? approvalLapse({ at: state.current?.at, target: { changedAt: state.runTargetChangedAt ?? state.ownRunner?.changedAt }, now, expiryHours }) : {};
   const expired = lapse.expired === true, moved = lapse.moved === true;
   const approval = state.status === "APPROVED" && !expired && !moved && state.current?.executionMode === mode;
   const n = m?.criteria?.length ?? 0;
-  add("mission", "Approval", approval ? "ready" : "blocked", approval ? "The current version is approved." : expired ? "This approval is more than 24 hours old, or its time could not be read." : moved ? "Where these checks run changed after they were approved." : { EMPTY: "No checks are saved yet.", STALE: "The ticket changed after these checks were saved.", MODE_CHANGED: "The approval was given for a different kind of run.", NEEDS_CLARIFICATION: "Open questions need answers first." }[state.status] ?? "The current version has not been approved yet.", approval ? "" : expired ? "Approve the checks again in this panel. An approval lasts 24 hours." : moved ? "Approve the checks again in this panel. The checks have not changed." : "Answer any open questions, save the checks, then approve them in this panel.");
+  add("mission", "Approval", approval ? "ready" : "blocked", approval ? "The current version is approved." : expired ? `This approval is more than ${expLabel} old, or its time could not be read.` : moved ? "Where these checks run changed after they were approved." : { EMPTY: "No checks are saved yet.", STALE: "The ticket changed after these checks were saved.", MODE_CHANGED: "The approval was given for a different kind of run.", NEEDS_CLARIFICATION: "Open questions need answers first." }[state.status] ?? "The current version has not been approved yet.", approval ? "" : expired ? `Approve the checks again in this panel. An approval lasts ${expLabel} (configurable in Setup).` : moved ? "Approve the checks again in this panel. The checks have not changed." : "Answer any open questions, save the checks, then approve them in this panel.");
   const unsupported = (m?.criteria ?? []).flatMap((c, i) => evidenceRequirement(c) ? [] : [i + 1]);
   if (mode !== "BROWSER_AGENT") add("criteria", "Check wording", "unknown", "The wording of checks is only looked at for browser-agent runs, which this site is not set to use.", "Ask whoever set up ReadyCheck for your site which kind of run is intended. Changing it means approving the checks again.");
   else add("criteria", "Check wording", !n || unsupported.length ? "blocked" : "ready", !n ? "No saved checks to look at." : unsupported.length ? (unsupported.length === 1 ? "Check " + unsupported[0] + " is" : "Checks " + unsupported.join(", ") + " are") + " written in your own words, so a browser run may not be able to confirm " + (unsupported.length === 1 ? "it." : "them.") : (n === 1 ? "The 1 check is" : "All " + n + " checks are") + " worded so a browser run can confirm " + (n === 1 ? "it" : "them") + ". This looks at the wording only, not at whether the app works.", !n || unsupported.length ? 'Choose \u201CEdit checks\u201D and add checks with the picker, or word them as See "text" or From "before", click "control", then see "after". Then save.' : "");
@@ -3134,9 +3378,11 @@ async function json(path, optional = false) {
   return r.json();
 }
 var kvStore = { get: (key) => import_kvs3.kvs.get(key), set: (key, value) => import_kvs3.kvs.set(key, value), delete: (key) => import_kvs3.kvs.delete(key), deleteSecret: (key) => import_kvs3.kvs.deleteSecret(key), create: (key, value) => import_kvs3.kvs.set(key, value, { keyPolicy: "FAIL_IF_EXISTS" }) };
+var projectConfig = createProjectConfigService({ store: kvStore });
 var service = createReviewService({
   executionMode: activeExecutionMode,
   runTarget: (issue) => readOwnConfig(kvStore, issue.projectKey ?? issue.key.split("-")[0]),
+  approvalExpiry: async (issue) => (await projectConfig.get(issue.projectKey ?? issue.key.split("-")[0]).catch(() => null))?.approvalExpiryHours,
   store: kvStore,
   readIssue: async (id) => {
     const i = await json(import_api3.route`/rest/api/3/issue/${id}?fields=summary,description,status,project`);
@@ -3147,7 +3393,6 @@ var service = createReviewService({
     return p.permissions?.EDIT_ISSUES?.havePermission === true;
   }
 });
-var projectConfig = createProjectConfigService({ store: kvStore });
 var hostedSetup = createHostedSetup({ store: kvStore, projectConfig, enabled: () => process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true", remote: async (path, body) => {
   const r = await (0, import_api3.invokeRemote)("readycheck-onboarding", { path: hostedPath(path), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw Error("ReadyCheck's browser could not be reached to confirm the connection. Refresh in a few minutes.");
@@ -3167,17 +3412,22 @@ function mergedPolicy(cfg) {
 }
 async function enrich(data) {
   const pKey = data.issue.projectKey ?? data.issue.key.split("-")[0];
-  const [exec, checks, cfg, remoteLinks, staleNotice] = await Promise.all([
+  const hostedSetupOn = process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true";
+  const [exec, checks, cfg, remoteLinks, staleNotice, allowance, cfgOwn, testAccount, customerSetup] = await Promise.all([
     executionStatus(data.issue.id, { paginate: true }),
     instantChecks.list(data.issue.id),
     projectConfig.get(pKey).catch(() => null),
     json(import_api3.route`/rest/api/3/issue/${data.issue.id}/remotelink`, true).catch(() => []),
-    kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(() => null)
+    kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(() => null),
+    customer.allowance().catch(() => ({ remaining: 0, limit: 0, executionEnabled: false })),
+    readOwnConfig(kvStore, pKey).catch(() => null),
+    readTestAccount(kvStore, pKey).catch(() => null),
+    hostedSetupOn ? hostedSetup.status(pKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })) : Promise.resolve(null)
   ]);
   const effPolicy = mergedPolicy(cfg);
   data.execution = exec;
-  data.customerAllowance = { ...await customer.allowance(), installationId: (0, import_api3.getAppContext)().installationAri.installationId };
-  const cfgOwn = await readOwnConfig(kvStore, pKey).catch(() => null), own = ownRunnerEnabled() ? cfgOwn : null;
+  data.customerAllowance = { ...allowance, installationId: (0, import_api3.getAppContext)().installationAri.installationId };
+  const own = ownRunnerEnabled() ? cfgOwn : null;
   data.runTargetChangedAt = cfgOwn?.changedAt ?? null;
   const runner = own?.executionMode === "OWN_RUNNER" ? await ownRunners.status(pKey).catch(() => null) : null, paired = runner?.state === "PAIRED";
   data.ownRunner = own?.executionMode === "OWN_RUNNER" ? { executionMode: "OWN_RUNNER", targetUrl: own.targetUrl, evidencePolicy: own.evidencePolicy, allowSubmissions: own.allowSubmissions, revision: own.revision, changedAt: own.changedAt, paired, lastSeen: paired ? runner.lastSeen ?? null : null, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : null;
@@ -3186,13 +3436,12 @@ async function enrich(data) {
   data.judgeRequestAvailable = judgeRequest.available((0, import_api3.getAppContext)().installationAri.installationId);
   data.instantChecks = checks;
   data.projectConfig = cfg;
-  data.testAccount = await readTestAccount(kvStore, pKey).catch(() => null);
+  data.testAccount = testAccount;
   data.demoPreviews = DEMO_PREVIEWS;
   if (anyHostEnabled()) data.anyHost = true;
   data.linkedContext = extractPreviewContext(data.issue, remoteLinks);
   data.staleNotice = data.status === "STALE" ? staleNotice : null;
   if (aiDraftEnabled()) data.aiDraft = await aiDraft.status(data.issue.id, data).catch(() => null);
-  const customerSetup = process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true" ? await hostedSetup.status(pKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })) : null;
   data.readiness = readinessOf(data, { customer: data.ownRunner ? { state: "OWN_RUNNER" } : customerSetup, policy: effPolicy, mode: activeExecutionMode(), secretConfigured: (process.env.READYCHECK_RUNNER_SECRET ?? "").length >= 32 });
   return data;
 }
@@ -3315,7 +3564,7 @@ init_project_config();
 
 // forge/src/privacy/records.mjs
 var JOB = /^(customer-job-v1:|execution-v1:|scripted-execution-v1:)([1-9]\d*)$/;
-var CONTENT = /^(privacy-rehearsal-v[12]$|privacy-report-lock-v1:|privacy-report-v1:|review-v1:|check-suggestion-v1:|instant-check-v1:|stale-notice-v1:|project-config-v1:|site-token-v1:|site-check-v1:|project-test-account-v1:|signin-test-v1:|signin-test-last-v1:|signin-rate-v1:|hosted-setup-v1:|ai-draft-v1:|ai-draft-lease-v1:|own-runner-(?:config|code|id|seen|nonce|pair-fail|pending)-v1:|own-runner-v1:|customer-job-v1:\d+:(?:result|shot|frame:[0-7]|cred-fetched|totp-fetched|claimed)$|(?:scripted-)?execution-v1:result:)/;
+var CONTENT = /^(privacy-rehearsal-v[12]$|privacy-report-lock-v1:|privacy-report-v1:|review-v1:|check-suggestion-v1:|instant-check-v1:|stale-notice-v1:|project-config-v1:|site-token-v1:|site-check-v1:|project-test-account-v1:|signin-test-v1:|signin-test-last-v1:|signin-rate-v1:|hosted-setup-v1:|ai-draft-v1:|ai-draft-lease-v1:|panel-added-v1:|own-runner-(?:config|code|id|seen|nonce|pair-fail|pending)-v1:|own-runner-v1:|customer-job-v1:\d+:(?:result|shot|frame:[0-7]|cred-fetched|totp-fetched|claimed)$|(?:scripted-)?execution-v1:result:)/;
 function classify(key) {
   if (/^decision:[-a-zA-Z0-9]{1,80}:(run|question|answer|result|revoked)$/.test(key)) return "CONTENT";
   if (JOB.test(key)) return "RESERVATION";
@@ -3628,7 +3877,7 @@ function createCallbackHandler({ secrets: secrets3, store: store4, identity: ide
       const target = args.jobKind === "CUSTOMER" ? customer2 : null;
       if (["admit", "credentials", "totp", "frame"].includes(action) && !target) throw Error("Customer admission required");
       if (await (target ? target.projectForJob(args) : projectForJob(args)) !== projectKey) throw Error("Job belongs to another project");
-      if (action === "complete" && !["SONNET", "GEMINI"].includes(args.result?.provenance)) throw Error("Recorded evidence cannot become a live result");
+      if (action === "complete" && !["SONNET", "GEMINI", "DETERMINISTIC"].includes(args.result?.provenance)) throw Error("Recorded evidence cannot become a live result");
       return (target ?? execution2)[action](args);
     };
     for (const action of SIGN_IN_TEST_ACTIONS) service2[action] = async (args) => {
@@ -3806,7 +4055,7 @@ function createSignInTestService({ store: store4, secrets: secrets3, canAdminist
 }
 
 // forge/src/review/sign-in-test-callbacks.mjs
-var sameText = (a, b) => {
+var sameText2 = (a, b) => {
   if (typeof a !== "string" || typeof b !== "string") return false;
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && (0, import_node_crypto17.timingSafeEqual)(x, y);
@@ -3825,7 +4074,7 @@ function createSignInTestCallbacks({ store: store4, secrets: secrets3, previewUr
     const r = await readSignInRecord(store4, input.projectKey, input.requestId);
     if (!r || r.setupRevision !== input.setupRevision) throw Error("Unknown sign-in test");
     const key = signInTestKey(r.projectKey, r.n);
-    if (withToken && !sameText(input.token, (await secrets3.get(key))?.token)) throw Error("Invalid sign-in test credential");
+    if (withToken && !sameText2(input.token, (await secrets3.get(key))?.token)) throw Error("Invalid sign-in test credential");
     await check(r);
     return { r, key };
   }
@@ -3953,16 +4202,320 @@ init_project_config();
 init_site_token();
 
 // forge/src/dashboard/service.mjs
+init_requirement_notes();
 init_core();
 init_service();
 init_version();
 
 // forge/src/dashboard/setup-steps.mjs
 init_project_config();
+init_presentation();
 var statusMatch = (statuses, qaStatus) => Array.isArray(statuses) ? statuses.includes(qaStatus) : null;
 
 // forge/src/dashboard/service.mjs
 init_presentation();
+
+// forge/src/review/requirement-coverage.mjs
+init_behavior_intent();
+init_requirement_notes();
+init_check_shapes();
+init_presentation();
+var MAX_RAW2 = 2e3;
+var HEADING_MARK2 = /^(?:#{1,6}\s+|h[1-6]\.\s+)/i;
+var AC_TITLE2 = /^(?:acceptance\s+criteria|acceptance\s+tests?|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)$/i;
+var OTHER_TITLE2 = /^(?:notes?|technical\s+notes?|implementation(?:\s+notes)?|out\s+of\s+scope|background|context|description|design|dependencies|links?|resources|test(?:ing)?\s+notes|scope|summary|user\s+story|story|details|(?:open\s+)?questions|preview|problem|goal|why|steps\s+to\s+reproduce)$/i;
+var INLINE_AC2 = /^(?:acceptance\s+criteria|a\.?c\.?)\s*:\s*(\S.*)$/i;
+var NOT_CRITERION2 = /^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
+var ABBREV = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|st|no|fig|approx|v\d+|[a-z])$/i;
+var URL_TAIL = /https?:\/\/\S+$/i;
+var stripBullet2 = (s) => String(s ?? "").replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim();
+var titleOf = (line) => line.replace(HEADING_MARK2, "").replace(/\*+|_{2,}/g, "").trim();
+var wordCount = (text) => String(text ?? "").split(/\s+/).filter(Boolean).length;
+var normQuotes = (s) => String(s ?? "").replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
+var normKey = (s) => normQuotes(s).toLowerCase();
+function headingOf2(line) {
+  const t = titleOf(line), bare = t.replace(/\s*:\s*$/, "");
+  if (AC_TITLE2.test(bare)) return "AC";
+  if (HEADING_MARK2.test(line) || OTHER_TITLE2.test(bare) || /:$/.test(t) && wordCount(bare) <= 5) return "OTHER";
+  return "";
+}
+function splitParagraphIntoBehaviors(paragraph) {
+  const text = normQuotes(paragraph);
+  if (!text) return [];
+  const parts = [];
+  let start = 0, inQuote = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      inQuote = !inQuote;
+      continue;
+    }
+    if (inQuote) continue;
+    if ((ch === "." || ch === "!") && i + 2 < text.length && /\s/.test(text[i + 1])) {
+      const before = text.slice(start, i);
+      const rest = text.slice(i + 1).replace(/^\s+/, "");
+      if (!rest || !/^[A-Z0-9"'(]/.test(rest)) continue;
+      if (ch === "." && (ABBREV.test(before) || URL_TAIL.test(before) || /\d$/.test(before) && /^\d/.test(rest))) continue;
+      const seg = text.slice(start, i + 1).trim();
+      if (seg) {
+        parts.push(seg);
+        start = i + 1;
+        while (start < text.length && /\s/.test(text[start])) start++;
+        i = start - 1;
+      }
+      continue;
+    }
+    if (ch === ";" && i + 2 < text.length && /\s/.test(text[i + 1])) {
+      const left = text.slice(start, i).trim(), right = text.slice(i + 1).trim();
+      if (wordCount(left) >= 3 && wordCount(right) >= 3) {
+        parts.push(left);
+        start = i + 1;
+        while (start < text.length && /\s/.test(text[start])) start++;
+        i = start - 1;
+      }
+    }
+  }
+  const tail = text.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts.length ? parts : [text];
+}
+function splitTicketRequirements(description) {
+  const rawLines = String(description ?? "").split(/\r?\n+|\u2028|\u2029/).map(stripBullet2).filter(Boolean);
+  const items = rawLines.map((line, i) => ({ line, i, heading: headingOf2(line), inline: INLINE_AC2.exec(titleOf(line))?.[1] ?? "" }));
+  const under = [];
+  let inAc = false, hasAc = false;
+  for (const it of items) {
+    if (it.inline) {
+      inAc = hasAc = true;
+      under.push({ ...it, line: it.inline });
+      continue;
+    }
+    if (it.heading) {
+      inAc = it.heading === "AC";
+      hasAc ||= inAc;
+      continue;
+    }
+    if (inAc) under.push(it);
+  }
+  const pool = hasAc ? under : items.filter((it) => !it.heading);
+  const minWords = hasAc ? 2 : 3;
+  const out = [], seen = /* @__PURE__ */ new Set();
+  for (const it of pool) {
+    for (const seg of splitParagraphIntoBehaviors(it.line)) {
+      const clean = seg.slice(0, MAX_RAW2).trim();
+      const k = normKey(clean);
+      if (!clean || isFixtureNote(clean) || wordCount(clean) < minWords || NOT_CRITERION2.test(clean) || headingOf2(clean) || seen.has(k)) continue;
+      seen.add(k);
+      out.push(clean);
+    }
+  }
+  return { requirements: out.slice(0, MAX_CHECKS), cut: out.length > MAX_CHECKS };
+}
+var ACTION_REQ = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|toggl(?:e|es|ed|ing)|filter(?:s|ed|ing)?|clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|remov(?:e|es|ed|ing)|delet(?:e|es|ed|ing)|add(?:s|ed|ing)?|submit(?:s|ted|ting)?|typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|search(?:es|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|switch(?:es|ed|ing)?|apply|applies|applied|applying)\b/i;
+var HIDE_REQ = /\b(?:hid(?:e|es|den|ing)|remov(?:e|es|ed|ing)|disappear(?:s|ed|ing)?|no\s+longer|gone|absent|not\s+shown|not\s+visible|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|without)\b/i;
+var CLEAR_REQ = /\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|all\s+products|full\s+(?:catalogue|catalog|list)|back\s+to\s+(?:all|\d+))\b/i;
+var CONSOLE_ERR_REQ = /\b(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js|page|runtime)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\b/i;
+var FAILED_REQ_REQ = /\b(?:no|zero|0)\s+(?:failed|failing|broken|4xx|5xx|4xx\/5xx)\s+(?:http\s+|network\s+|api\s+)?(?:requests?|responses?|calls?)\b/i;
+var CONTROL_BEFORE_QUOTE = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|toggl(?:e|es|ed|ing)|fill(?:s|ed|ing)?)\s+(?:on\s+)?(?:the\s+)?(?:(?:button|link|tab|option|filter|checkbox|toggle|field|input|control)\s+)?$/i;
+function unquotedNorm(text) {
+  return normQuotes(text).replace(/"/g, "").toLowerCase();
+}
+function mentions(reqPlain, phrase) {
+  const p = unquotedNorm(phrase);
+  if (!p || p.length < 2) return false;
+  const idx = reqPlain.indexOf(p);
+  if (idx < 0) return false;
+  const before = idx > 0 ? reqPlain[idx - 1] : " ";
+  const after = idx + p.length < reqPlain.length ? reqPlain[idx + p.length] : " ";
+  return !/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after);
+}
+var GENERIC_ITEM = /^(?:the|a|an|all|some|any|each|every|other|initial|current|matching|available|visible|remaining|filtered|new|old|all\s+three|all\s+\d+|a\s+count|count|list|catalogue|catalog|page|screen|products?|items?|results?|button|link|filter|text|message|details?)$/i;
+function cleanObligationLabel(raw) {
+  return normQuotes(raw).replace(/^["']|["']$/g, "").replace(/^(?:and|or|plus|with|including|count\s+of|a\s+count\s+of|the\s+count\s+of|total\s+of)\s+/i, "").replace(/[.,;:!?]+$/, "").trim();
+}
+function isPlausibleItem(label) {
+  if (!label || label.length < 2 || label.length > 80) return false;
+  if (GENERIC_ITEM.test(label)) return false;
+  if (/^(?:and|or|with|then|when|after|before|from|to|in|on|at|by|for|that|which)\b/i.test(label)) return false;
+  return true;
+}
+function extractObligations(reqText) {
+  const text = normQuotes(reqText);
+  const out = [], seen = /* @__PURE__ */ new Set();
+  const add = (raw, kind = "see") => {
+    const label = cleanObligationLabel(raw);
+    if (!isPlausibleItem(label)) return;
+    const k = `${kind}:${label.toLowerCase()}`;
+    const seeKey = `see:${label.toLowerCase()}`;
+    if (kind === "hide" && seen.has(seeKey)) {
+      const idx = out.findIndex((o) => o.kind === "see" && o.label.toLowerCase() === label.toLowerCase());
+      if (idx >= 0) out.splice(idx, 1);
+      seen.delete(seeKey);
+    }
+    if (seen.has(k) || seen.has(`hide:${label.toLowerCase()}`)) return;
+    seen.add(k);
+    out.push({ label, kind });
+  };
+  for (const m of text.matchAll(/\b(?:hid(?:e|es|ing)|remov(?:e|es|ing)|exclud(?:e|es|ing)|no\s+longer\s+shows?)\s+(?:"([^"\n]{2,80})"|((?:the\s+)?[A-Za-z0-9][A-Za-z0-9' -]{1,50}?))(?=\s+(?:and|or|while|when|then|with|showing|displays?|shows?)\b|[,.;!?]|$)/gi)) {
+    const raw = (m[1] || m[2] || "").replace(/^the\s+/i, "").trim();
+    if (raw && wordCount(raw) <= 5) add(raw, "hide");
+  }
+  for (const m of text.matchAll(/"([^"\n]{2,80})"/g)) {
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    if (CONTROL_BEFORE_QUOTE.test(before) || m[1] === impliedControl(text)) continue;
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
+    const isNegAfter = /^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
+    add(m[1], isNegAfter ? "hide" : "see");
+  }
+  for (const m of text.matchAll(/\b(?:lists?|shows?|displays?|contains?|includes?|named|featuring)\s+([^.;!?]+)/gi)) {
+    let clause = m[1].split(/\s*,?\s+(?:with\s+(?:a\s+)?(?:count|total|label|badge|header|message)|with\s+"|and\s+(?:hides?|removes?|shows?\s+a\s+count|updates?|filters?)|when\b|after\b|while\b|so\s+that\b)/i)[0];
+    if (!clause) continue;
+    if (clause.includes(":")) {
+      const afterColon = clause.slice(clause.indexOf(":") + 1).trim();
+      if (/,|\band\b/i.test(afterColon)) clause = afterColon;
+    }
+    if (/,|\band\b/i.test(clause)) {
+      const chunks = clause.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((c) => c.trim()).filter(Boolean);
+      if (chunks.length >= 2) {
+        for (const ch of chunks) {
+          const stripped = ch.replace(/^(?:the|a|an)\s+/i, "").trim();
+          const isQuoted = /^"[^"]+"$/.test(ch);
+          const isCount = /^\d+\s+[a-z]+/i.test(stripped);
+          const isNamed = /^[A-Z][A-Za-z0-9'-]*(?:\s+[A-Z][A-Za-z0-9'-]*){0,3}$/.test(stripped);
+          if ((isQuoted || isCount || isNamed) && wordCount(stripped) <= 5) add(stripped, "see");
+        }
+      }
+    }
+  }
+  for (const m of text.matchAll(/\b(?:including|such\s+as)\s+([^.;!?]+)/gi)) {
+    const chunks = m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((c) => c.trim()).filter(Boolean);
+    for (const ch of chunks) {
+      const stripped = ch.replace(/^(?:the|a|an)\s+/i, "").trim();
+      if ((/^"[^"]+"$/.test(ch) || /^[A-Z][A-Za-z0-9'-]*(?:\s+[A-Z][A-Za-z0-9'-]*){0,3}$/.test(stripped)) && wordCount(stripped) <= 5) {
+        add(stripped, "see");
+      }
+    }
+  }
+  for (const m of text.matchAll(/\b(\d+\s+(?:products?|items?|results?|orders?|cards?|entries|rows))\b/gi)) {
+    add(m[1], "see");
+  }
+  return out;
+}
+function checkCoversObligation(parsed, rawCheck, ob, reqIsAction) {
+  const label = ob.label;
+  if (ob.kind === "hide") {
+    if (["CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE", "NOT_SEE"].includes(parsed.kind)) {
+      if (mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see)) return true;
+      const obWords = unquotedNorm(label).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !["the", "sold", "out", "item", "product"].includes(w));
+      const seeWords = unquotedNorm(parsed.see).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+      if (obWords.some((w) => seeWords.includes(w))) return true;
+    }
+    return false;
+  }
+  if (parsed.kind === "SEE") {
+    if (reqIsAction) return false;
+    return mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see);
+  }
+  if (["CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_STILL_SEE"].includes(parsed.kind)) {
+    if (!reqIsAction && !parsed.kind.endsWith("_STILL_SEE")) return false;
+    return mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see);
+  }
+  if (parsed.kind === "URL_CONTAINS" || parsed.kind === "CLICK_THEN_URL") {
+    return Boolean(parsed.path) && (mentions(unquotedNorm(parsed.path), label) || mentions(unquotedNorm(label), parsed.path) || unquotedNorm(parsed.path) === unquotedNorm(label));
+  }
+  return unquotedNorm(rawCheck) === unquotedNorm(label);
+}
+function checkMatchesRequirement(parsed, rawCheck, reqText) {
+  const reqPlain = unquotedNorm(reqText);
+  const rawPlain = unquotedNorm(rawCheck);
+  if (reqPlain === rawPlain) return true;
+  const isAction = ACTION_REQ.test(reqPlain) || hasBehavior(reqText);
+  const isHide = HIDE_REQ.test(reqPlain);
+  const isClear = CLEAR_REQ.test(reqPlain);
+  if (parsed.kind === "SEE") {
+    if (isAction || isHide) return false;
+    return mentions(reqPlain, parsed.see);
+  }
+  if (parsed.kind === "NOT_SEE") {
+    return isHide && mentions(reqPlain, parsed.see);
+  }
+  if (parsed.kind === "CLICK_THEN_SEE") {
+    const hasControl = mentions(reqPlain, parsed.click);
+    const hasSee = mentions(reqPlain, parsed.see);
+    const controlIsClear = CLEAR_REQ.test(unquotedNorm(parsed.click));
+    if (isClear && !controlIsClear && !hasControl) return false;
+    if (controlIsClear && isClear) return hasControl || hasSee || /\b(?:products?|items?|all|list|catalogue|catalog)\b/.test(reqPlain);
+    if (hasControl && hasSee) return true;
+    if (hasControl && isAction) return true;
+    if (isAction && !isClear && hasSee) return true;
+    return false;
+  }
+  if (parsed.kind === "CLICK_THEN_NO_LONGER_SEE" || parsed.kind === "FILL_THEN_NO_LONGER_SEE") {
+    const control = parsed.click ?? parsed.fill ?? "";
+    const hasControl = mentions(reqPlain, control);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (isHide && (hasSee || hasControl)) return true;
+    if (hasControl && hasSee) return true;
+    return false;
+  }
+  if (parsed.kind === "CLICK_THEN_STILL_SEE" || parsed.kind === "FILL_THEN_STILL_SEE") {
+    const control = parsed.click ?? parsed.fill ?? "";
+    const hasControl = mentions(reqPlain, control);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (hasSee && (hasControl || isAction || !isHide)) return true;
+    return false;
+  }
+  if (parsed.kind === "FILL_THEN_SEE") {
+    const hasField = mentions(reqPlain, parsed.fill);
+    const hasVal = Boolean(parsed.value) && mentions(reqPlain, parsed.value);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (isAction && (hasField || hasVal || hasSee)) return true;
+    if (hasField && hasSee) return true;
+    return false;
+  }
+  if (parsed.kind === "NO_CONSOLE_ERRORS") return CONSOLE_ERR_REQ.test(reqPlain);
+  if (parsed.kind === "NO_FAILED_REQUESTS") return FAILED_REQ_REQ.test(reqPlain);
+  if (parsed.kind === "URL_CONTAINS") return Boolean(parsed.path) && reqPlain.includes(unquotedNorm(parsed.path));
+  if (parsed.kind === "CLICK_THEN_URL") {
+    const hasPath = Boolean(parsed.path) && reqPlain.includes(unquotedNorm(parsed.path));
+    const hasControl = mentions(reqPlain, parsed.click);
+    return hasPath || hasControl && isAction;
+  }
+  return false;
+}
+function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = false } = {}) {
+  const checks = (Array.isArray(savedChecks) ? savedChecks : []).map((c, i) => ({ num: i + 1, text: String(c ?? "").trim(), parsed: parseCheck(c) })).filter((c) => c.text);
+  const reqPlain = unquotedNorm(text);
+  const reqIsAction = ACTION_REQ.test(reqPlain) || hasBehavior(text);
+  const matchedObjs = recordedNotCovered ? [] : checks.filter((c) => checkMatchesRequirement(c.parsed, c.text, text));
+  const matchedChecks = matchedObjs.map(({ num, text: check }) => ({ num, check }));
+  const obligations = extractObligations(text);
+  const missingObligations = recordedNotCovered || !matchedChecks.length ? [] : obligations.filter((ob) => !checks.some((c) => checkCoversObligation(c.parsed, c.text, ob, reqIsAction))).map((ob) => ob.kind === "hide" ? `hides ${ob.label}` : ob.label);
+  const status = !matchedChecks.length ? needsPerson(text) ? "needs_person" : "unchecked" : missingObligations.length > 0 ? "partial" : "matched";
+  return { text, status, matchedChecks, missingObligations, recordedNotCovered: Boolean(recordedNotCovered) };
+}
+function mapRequirementsToChecks(description, savedChecks = [], recordedNotCovered = []) {
+  const { requirements, cut } = splitTicketRequirements(description);
+  const omitted = Array.isArray(recordedNotCovered) ? recordedNotCovered.map((t) => String(t ?? "").trim()).filter((t) => t && !isFixtureNote(t)) : [];
+  const omittedKeys = new Set(omitted.map(normKey));
+  const reqList = [...requirements];
+  const seen = new Set(reqList.map(normKey));
+  for (const o of omitted) {
+    const k = normKey(o);
+    if (!seen.has(k)) {
+      seen.add(k);
+      reqList.push(o);
+    }
+  }
+  const items = reqList.map((text) => evaluateRequirement(text, savedChecks, { recordedNotCovered: omittedKeys.has(normKey(text)) }));
+  const matchedCount = items.filter((i) => i.status === "matched").length;
+  const partialCount = items.filter((i) => i.status === "partial").length;
+  const uncheckedCount = items.filter((i) => i.status === "unchecked").length;
+  const needsPersonCount = items.filter((i) => i.status === "needs_person").length;
+  return { items, matchedCount, mappedCount: matchedCount, partialCount, uncheckedCount, needsPersonCount, total: items.length, cut };
+}
+
+// forge/src/dashboard/service.mjs
 function statusNames(body) {
   if (!Array.isArray(body)) return null;
   const out = [], seen = /* @__PURE__ */ new Set();
@@ -3975,12 +4528,47 @@ function statusNames(body) {
   }
   return out.length ? out : null;
 }
-var BOARD_LIMIT = 25;
-function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = [], hostedJobs = [], staleNotice = null, runTarget = null, now = Date.now() }) {
+var BOARD_LIMIT = 100;
+function extractSprintName(fields) {
+  const raw = fields?.sprint ?? fields?.customfield_10020;
+  if (!raw) return null;
+  const list = Array.isArray(raw) ? raw : [raw];
+  const objs = list.filter((s) => s && typeof s === "object" && typeof s.name === "string" && s.name.trim());
+  if (!objs.length) return null;
+  const active = objs.find((s) => String(s.state ?? "").toLowerCase() === "active");
+  return (active ?? objs[objs.length - 1]).name.trim();
+}
+function extractFixVersions(fields) {
+  const list = Array.isArray(fields?.fixVersions) ? fields.fixVersions : [];
+  return [...new Set(list.map((v) => typeof v === "string" ? v.trim() : typeof v?.name === "string" ? v.name.trim() : "").filter(Boolean))];
+}
+function provedNothingJob(job) {
+  const verdict = job?.result?.verdict ?? job?.status;
+  if (verdict !== "INCONCLUSIVE") return false;
+  const ev = job?.result?.evidence;
+  return !Array.isArray(ev) || !ev.length || ev.every((e) => typeof e === "string" && e.startsWith("Execution stopped"));
+}
+function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = [], hostedJobs = [], staleNotice = null, runTarget = null, expiryHours = APPROVAL_HOURS, now = Date.now() }) {
   const current = reviewState?.current ?? null;
   const reviewStatus = reviewState?.status ?? statusOf(current, issue);
   const missionVersion = current?.mission?.version ?? null;
+  const recordedNotCoveredList = Array.isArray(current?.notCovered) ? current.notCovered.filter((t) => typeof t === "string" && t.trim() && !isFixtureNote(t)) : [];
+  const recordedNotCovered = recordedNotCoveredList.length;
+  const examplesOnly = current?.checksFrom === "EXAMPLES";
+  const coverageReviewed = !examplesOnly && recordedNotCovered === 0 && current?.coverageReviewed === true;
+  let detectedGapCount = recordedNotCovered;
+  if (current && !examplesOnly && !coverageReviewed && issue?.description) {
+    try {
+      const cov = mapRequirementsToChecks(String(issue.description), current.mission?.criteria ?? [], recordedNotCoveredList);
+      detectedGapCount = Math.max(recordedNotCovered, cov.uncheckedCount + cov.partialCount);
+    } catch {
+    }
+  }
+  const coverage = !current ? null : examplesOnly ? "DEMO" : recordedNotCovered > 0 ? "PARTIAL" : coverageReviewed ? "REVIEWED" : "UNKNOWN";
+  const notCoveredCount = coverage === "PARTIAL" ? recordedNotCovered : coverage === "REVIEWED" ? 0 : null;
   const currentInstant = instantChecks4.slice().reverse().find((r) => r.missionVersion === missionVersion && r.approvalRevision === reviewState?.revision) ?? null;
+  const latestJob = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision) ?? null;
+  const activeJob = latestJob?.status === "RUNNING" && !latestJob.result ? latestJob : null;
   const currentHosted = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision && j.result) ?? null;
   let latestVerdict = null, latestMode = null, latestAt = null, latestSummary = "", latestPreviewUrl = "";
   if (currentHosted && (!currentInstant || Date.parse(currentHosted.result.completedAt ?? currentHosted.startedAt) >= Date.parse(currentInstant.at))) {
@@ -3996,16 +4584,27 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     latestSummary = currentInstant.summary ?? "";
     latestPreviewUrl = currentInstant.previewUrl ?? "";
   }
-  let bucket = "NOT_STARTED", approvalLapsed2 = false;
+  let bucket = "NOT_STARTED", approvalLapsed2 = false, approvalMoved = false, repeatBuildRun = null;
   if (reviewStatus === "STALE") bucket = "STALE";
   else if (reviewStatus === "APPROVED") {
-    if (latestVerdict === "PASSED" && latestMode !== "FORGE_INSTANT_PREVIEW" && approvalLapsed({ at: current?.at, target: runTarget, now })) {
+    const lapse = current?.at ? approvalLapse({ at: current.at, target: runTarget, now, expiryHours }) : { expired: false, moved: false };
+    if (activeJob) bucket = "RUNNING";
+    else if (latestVerdict === "PASSED" && latestMode !== "FORGE_INSTANT_PREVIEW" && approvalLapsed({ at: current?.at, target: runTarget, now, expiryHours })) {
       bucket = "AWAITING_APPROVAL";
       approvalLapsed2 = true;
+      approvalMoved = lapse.moved;
+      if (currentHosted?.jobKind === "CUSTOMER" && currentHosted?.build && !provedNothingJob(currentHosted)) repeatBuildRun = currentHosted;
     } else if (latestVerdict === "PASSED") bucket = latestMode === "FORGE_INSTANT_PREVIEW" ? "NEEDS_BROWSER" : "VERIFIED_PASSED";
     else if (latestVerdict === "FAILED" || latestVerdict === "BLOCKED") bucket = "FAILED";
     else if (latestVerdict === "PARTIAL" || latestVerdict === "INCONCLUSIVE") bucket = "NEEDS_BROWSER";
-    else bucket = "APPROVED_PENDING_CHECK";
+    else {
+      repeatBuildRun = missionVersion ? hostedJobs.slice().reverse().find((j) => j.jobKind === "CUSTOMER" && j.missionVersion === missionVersion && j.build && !provedNothingJob(j)) ?? null : null;
+      if (lapse.expired || lapse.moved) {
+        bucket = "AWAITING_APPROVAL";
+        approvalLapsed2 = true;
+        approvalMoved = lapse.moved;
+      } else bucket = "APPROVED_PENDING_CHECK";
+    }
   } else if (reviewStatus === "DRAFT" || reviewStatus === "NEEDS_CLARIFICATION" || reviewStatus === "MODE_CHANGED") {
     bucket = "AWAITING_APPROVAL";
   }
@@ -4017,13 +4616,29 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     // In a Done status in Jira: listed, but not counted in the readiness figure.
     done: issue.statusCategory === "done",
     assignee: issue.assignee ?? "Unassigned",
+    sprint: typeof issue.sprint === "string" && issue.sprint.trim() ? issue.sprint.trim() : null,
+    fixVersions: Array.isArray(issue.fixVersions) ? issue.fixVersions.filter((v) => typeof v === "string" && v.trim()) : [],
     reviewStatus,
     revision: reviewState?.revision ?? 0,
     // The number people see; `revision` stays the raw history position.
     checksVersion: reviewState?.checksVersion ?? checksVersionOf(reviewState?.history ?? [], reviewState?.revision),
     criteriaCount: current?.mission?.criteria?.length ?? 0,
+    criteria: reviewStatus === "APPROVED" && Array.isArray(current?.mission?.criteria) ? current.mission.criteria.slice(0, 12) : [],
+    latestProvenance: currentHosted?.result?.provenance ?? null,
+    coverage,
+    coverageReviewed,
+    notCoveredCount,
+    detectedGapCount,
+    examplesOnly,
+    // Controlled same-build reruns are allowed when explicitly confirmed; never force a deploy hold.
+    awaitingNewBuild: false,
+    sameBuildTested: Boolean(repeatBuildRun),
+    repeatBuild: repeatBuildRun ? String(repeatBuildRun.build).slice(0, 10) : "",
     bucket,
+    activeRunId: activeJob?.id ?? null,
+    executionPhase: activeJob?.executionPhase ?? null,
     approvalLapsed: approvalLapsed2,
+    approvalMoved,
     latestVerdict,
     latestMode,
     latestAt,
@@ -4032,34 +4647,89 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     staleDetectedAt: reviewStatus === "STALE" ? staleNotice?.detectedAt ?? null : null
   };
 }
+function loadErrorRow(issue, reviewState = null, reason = "Saved ReadyCheck data could not be loaded.") {
+  const current = reviewState?.current ?? null;
+  const reviewStatus = reviewState?.status ?? "LOAD_ERROR";
+  return {
+    id: issue.id,
+    key: issue.key,
+    title: issue.title,
+    jiraStatus: issue.status,
+    done: issue.statusCategory === "done",
+    assignee: issue.assignee ?? "Unassigned",
+    sprint: typeof issue.sprint === "string" && issue.sprint.trim() ? issue.sprint.trim() : null,
+    fixVersions: Array.isArray(issue.fixVersions) ? issue.fixVersions.filter((v) => typeof v === "string" && v.trim()) : [],
+    reviewStatus,
+    revision: reviewState?.revision ?? 0,
+    checksVersion: reviewState?.checksVersion ?? checksVersionOf(reviewState?.history ?? [], reviewState?.revision),
+    criteriaCount: current?.mission?.criteria?.length ?? 0,
+    criteria: [],
+    latestProvenance: null,
+    coverage: null,
+    coverageReviewed: false,
+    notCoveredCount: null,
+    examplesOnly: false,
+    awaitingNewBuild: false,
+    repeatBuild: "",
+    bucket: "LOAD_ERROR",
+    loadError: true,
+    loadErrorReason: reason,
+    approvalLapsed: false,
+    approvalMoved: false,
+    latestVerdict: null,
+    latestMode: null,
+    latestAt: null,
+    latestSummary: "",
+    latestPreviewUrl: "",
+    staleDetectedAt: null
+  };
+}
 function countBuckets(rows) {
   const counts = {
     total: rows.length,
     verifiedPassed: 0,
+    partialPassed: 0,
+    unreviewedPassed: 0,
+    running: 0,
     failed: 0,
     stale: 0,
     needsBrowser: 0,
     approvedPendingCheck: 0,
+    waitingNewBuild: 0,
     awaitingApproval: 0,
+    lapsedPassed: 0,
+    loadError: 0,
     notStarted: 0
   };
   for (const r of rows) {
-    if (r.bucket === "VERIFIED_PASSED") counts.verifiedPassed++;
+    if (r.bucket === "VERIFIED_PASSED") {
+      if ((r.notCoveredCount ?? 0) > 0 || r.examplesOnly === true || r.coverage === "PARTIAL" || r.coverage === "DEMO") counts.partialPassed++;
+      else if (r.coverage === "UNKNOWN") counts.unreviewedPassed++;
+      else counts.verifiedPassed++;
+    } else if (r.bucket === "RUNNING") counts.running++;
     else if (r.bucket === "FAILED") counts.failed++;
     else if (r.bucket === "STALE") counts.stale++;
     else if (r.bucket === "NEEDS_BROWSER") counts.needsBrowser++;
-    else if (r.bucket === "APPROVED_PENDING_CHECK") counts.approvedPendingCheck++;
-    else if (r.bucket === "AWAITING_APPROVAL") counts.awaitingApproval++;
+    else if (r.bucket === "APPROVED_PENDING_CHECK") {
+      if (r.awaitingNewBuild === true) counts.waitingNewBuild++;
+      else counts.approvedPendingCheck++;
+    } else if (r.bucket === "AWAITING_APPROVAL") {
+      counts.awaitingApproval++;
+      if (r.approvalLapsed === true && r.latestVerdict === "PASSED") counts.lapsedPassed++;
+    } else if (r.bucket === "LOAD_ERROR") counts.loadError++;
     else counts.notStarted++;
   }
   return counts;
 }
-function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */ new Date()).toISOString()) {
+function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */ new Date()).toISOString(), { truncated = false } = {}) {
   const counts = countBuckets(rows);
   const open = rows.filter((r) => r.done !== true), readiness = { ...countBuckets(open), done: rows.length - open.length };
-  readiness.withChecks = readiness.total - readiness.notStarted;
+  readiness.withChecks = Math.max(0, readiness.total - readiness.notStarted - readiness.loadError);
   const blockers = rows.filter((r) => ["FAILED", "STALE"].includes(r.bucket)).map((r) => `${r.key} (${r.bucket === "STALE" ? "out of date: ticket changed since review" : r.latestVerdict})`);
-  const shipConfidence = counts.failed > 0 || counts.stale > 0 ? "BLOCKED" : counts.total > 0 && counts.verifiedPassed === counts.total ? "HIGH" : counts.verifiedPassed > 0 ? "PARTIAL" : "UNVERIFIED";
+  const anyPassed = counts.verifiedPassed > 0 || counts.partialPassed > 0 || counts.unreviewedPassed > 0;
+  const shipConfidence = counts.failed > 0 || counts.stale > 0 ? "BLOCKED" : counts.total > 0 && counts.loadError === 0 && counts.verifiedPassed === counts.total ? "HIGH" : anyPassed ? "PARTIAL" : "UNVERIFIED";
+  const sprints = [...new Set(rows.map((r) => r.sprint).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const fixVersions = [...new Set(rows.flatMap((r) => Array.isArray(r.fixVersions) ? r.fixVersions : []).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   return {
     projectKey,
     generatedAt: clock(),
@@ -4067,6 +4737,9 @@ function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */
     counts,
     readiness,
     limit: BOARD_LIMIT,
+    truncated: Boolean(truncated),
+    sprints,
+    fixVersions,
     blockers,
     config,
     rows
@@ -4083,17 +4756,34 @@ function createDashboardService({ listProjectIssues: listProjectIssues2, listPro
         return null;
       }
     };
-    const [config, issues, statuses, target] = await Promise.all([projectConfig4.get(k), listProjectIssues2(k), listProjectStatuses2 ? readStatuses() : null, runTarget(k).catch(() => null)]);
-    const rows = await Promise.all(issues.map(async (issue) => {
-      const [reviewState, instant, exec, staleNotice] = await Promise.all([
-        review3.load(issue.id).catch(() => ({ issue, sourceHash: issueFingerprint(issue), revision: 0, status: "EMPTY", current: null, history: [] })),
-        instantChecks4.list(issue.id).catch(() => []),
-        executionStatus2(issue.id).catch(() => ({ jobs: [] })),
-        staleStore.get(`stale-notice-v1:${issue.id}`).catch(() => null)
-      ]);
-      return classifyIssueRow({ issue, reviewState, instantChecks: instant, hostedJobs: exec?.jobs ?? [], staleNotice, runTarget: target, now: Date.parse(clock()) || Date.now() });
-    }));
-    const board = summarizeBoard(k, rows, config, clock);
+    const [config, listed, statuses, target] = await Promise.all([projectConfig4.get(k), listProjectIssues2(k), listProjectStatuses2 ? readStatuses() : null, runTarget(k).catch(() => null)]);
+    const issues = Array.isArray(listed) ? listed : listed?.issues ?? [];
+    const truncated = Boolean(!Array.isArray(listed) && listed?.truncated);
+    const rows = [];
+    const loadReview = (issue) => typeof review3.loadSummary === "function" ? review3.loadSummary(issue) : review3.load(issue.id);
+    const capture = (p) => Promise.resolve(p).then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }));
+    for (let i = 0; i < issues.length; i += 15) {
+      const batch = await Promise.all(issues.slice(i, i + 15).map(async (issue) => {
+        const reviewRes = await capture(loadReview(issue));
+        if (!reviewRes.ok) return loadErrorRow(issue, null, "Could not load saved checks for this ticket.");
+        const reviewState = reviewRes.value;
+        if (!reviewState?.current && reviewState?.status === "EMPTY") {
+          return classifyIssueRow({ issue, reviewState, instantChecks: [], hostedJobs: [], staleNotice: null, runTarget: target, expiryHours: config?.approvalExpiryHours, now: Date.parse(clock()) || Date.now() });
+        }
+        const needStale = reviewState?.status === "STALE";
+        const [instantRes, execRes, staleNotice] = await Promise.all([
+          capture(instantChecks4.list(issue.id)),
+          capture(executionStatus2(issue.id)),
+          needStale ? staleStore.get(`stale-notice-v1:${issue.id}`).catch(() => null) : Promise.resolve(null)
+        ]);
+        if (!execRes.ok || !instantRes.ok) {
+          return loadErrorRow(issue, reviewState, "Could not load saved browser results for this ticket.");
+        }
+        return classifyIssueRow({ issue, reviewState, instantChecks: instantRes.value, hostedJobs: execRes.value?.jobs ?? [], staleNotice, runTarget: target, expiryHours: config?.approvalExpiryHours, now: Date.parse(clock()) || Date.now() });
+      }));
+      rows.push(...batch);
+    }
+    const board = summarizeBoard(k, rows, config, clock, { truncated });
     const statusCounts = {};
     for (const i of issues) if (typeof i.status === "string") statusCounts[i.status] = (statusCounts[i.status] ?? 0) + 1;
     return listProjectStatuses2 ? { ...board, statuses, statusCounts, qaStatusInProject: statusMatch(statuses, config.qaStatus) } : board;
@@ -4161,7 +4851,7 @@ var panelKey = () => {
 async function addMissingPanels(issues, key) {
   if (!key) return;
   const marks = await Promise.all(issues.map((i) => import_kvs6.kvs.get(`panel-added-v1:${i.id}`).then((v) => v ? String(i.id) : null).catch(() => null)));
-  const todo = ticketsNeedingPanel(issues, new Set(marks.filter(Boolean)));
+  const todo = ticketsNeedingPanel(issues, new Set(marks.filter(Boolean))).slice(0, 5);
   await Promise.allSettled(todo.map(async (i) => {
     const r = await (0, import_api6.asUser)().requestJira(import_api6.route`/rest/api/3/issue/${i.key}/properties/${encodeURIComponent(key)}`, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify([panelEntry()]) });
     if (r.ok) await import_kvs6.kvs.set(`panel-added-v1:${i.id}`, true);
@@ -4170,12 +4860,26 @@ async function addMissingPanels(issues, key) {
 async function listProjectIssues(projectKey) {
   const jql = `project = "${projectKey}" ORDER BY updated DESC`;
   const key = panelKey();
-  const path = key ? import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype&properties=${key}` : import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype`;
-  const r = await (0, import_api6.asUser)().requestJira(path, { method: "GET", headers: { Accept: "application/json" } });
-  if (!r.ok) throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
-  const body = await r.json();
-  if (body.nextPageToken || body.isLast === false) throw Error("Project results are incomplete (more than one page). No project readiness score is available.");
-  const issues = (body.issues ?? []).filter((i) => !(Number(i.fields?.issuetype?.hierarchyLevel) > 0)).map((i) => ({
+  const fields = "summary,description,status,assignee,issuetype,fixVersions,customfield_10020";
+  const collected = [];
+  let nextPageToken = null, truncated = false;
+  for (let page = 0; page < 4 && collected.length < BOARD_LIMIT; page++) {
+    const remaining = BOARD_LIMIT - collected.length;
+    const pageSize = Math.min(50, remaining);
+    const path = key ? nextPageToken ? import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}&properties=${key}&nextPageToken=${nextPageToken}` : import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}&properties=${key}` : nextPageToken ? import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}&nextPageToken=${nextPageToken}` : import_api6.route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}`;
+    const r = await (0, import_api6.asUser)().requestJira(path, { method: "GET", headers: { Accept: "application/json" } });
+    if (!r.ok) throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
+    const body = await r.json();
+    for (const i of body.issues ?? []) collected.push(i);
+    if (body.nextPageToken && body.isLast !== true) {
+      if (collected.length >= BOARD_LIMIT || page === 3) {
+        truncated = true;
+        break;
+      }
+      nextPageToken = body.nextPageToken;
+    } else break;
+  }
+  const issues = collected.filter((i) => !(Number(i.fields?.issuetype?.hierarchyLevel) > 0)).map((i) => ({
     id: String(i.id),
     key: i.key,
     title: i.fields?.summary ?? "",
@@ -4184,11 +4888,14 @@ async function listProjectIssues(projectKey) {
     // Read from the status field already requested: 'done' tickets are listed but left out of the readiness figure.
     statusCategory: i.fields?.status?.statusCategory?.key ?? "",
     assignee: i.fields?.assignee?.displayName ?? "Unassigned",
+    sprint: extractSprintName(i.fields),
+    fixVersions: extractFixVersions(i.fields),
     panelValue: key ? i.properties?.[key] : void 0
   }));
-  await addMissingPanels(issues, key).catch(() => {
+  await addMissingPanels(issues.slice(0, 25), key).catch(() => {
   });
-  return issues.map(({ panelValue, ...rest }) => rest);
+  const clean = issues.map(({ panelValue, ...rest }) => rest);
+  return truncated ? { issues: clean, truncated: true } : clean;
 }
 async function listProjectStatuses(projectKey) {
   const r = await (0, import_api6.asUser)().requestJira(import_api6.route`/rest/api/3/project/${projectKey}/statuses`, { method: "GET", headers: { Accept: "application/json" } });
@@ -4206,8 +4913,19 @@ registerPrivacy(resolver2);
 resolver2.define("dashboard.load", async ({ context: context2 }) => {
   try {
     const { projectKey, actor } = projectKeyFrom(context2);
-    const [data, permissions, hosted, testAccount, ownRunner, lastSignInTest, allowance] = await Promise.all([dashboard.loadBoard(projectKey), projectConfig2.permissions(projectKey, actor), hostedSetup2.status(projectKey), testAccounts.get(projectKey), ownRunnerView(projectKey), signInTests.last(projectKey).catch(() => null), runsLeft().catch(() => null)]);
-    const anyHost = anyHostEnabled() ? { anyHost: true, siteToken: permissions?.canConfigure === true ? await siteTokens.get(projectKey).catch(() => null) : null, siteCheck: await siteChecks.view(projectKey).catch(() => null) } : {};
+    const [data, permissions, hosted, testAccount, ownRunner, lastSignInTest, allowance] = await Promise.all([
+      dashboard.loadBoard(projectKey),
+      projectConfig2.permissions(projectKey, actor),
+      hostedSetup2.status(projectKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })),
+      testAccounts.get(projectKey).catch(() => null),
+      ownRunnerView(projectKey).catch(() => ({ available: ownRunnerEnabled(), config: { executionMode: "HOSTED" }, runner: { state: "NOT_PAIRED" }, checkedAt: (/* @__PURE__ */ new Date()).toISOString() })),
+      signInTests.last(projectKey).catch(() => null),
+      runsLeft().catch(() => null)
+    ]);
+    const anyHost = anyHostEnabled() ? await Promise.all([
+      permissions?.canConfigure === true ? siteTokens.get(projectKey).catch(() => null) : Promise.resolve(null),
+      siteChecks.view(projectKey).catch(() => null)
+    ]).then(([siteToken, siteCheck]) => ({ anyHost: true, siteToken, siteCheck })) : {};
     return { ok: true, data: { ...data, permissions, hostedSetup: hosted, testAccount, ownRunner, signInTest: { available: signInTests.available(), last: permissions?.canConfigure === true ? lastSignInTest : null }, allowance, ...anyHost } };
   } catch (e) {
     return { ok: false, error: e.message };
@@ -4234,6 +4952,14 @@ resolver2.define("dashboard.saveQaStatus", async ({ payload, context: context2 }
   try {
     const { projectKey, actor } = projectKeyFrom(context2);
     return { ok: true, data: await projectConfig2.saveQaStatus(projectKey, payload?.qaStatus, actor) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+resolver2.define("dashboard.saveApprovalExpiry", async ({ payload, context: context2 }) => {
+  try {
+    const { projectKey, actor } = projectKeyFrom(context2);
+    return { ok: true, data: await projectConfig2.saveApprovalExpiry(projectKey, payload?.approvalExpiryHours, actor) };
   } catch (e) {
     return { ok: false, error: e.message };
   }
@@ -4337,17 +5063,126 @@ init_domain();
 init_project_config();
 
 // forge/src/execution/explain.mjs
+init_presentation();
 var REASONS = { "Execution disabled: zero additional runs authorized.": "Browser checks are paused: no runs are available on this site.", "Run allowance reached.": "No runs are left on this site.", "Waiting for approved checks and a verified preview.": "Waiting for approved checks and a preview that has been checked." };
 function explainExecution(review3, execution2) {
   const current = (execution2.jobs ?? []).filter((j) => review3.status === "APPROVED" && j.missionVersion === review3.current?.mission.version && j.approvalRevision === review3.revision);
   const latest = current.at(-1);
   if (!latest) return { status: review3.status === "STALE" ? "STALE" : "NOT_TESTED", summary: "There is no browser check result for the current approved version.", excludedOlderRuns: (execution2.jobs ?? []).length, nextStep: review3.status === "APPROVED" ? REASONS[execution2.reason] ?? execution2.reason : "Review the current checks and approve them in the ReadyCheck panel on the Jira ticket." };
-  return { mode: latest.mode, status: latest.result?.verdict ?? latest.status, summary: latest.result?.reason ?? (latest.status === "INCONCLUSIVE" ? latest.stopped === "RUNNER_REVOKED" ? "The runner was disconnected or replaced before it reported back. Pair a runner, then run again." : latest.location === "OWN_RUNNER" ? "Your runner did not report back within 30 minutes. It was not retried." : "The run did not report back within 15 minutes. It was not retried." : "The run has started. The result has not arrived yet."), missionVersion: latest.missionVersion, build: latest.build, observations: latest.result?.evidence ?? [], excludedOlderRuns: execution2.jobs.length - current.length, nextStep: "Read what the browser saw in the ReadyCheck panel on the Jira ticket. A person decides the ticket status. This result is for one build only." };
+  const progress = stageProgressSummary(latest.result, review3.current?.mission?.criteria ?? []);
+  const telemetry = telemetryLines(latest.result?.evidence);
+  return {
+    mode: latest.mode,
+    ...latest.result?.provenance ? { provenance: latest.result.provenance } : {},
+    status: latest.result?.verdict ?? latest.status,
+    summary: latest.result?.reason ?? (latest.status === "INCONCLUSIVE" ? latest.stopped === "RUNNER_REVOKED" ? "The runner was disconnected or replaced before it reported back. Pair a runner, then run again." : latest.location === "OWN_RUNNER" ? "Your runner did not report back within 30 minutes. It was not retried." : "The run did not report back within 15 minutes. It was not retried." : "The run has started. The result has not arrived yet."),
+    missionVersion: latest.missionVersion,
+    build: latest.build,
+    observations: latest.result?.evidence ?? [],
+    ...progress ? { stageProgress: progress } : {},
+    ...telemetry.length ? { telemetryDiagnostics: telemetry } : {},
+    excludedOlderRuns: execution2.jobs.length - current.length,
+    nextStep: "Read what the browser saw in the ReadyCheck panel on the Jira ticket. A person decides the ticket status. This result is for one build only."
+  };
 }
 
 // forge/src/mcp/service.mjs
 init_version();
 init_check_shapes();
+
+// forge/src/review/playwright-export.mjs
+init_check_shapes();
+var escJs = (s) => JSON.stringify(String(s ?? ""));
+var escRegex = (s) => String(s ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var safeFileKey = (key) => String(key ?? "ticket").replace(/[^A-Za-z0-9_-]/g, "-").toLowerCase() || "ticket";
+function playwrightSpecFilename(issueKey2) {
+  return `readycheck-${safeFileKey(issueKey2)}.spec.ts`;
+}
+function exportPlaywrightSpec({ issueKey: issueKey2 = "TICKET", title: title2 = "", version = null, previewUrl = "", criteria = [] } = {}) {
+  const list = Array.isArray(criteria) ? criteria.map((c) => String(c ?? "").trim()).filter(Boolean) : [];
+  const shapes = list.map((text) => ({ text, shape: parseCheck(text) }));
+  const hasConsoleCheck = shapes.some((x) => x.shape.kind === "NO_CONSOLE_ERRORS");
+  const hasNetworkCheck = shapes.some((x) => x.shape.kind === "NO_FAILED_REQUESTS");
+  const url = typeof previewUrl === "string" && previewUrl.trim() ? previewUrl.trim() : "https://your-preview-url.example.com/";
+  const cleanTitle = String(title2 ?? "").replace(/[\r\n]+/g, " ").trim();
+  const testName = [issueKey2, cleanTitle].filter(Boolean).join(": ") || "ReadyCheck verified flow";
+  const lines = [
+    `// Generated by ReadyCheck from Jira ${issueKey2}${version ? ` (approved version ${version})` : ""}`,
+    `// Run locally or in CI: npx playwright test ${playwrightSpecFilename(issueKey2)}`,
+    `import { test, expect } from '@playwright/test';`,
+    ``,
+    `const PREVIEW_URL = process.env.PREVIEW_URL || ${escJs(url)};`,
+    ``,
+    `test(${escJs(testName)}, async ({ page }) => {`
+  ];
+  if (hasConsoleCheck) {
+    lines.push(`  const consoleErrors: string[] = [];`);
+    lines.push(`  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });`);
+    lines.push(`  page.on('pageerror', (err) => consoleErrors.push(err.message));`);
+  }
+  if (hasNetworkCheck) {
+    lines.push(`  const failedRequests: string[] = [];`);
+    lines.push(`  page.on('response', (res) => { if (res.status() >= 400) failedRequests.push(\`\${res.request().method()} \${new URL(res.url()).pathname} (HTTP \${res.status()})\`); });`);
+  }
+  lines.push(`  await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' });`);
+  const clickControl = (control) => `  await page.getByRole('button', { name: ${escJs(control)}, exact: true }).or(page.getByRole('link', { name: ${escJs(control)}, exact: true })).first().click();`;
+  const fillField = (field, val) => `  await page.getByLabel(${escJs(field)}).or(page.getByPlaceholder(${escJs(field)})).first().fill(${escJs(val)});`;
+  const ordered = [...shapes.filter((x) => !["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(x.shape.kind)), ...shapes.filter((x) => ["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(x.shape.kind))];
+  for (const [idx, { text, shape }] of ordered.entries()) {
+    lines.push(``);
+    lines.push(`  // Check ${idx + 1}: ${text}`);
+    if (shape.kind === "SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+    } else if (shape.kind === "NOT_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
+    } else if (shape.kind === "URL_CONTAINS") {
+      lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
+    } else if (shape.kind === "CLICK_THEN_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(clickControl(shape.click));
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+    } else if (shape.kind === "CLICK_THEN_URL") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(clickControl(shape.click));
+      lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
+    } else if (shape.kind === "CLICK_THEN_NO_LONGER_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(clickControl(shape.click));
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
+    } else if (shape.kind === "CLICK_THEN_STILL_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(clickControl(shape.click));
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+    } else if (shape.kind === "FILL_THEN_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(fillField(shape.fill, shape.value));
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+    } else if (shape.kind === "FILL_THEN_NO_LONGER_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(fillField(shape.fill, shape.value));
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
+    } else if (shape.kind === "FILL_THEN_STILL_SEE") {
+      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(fillField(shape.fill, shape.value));
+      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+    } else if (shape.kind === "NO_CONSOLE_ERRORS") {
+      lines.push(`  expect(consoleErrors, 'Expected zero console or page errors').toEqual([]);`);
+    } else if (shape.kind === "NO_FAILED_REQUESTS") {
+      lines.push(`  expect(failedRequests, 'Expected zero HTTP 4xx/5xx responses').toEqual([]);`);
+    } else {
+      lines.push(`  // TODO: Manual or custom assertion for free-text check: ${text}`);
+    }
+  }
+  lines.push(`});`);
+  lines.push(``);
+  return lines.join("\n");
+}
+
+// forge/src/mcp/service.mjs
 function versionStatusText(status, version) {
   return {
     EMPTY: "No checks have been saved for this ticket yet.",
@@ -4392,7 +5227,17 @@ function createMcpService({ review: review3, instantChecks: instantChecks4, exec
       currentCriteria: state.current?.mission?.criteria ?? [],
       openQuestions: state.current?.mission?.questions ?? [],
       linkedContext,
-      defaultPreviewUrl: cfg?.defaultPreviewUrl || linkedContext.previews[0]?.url || ""
+      defaultPreviewUrl: cfg?.defaultPreviewUrl || linkedContext.previews[0]?.url || "",
+      ...state.current?.mission?.criteria?.length ? {
+        playwrightSpecFile: playwrightSpecFilename(state.issue.key),
+        playwrightSpec: exportPlaywrightSpec({
+          issueKey: state.issue.key,
+          title: state.issue.title,
+          version: state.checksVersion ?? checksVersionOf(state.history, state.revision),
+          previewUrl: cfg?.defaultPreviewUrl || linkedContext.previews[0]?.url || "",
+          criteria: state.current.mission.criteria
+        })
+      } : {}
     };
   }
   async function explain2(payload) {
@@ -4438,7 +5283,7 @@ function createMcpService({ review: review3, instantChecks: instantChecks4, exec
       shipConfidence: board.shipConfidence,
       counts: board.counts,
       blockers: board.blockers,
-      tickets: board.rows.slice(0, 15).map((r) => ({ key: r.key, title: r.title, jiraStatus: r.jiraStatus, readyCheckStatus: r.bucket, latestVerdict: r.latestVerdict, latestSummary: r.latestSummary }))
+      tickets: board.rows.slice(0, 15).map((r) => ({ key: r.key, title: r.title, jiraStatus: r.jiraStatus, readyCheckStatus: r.bucket, coverage: r.coverage, notCoveredCount: r.notCoveredCount, awaitingNewBuild: r.awaitingNewBuild, latestVerdict: r.latestVerdict, latestSummary: r.latestSummary }))
     };
   }
   async function suggestChecks2(payload, invocation) {

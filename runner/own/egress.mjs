@@ -56,7 +56,8 @@ export function buildResult({job,loop=null,failure=null,policy,secrets=[],signed
   if(!evidence.length)evidence=['Execution stopped: '+reasonFor('RUN_STOPPED')];
   reason=failure?reasonFor(failure):verdict!==loop?.verdict?reasonFor('RUN_STOPPED'):clean(printable(safe.reason)).slice(0,limit)||reasonFor('RUN_STOPPED');
  }
- const result={jobId:job.id,missionVersion:job.mission.version,mode:'BROWSER_AGENT',provenance:'CUSTOMER_MODEL',verdict,reason,evidence,
+ const provenance=loop?.provenance==='DETERMINISTIC'?'DETERMINISTIC':'CUSTOMER_MODEL';
+ const result={jobId:job.id,missionVersion:job.mission.version,mode:'BROWSER_AGENT',provenance,verdict,reason,evidence,
   steps:steps({policy,observations:safe.observations,history:safe.history,signedIn,submissions:safe.submissions}),
   integrity:!failure&&verdict===loop?.verdict&&loop?.integrity!==false,counts};
  // Stay well inside the 64000-byte request limit whatever a page contained.

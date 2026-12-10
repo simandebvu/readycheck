@@ -14,7 +14,7 @@ import {createProjectConfigService,anyHostEnabled} from '../review/project-confi
 import {createSiteTokenService} from '../review/site-token.mjs';
 import {createSiteCheckService} from '../review/site-check.mjs';
 import {createInstantCheckService} from '../review/live-check.mjs';
-import {createDashboardService,BOARD_LIMIT} from './service.mjs';
+import {createDashboardService,BOARD_LIMIT,extractSprintName,extractFixVersions} from './service.mjs';
 import {createTestAccountService} from '../review/test-account.mjs';
 import {createOwnRunnerService,readOwnConfig} from '../own-runner/service.mjs';
 import {ownRunnerEnabled,customerAdmission,targetCheck} from '../customer/runtime.mjs';
@@ -60,7 +60,7 @@ const panelKey=()=>{try{const c=getAppContext();return panelPropertyKey(c.appAri
 async function addMissingPanels(issues,key){
  if(!key)return;
  const marks=await Promise.all(issues.map(i=>kvs.get(`panel-added-v1:${i.id}`).then(v=>v?String(i.id):null).catch(()=>null)));
- const todo=ticketsNeedingPanel(issues,new Set(marks.filter(Boolean)));
+ const todo=ticketsNeedingPanel(issues,new Set(marks.filter(Boolean))).slice(0,5);
  await Promise.allSettled(todo.map(async i=>{
   const r=await asUser().requestJira(route`/rest/api/3/issue/${i.key}/properties/${encodeURIComponent(key)}`,{method:'PUT',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify([panelEntry()])});
   if(r.ok)await kvs.set(`panel-added-v1:${i.id}`,true);
@@ -69,13 +69,26 @@ async function addMissingPanels(issues,key){
 export async function listProjectIssues(projectKey){
  const jql=`project = "${projectKey}" ORDER BY updated DESC`;
  const key=panelKey();
- const path=key?route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype&properties=${key}`:route`/rest/api/3/search/jql?jql=${jql}&maxResults=${BOARD_LIMIT}&fields=summary,description,status,assignee,issuetype`;
- const r=await asUser().requestJira(path,{method:'GET',headers:{Accept:'application/json'}});
- if(!r.ok)throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
- const body=await r.json();
- if(body.nextPageToken||body.isLast===false)throw Error("Project results are incomplete (more than one page). No project readiness score is available.");
+ const fields='summary,description,status,assignee,issuetype,fixVersions,customfield_10020';
+ const collected=[];
+ let nextPageToken=null,truncated=false;
+ for(let page=0;page<4&&collected.length<BOARD_LIMIT;page++){
+  const remaining=BOARD_LIMIT-collected.length;
+  const pageSize=Math.min(50,remaining);
+  const path=key
+   ?(nextPageToken?route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}&properties=${key}&nextPageToken=${nextPageToken}`:route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}&properties=${key}`)
+   :(nextPageToken?route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}&nextPageToken=${nextPageToken}`:route`/rest/api/3/search/jql?jql=${jql}&maxResults=${pageSize}&fields=${fields}`);
+  const r=await asUser().requestJira(path,{method:'GET',headers:{Accept:'application/json'}});
+  if(!r.ok)throw Error(`Jira project search failed (${r.status}). Check project permissions.`);
+  const body=await r.json();
+  for(const i of body.issues??[])collected.push(i);
+  if(body.nextPageToken&&body.isLast!==true){
+   if(collected.length>=BOARD_LIMIT||page===3){truncated=true;break;}
+   nextPageToken=body.nextPageToken;
+  }else break;
+ }
  // Epics (and anything above them) are not checked on their own: their stories are.
- const issues=(body.issues??[]).filter(i=>!(Number(i.fields?.issuetype?.hierarchyLevel)>0)).map(i=>({
+ const issues=collected.filter(i=>!(Number(i.fields?.issuetype?.hierarchyLevel)>0)).map(i=>({
   id:String(i.id),
   key:i.key,
   title:i.fields?.summary??'',
@@ -84,10 +97,14 @@ export async function listProjectIssues(projectKey){
   // Read from the status field already requested: 'done' tickets are listed but left out of the readiness figure.
   statusCategory:i.fields?.status?.statusCategory?.key??'',
   assignee:i.fields?.assignee?.displayName??'Unassigned',
+  sprint:extractSprintName(i.fields),
+  fixVersions:extractFixVersions(i.fields),
   panelValue:key?i.properties?.[key]:undefined
  }));
- await addMissingPanels(issues,key).catch(()=>{});
- return issues.map(({panelValue,...rest})=>rest);
+ // Only auto-pin panels for the 25 most recently updated issues per board load so large projects stay fast.
+ await addMissingPanels(issues.slice(0,25),key).catch(()=>{});
+ const clean=issues.map(({panelValue,...rest})=>rest);
+ return truncated?{issues:clean,truncated:true}:clean;
 }
 // The project's status names, read as the person looking at the board. The service turns any failure into "not known".
 export async function listProjectStatuses(projectKey){
@@ -107,9 +124,20 @@ resolver.define('dashboard.load',async({context})=>{
  try{
   const {projectKey,actor}=projectKeyFrom(context);
   // The browser-service status is a remote call; ask for it alongside the board, not after it.
-  const [data,permissions,hosted,testAccount,ownRunner,lastSignInTest,allowance]=await Promise.all([dashboard.loadBoard(projectKey),projectConfig.permissions(projectKey,actor),hostedSetup.status(projectKey),testAccounts.get(projectKey),ownRunnerView(projectKey),signInTests.last(projectKey).catch(()=>null),runsLeft().catch(()=>null)]);
+  const [data,permissions,hosted,testAccount,ownRunner,lastSignInTest,allowance]=await Promise.all([
+   dashboard.loadBoard(projectKey),
+   projectConfig.permissions(projectKey,actor),
+   hostedSetup.status(projectKey).catch(()=>({state:'SETUP_UNCONFIRMED'})),
+   testAccounts.get(projectKey).catch(()=>null),
+   ownRunnerView(projectKey).catch(()=>({available:ownRunnerEnabled(),config:{executionMode:'HOSTED'},runner:{state:'NOT_PAIRED'},checkedAt:new Date().toISOString()})),
+   signInTests.last(projectKey).catch(()=>null),
+   runsLeft().catch(()=>null)
+  ]);
   // Only when the switch is on: the flag, and (for administrators) this project's site token.
-  const anyHost=anyHostEnabled()?{anyHost:true,siteToken:permissions?.canConfigure===true?await siteTokens.get(projectKey).catch(()=>null):null,siteCheck:await siteChecks.view(projectKey).catch(()=>null)}:{};
+  const anyHost=anyHostEnabled()?await Promise.all([
+   permissions?.canConfigure===true?siteTokens.get(projectKey).catch(()=>null):Promise.resolve(null),
+   siteChecks.view(projectKey).catch(()=>null)
+  ]).then(([siteToken,siteCheck])=>({anyHost:true,siteToken,siteCheck})):{};
   return {ok:true,data:{...data,permissions,hostedSetup:hosted,testAccount,ownRunner,signInTest:{available:signInTests.available(),last:permissions?.canConfigure===true?lastSignInTest:null},allowance,...anyHost}};
  }catch(e){return {ok:false,error:e.message};}
 });
@@ -128,6 +156,11 @@ resolver.define('dashboard.saveSignInLink',async({payload,context})=>{
 // Saves only the QA status name. Same admin check and validation as saveConfig; no other setting changes.
 resolver.define('dashboard.saveQaStatus',async({payload,context})=>{
  try{const {projectKey,actor}=projectKeyFrom(context);return {ok:true,data:await projectConfig.saveQaStatus(projectKey,payload?.qaStatus,actor)};}
+ catch(e){return {ok:false,error:e.message};}
+});
+// Saves only the approval expiry policy (24h, 72h, 168h, or 0 for no time expiry).
+resolver.define('dashboard.saveApprovalExpiry',async({payload,context})=>{
+ try{const {projectKey,actor}=projectKeyFrom(context);return {ok:true,data:await projectConfig.saveApprovalExpiry(projectKey,payload?.approvalExpiryHours,actor)};}
  catch(e){return {ok:false,error:e.message};}
 });
 resolver.define('dashboard.saveTestAccount',async({payload,context})=>{

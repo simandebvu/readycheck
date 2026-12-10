@@ -4,16 +4,29 @@ Run ReadyCheck's browser checks inside your network, against sites only you can 
 
 - The runner connects **out** to Jira. Nothing connects in to you.
 - ReadyCheck never receives a password, a one-time code, a cookie or a session.
-- Page content goes to **your** model endpoint with **your** key. It does not go to ReadyCheck.
+- **Zero-AI-key Deterministic Mode (`READYCHECK_MODEL_KIND=deterministic`):** Structured checks run 100% locally in Playwright with **0 LLM calls, no API key required, and zero page content leaving your network** (typically ~1–3 seconds per run).
+- Optional hybrid mode: if you also supply `anthropic` or `openai-compatible` credentials, deterministic checks still run locally first (`READYCHECK_DETERMINISTIC_FIRST=true`) and your model endpoint is only called for free-text checks.
 - Jira receives only the result, at the evidence level you choose.
-- A person still approves the checks in Jira. The runner re-checks that approval before sign-in, before every model request and action, and before it reports.
+- A person still approves the checks in Jira. The runner re-checks that approval before sign-in, before every step, and before it reports.
 
 Status: first cut (v0.1.0). One runner per Jira project.
 
-## Quick start (about 5 minutes)
+## Before setup
+
+An engineer needs Docker, a model API key, the site’s allowed origins, and (if required) a saved test-account session. Build the image **before** generating the 10-minute pairing code. Model and infrastructure charges are yours; The runner does not use the hosted allowance; a 200-run/project/UTC-day abuse limit applies. Jira receives text or verdicts, not screenshots/replay.
+
+```sh
+git clone https://github.com/simandebvu/readycheck.git
+cd readycheck
+docker build -f runner/own/Dockerfile -t readycheck-runner .
+```
+
+For React/Next.js/Vue, allow API and asset origins with `READYCHECK_EXTRA_ORIGINS` as required. This permits reads only; form submissions require both the runner and Jira setting. Never use production customer credentials for a demonstration.
+
+## Quick start
 
 1. In Jira, open the board's **Setup**, choose **Your own runner**, enter the **Site to check**, choose **Save**, then **Pair runner**. Jira shows the one-time code (valid for 10 minutes, shown once) and the lines for your settings file with the runner address filled in.
-2. Build the image from the repository root:
+2. If you did not build the image above, build it now; generate a fresh pairing code if the original expires:
 
    ```sh
    docker build -f runner/own/Dockerfile -t readycheck-runner .
@@ -21,15 +34,17 @@ Status: first cut (v0.1.0). One runner per Jira project.
 
 3. Put your settings in a file, for example `runner.env`. Keep it private (`chmod 600 runner.env`).
 
+   **Zero-AI-key deterministic mode (recommended — no model API key required):**
+
    ```sh
    READYCHECK_URL=<runner address from Jira>
    READYCHECK_PAIRING_CODE=<one-time code; only needed for the first start>
    READYCHECK_ALLOWED_ORIGINS=https://staging.example.com
-   READYCHECK_MODEL_KIND=anthropic
-   READYCHECK_MODEL_NAME=<model name>
-   READYCHECK_MODEL_KEY=<your model key>
+   READYCHECK_MODEL_KIND=deterministic
    READYCHECK_STORAGE_STATE=/signin/state.json
    ```
+
+   *(Optional hybrid mode: replace `READYCHECK_MODEL_KIND=deterministic` with `READYCHECK_MODEL_KIND=anthropic` or `openai-compatible` plus `READYCHECK_MODEL_NAME` and `READYCHECK_MODEL_KEY`.)*
 
 4. Start it:
 
@@ -42,7 +57,7 @@ Status: first cut (v0.1.0). One runner per Jira project.
    ```
 
    The first start pairs the runner and saves its secret in `/state/runner.json` (readable only by the runner's user). Later starts do not need the pairing code; remove it from the file.
-5. In Jira, approve the checks on a ticket and choose **Run**. The runner picks the run up within about 20 seconds.
+5. In Jira Setup, select **Test connection** and confirm the runner is online. Then approve the checks on a ticket and choose **Run**. The runner picks the run up within about 20 seconds.
 
 Without Docker: Node 20 or later, `npm ci`, `npx playwright install chromium`, then `node runner/own/start.mjs` with the same settings in the environment (or `node --env-file=runner.env runner/own/start.mjs`).
 
@@ -60,10 +75,11 @@ Without Docker: Node 20 or later, `npm ci`, `npx playwright install chromium`, t
 | `READYCHECK_SIGNED_IN_TEXT` | no (recommended) | Text that only a signed-in page shows, for example `Signed in as`. Checked on the target page before the model sees anything; if it is missing the run stops as "sign-in no longer valid" instead of reporting failed checks. |
 | `READYCHECK_SIGNED_OUT_PATH` | no (recommended) | The path your site sends signed-out visitors to, for example `/login`. Landing there at the start or during a run stops the run the same way. |
 | `READYCHECK_DEBUG` | no | Set to `1` to print why a run stopped, on this machine only. Nothing extra is sent to Jira. |
-| `READYCHECK_MODEL_KIND` | no | `anthropic` (default) or `openai-compatible`. |
+| `READYCHECK_MODEL_KIND` | no | `deterministic` (zero AI key, 0 LLM calls), `anthropic` (default), or `openai-compatible`. |
+| `READYCHECK_DETERMINISTIC_FIRST` | no | `true` (default): executes structured checks deterministically with 0 LLM calls even when a model key is configured. Set `false` to always use the model loop. |
 | `READYCHECK_MODEL_URL` | for `openai-compatible` | Full address of the endpoint, for example `https://llm.example.internal/v1/chat/completions`. Defaults to the Anthropic Messages API for `anthropic`. |
-| `READYCHECK_MODEL_KEY` | yes | Your key for that endpoint. |
-| `READYCHECK_MODEL_NAME` | yes | The model to use. |
+| `READYCHECK_MODEL_KEY` | unless `deterministic` | Your key for that endpoint (not required when `READYCHECK_MODEL_KIND=deterministic`). |
+| `READYCHECK_MODEL_NAME` | unless `deterministic` | The model to use (not required when `READYCHECK_MODEL_KIND=deterministic`). |
 | `READYCHECK_MODEL_ALLOW_HTTP` | no | `true` to allow a plain-HTTP model gateway inside your network. |
 | `READYCHECK_EVIDENCE` | no | `VERDICT_ONLY`, `REDACTED_LINES` or `FULL`. Can only make the Jira setting stricter. |
 | `READYCHECK_ALLOW_SUBMISSIONS` | no | `true` to let checks submit forms to the target site (at most 3 per run). Needs the Jira setting switched on as well. Default: the browser only reads. |

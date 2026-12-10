@@ -12,10 +12,10 @@ test('ask for more is offered with 2 or fewer free runs left, zero included, and
 test('the request names the installation id and the count, and the email link carries the same text',()=>{
  const m=askForMore({allowance:al(1)});
  assert.equal(m.email,'info@simakk.co.za');assert.equal(MORE_RUNS_EMAIL,m.email);assert.equal(m.subject,'ReadyCheck: more runs');assert.equal(MORE_RUNS_SUBJECT,m.subject);
- assert.equal(m.body,`Please give this Jira site more ReadyCheck runs.\nJira site installation id: ${ID}\nFree runs left: 1 of 6`);
+ assert.equal(m.body,`Please give this Jira site more ReadyCheck runs.\nJira site installation id: ${ID}\nFree runs left: 1 of 6\nReason / intended testing:\nIf requesting replacement after a technical failure, ticket key and run time:`);
  const url=new URL(m.mailto);assert.equal(url.protocol,'mailto:');assert.equal(url.pathname,'info@simakk.co.za');
  assert.equal(url.searchParams.get('subject'),m.subject);assert.equal(url.searchParams.get('body'),m.body);
- assert.match(askForMore({allowance:al(0)}).body,/Free runs left: 0 of 6$/);
+ assert.match(askForMore({allowance:al(0)}).body,/Free runs left: 0 of 6/);
 });
 test('only a plain installation id is put in the request',()=>{
  for(const bad of [undefined,null,'',{},'a b','<script>','x'.repeat(65),'id\nBcc: x'])assert.match(askForMore({allowance:al(0,{installationId:bad})}).body,/installation id: not shown \(please send your Jira site address\)\n/);

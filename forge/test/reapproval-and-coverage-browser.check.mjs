@@ -1,0 +1,225 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {chromium} from 'playwright';
+
+const bundle=await build({
+ entryPoints:[new URL('../src/main.js',import.meta.url).pathname],
+ bundle:true,
+ write:false,
+ format:'esm',
+ define:{__RC_BUILD_HASH__:JSON.stringify('test1234')},
+ plugins:[{
+  name:'bridge-fixture',
+  setup(b){
+   b.onResolve({filter:/^@forge\/bridge$/},()=>({path:'bridge',namespace:'mock'}));
+   b.onLoad({filter:/.*/,namespace:'mock'},()=>({
+    contents:`export const view={theme:{enable:async()=>{}},getContext:async()=>({accountId:'reviewer-1',extension:{project:{key:'KAN',type:'software'}}})};
+export const invoke=(n,p)=>window.testInvoke(n,p);
+export const router={open:()=>{},navigate:()=>{}};`,
+    loader:'js'
+   }));
+  }
+ }]
+});
+
+const KAN2_DESC='The catalogue lists Trail Backpack, Camp Mug, and Rain Jacket, with "3 products". Selecting Available only filters to 2 products and hides Camp Mug. Clearing the filter restores all 3 products.';
+const KAN2_CHECKS=[
+ 'See "3 products".',
+ 'See "Trail Backpack".',
+ 'From "3 products", click "Available only", then see "2 products".'
+];
+
+function makeKan2State(){
+ return {
+  issue:{id:'10002',key:'KAN-2',projectKey:'KAN',title:'Catalogue filter',description:KAN2_DESC,status:'Ready for QA'},
+  sourceHash:'hash-kan2',
+  revision:2,
+  checksVersion:1,
+  checksVersions:[1,1],
+  status:'APPROVED',
+  canEdit:true,
+  customerExecutionAvailable:true,
+  customerAllowance:{remaining:5,limit:6,executionEnabled:true,installationId:'inst-1'},
+  projectConfig:{defaultPreviewUrl:'https://demo.vercel.app/',qaStatus:'Ready for QA'},
+  readiness:{checkedAt:'2026-12-10T11:30:00.000Z',path:'CUSTOMER',location:'HOSTED',qaStatus:'Ready for QA',rows:[]},
+  current:{
+   revision:2,
+   type:'APPROVED',
+   actor:'reviewer-1',
+   at:'2026-12-08T10:00:00.000Z', // > 24h old -> expired!
+   executionMode:'BROWSER_AGENT',
+   mission:{version:'v1-kan2',criteria:KAN2_CHECKS,assumptions:[],questions:[]}
+  },
+  history:[
+   {revision:1,type:'DRAFT_SAVED',actor:'reviewer-1',at:'2026-12-08T09:55:00.000Z',mission:{version:'v1-kan2',criteria:KAN2_CHECKS,assumptions:[],questions:[]}},
+   {revision:2,type:'APPROVED',actor:'reviewer-1',at:'2026-12-08T10:00:00.000Z',mission:{version:'v1-kan2',criteria:KAN2_CHECKS,assumptions:[],questions:[]}}
+  ],
+  execution:{
+   enabled:true,
+   mode:'BROWSER_AGENT',
+   jobs:[{
+    id:'job-1',
+    slot:1,
+    jobKind:'CUSTOMER',
+    mode:'BROWSER_AGENT',
+    missionVersion:'v1-kan2',
+    approvalRevision:2,
+    build:'808d3eaeff1234',
+    startedAt:'2026-12-08T10:01:00.000Z',
+    previewUrl:'https://demo.vercel.app/',
+    screenshot:{mime:'image/jpeg',data:'AAAA'},
+    result:{
+     verdict:'PASSED',
+     completedAt:'2026-12-08T10:02:00.000Z',
+     reason:'3 of 3 checks passed',
+     evidence:[
+      'PASSED: See "3 products". [observation 0] 3 products',
+      'PASSED: From "3 products", click "Available only", then see "2 products". [observation 1] 2 products',
+      'PASSED: From "3 products", click "Available only", then no longer see "Camp Mug". [observation 1] Camp Mug hidden'
+     ]
+    }
+   }]
+  }
+ };
+}
+
+test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, controlled same-build rerun, and 1-click missing suggestions',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();
+  await page.clock.install({time:Date.parse('2026-12-10T11:30:00.000Z')});
+  let state=makeKan2State();
+  const approveCalls=[],runCalls=[];
+  await page.exposeFunction('testInvoke',async(name,payload)=>{
+   if(name==='review.load')return {ok:true,data:state};
+   if(name==='review.suggest'){
+    return {ok:true,data:{criteria:['See "3 products".'],sources:['The catalogue lists Trail Backpack, Camp Mug, and Rain Jacket, with "3 products".'],ticketCriteria:[],ticketCriteriaCut:false}};
+   }
+   if(name==='review.approve'){
+    approveCalls.push(payload);
+    state={
+     ...state,
+     revision:3,
+     checksVersions:[1,1,1],
+     current:{...state.current,revision:3,at:'2026-12-10T11:30:00.000Z',...(payload.coverageReviewed?{coverageReviewed:true}:{})},
+     history:[...state.history,{...state.current,revision:3,at:'2026-12-10T11:30:00.000Z'}]
+    };
+    return {ok:true,data:state};
+   }
+   if(name==='review.requestCustomerCheck'){
+    runCalls.push(payload);
+    return {ok:true,data:{status:'QUEUED',id:'job-rerun'}};
+   }
+   return {ok:false,error:'Unexpected call: '+name};
+  });
+
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.locator('#rc-decision-summary').waitFor();
+
+  // 1. Compact 4-row Decision Summary gives one immediate answer without repeating deploy-new-build warnings.
+  const summaryText=await page.locator('#rc-decision-summary').innerText();
+  assert.match(summaryText,/3 checks passed.*808d3eaeff/);
+  assert.match(summaryText,/3 requirement gaps/);
+  assert.match(summaryText,/Expired \(24 hours limit\)/);
+  assert.match(summaryText,/Review 3 coverage gaps, then approve/);
+  assert.equal(await page.locator('#rc-coverage').count(),0,'no duplicate coverage warning inside results');
+
+  // 2. Coverage-first primary action (Finding #6): "Review 3 coverage gaps" is primary, "Approve partial coverage" is secondary.
+  const primaryCta=page.locator('#edit-coverage-top');
+  assert.match(await primaryCta.innerText(),/Review 3 coverage gaps/);
+  assert.equal(await primaryCta.evaluate(el=>el.classList.contains('primary')),true);
+  const partialApproveBtn=page.locator('#reapprove');
+  assert.equal(await partialApproveBtn.count(),1);
+  assert.match(await partialApproveBtn.innerText(),/Approve partial coverage/);
+  assert.equal(await partialApproveBtn.evaluate(el=>el.classList.contains('primary')),false,'partial approval is explicit secondary path');
+
+  // Specific partial and missing obligations are called out without overclaiming "Covered by".
+  const attentionText=await page.locator('#rc-attention').innerText();
+  assert.match(attentionText,/Camp Mug, Rain Jacket — not checked/);
+  assert.match(attentionText,/Clearing the filter restores all 3 products — not checked/);
+  // Requirement-by-requirement coverage map is collapsed by default to cut visual density, and expands on click.
+  assert.equal(await page.locator('#rc-coverage-map').evaluate(el=>el.open),false);
+  await page.locator('#rc-coverage-map > summary').click();
+  const covMapText=await page.locator('#rc-coverage-map').innerText();
+  assert.match(covMapText,/Partly matched/);
+  assert.match(covMapText,/Missing: Camp Mug, Rain Jacket/);
+  assert.doesNotMatch(covMapText,/Covered by/);
+
+  // 3. Explicit partial-coverage re-approval opens inline without #ack-coverage, and unlocks controlled same-build rerun!
+  await partialApproveBtn.click();
+  await page.locator('#rc-approval-form').waitFor({state:'visible'});
+  assert.equal(await page.locator('#ack-coverage').count(),0,'never offers full-coverage checkbox while gaps exist');
+  await page.locator('#rc-coverage-blocked-note').waitFor({state:'visible'});
+  assert.match(await page.locator('#confirm-approval').innerText(),/Approve partial coverage/);
+  await page.locator('#ack-approval').check();
+  await page.locator('#confirm-approval').click();
+  await page.getByRole('status').filter({hasText:'Approved under your Jira name'}).waitFor();
+  assert.equal(approveCalls.length,1);
+  assert.equal(approveCalls[0].coverageReviewed,false);
+
+  // Now approved -> clicking "Run browser check again" lets user explicitly opt into same-build rerun without a fake deploy!
+  await page.locator('#request-customer-check').click();
+  await page.locator('#ack-same-build').waitFor({state:'visible'});
+  await page.locator('#ack-same-build').check();
+  await page.locator('#confirm-customer-check').click();
+  assert.equal(runCalls.length,1);
+  assert.equal(runCalls[0].allowSameBuildRerun,true);
+
+  // 4. Reload KAN-2 and test live draft coverage recalculation + 1-click missing-check suggestions in editor.
+  state=makeKan2State();
+  await page.locator('#refresh').click();
+  await page.locator('#rc-attention').waitFor();
+  await page.locator('#edit-coverage-top').click();
+  await page.locator('#rc-missing-suggestions').waitFor({state:'visible'});
+  const sugText=await page.locator('#rc-missing-suggestions').innerText();
+  assert.match(sugText,/Also verify Camp Mug and Rain Jacket/);
+
+  // Click "+ Camp Mug" -> Rain Jacket stays suggested and open count stays 3!
+  await page.locator('[data-add-suggested=\'See "Camp Mug".\']').click();
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Partly matched \(#1, #2, #4\) · Not checked: Rain Jacket/);
+  assert.match(await page.locator('#open-criteria-note').innerText(),/^3 criteria are not checks yet/);
+
+  // Click "+ Rain Jacket" -> catalogue requirement completes and open count drops from 3 to 2!
+  await page.locator('[data-add-suggested=\'See "Rain Jacket".\']').click();
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Related \(#1, #2, #4, #5\)/);
+  assert.match(await page.locator('#open-criteria-note').innerText(),/^2 criteria are not checks yet/);
+
+  // Unticking "Rain Jacket" immediately reopens the Rain Jacket suggestion and restores open count to 3!
+  await page.locator('.rc-picklist input[type="checkbox"]').last().uncheck();
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Partly matched \(#1, #2, #4\) · Not checked: Rain Jacket/);
+  assert.match(await page.locator('#open-criteria-note').innerText(),/^3 criteria are not checks yet/);
+
+  // 5. KAN-3 first-use experience (Finding #3): no extraction jargon, direct "Also verify Trail Backpack, Camp Mug, and Rain Jacket" with "Add all 3".
+  state={
+   issue:{id:'10003',key:'KAN-3',projectKey:'KAN',title:'Initial catalogue',description:'The catalogue lists Trail Backpack, Camp Mug, and Rain Jacket, with "3 products".',status:'To Do'},
+   sourceHash:'hash-kan3',
+   revision:0,
+   checksVersion:0,
+   checksVersions:[],
+   status:'EMPTY',
+   canEdit:true,
+   projectConfig:{defaultPreviewUrl:'https://demo.vercel.app/',qaStatus:'Ready for QA'},
+   readiness:{checkedAt:'2026-12-10T11:30:00.000Z',path:'CUSTOMER',location:'HOSTED',qaStatus:'Ready for QA',rows:[]},
+   current:null,
+   history:[],
+   execution:{enabled:true,mode:'BROWSER_AGENT',jobs:[]}
+  };
+  page.once('dialog',d=>d.accept());
+  await page.locator('#refresh').click();
+  await page.locator('#rc-missing-suggestions').waitFor({state:'visible'});
+  const kan3Body=await page.locator('#app').innerText();
+  assert.match(kan3Body,/Also verify Trail Backpack, Camp Mug, and Rain Jacket/);
+  assert.doesNotMatch(kan3Body,/Partial extraction|Unquoted text|Mark all covered/i);
+  await page.locator('#add-all-suggested').click();
+  assert.equal(await page.locator('#rc-missing-suggestions').count(),0,'all 3 missing items cleared immediately after Add all 3');
+  assert.equal(await page.locator('.rc-picklist > li').count(),4,'3 products + Trail Backpack + Camp Mug + Rain Jacket');
+
+  // 6. Build identifier is exposed in the footer with updated version 9.37.0.
+  const buildId=await page.locator('#rc-build-id').innerText();
+  assert.match(buildId,/Build 9\.38\.0-test1234/);
+ }finally{
+  await browser.close();
+ }
+});

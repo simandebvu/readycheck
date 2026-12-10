@@ -1,7 +1,7 @@
 // Pure classification shared by privacy inventories and operator erasure rehearsals.
 // Accounting slots remain occupied; no monetary ledger is accepted by this API.
 const JOB=/^(customer-job-v1:|execution-v1:|scripted-execution-v1:)([1-9]\d*)$/;
-const CONTENT=/^(privacy-rehearsal-v[12]$|privacy-report-lock-v1:|privacy-report-v1:|review-v1:|check-suggestion-v1:|instant-check-v1:|stale-notice-v1:|project-config-v1:|site-token-v1:|site-check-v1:|project-test-account-v1:|signin-test-v1:|signin-test-last-v1:|signin-rate-v1:|hosted-setup-v1:|ai-draft-v1:|ai-draft-lease-v1:|own-runner-(?:config|code|id|seen|nonce|pair-fail|pending)-v1:|own-runner-v1:|customer-job-v1:\d+:(?:result|shot|frame:[0-7]|cred-fetched|totp-fetched|claimed)$|(?:scripted-)?execution-v1:result:)/;
+const CONTENT=/^(privacy-rehearsal-v[12]$|privacy-report-lock-v1:|privacy-report-v1:|review-v1:|check-suggestion-v1:|instant-check-v1:|stale-notice-v1:|project-config-v1:|site-token-v1:|site-check-v1:|project-test-account-v1:|signin-test-v1:|signin-test-last-v1:|signin-rate-v1:|hosted-setup-v1:|ai-draft-v1:|ai-draft-lease-v1:|panel-added-v1:|own-runner-(?:config|code|id|seen|nonce|pair-fail|pending)-v1:|own-runner-v1:|customer-job-v1:\d+:(?:result|shot|frame:[0-7]|cred-fetched|totp-fetched|claimed)$|(?:scripted-)?execution-v1:result:)/;
 export function classify(key){
  if(/^decision:[-a-zA-Z0-9]{1,80}:(run|question|answer|result|revoked)$/.test(key))return 'CONTENT'; // Legacy Untangle decision snapshots, not monetary reservations.
  if(JOB.test(key))return 'RESERVATION';

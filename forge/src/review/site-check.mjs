@@ -9,6 +9,7 @@ import {INSPECT_FAILED} from '../shared/target.mjs';
 // so the Setup checklist can tell "verified" from "not checked yet". It is cleared when the preview or the token changes.
 export const SITE_VERIFIED='Site verified. The marker file and token are in place.';
 export const SITE_VERIFIED_VERCEL='Site verified. The marker file is in place.';
+export const SITE_DYNAMIC_APP='This preview loads external script files (such as React, Next.js, or Vue). ReadyCheck’s hosted browser supports static HTML previews only — switch to Your own runner in Setup.';
 export const CHECK_RATE_LIMITED='Too many checks of this site were asked for in the last hour. Try again later.';
 export const CONNECT_FIRST='Connect ReadyCheck\'s browser first, then check the site.';
 export const CHECK_CHANGED='The preview or the token changed. Check the site again.';
@@ -48,14 +49,18 @@ export function createSiteCheckService({store,canAdminister=async()=>false,previ
    let setupRevision;
    // A site outside *.vercel.app is inspected by ReadyCheck's browser, which only answers for a connected project.
    if(!vercel){setupRevision=await connectionFor(k);if(!setupRevision)return {ok:false,text:CONNECT_FIRST};}
-   let ok=false;
+   let ok=false,dynamicApp=false;
    try{await verifyTarget(url,{projectKey:k,setupRevision});ok=true;}
-   catch(e){if(String(e?.message??'').startsWith('Too many checks'))return {ok:false,text:CHECK_RATE_LIMITED};}
+   catch(e){
+    const msg=String(e?.message??'');
+    if(msg.startsWith('Too many checks'))return {ok:false,text:CHECK_RATE_LIMITED};
+    if(vercel&&/self-contained static synthetic previews only/i.test(msg))dynamicApp=true;
+   }
    // The outcome is only kept for the address and token it was made with.
    if(await previewUrlFor(k)!==url||(!vercel&&((await readSiteToken(store,k,url))?.token??null)!==(token?.token??null)))return {ok:false,text:CHECK_CHANGED};
    const record={ok,at:clock(),origin,...(token?{tokenRef:tokenRef(token.token)}:{})};
    await store.set(siteCheckKey(k),record);
-   return {ok,text:ok?(vercel?SITE_VERIFIED_VERCEL:SITE_VERIFIED):INSPECT_FAILED,check:{hasToken:Boolean(token),ok,at:record.at,origin}};
+   return {ok,text:ok?(vercel?SITE_VERIFIED_VERCEL:SITE_VERIFIED):dynamicApp?SITE_DYNAMIC_APP:INSPECT_FAILED,check:{hasToken:Boolean(token),ok,at:record.at,origin}};
   }
  };
 }

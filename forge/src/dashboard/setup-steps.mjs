@@ -1,5 +1,6 @@
 import {isVercelPreview} from '../review/project-config.mjs';
 import {runnerHealth} from '../shared/runner-health.mjs';
+import {orderedRunBlockers} from '../execution/presentation.mjs';
 // Pure: turns the board data into the five setup steps a first-time admin works through.
 const originOf=raw=>{try{return new URL(String(raw??'')).origin;}catch{return '';}};
 const hostOf=raw=>{try{return new URL(String(raw??'')).host;}catch{return String(raw??'');}};
@@ -76,8 +77,18 @@ export function setupSteps(board,now=Date.now()){
  const withResult=rows.filter(hasResult).length;
  if(withResult)steps.push(step('ticket','First check','done',`${withResult} ${withResult===1?'ticket has a result':'tickets have results'}`));
  else{
-  const ready=rows.find(r=>r.bucket==='APPROVED_PENDING_CHECK'||r.bucket==='NEEDS_BROWSER');
-  steps.push(ready?step('ticket','First check','todo','No results yet',`Open ${ready.key} and run its approved checks`,{issue:ready.key}):step('ticket','First check','todo','No results yet','Open a ticket and write its checks'));
+  // Only point at a ticket as ready to run when no build or approval blocker stands in the way.
+  const ready=rows.find(r=>(r.bucket==='APPROVED_PENDING_CHECK'||r.bucket==='NEEDS_BROWSER')&&r.awaitingNewBuild!==true&&r.approvalLapsed!==true&&r.latestVerdict!=='INCONCLUSIVE');
+  const blocked=!ready?rows.find(r=>r.awaitingNewBuild===true||r.approvalLapsed===true):null;
+  const loadErrors=rows.filter(r=>r.bucket==='LOAD_ERROR').length;
+  if(ready)steps.push(step('ticket','First check','todo','No results yet',`Open ${ready.key} and run its approved checks`,{issue:ready.key}));
+  else if(blocked){
+   const b=orderedRunBlockers({awaitingNewBuild:blocked.awaitingNewBuild===true,repeatBuild:blocked.repeatBuild||'',expired:blocked.approvalLapsed===true,moved:blocked.approvalMoved===true});
+   const action=b?.both?`Open ${blocked.key} to review run requirements`:blocked.awaitingNewBuild?`Deploy a new build, then open ${blocked.key}`:`Open ${blocked.key} and approve checks again`;
+   steps.push(step('ticket','First check','attention',b?.boardLabel||'Blocked before running',action,{issue:blocked.key}));
+  }
+  else if(loadErrors)steps.push(step('ticket','First check','attention',`${loadErrors} ${loadErrors===1?'ticket':'tickets'} couldn’t load`,'Refresh the board to retry'));
+  else steps.push(step('ticket','First check','todo','No results yet','Open a ticket and write its checks'));
  }
  return steps;
 }

@@ -58,6 +58,13 @@ const steps=board=>`<ol class="rc-checklist rc-onboard-steps">${setupSteps(board
    <li><strong>${esc(s.title)}</strong><span class="rc-check-status">${esc(s.status)}</span></li>`).join('')}
   </ol>`;
 const INTRO='<p class="rc-lead">Write what a ticket should do as checks, approve them, then run them in a real browser. The result is saved beside the ticket.</p>';
+const COMPAT_STRIP=`<div class="rc-compat-box" id="rc-compat-profile" aria-label="Supported app types">
+ <p class="rc-compat-head"><strong>Before you set up: check which runner your app needs</strong></p>
+ <div class="rc-compat-grid">
+  <div class="rc-compat-item"><strong>ReadyCheck’s browser (zero infra · 6 free runs)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Includes a 1-click Demo Shop to evaluate live proof right away.</span></div>
+  <div class="rc-compat-item"><strong>Your own runner (customer-managed Docker · unlimited runs)</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Runs inside your network (outbound HTTPS only) with your own model key and sign-in.</span></div>
+ </div>
+</div>`;
 const PROOF_STRIP=`<div class="rc-proof-strip" aria-label="How ReadyCheck works">
  <div class="rc-proof-item"><strong>Plain-English checks</strong><span>No test scripts or brittle selectors to maintain in git.</span></div>
  <div class="rc-proof-item"><strong>Stale detection built in</strong><span>If a Jira ticket changes, old approvals and results flag automatically.</span></div>
@@ -80,16 +87,18 @@ export function onboardingHtml(board,{form='',hostedChosen=true}={}){
  if(!s.preview)return `<section class="card card-elevated" aria-label="ReadyCheck setup">
   <div class="section-head"><h3>${s.title}</h3>${s.hostedState==='UNAVAILABLE'?pill(s.connection):''}</div>
   ${INTRO}
-  ${PROOF_STRIP}
-  ${steps(board)}
+  ${COMPAT_STRIP}
   ${form}
   ${hostedChosen?`<p class="muted">${s.hostedState==='UNAVAILABLE'?esc(s.executionMessage):'Next: connect ReadyCheck’s browser (appears after you save a preview).'}</p>`:''}
   <div class="actions">${reviewButton(s)}</div>
+  <details class="rc-fold"><summary>Setup checklist (5 steps)</summary>${steps(board)}</details>
+  ${PROOF_STRIP}
  </section>`;
  const canConnect=s.canConfigure&&!['UNAVAILABLE','CONNECTED_PAUSED'].includes(s.hostedState);
  return `<section class="card card-elevated" aria-label="ReadyCheck setup">
   <div class="section-head"><h3>${s.title}</h3>${pill(s.connection)}</div>
   ${INTRO}
+  ${s.needsConnect?COMPAT_STRIP:''}
   ${steps(board)}
   <p class="muted">${esc(connectionText(board))}</p>
   <div class="actions">${canConnect?`<button id="connect-hosted">${s.hostedState==='NOT_CONNECTED'?'Connect ReadyCheck’s browser':'Connect ReadyCheck’s browser again'}</button>`:''}

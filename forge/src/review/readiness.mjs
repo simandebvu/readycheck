@@ -1,16 +1,18 @@
 import {evidenceRequirement} from '../../../runner/agent/action-evidence.mjs';
 import {runnerHealth} from '../shared/runner-health.mjs';
-import {approvalLapse} from '../execution/presentation.mjs';
+import {APPROVAL_HOURS,approvalLapse,approvalExpiryLabel} from '../execution/presentation.mjs';
 // Pure projection: never discovers, reserves, approves, writes, or invokes a model.
 export function readinessOf(state,{policy={},secretConfigured=false,mode='REVIEW_ONLY',customer=null,now=Date.now()}={}){
  const rows=[];const add=(id,label,status,detail,next='')=>rows.push({id,label,status,detail,next});
  const m=state.current?.mission;
+ const expiryHours=state.projectConfig?.approvalExpiryHours??APPROVAL_HOURS;
+ const expLabel=approvalExpiryLabel(expiryHours);
  // Same rule as admission and the server's re-approve check, in every mode: run target settings saved after the approval mean it no longer covers a run.
- const lapse=state.status==='APPROVED'?approvalLapse({at:state.current?.at,target:{changedAt:state.runTargetChangedAt??state.ownRunner?.changedAt},now}):{};
+ const lapse=state.status==='APPROVED'?approvalLapse({at:state.current?.at,target:{changedAt:state.runTargetChangedAt??state.ownRunner?.changedAt},now,expiryHours}):{};
  const expired=lapse.expired===true,moved=lapse.moved===true;
  const approval=state.status==='APPROVED'&&!expired&&!moved&&state.current?.executionMode===mode;
  const n=m?.criteria?.length??0;
- add('mission','Approval',approval?'ready':'blocked',approval?'The current version is approved.':expired?'This approval is more than 24 hours old, or its time could not be read.':moved?'Where these checks run changed after they were approved.':({EMPTY:'No checks are saved yet.',STALE:'The ticket changed after these checks were saved.',MODE_CHANGED:'The approval was given for a different kind of run.',NEEDS_CLARIFICATION:'Open questions need answers first.'}[state.status]??'The current version has not been approved yet.'),approval?'':expired?'Approve the checks again in this panel. An approval lasts 24 hours.':moved?'Approve the checks again in this panel. The checks have not changed.':'Answer any open questions, save the checks, then approve them in this panel.');
+ add('mission','Approval',approval?'ready':'blocked',approval?'The current version is approved.':expired?`This approval is more than ${expLabel} old, or its time could not be read.`:moved?'Where these checks run changed after they were approved.':({EMPTY:'No checks are saved yet.',STALE:'The ticket changed after these checks were saved.',MODE_CHANGED:'The approval was given for a different kind of run.',NEEDS_CLARIFICATION:'Open questions need answers first.'}[state.status]??'The current version has not been approved yet.'),approval?'':expired?`Approve the checks again in this panel. An approval lasts ${expLabel} (configurable in Setup).`:moved?'Approve the checks again in this panel. The checks have not changed.':'Answer any open questions, save the checks, then approve them in this panel.');
  const unsupported=(m?.criteria??[]).flatMap((c,i)=>evidenceRequirement(c)?[]:[i+1]);
  if(mode!=='BROWSER_AGENT')add('criteria','Check wording','unknown','The wording of checks is only looked at for browser-agent runs, which this site is not set to use.','Ask whoever set up ReadyCheck for your site which kind of run is intended. Changing it means approving the checks again.');
  else add('criteria','Check wording',!n||unsupported.length?'blocked':'ready',!n?'No saved checks to look at.':unsupported.length?(unsupported.length===1?'Check '+unsupported[0]+' is':'Checks '+unsupported.join(', ')+' are')+' written in your own words, so a browser run may not be able to confirm '+(unsupported.length===1?'it.':'them.'):(n===1?'The 1 check is':'All '+n+' checks are')+' worded so a browser run can confirm '+(n===1?'it':'them')+'. This looks at the wording only, not at whether the app works.',!n||unsupported.length?'Choose “Edit checks” and add checks with the picker, or word them as See "text" or From "before", click "control", then see "after". Then save.':'');

@@ -16,15 +16,14 @@
 
 ReadyCheck is a Jira Cloud app built on Atlassian Forge. It is a Codegeist 2026 entry.
 
-It does one job:
+It does one job cleanly:
 
-1. A person writes what a ticket should do, as checks.
-2. A person approves the checks in Jira.
-3. ReadyCheck opens the preview site in a real browser.
-4. An AI model (Anthropic Claude Sonnet) chooses the approved clicks and typed values; a check passes only when the browser finds its exact text on the page.
-5. The result is saved beside the ticket.
+1. **Draft checks once:** Ticket acceptance criteria are auto-drafted deterministically into structured checks (with optional AI drafting or coding-agent suggestions via MCP).
+2. **Approve in Jira:** A person reviews obligation-level coverage gaps and approves that exact version (approvals without explicit coverage confirmation remain labeled **Coverage unreviewed** rather than green **Passed**). Agents can never approve or start a run.
+3. **Score deterministically in Playwright (0 AI calls per run):** ReadyCheck opens the preview in a real Chromium browser and executes every approved check directly against privileged browser state—visible text, clicks, typed inputs, anchored hide/keep assertions, URL navigation (`URL contains`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`)—with continuous milestone progress (`e.g. 8/8 · 100%`) and automatic failure diagnostics.
+4. **Save proof beside the ticket & export to CI:** Step-by-step Replay screenshots, browser telemetry diagnostics, and exact observations stay on the ticket, turn **Out of date** immediately if requirements change, and export in one click to runnable Playwright `.spec.ts` tests.
 
-Facts on this page are as of 9 December 2026 and describe the production app.
+Facts on this page are as of 10 December 2026.
 
 ## What a judge gets
 
@@ -66,8 +65,8 @@ A run takes about a minute and a half. The result appears on the ticket on its o
 ## What a run sends where
 
 - Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
-- ReadyCheck's browser opens the preview and reads the visible page text and the names of its buttons, links and fields.
-- An AI model (Anthropic Claude Sonnet) reads that text to choose the next approved click or typed value. It does not decide pass or fail: a check passes only when the browser itself finds the exact approved text on the page after the action. The result is saved in Jira.
+- ReadyCheck's browser opens the preview and executes approved structured checks **deterministically in Playwright with 0 LLM calls**, verifying DOM text, clicks, typed values, URL paths, console errors, and HTTP 4xx/5xx responses directly from browser state. (Optional AI-assisted drafting or free-text fallback uses Claude Sonnet only when enabled, and never decides pass or fail.)
+- For private apps or dynamic SPAs (React/Next.js/Vue), teams can run [runner/own](runner/own/README.md) inside their own network with `READYCHECK_MODEL_KIND=deterministic`—**zero LLM API key required**, zero page text leaving the network, and strict Jira privacy policies (`VERDICT_ONLY`, `REDACTED_LINES`, or `FULL`).
 - Use test sites and test accounts only. No real customer data. Full detail: [PRIVACY.md](PRIVACY.md).
 
 ## Coding agents (MCP)

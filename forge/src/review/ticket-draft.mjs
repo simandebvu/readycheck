@@ -4,6 +4,7 @@
 // run can confirm (review/check-shapes.mjs). When a line cannot be read with confidence
 // it is kept exactly as written, so the panel can label it as the person's own words.
 import {cleanText,normaliseCheck,parseCheck,MAX_CHECKS} from './check-shapes.mjs';
+import {hasBehavior} from './behavior-intent.mjs';
 import {previewCriterionKind} from './preview-plan.mjs';
 const MAX_QUOTED=200,MAX_RAW=2000;
 // One click-like action on a named control.
@@ -22,6 +23,8 @@ const NEGATED_AFTER=new RegExp(`^\\s*(?:(?:button|link|text|message|label|badge|
 // "is selected", "stays pressed": a state, not an action to perform.
 const STATE_NOT_ACTION=/\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi;
 const OTHER_FORM=/^(?:HTTP 200[.!]?|Has button "[^"]+"[.!]?)$/i;
+const NO_CONSOLE_LINE=/^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:there\s+are\s+)?(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\.?$/i;
+const NO_FAILED_REQ_LINE=/^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:there\s+are\s+)?(?:no|zero|0)\s+(?:failed|failing|4xx|5xx|4xx\/5xx)\s+(?:http\s+|network\s+|api\s+)?(?:requests?|responses?|calls?)\.?$/i;
 const stripBullet=s=>s.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/,'').trim();
 const lastIndex=(re,text)=>{let at=-1;for(const m of text.matchAll(re))at=m.index;return at;};
 // Digits are the part of a label that changes ("3 products" -> "2 products").
@@ -62,8 +65,13 @@ function readLine(raw,seen){
  const keep=()=>[{check:raw.slice(0,MAX_RAW),prose:true}];
  const exact=check=>({check,prose:false});
  const text=cleanText(raw);
- // Already one of the exact forms (in any accepted spelling): keep it, in its strict spelling.
- if(text&&(previewCriterionKind(text)!=='BROWSER_REQUIRED'||OTHER_FORM.test(text)||parseCheck(text).kind==='FILL_THEN_SEE'))return [exact(text)];
+ // Already one of the exact forms (in any accepted spelling): keep it, in its strict canonical spelling.
+ if(text&&['FILL_THEN_SEE','URL_CONTAINS','CLICK_THEN_URL','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(parseCheck(text).kind))return [exact(normaliseCheck(text).text)];
+ if(text&&(previewCriterionKind(text)!=='BROWSER_REQUIRED'||OTHER_FORM.test(text)))return [exact(text)];
+ if(text&&NO_CONSOLE_LINE.test(text))return [exact('No console errors.')];
+ if(text&&NO_FAILED_REQ_LINE.test(text))return [exact('No failed requests.')];
+ const urlLine=/^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:the\s+)?(?:page\s+|browser\s+)?url\s+(?:contains|includes|matches)\s+"([^"\n]+)"\.?$/i.exec(text);
+ if(urlLine)return [exact(normaliseCheck({kind:'URL_CONTAINS',path:urlLine[1]}).text)];
  if(!text.includes('"'))return keep();
  try{
   const known=normaliseCheck(text),shape=parseCheck(known.text);
@@ -80,6 +88,7 @@ function readLine(raw,seen){
  const prose=()=>{if(verbs.length)for(const q of quotes)move(seen,q.text);return keep();};
  if(AVOID.test(masked)||quotes.some((_,i)=>negated(masked,quotes,i)))return prose();
  try{
+  if(!verbs.length&&hasBehavior(text))return prose();
   if(!verbs.length)return quotes.map(q=>{const c=normaliseCheck({kind:'SEE',text:q.text}).text;note(seen,q.text);return exact(c);});
   // An action line is only rewritten when it is exactly: one action, its control, one outcome.
   if(verbs.length!==1||quotes.length!==2)return prose();
@@ -182,5 +191,5 @@ const TYPE_WORDS=/\b(?:typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|s
 const CLICK_WORDS=/\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|select(?:s|ed|ing)?|open(?:s|ed|ing)?|add(?:s|ed|ing)?|remov(?:e|es|ed|ing)|tap(?:s|ped|ping)?|choos(?:e|es|ing)|chose)\b/i;
 export function criterionKind(text){
  const t=String(text??'');
- return TYPE_WORDS.test(t)?'FILL_THEN_SEE':CLICK_WORDS.test(t)?'CLICK_THEN_SEE':'SEE';
+ return TYPE_WORDS.test(t)?'FILL_THEN_SEE':CLICK_WORDS.test(t)||hasBehavior(t)?'CLICK_THEN_SEE':'SEE';
 }

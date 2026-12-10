@@ -58,7 +58,20 @@ export async function createBrowserDriver(chromium,{origin,testAccount=false,all
   if(typeof context.routeWebSocket==='function')await context.routeWebSocket(/.*/,ws=>ws.close()); // No sockets: every request stays visible to the guard above.
   const page=await within(context.newPage());page.setDefaultTimeout(5000);
   // Status of the last top-level page load, so an error page can never pass for a successful sign-in.
-  let lastStatus=0;page.on('response',r=>{try{if(r.request().isNavigationRequest()&&(typeof r.frame!=='function'||typeof page.mainFrame!=='function'||r.frame()===page.mainFrame()))lastStatus=r.status();}catch{}});
+  // Privileged browser telemetry (console errors, uncaught page errors, HTTP 4xx/5xx responses) is captured
+  // deterministically from Playwright without asking any LLM to read or judge it. Secrets are scrubbed at capture.
+  let lastStatus=0;
+  const consoleErrors=[],pageErrors=[],failedRequests=[];
+  page.on('response',r=>{try{
+   const status=r.status();
+   if(r.request().isNavigationRequest()&&(typeof r.frame!=='function'||typeof page.mainFrame!=='function'||r.frame()===page.mainFrame()))lastStatus=status;
+   if(status>=400&&failedRequests.length<20){
+    const u=new URL(r.url());
+    if(u.origin===origin||extra.has(u.origin))failedRequests.push({method:String(r.request().method()||'GET').slice(0,16),path:hideSecrets(u.pathname,hidden).slice(0,200),status});
+   }
+  }catch{}});
+  page.on('console',m=>{try{if(m?.type?.()==='error'&&consoleErrors.length<10){const t=hideSecrets(m.text?.()??'',hidden).replace(/\s+/g,' ').trim().slice(0,200);if(t)consoleErrors.push(t);}}catch{}});
+  page.on('pageerror',e=>{try{if(pageErrors.length<10){const t=hideSecrets(e?.message??String(e??''),hidden).replace(/\s+/g,' ').trim().slice(0,200);if(t)pageErrors.push(t);}}catch{}});
   // Requests still in flight, with when they started: a page waiting on a fetch is not settled, even if its "Loading…"
   // text holds still. A request older than the settle cap (a long poll) no longer counts, so it cannot block every read.
   const inflight=new Map();page.on('request',r=>inflight.set(r,Date.now()));for(const e of ['requestfinished','requestfailed'])page.on(e,r=>inflight.delete(r));
@@ -161,6 +174,8 @@ export async function createBrowserDriver(chromium,{origin,testAccount=false,all
    blocked:()=>violation,
    // Paths (never bodies) of the form submissions made during the checks.
    submissions:()=>submissions.slice(),
+   // Privileged browser state captured deterministically by Playwright: navigation status, console/page errors, and HTTP 4xx/5xx paths.
+   telemetry:()=>({httpStatus:lastStatus,consoleErrors:consoleErrors.slice(),pageErrors:pageErrors.slice(),failedRequests:failedRequests.map(f=>({...f}))}),
    // Final-state evidence only. Never throws: a missing picture must not change a verdict.
    // A run that signed in with a test account takes no picture at all.
    // Where the page is and what it says, without counting as an observation. Used by the customer-run runner's sign-in check.

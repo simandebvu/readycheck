@@ -1,19 +1,22 @@
 import {previewPlan} from './review/preview-plan.mjs';
-import {resultReason,executionLabel,resultLabel,resultTone,builderProblem,canonicalCheck,friendlyCheck,suggestionSentence,quotedCandidates,perCheckResults,durationText,checksVersion,resultSummary,ownWords,OWN_WORDS_TAG,hasRunnerReady,agentPrompt,resultDetail,orderResults,resultCounts,checkedByText,APPROVAL_HOURS,approvalTooOld,approvalLapse,agentTag,mergeAgentRows,runBlock,allowanceLine as allowanceLineOf,nothingWasStarted,isDuplicateRun,shortCheck,resultLine,browserSteps,checksFromExamples,EXAMPLES_BUTTON,EXAMPLES_NOTE,ticketStep,checkSideOnly,checkSideAdvice,evidenceLine,isStopLine,criteriaIntro,CRITERION_BUTTON,CRITERION_DONE,CRITERION_FROM,openCriteriaNote,openCriteriaHead,CRITERIA_CUT,NOT_COVERED_TITLE,NOT_COVERED_NOTE,notCheckedLine,notCoveredOf,checksFromAi,isAiDraft,AI_BUTTON,AI_NOTE,aiLeftLine,AI_PENDING,AI_TIMED_OUT,AI_FAILED_LEAD,AI_TAG,AI_UNSURE_TITLE,AI_UNSURE_NOTE,AI_STALE,aiSourceLine,questionPrefill,criterionPrefill,CRITERION_EXACT_HINT,needsPerson,NEEDS_PERSON_TAG,NEEDS_PERSON_NOTE,coverageNote,previewMismatch,RUNNING_NOTE,draftOrigin,browserRead} from './execution/presentation.mjs';
+import {resultReason,executionLabel,resultLabel,resultTone,startingTextCandidates,builderProblem,canonicalCheck,friendlyCheck,suggestionSentence,quotedCandidates,perCheckResults,durationText,checksVersion,resultSummary,ownWords,OWN_WORDS_TAG,hasRunnerReady,agentPrompt,resultDetail,orderResults,resultCounts,checkedByText,APPROVAL_HOURS,approvalExpiryHoursOf,approvalExpiryLabel,approvalTooOld,approvalLapse,agentTag,mergeAgentRows,runBlock,allowanceLine as allowanceLineOf,nothingWasStarted,isDuplicateRun,shortCheck,resultLine,browserSteps,checksFromExamples,EXAMPLES_BUTTON,EXAMPLES_NOTE,ticketStep,checkSideOnly,checkSideAdvice,evidenceLine,isStopLine,criteriaIntro,CRITERION_BUTTON,CRITERION_DONE,CRITERION_FROM,openCriteriaNote,openCriteriaHead,CRITERIA_CUT,NOT_COVERED_TITLE,NOT_COVERED_NOTE,notCheckedLine,notCoveredOf,checksFromAi,isAiDraft,AI_BUTTON,AI_NOTE,aiLeftLine,AI_PENDING,AI_TIMED_OUT,AI_FAILED_LEAD,AI_TAG,AI_UNSURE_TITLE,AI_UNSURE_NOTE,AI_STALE,aiSourceLine,questionPrefill,criterionPrefill,CRITERION_EXACT_HINT,needsPerson,NEEDS_PERSON_TAG,NEEDS_PERSON_NOTE,coverageNote,previewMismatch,RUNNING_NOTE,draftOrigin,browserRead,orderedRunBlockers,partialDraftLines,addCheckToPartialItem,isPartialItemDone,evidenceProfile,friendlyLoadError,stageProgressSummary,telemetryLines} from './execution/presentation.mjs';
+import {exportPlaywrightSpec,playwrightSpecFilename} from './review/playwright-export.mjs';
 import {criterionKind,draftChecksFromTicket} from './review/ticket-draft.mjs';
-import {EXAMPLE_CHECKS,onlyExampleChecks} from './review/check-shapes.mjs';
+import {splitParagraphIntoBehaviors,evaluateRequirement,mapRequirementsToChecks,gapLine,suggestedMissingChecks} from './review/requirement-coverage.mjs';
+import {uiBuildId} from './shared/build-info.mjs';
+import {EXAMPLE_CHECKS,onlyExampleChecks,parseCheck} from './review/check-shapes.mjs';
 import {adviceFor,isRawBrowserError,RAW_ERROR_SENTENCE,plainLine,plainReason,technicalDetail,isTechnicalReason} from './execution/advice.mjs';
 import {askForMore,isOutOfRuns,MORE_RUNS_NOTE} from './execution/more-runs.mjs';
 import {replayFrames,replayHtml,bindReplay} from './execution/replay.mjs';
-import {view,invoke,requestJira,router} from '@forge/bridge';
-import {isSetupBlocker,setupPill,setupCountText,locationSentence,passBlocker,lastPassLine} from './review/panel-status.mjs';
+import {view,invoke,router} from '@forge/bridge';
+import {isSetupBlocker,setupPill,setupCountText,locationSentence,passBlocker,lastPassLine,decisionSummary} from './review/panel-status.mjs';
 import recorded from '../../runner/agent/fixtures/recorded/recorded-results.json';
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let customerConfirmation=null,customerAttempted=false;
+let customerConfirmation=null,customerAttempted=false,confirmSameBuild=false;
 // "Ask for more runs": whether its box is open, and whether a run was just refused for lack of free runs.
 let askMoreOpen=false,runsRefused=false;
-let state,busy=false,editing=false,dirty=false,acknowledged=false,reapproving=false,notice='',noticeIsError=false,evidence=null,external=null,previewInput='';
+let state,busy=false,editing=false,dirty=false,acknowledged=false,coverageConfirmed=false,reapproving=false,notice='',noticeIsError=false,external=null,previewInput='';
 // Where the panel is shown (project, app). Used only to link to the release board.
 let panelContext=null;
 // While a run is in progress the panel asks for its result on a timer. No other state polls.
@@ -38,7 +41,7 @@ const TICK=`<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="
 const SAMPLE_CRITERIA=EXAMPLE_CHECKS;
 // The quick page check cannot be started in this release. Its saved results stay readable.
 const QUICK_CHECK_AVAILABLE=false;
-const BUILDER_KINDS=[['SEE','Page shows text'],['CLICK_THEN_SEE','Click something'],['FILL_THEN_SEE','Type something'],['CLICK_THEN_NO_LONGER_SEE','Click hides text'],['CLICK_THEN_STILL_SEE','Click keeps text']];
+const BUILDER_KINDS=[['SEE','Page shows text'],['CLICK_THEN_SEE','Click something'],['FILL_THEN_SEE','Type something'],['CLICK_THEN_NO_LONGER_SEE','Click hides text'],['CLICK_THEN_STILL_SEE','Click keeps text'],['URL_CONTAINS','URL contains'],['CLICK_THEN_URL','Click opens URL'],['NO_CONSOLE_ERRORS','No JS errors'],['NO_FAILED_REQUESTS','No HTTP 4xx/5xx']];
 // [key, visible label, example placeholder, muted suffix]. The starting text is required by the check grammar, so it comes first.
 const BUILDER_FIELDS={
  SEE:[['text','The page shows','e.g. 3 products']],
@@ -46,7 +49,11 @@ const BUILDER_FIELDS={
  FILL_THEN_SEE:[['before','Starting from the page showing','e.g. Total $80.00'],['value','Type','e.g. SAVE10'],['field','into the field','e.g. Promo code'],['after','the page shows','e.g. Code ready: SAVE10']],
  // The text must be on the starting page too. The fill versions can be typed as sentences.
  CLICK_THEN_NO_LONGER_SEE:[['before','Starting from the page showing','e.g. 3 products'],['control','When I click','e.g. Available only'],['after','the page no longer shows','e.g. Camp Mug']],
- CLICK_THEN_STILL_SEE:[['before','Starting from the page showing','e.g. 3 products'],['control','When I click','e.g. Available only'],['after','the page still shows','e.g. Trail Backpack']]
+ CLICK_THEN_STILL_SEE:[['before','Starting from the page showing','e.g. 3 products'],['control','When I click','e.g. Available only'],['after','the page still shows','e.g. Trail Backpack']],
+ URL_CONTAINS:[['text','Browser URL path contains','e.g. /checkout']],
+ CLICK_THEN_URL:[['before','Starting from the page showing','e.g. 3 products'],['control','When I click','e.g. Checkout'],['after','URL then contains','e.g. /checkout']],
+ NO_CONSOLE_ERRORS:[],
+ NO_FAILED_REQUESTS:[]
 };
 
 // The server's clock, as of its last answer, plus the time since: approval expiry is judged on server time, never on this browser's clock.
@@ -86,9 +93,21 @@ function mergeAgent(s){
 const aiRowsShown=()=>Boolean(ed?.rows.some(r=>r.ai&&!r.hidden));
 function newEditor(s){
  const m=s.current?.mission;
- ed={rows:[],seq:0,ownWords:false,ownText:'',assumptions:(m?.assumptions??[]).join('\n'),questions:(m?.questions??[]).join('\n'),kind:'SEE',vals:{},activeField:'',builderError:'',ticketNote:'',agentNote:'',agentShown:false,agentAt:null,drafted:false,askAgent:false,criteria:[],criteriaCut:false,fromCriterion:null,unsure:[],aiShown:false,lastSuggest:null};
- // Criteria saved as not covered come back as open rows, so they can still be turned into checks.
- for(const t of notCoveredOf(s.current))ed.criteria.push({id:++ed.seq,text:t,check:''});
+ ed={rows:[],seq:0,ownWords:false,ownText:'',assumptions:(m?.assumptions??[]).join('\n'),questions:(m?.questions??[]).join('\n'),kind:'SEE',vals:{},activeField:'',builderError:'',ticketNote:'',agentNote:'',agentShown:false,agentAt:null,drafted:false,askAgent:false,criteria:[],criteriaCut:false,partial:[],fromCriterion:null,unsure:[],aiShown:false,lastSuggest:null};
+ // Split multi-sentence requirements into individual behaviors and map each to saved checks
+ // so reviewers see specific uncovered behaviors rather than one monolithic paragraph.
+ const savedNotCovered=notCoveredOf(s.current);
+ if(s.current&&!checksFromExamples(s.current)&&(savedNotCovered.length||s.current.coverageReviewed!==true)){
+  try{
+   const cov=mapRequirementsToChecks(String(s.issue?.description??''),m?.criteria??[],savedNotCovered);
+   for(const it of cov.items)ed.criteria.push({id:++ed.seq,text:it.text,check:'',matchedChecks:it.matchedChecks,missingObligations:it.missingObligations??[],partial:it.status==='partial'});
+   ed.criteriaCut=cov.cut===true;
+  }catch{
+   for(const t of savedNotCovered)ed.criteria.push({id:++ed.seq,text:t,check:'',matchedChecks:[],missingObligations:[],partial:false});
+  }
+ }else{
+  for(const t of savedNotCovered)ed.criteria.push({id:++ed.seq,text:t,check:'',matchedChecks:[],missingObligations:[],partial:false});
+ }
  for(const c of m?.criteria??[])addRow(c,'saved');
  mergeAgent(s);
  return ed;
@@ -110,9 +129,25 @@ function applySuggestion(d){
  ed.askAgent=unsaved&&fromTicket.length>0&&!hasRunnerReady(fromTicket)&&!suggested&&!aiDraft;
  // Acceptance criteria in plain words are listed on their own, each with "Make this a check".
  // Only on a ticket with nothing saved and nothing suggested by an agent.
- const plain=unsaved&&!suggested&&Array.isArray(d?.ticketCriteria)?d.ticketCriteria.filter(t=>typeof t==='string'&&t.trim()).slice(0,MAX_CHECKS):[];
+ const plain=unsaved&&!suggested&&Array.isArray(d?.ticketCriteria)?d.ticketCriteria.filter(t=>typeof t==='string'&&t.trim()).flatMap(t=>splitParagraphIntoBehaviors(t)).slice(0,MAX_CHECKS):[];
  // Editing a saved version keeps the criteria it was saved with.
- if(unsaved){ed.criteria=plain.map(t=>({id:++ed.seq,text:t,check:''}));ed.criteriaCut=plain.length>0&&d?.ticketCriteriaCut===true;}
+ if(unsaved){
+  // Use obligation-level requirement mapping directly so first-use drafts show concrete missing items
+  // ("Also verify Trail Backpack, Camp Mug, and Rain Jacket") instead of extraction jargon.
+  const desc=String(state.issue?.description??'');
+  const currentKept=ed.rows.filter(r=>r.keep&&!ownWords(r.text)).map(r=>r.text);
+  const cov=!suggested&&desc?mapRequirementsToChecks(desc,currentKept):null;
+  if(cov&&cov.items.length){
+   ed.criteria=cov.items.map(it=>({id:++ed.seq,text:it.text,check:'',matchedChecks:it.matchedChecks,missingObligations:it.missingObligations??[],partial:it.status==='partial'}));
+   ed.criteriaCut=cov.cut===true;
+   ed.partial=[];
+  }else{
+   ed.criteria=plain.map(t=>({id:++ed.seq,text:t,check:'',matchedChecks:[],missingObligations:[],partial:false}));
+   ed.criteriaCut=plain.length>0&&d?.ticketCriteriaCut===true;
+   const exactSources=fromTicket.map((c,i)=>!ownWords(c)?lineOf(i):'').filter(Boolean);
+   ed.partial=!suggested?partialDraftLines(exactSources,plain).map(p=>({id:++ed.seq,text:p.line,remainder:p.remainder,addedChecks:[],dismissed:false})):[];
+  }
+ }
  ed.fromCriterion=null;
  if(unsaved)for(const r of ed.rows)if(r.source==='ticket'&&ownWords(r.text)&&!r.ai){r.keep=false;r.optional=true;r.hidden=suggested||aiDraft||ed.askAgent||plain.includes(r.text);}
  ed.drafted=true;
@@ -125,9 +160,47 @@ const shownRows=()=>ed.rows.filter(r=>!r.hidden);
 const kept=text=>ed.ownWords?lines(ed.ownText).includes(text):ed.rows.some(r=>r.text===text&&r.keep);
 // Ticket lines compared loosely: the AI draft names its line after the same clean-up the ticket drafter does.
 const sameLine=(a,b)=>{const n=v=>String(v??'').replace(/[\u201C\u201D]/g,'"').replace(/\s+/g,' ').trim().toLowerCase();return n(a)===n(b);};
-// Or, for a ticket criterion, while a kept AI-drafted check names it as its source.
-const criterionDone=c=>Boolean(c.check&&kept(c.check))||ed.rows.some(r=>r.ai&&r.criterion&&sameLine(r.criterion,c.text)&&kept(r.text));
-const openCriteria=()=>(ed?.criteria??[]).filter(c=>!criterionDone(c));
+// Recalculate requirement coverage live against the current draft checks so adding or removing
+// one check updates multi-obligation criteria accurately without hiding remaining gaps.
+function refreshDraftCoverage(){
+ if(!ed||!ed.criteria.length)return;
+ const current=keptChecks();
+ for(const c of ed.criteria){
+  const ev=evaluateRequirement(c.text,current);
+  c.matchedChecks=ev.matchedChecks;
+  c.missingObligations=ev.missingObligations;
+  c.partial=ev.status==='partial';
+  if(c.check&&!kept(c.check))c.check='';
+ }
+}
+function prefillBuilderFor(c,missingOverride=''){
+ const missing=missingOverride||(Array.isArray(c?.missingObligations)&&c.missingObligations[0])||'';
+ if(missing&&/^hides\s+/i.test(missing)){
+  ed.kind='CLICK_THEN_NO_LONGER_SEE';
+  ed.vals={after:missing.replace(/^hides\s+/i,'').trim()};
+ }else if(missing&&criterionKind(c.text)==='SEE'){
+  ed.kind='SEE';
+  ed.vals={text:missing};
+ }else{
+  ed.kind=criterionKind(c.text);
+  ed.vals=criterionPrefill(c.text,ed.kind);
+  if(missing&&ed.kind!=='SEE'){
+   ed.vals.after=missing;
+   const action=(c.matchedChecks??[]).map(m=>parseCheck(m.check)).find(p=>p.kind===ed.kind&&p.click===ed.vals.control);
+   if(action?.from)ed.vals.before=action.from;
+  }
+ }
+ if(ed.kind!=='SEE'&&!ed.vals.before){const current=startingTextCandidates(keptChecks());if(current.length===1&&current[0]!==ed.vals.after)ed.vals.before=current[0];}
+ ed.activeField='';ed.builderError='';
+}
+// Or, for a ticket criterion, while a kept AI-drafted or fully matched (no missing obligations) saved check covers it.
+// Partially matched multi-obligation criteria NEVER count as done while any obligation remains unchecked.
+const criterionDone=c=>{
+ if(Array.isArray(c.missingObligations)&&c.missingObligations.length>0)return false;
+ return Boolean(c.check&&kept(c.check))||Boolean(!c.partial&&Array.isArray(c.matchedChecks)&&c.matchedChecks.some(mc=>kept(mc.check)))||ed.rows.some(r=>r.ai&&r.criterion&&sameLine(r.criterion,c.text)&&kept(r.text));
+};
+const openPartial=()=>(ed?.partial??[]).filter(p=>!isPartialItemDone(p));
+const openCriteria=()=>[...(ed?.criteria??[]).filter(c=>!criterionDone(c)),...openPartial()];
 function keptChecks(){return ed.ownWords?lines(ed.ownText):ed.rows.filter(r=>r.keep).map(r=>r.text);}
 // A prose ticket with nothing suggested: the person writes the first check with the picker.
 const coldStart=()=>Boolean(ed?.askAgent&&!ed.ownWords);
@@ -151,9 +224,12 @@ function draftHead(){
   // Heading and origin from the kept rows' own sources (execution/presentation.mjs draftOrigin); with none kept, from the rows shown.
   const keptRows=ed.rows.filter(r=>r.keep),o=draftOrigin(keptRows.length?keptRows:rows);
   const untick=o.mine?'Untick any you no longer want.':'Untick any that are wrong.';
-  return {pill:['Draft','neutral'],title:!k?'No checks are ticked':ed.ownWords?`${plural(k,'check')} in your own words`:o.title,
-   sub:loose?`${o.lead} ${untick} Lines with no exact text to look for are left unticked.`.trim()
-    :`${o.lead} ${untick} ${openCriteria().length?openCriteriaHead(openCriteria().length):rows.some(r=>ownWords(r.text))?'Lines with no quoted text are kept as written.':o.mine?'Nothing runs until you approve.':'No typing needed.'}`.trim()};
+  const partialCount=openPartial().length,openTotal=openCriteria().length;
+  const hasMissingSuggestions=!ed.ownWords&&k>0&&openTotal>0;
+  return {pill:hasMissingSuggestions?['Draft · gaps open','warn']:['Draft','neutral'],title:!k?'No checks are ticked':ed.ownWords?`${plural(k,'check')} in your own words`:o.title,
+   sub:hasMissingSuggestions?`Add the remaining items from the ticket below, or save as-is. Nothing runs until you approve.`
+    :loose?`Unticked lines below need exact page text before a browser can verify them.`
+    :`${o.lead} ${untick} ${partialCount?openCriteriaHead(openTotal):rows.some(r=>ownWords(r.text))?'Lines with no quoted text are kept as written.':'Review against the ticket before saving. Nothing runs until you approve.'}`.trim()};
  }
  return {pill:['No checks','neutral'],title:'No checks yet',sub:`${ed.ticketNote||'Nothing has been saved for this ticket.'} Add a check below by picking what the page should show.`};
 }
@@ -205,15 +281,15 @@ const ownTag=c=>ownWords(c)?pill(OWN_WORDS_TAG,'neutral'):'';
 const resultPill=v=>pill(resultLabel(v),resultTone(v));
 const verdictOf=j=>j?.result?.verdict??j?.status;
 const MOVED_TEXT='Where these checks run changed after they were approved. Approve again to run.';
-const EXPIRED_TEXT=`This approval is more than ${APPROVAL_HOURS} hours old. Approvals last ${APPROVAL_HOURS} hours so an old approval cannot start a run later. Approve again to run; the checks and this result stay as they are.`;
+const expiredText=hours=>`Approval expired (${approvalExpiryLabel(hours)} limit, configurable in Setup). Approve again to enable reruns.`;
 // Raw browser errors never reach the panel; each stop reason gets one "What to do" line (execution/advice.mjs).
 const shownReason=r=>plainLine(r);
 const adviceHtml=(reason,ev=[])=>{const a=adviceFor(reason)??adviceFor((Array.isArray(ev)?ev:[]).find(v=>typeof v==='string'&&v.startsWith('Execution stopped'))??'')??(isTechnicalReason(reason)?adviceFor('Execution stopped'):null);/* no advice when the message already ends with the same instruction */return a&&!String(reason??'').includes(a.next.split('. ').at(-1))?`<p class="rc-advice"><strong>What to do:</strong> ${esc(a.next)}</p>`:'';};
 // A run's saved reason and "Execution stopped" lines, in the runner's own words, folded away under "Technical details".
 // Raw browser errors and our own limits stay in plain words here too (plainLine).
 function technicalHtml(reason,ev=[],id=''){
- const items=[technicalDetail(reason),...(Array.isArray(ev)?ev:[]).filter(isStopLine).map(plainLine)].filter(Boolean);
- const seen=new Set(),list=items.filter(t=>{const k=t.replace(/^Execution stopped: /,'');if(seen.has(k))return false;seen.add(k);return true;});
+ const items=[technicalDetail(reason),...(Array.isArray(ev)?ev:[]).filter(isStopLine).map(plainLine)].map(t=>String(t??'').trim()).filter(t=>t&&t!=='Execution stopped:');
+ const seen=new Set(),list=items.filter(t=>{const k=t.replace(/^Execution stopped:\s*/,'').trim();if(!k||seen.has(k))return false;seen.add(k);return true;});
  return list.length?`<details class="rc-fold rc-tech"${id?` id="${esc(id)}"`:''}><summary>Technical details</summary><ul class="rc-plain">${list.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>`:'';
 }
 // Saved evidence lines in plain words, without the runner's "Execution stopped" lines (those go under "Technical details").
@@ -242,8 +318,10 @@ function runCard(j,versionOf,isCurrent){
  const dur=j.result?.completedAt?durationText(j.startedAt,j.result.completedAt):'';
  const ts=j.result?.completedAt??j.startedAt;
  const reason=runReason(j);
+ const cardHasReplay=replayFrames(j).length>0,cardHasShot=j.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(j.screenshot.data??'');
+ const cardEv=evidenceProfile(j,[],{hasReplay:cardHasReplay,hasScreenshot:cardHasShot});
  return `<article class="rc-run">
-  <div class="rc-run-head">${resultPill(verdictOf(j))}<strong>Version ${esc(versionOf(j.approvalRevision))}</strong><span class="muted">${esc([when(ts),dur?'took '+dur:'',checkedByText(j)].filter(Boolean).join(' · '))}</span></div>
+  <div class="rc-run-head">${resultPill(verdictOf(j))}<strong>Version ${esc(versionOf(j.approvalRevision))}</strong>${cardEv.badge?pill(cardEv.badge,'neutral'):''}<span class="muted">${esc([when(ts),dur?'took '+dur:'',checkedByText(j)].filter(Boolean).join(' · '))}</span></div>
   ${reason?`<p>${esc(plainReason(reason))}</p>`:''}${reason||ev.length?adviceHtml(reason,ev):''}
   ${(lines=>lines.length?`<ul class="rc-plain">${lines.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:'')(shownEvidence(ev))}
   ${technicalHtml(reason,ev)}
@@ -274,11 +352,13 @@ function render(){
  const checkSide=hasResult&&checkSideOnly(verdict,perCheck);
  const olderRuns=ordered.filter(j=>j!==currentRun);
  const approver=s.current?.actor===s.viewer?'you':'a Jira reviewer';
- // Known before the click: the backend will refuse to start a run on an approval older than 24 hours (server time),
- // or one given before the project's run target settings last changed, in any mode. Same rule as admission and re-approval.
- const lapse=approved&&!editor?approvalLapse({at:s.current?.at,target:{changedAt:s.runTargetChangedAt??s.ownRunner?.changedAt},now:serverNow()}):{};
+ // Approval expiry respects the project's configured validity window (24h default, 72h, 7d, or 0 for no time expiry),
+ // measured on server time. Run target changes still invalidate immediately in every mode.
+ const expiryHours=approvalExpiryHoursOf(s.projectConfig?.approvalExpiryHours);
+ const expLabel=approvalExpiryLabel(expiryHours);
+ const lapse=approved&&!editor?approvalLapse({at:s.current?.at,target:{changedAt:s.runTargetChangedAt??s.ownRunner?.changedAt},now:serverNow(),expiryHours}):{};
  const moved=lapse.moved===true,expired=lapse.expired===true||moved;
- if(expired)customerConfirmation=null;
+ if(expired){customerConfirmation=null;confirmSameBuild=false;}
 
  // Run availability comes only from the backend.
  const customer=s.customerExecutionAvailable===true,judge=s.judgeRequestAvailable===true;
@@ -298,9 +378,19 @@ function render(){
  // Path CUSTOMER covers both ReadyCheck’s browser and your own runner: the sentence follows the actual mode.
  const whereLine=locationSentence(s.readiness?.location??(own?'OWN_RUNNER':onCustomerPath?'HOSTED':''));
  const runsRemaining=allowance?.remaining??0;
+ // Admission refuses a second run of the same checks on the same preview build. The panel
+ // cannot see the preview's current build, so it says which build already has a run.
+ const sameChecksRun=m?ordered.find(j=>j.jobKind==='CUSTOMER'&&j.missionVersion===m.version&&j.build)??null:null;
+ const buildOf=j=>String(j?.build??'').slice(0,10)+buildName(j);
+ // Mirrors the admission rule: a run that stopped before any check, or never reported back, may run again on the same build.
+ const provedNothing=(run,verdict)=>{if(verdict!=='INCONCLUSIVE')return false;const ev=run?.result?.evidence;return !Array.isArray(ev)||!ev.length||ev.every(e=>typeof e==='string'&&e.startsWith('Execution stopped'));};
+ // These checks already ran on the last known build (hosted runs only). A run on that build is refused and uses no run.
+ const repeatJob=!own&&sameChecksRun&&!provedNothing(sameChecksRun,verdictOf(sameChecksRun))?sameChecksRun:null;
+ // The same checks already ran on the last known build: running again only makes sense after a new deploy.
+ const sameBuildRepeat=Boolean(currentRun?.jobKind==='CUSTOMER'&&currentRun.build&&!provedNothing(currentRun,verdict)&&!own);
  const block=runBlock({judge,customer,allowance,customerPath:onCustomerPath,setupBlockers,boardLink:Boolean(boardUrl()),dayText:ts=>day(ts)||ts});
  // What stops a run now, if anything. A passed result keeps its green headline only when this is null.
- const stopNow=approved&&!editor?passBlocker({expired,moved,setupBlockers,block,qaStatus:s.readiness?.qaStatus}):null;
+ const stopNow=approved&&!editor?passBlocker({expired,moved,sameBuildRepeat,repeatBuild:currentRun?.build?buildOf(currentRun):'',setupBlockers,block,qaStatus:s.readiness?.qaStatus,expiryHours}):null;
  // The single line under a Run button that can be pressed.
  const allowanceLine=own?'':allowanceLineOf({judge,customer,allowance,execution}); // Runs on your own runner do not use the site's run allowance.
  // An offline runner does not block the button: a run waits up to 30 minutes for it. The warning sits under the button.
@@ -315,14 +405,6 @@ function render(){
     <p class="source" id="ask-more-text">${esc(more.body)}</p>
     <div class="actions"><button id="copy-ask-more">Copy request</button><button id="email-ask-more">Open email</button></div>
    </div>`:''}`:'';
- // Admission refuses a second run of the same checks on the same preview build. The panel
- // cannot see the preview's current build, so it says which build already has a run.
- const sameChecksRun=m?ordered.find(j=>j.jobKind==='CUSTOMER'&&j.missionVersion===m.version&&j.build)??null:null;
- const buildOf=j=>String(j?.build??'').slice(0,10)+buildName(j);
- // Mirrors the admission rule: a run that stopped before any check, or never reported back, may run again on the same build.
- const provedNothing=(run,verdict)=>{if(verdict!=='INCONCLUSIVE')return false;const ev=run?.result?.evidence;return !Array.isArray(ev)||!ev.length||ev.every(e=>typeof e==='string'&&e.startsWith('Execution stopped'));};
- // These checks already ran on the last known build (hosted runs only). A run on that build is refused and uses no run.
- const repeatJob=!own&&sameChecksRun&&!provedNothing(sameChecksRun,verdictOf(sameChecksRun))?sameChecksRun:null;
  const instantList=s.instantChecks??[];
  const latestInstant=instantList.slice().reverse().find(r=>r.missionVersion===m?.version&&r.approvalRevision===s.revision)??null;
  const olderInstant=instantList.filter(r=>r!==latestInstant);
@@ -334,36 +416,47 @@ function render(){
  const pendingAgent=editor?[]:agentChecks(s).filter(c=>!m.criteria.includes(c));
  const staleAgent=!editor&&s.agentSuggestion?.stale===true;
 
- // ---- Header: where the person is ----
- // The version number is small print: it appears in the steps, on results and in the history.
+ // Ticket criteria saved without a check & requirement coverage breakdown (computed early for header, decision summary, and actions).
+ const notCovered=notCoveredOf(s.current);
+ const reqCoverage=!editor&&m&&!checksFromExamples(s.current)?mapRequirementsToChecks(String(s.issue?.description??''),m.criteria,notCovered):null;
+ const coverageGaps=reqCoverage?reqCoverage.items.filter(it=>it.status==='unchecked'||it.status==='partial'):[];
+ const detectedGapCount=coverageGaps.length;
+ const gapTotal=Math.max(detectedGapCount,notCovered.length);
+
+ // ---- Header: crisp single-line status without repeating policy essays ----
  let head;
  if(editor){
   if(m)head={pill:['Editing','neutral'],title:s.status==='STALE'?'Review the checks against the new ticket text':'Edit the checks',sub:'Saving replaces the current checks. They need a new approval before anything runs.'};
   else head=draftHead();
- }else if(s.status==='DRAFT')head={pill:['Needs approval','warn'],title:n===1?'1 check is waiting for your approval':`${n} checks are waiting for your approval`,sub:'Nothing runs until someone approves these exact checks.'};
- else if(s.status==='NEEDS_CLARIFICATION')head={pill:['Questions open','warn'],title:'Answer the open questions before approving',sub:`The checks were saved with ${plural(m.questions.length,'open question')}. Answer or remove them, then save again.`};
+ }else if(s.status==='DRAFT')head={pill:['Needs approval','warn'],title:n===1?'1 check waiting for approval':`${n} checks waiting for approval`,sub:`Version ${V} · nothing runs until approved.`};
+ else if(s.status==='NEEDS_CLARIFICATION')head={pill:['Questions open','warn'],title:'Answer the open questions before approving',sub:`Saved with ${plural(m.questions.length,'open question')}.`};
  else if(s.status==='MODE_CHANGED'){
-  // Say what changed when both values are known; otherwise the general sentence.
   const nowMode=MODE_WORDS[execution.mode],thenMode=s.current?.executionMode;
-  const what=nowMode&&execution.mode!==thenMode?`Browser checks were switched to ${nowMode} after ${approver==='you'?'you':'they were'} approved.`:'The way browser checks are run on this site changed after the approval.';
-  head={pill:['Needs approval','warn'],title:'These checks need approving again',sub:`${what} The checks are the same. Approve them again to allow a run.`};
+  const what=nowMode&&execution.mode!==thenMode?`Browser checks switched to ${nowMode}.`:'Browser check mode changed.';
+  head={pill:['Needs approval','warn'],title:'Approve checks again',sub:`${what} Checks are unchanged.`};
  }else if(s.status==='STALE'){
-  const wasApproved=s.current?.type==='APPROVED';
-  head={pill:['Out of date','warn'],title:'The ticket changed, so the checks need a new look',sub:`${s.staleNotice?.detectedAt?'Edited '+when(s.staleNotice.detectedAt):'The ticket was edited'}. ${wasApproved?'The earlier approval and result stay in the history but no longer count for the new ticket text.':'The earlier checks stay in the history but no longer match the new ticket text.'}`};
- }else if(!currentRun&&expired)head={pill:['Approve again','warn'],title:moved?'Where checks run changed \u2014 approve again to run':'Approval expired \u2014 approve again to run',sub:moved?'Where these checks run changed after they were approved. The checks have not changed.':`Approvals last ${APPROVAL_HOURS} hours so a run always matches what someone recently read. The checks have not changed.`};
- else if(!currentRun)head=repeatJob?{pill:['Approved','info'],title:'Approved. Runs after a new build',sub:`These checks already ran on build ${buildOf(repeatJob)}. A run on the same build is refused and uses no run. Approved by ${approver} on ${when(s.current.at)}.`}
-  :{pill:['Approved','info'],title:'Approved. Ready to run in a browser',sub:`Approved by ${approver} on ${when(s.current.at)}.`};
- else if(!hasResult)head={pill:['Running','info'],title:'The browser check is running',sub:RUNNING_NOTE};
+  head={pill:['Out of date','warn'],title:'Ticket edited — review checks',sub:`${s.staleNotice?.detectedAt?'Edited '+when(s.staleNotice.detectedAt):'The ticket changed after review'}.`};
+ }else if(!currentRun){
+  const runBlocker=orderedRunBlockers({awaitingNewBuild:Boolean(repeatJob),repeatBuild:repeatJob?buildOf(repeatJob):'',expired,moved,expiryHours});
+  head=runBlocker?{pill:runBlocker.pill,title:runBlocker.title,sub:`Version ${V} · approved by ${approver} on ${day(s.current.at)}.`}
+   :{pill:['Approved','info'],title:'Approved — ready to run',sub:`Version ${V} · approved by ${approver} on ${day(s.current.at)}.`};
+ }
+ else if(!hasResult)head={pill:[currentRun.executionPhase==='QUEUED'?'Queued':currentRun.executionPhase==='EXECUTING'?'Executing':'Running','info'],title:currentRun.executionPhase==='QUEUED'?'Browser check is queued':currentRun.executionPhase==='EXECUTING'?'Your runner is executing the checks':'Browser check is running',sub:RUNNING_NOTE};
  else{
   const ts=currentRun.result?.completedAt??currentRun.startedAt,dur=currentRun.result?.completedAt?durationText(currentRun.startedAt,currentRun.result.completedAt):'';
   const counted=perCheck?resultCounts(perCheck):'';
-  const title=verdict==='PASSED'?`All ${plural(n,'check')} passed`.replace('All 1 check','The 1 check')
+  const demoOnlyNow=checksFromExamples(s.current),coverageUnreviewed=!gapTotal&&!demoOnlyNow&&s.current?.coverageReviewed!==true;
+  const meta=[`Version ${V}`,`run ${when(ts)}`,dur?`took ${dur}`:''].filter(Boolean).join(' · ');
+  const title=verdict==='PASSED'?(gapTotal?`${plural(n,'check')} passed · ${plural(gapTotal,'coverage gap')}`:coverageUnreviewed?`${plural(n,'check')} passed · coverage unconfirmed`:`All ${plural(n,'check')} passed`.replace('All 1 check','The 1 check'))
    :counted?counted.charAt(0).toUpperCase()+counted.slice(1)
-   :verdict==='FAILED'?'The browser check failed'
-   :verdict==='BLOCKED'?'The browser check was blocked'
-   :'The browser check could not be confirmed';
-  if(verdict==='PASSED'&&stopNow)head={pill:[stopNow.pill,'warn'],title:stopNow.title,sub:`${lastPassLine({n,dayText:day(ts),build:currentRun.build?buildOf(currentRun):''})} ${stopNow.why}`.trim()};
-  else head={pill:[resultLabel(verdict),resultTone(verdict)],title,sub:[`Version ${V}`,`run ${when(ts)}`,dur?`took ${dur}`:''].filter(Boolean).join(' · ')};
+   :verdict==='FAILED'?'Browser check failed'
+   :verdict==='BLOCKED'?'Browser check was blocked'
+   :'Browser check not confirmed';
+  if(verdict==='PASSED'&&gapTotal)head={pill:['Coverage gaps','warn'],title,sub:meta};
+  else if(verdict==='PASSED'&&stopNow)head={pill:[stopNow.pill,'warn'],title:stopNow.title,sub:meta};
+  else if(verdict==='PASSED'&&demoOnlyNow)head={pill:['Demo passed','warn'],title,sub:meta};
+  else if(verdict==='PASSED'&&coverageUnreviewed)head={pill:['Coverage unreviewed','warn'],title,sub:meta};
+  else head={pill:[resultLabel(verdict),resultTone(verdict)],title,sub:meta};
  }
 
  // ---- Steps: always the same three ----
@@ -379,7 +472,7 @@ function render(){
    :{state:'current',title:'Approve',sub:'You are here'},
   !approved||editor||(expired&&!currentRun)?{state:'',title:'Run in a browser',sub:'After approval'}
    :!currentRun?{state:'current',title:'Run in a browser',sub:'You are here'}
-   :!hasResult?{state:'current',title:'Run in a browser',sub:'Running now'}
+   :!hasResult?{state:'current',title:'Run in a browser',sub:currentRun?.executionPhase==='QUEUED'?'Waiting for runner':'Running now'}
    :verdict==='PASSED'?{state:'done',title:'Run in a browser',sub:`Passed ${day(currentRun.result?.completedAt??currentRun.startedAt)}`}
    :{state:'current',title:'Run in a browser',sub:resultLabel(verdict)}
  ];
@@ -387,28 +480,41 @@ function render(){
  // ---- Body pieces ----
  const candidates=editor?quotedCandidates([s.issue?.title,s.issue?.description,...ed.rows.map(r=>r.text),...lines(ed.ownText)]):[];
  // Starting-state texts already seen in saved/drafted See checks so users never have to retype "Starting from".
- const startCandidates=editor?ed.rows.map(r=>{const m=/^See "([^"\n]+)"[.!]?$/i.exec(r.text);return m?m[1]:'';}).filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,6):[];
+ const startCandidates=editor?startingTextCandidates(keptChecks()):[];
  const tagFor=r=>r.ai?`<span class="pill pill-agent" title="${esc(agentTag(r.agent))}">${esc(AI_TAG)}</span>`:r.source==='agent'?pill(agentTag(r.agent),'agent'):r.source==='ticket'?`<span class="pill pill-neutral"${r.from&&r.from!==r.text?` title="${esc('Ticket line: '+r.from)}"`:''}>From the ticket</span>`:r.source==='saved'?pill('Saved','neutral'):r.source==='example'?pill('Example','neutral'):pill('Added by you','info');
  const problem=editor?saveProblem(s):'';
  const keptCount=editor?keptChecks().length:0;
 
- // Jira-to-browser trust chain: shows live ticket -> human approval -> real browser proof.
- const trustChainHtml=()=>{
+ // Compact 4-row Decision Summary (Finding #4): Browser result · Coverage · Approval · Next step.
+ const decisionSummaryHtml=()=>{
   if(editor||!m)return '';
-  const stale=s.status==='STALE';
-  // Checks from ReadyCheck's demo store never read as matched with this ticket.
-  const {text:ticketTxt,cls:ticketCls}=ticketStep({stale,examples:checksFromExamples(s.current),partly:notCoveredOf(s.current).length>0,ai:checksFromAi(s.current)});
-  const apprCls=stale||expired?'is-warn':approved?'is-ok':'is-info';
-  const apprTxt=stale?'Approval out of date':moved?`Approved v${V} · where checks run changed`:expired?`Approved v${V} · lapsed after ${APPROVAL_HOURS} h`:approved?`Approved v${V}`:`Draft v${V} (needs approval)`;
-  const runCls=stale?'is-warn':!currentRun?'':!hasResult?'is-info':verdict==='PASSED'?'is-ok':verdict==='FAILED'||verdict==='BLOCKED'?'is-fail':'is-warn';
-  const runTxt=stale?'Result invalidated':!currentRun?'Awaiting browser run':!hasResult?'Browser running':verdict==='PASSED'?`Browser passed${currentRun.build?' · '+buildOf(currentRun):''}`:`Browser: ${resultLabel(verdict)}`;
-  return `<div class="rc-chain" aria-label="Verification chain">
-   <span class="rc-chain-node${ticketCls?' '+ticketCls:''}">${esc(ticketTxt)}</span>
-   <span class="rc-chain-arrow" aria-hidden="true">→</span>
-   <span class="rc-chain-node ${apprCls}">${esc(apprTxt)}</span>
-   <span class="rc-chain-arrow" aria-hidden="true">→</span>
-   <span class="rc-chain-node ${runCls}">${esc(runTxt)}</span>
-  </div>`;
+  const ds=decisionSummary({
+   status:s.status,
+   verdict:verdict??'',
+   checksCount:n,
+   passedCount:perCheck?perCheck.filter(r=>r.status==='PASSED').length:0,
+   failedCount:perCheck?perCheck.filter(r=>r.status==='FAILED'||r.status==='BLOCKED').length:0,
+   build:currentRun?.build?buildOf(currentRun):'',
+   runDay:currentRun?day(currentRun.result?.completedAt??currentRun.startedAt):'',
+   gapCount:detectedGapCount,
+   notCoveredCount:notCovered.length,
+   examplesOnly:checksFromExamples(s.current),
+   coverageReviewed:s.current?.coverageReviewed===true,
+   expired:lapse.expired===true,
+   moved,
+   expiryHours,
+   setupBlocker:setupBlockers[0]??null,
+   qaStatus:s.readiness?.qaStatus??'',
+   hasRun:hasResult,
+   executionPhase:currentRun?.executionPhase,
+   running:Boolean(currentRun)&&!hasResult
+  });
+  return `<dl class="rc-decision" id="rc-decision-summary" aria-label="Readiness summary">
+   <div class="rc-decision-row"><dt>Browser result</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div>
+   <div class="rc-decision-row"><dt>Requirement coverage</dt><dd class="is-${ds.coverage.tone}">${esc(ds.coverage.value)}</dd></div>
+   <div class="rc-decision-row"><dt>Approval</dt><dd class="is-${ds.approval.tone}">${esc(ds.approval.value)}</dd></div>
+   <div class="rc-decision-row"><dt>Next step</dt><dd class="is-${ds.next.tone}">${esc(ds.next.value)}</dd></div>
+  </dl><p class="muted">Browser results confirm the approved checks on the tested preview. Coverage is reviewed by a person; release approval remains your team’s decision.</p>`;
  };
 
  const shown=editor?shownRows():[];
@@ -451,9 +557,9 @@ function render(){
  const criteriaHtml=()=>ed.criteria.length?`
   <section aria-labelledby="rc-crit-h">
    <h3 id="rc-crit-h">Acceptance criteria in the ticket</h3>
-   <ol class="rc-list rc-crit">${ed.criteria.map((c,i)=>{const done=criterionDone(c),on=ed.fromCriterion===c.id;return `<li class="${done?'is-done':''}${on?' is-active':''}">
-     <span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(c.text)}</span>
-     ${done?`<span class="pill pill-pass">${esc(CRITERION_DONE)}</span>`:needsPerson(c.text)?`<span class="pill pill-neutral" title="${esc(NEEDS_PERSON_NOTE)}">${esc(NEEDS_PERSON_TAG)}</span>`:`<button type="button" data-criterion="${c.id}" aria-pressed="${on}" aria-label="${esc(CRITERION_BUTTON+': '+c.text)}" ${busy?'disabled':''}>${esc(CRITERION_BUTTON)}</button>`}
+   <ol class="rc-list rc-crit">${ed.criteria.map((c,i)=>{const done=criterionDone(c),on=ed.fromCriterion===c.id,mapped=Array.isArray(c.matchedChecks)?c.matchedChecks.filter(mc=>kept(mc.check)):[],missing=Array.isArray(c.missingObligations)?c.missingObligations:[];return `<li class="${done?'is-done':''}${on?' is-active':''}">
+     <span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(c.text)}${c.partial&&!done&&missing.length?`<span class="rc-obs">Partly matched (${mapped.map(mc=>'#'+mc.num).join(', ')}) · Not checked: ${esc(missing.join(', '))}</span>`:''}</span>
+     ${done?`<span class="pill pill-pass">${esc(mapped.length>1||(mapped.length&&!c.check)?`Related (${mapped.map(mc=>'#'+mc.num).join(', ')})`:CRITERION_DONE)}</span>`:needsPerson(c.text)?`<span class="pill pill-neutral" title="${esc(NEEDS_PERSON_NOTE)}">${esc(NEEDS_PERSON_TAG)}</span>`:`<button type="button" data-criterion="${c.id}" aria-pressed="${on}" aria-label="${esc(CRITERION_BUTTON+': '+c.text)}" ${busy?'disabled':''}>${esc(CRITERION_BUTTON)}</button>`}
     </li>`;}).join('')}</ol>
    ${ed.criteria.some(c=>!criterionDone(c)&&needsPerson(c.text))?`<p class="muted">${esc(NEEDS_PERSON_TAG)}: ${esc(NEEDS_PERSON_NOTE)}</p>`:''}
    ${ed.criteriaCut?`<p class="muted">${esc(CRITERIA_CUT)}</p>`:''}
@@ -469,12 +575,12 @@ function render(){
    </div>
    <div class="rc-builder">
     ${fromCriterion?`<p class="rc-from" id="rc-from"><span class="muted">${esc(fromUnsure?AI_UNSURE_TITLE+':':CRITERION_FROM)}</span> ${esc(fromCriterion.text)} <button type="button" class="link" id="criterion-clear" ${busy?'disabled':''}>Write a different check</button></p><p class="muted rc-from-hint">${esc(CRITERION_EXACT_HINT)}${targetHost&&safePreviewUrl(targetUrl)?` <button type="button" class="link" data-open="${esc(safePreviewUrl(targetUrl))}">Open ${esc(targetHost)}</button>`:''}</p>`:''}
-    ${ed.kind!=='SEE'?'<p class="muted rc-from-hint">Checks run in order on one page, so a check can start where the one before it ended.</p>':''}
-    <div class="${BUILDER_FIELDS[ed.kind].length>1?'rc-builder-grid':''}">
-     ${BUILDER_FIELDS[ed.kind].map(([k,label,ph])=>`<div><label class="rc-field" for="builder-${k}">${esc(label)}</label><input type="text" id="builder-${k}" data-builder="${k}" list="rc-candidates" maxlength="200" placeholder="${esc(ph)}" value="${esc(ed.vals[k]??'')}" ${busy?'disabled':''}></div>`).join('')}
-    </div>
-    ${ed.kind!=='SEE'&&startCandidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Reuse starting text:</span>${startCandidates.map(c=>`<button type="button" class="rc-quick-chip is-start" data-chip-field="before" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
-    ${candidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Click to fill:</span>${candidates.slice(0,10).map(c=>`<button type="button" class="rc-quick-chip" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+    ${!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)?'<p class="muted rc-from-hint">Checks run in order on one page, so a check can start where the one before it ended.</p>':''}
+    ${BUILDER_FIELDS[ed.kind].length?`<div class="${BUILDER_FIELDS[ed.kind].length>1?'rc-builder-grid':''}">
+     ${BUILDER_FIELDS[ed.kind].map(([k,label,ph])=>`<div><label class="rc-field" for="builder-${k}">${esc(label)}</label><input type="text" id="builder-${k}" data-builder="${k}" list="rc-candidates" maxlength="200" placeholder="${esc(ph)}" value="${esc(ed.vals[k]??'')}" ${ed.invalidField===k&&ed.builderError?'aria-invalid="true" aria-describedby="builder-error"':''} ${busy?'disabled':''}>${ed.invalidField===k&&ed.builderError?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}</div>`).join('')}
+    </div>`:'<p class="muted rc-from-hint">Verified deterministically from Playwright browser state across the entire run (0 AI calls).</p>'}
+    ${!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)&&startCandidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Reuse starting text:</span>${startCandidates.map(c=>`<button type="button" class="rc-quick-chip is-start" data-chip-field="before" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+    ${BUILDER_FIELDS[ed.kind].length&&candidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Click to fill:</span>${candidates.slice(0,10).map(c=>`<button type="button" class="rc-quick-chip" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
     <p class="rc-preview" aria-live="polite" ${builderPreview()?'':'hidden'}>Check: <span id="builder-preview">${esc(builderPreview())}</span></p>
     <div class="actions">
      <button id="builder-add" class="${cold&&keptCount===0?'primary':''}" ${busy?'disabled':''}>Add</button>
@@ -482,7 +588,7 @@ function render(){
     </div>
    </div>
    <datalist id="rc-candidates">${candidates.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
-   ${ed.builderError?`<p class="error" role="alert">${esc(ed.builderError)}</p>`:''}
+   ${ed.builderError&&!ed.invalidField?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}
   </section>`;
  // AI draft checks. Shown only when the site has them switched on (s.aiDraft is absent otherwise), to someone who
  // can edit, on a ticket with acceptance criteria, and not while a draft is already in the list.
@@ -508,33 +614,63 @@ function render(){
      ${done?`<span class="pill pill-pass">${esc(CRITERION_DONE)}</span>`:`<button type="button" data-unsure="${q.id}" aria-pressed="${on}" aria-label="${esc(CRITERION_BUTTON+': '+q.text)}" ${busy?'disabled':''}>${esc(CRITERION_BUTTON)}</button>`}
     </li>`;}).join('')}</ol>
   </section>`:'';
+ // Concrete missing-check suggestions from ticket text (Finding #3):
+ // Presents specific missing items ("Also verify Trail Backpack, Camp Mug, and Rain Jacket") with 1-click Add buttons.
+ const joinItems=list=>list.length<=1?list[0]??'':list.length===2?`${list[0]} and ${list[1]}`:`${list.slice(0,-1).join(', ')}, and ${list.at(-1)}`;
+ const missingSug=editor&&!ed.ownWords&&!ed.askAgent&&s.issue?.description?suggestedMissingChecks(String(s.issue.description),keptChecks()):{direct:[],guided:[]};
+ const missingSuggestionsHtml=()=>{
+  if(!missingSug.direct.length&&!missingSug.guided.length)return '';
+  const directNames=missingSug.direct.map(d=>d.label);
+  return `<section class="rc-box rc-suggest-box" id="rc-missing-suggestions" aria-labelledby="rc-sug-h">
+   ${missingSug.direct.length?`<div class="rc-head">
+    <h3 id="rc-sug-h">Also verify ${esc(joinItems(directNames))}</h3>
+    ${missingSug.direct.length>=2?`<button type="button" class="primary" id="add-all-suggested" ${busy?'disabled':''}>Add all ${missingSug.direct.length}</button>`:''}
+   </div>
+   <div class="rc-suggest-chips" role="group" aria-label="Add suggested checks">${missingSug.direct.map(d=>`<button type="button" class="rc-quick-chip rc-suggest-add" data-add-suggested="${esc(d.sentence)}" ${busy?'disabled':''}>+ ${esc(d.label)}</button>`).join('')}</div>`:`<h3 id="rc-sug-h">Additional behaviors to verify</h3>`}
+   ${missingSug.guided.length?`<ul class="rc-gap-list rc-suggest-guided">${missingSug.guided.map(g=>`<li><span>${esc(g.label)}</span> <button type="button" class="link" data-guide-req="${esc(g.reqText)}" data-guide-missing="${esc(g.missing||'')}" ${busy?'disabled':''}>Set up check</button></li>`).join('')}</ul>`:''}
+  </section>`;
+ };
+ // Fallback only when a line has unextracted prose not parsed into concrete obligations.
+ const partialDraftHtml=()=>ed.partial?.length&&!ed.ownWords?`
+  <section class="rc-box rc-partial-draft" id="rc-partial-draft" aria-labelledby="rc-partial-h">
+   <h3 id="rc-partial-h">Additional ticket details to check</h3>
+   <ol class="rc-list rc-crit">${ed.partial.map((p,i)=>{const done=isPartialItemDone(p),on=ed.fromCriterion===p.id,added=(p.addedChecks??[]).filter(kept).length;return `<li class="${done?'is-done':''}${on?' is-active':''}">
+     <span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow"><span>${esc(p.text)}</span>${added?`<span class="rc-obs">${plural(added,'check')} added</span>`:''}</span>
+     ${done?`<span class="actions"><span class="pill pill-pass">Covered</span><button type="button" class="link" data-reopen-partial="${p.id}" ${busy?'disabled':''}>Undo</button></span>`:`<span class="actions"><button type="button" data-partial="${p.id}" aria-pressed="${on}" aria-label="${esc((added?'Add another check':CRITERION_BUTTON)+': '+p.text)}" ${busy?'disabled':''}>${esc(added?'Add another check':'Add check')}</button><button type="button" class="link" data-dismiss-partial="${p.id}" ${busy?'disabled':''}>Skip</button></span>`}
+    </li>`;}).join('')}</ol>
+  </section>`:'';
  // On a prose ticket with nothing suggested the picker comes first; the list appears once it has a row.
+ // Secondary authoring methods sit behind progressive disclosure so editing existing checks stays focused.
  const editorHtml=()=>`
-  ${cold?criteriaHtml()+aiHtml()+(shown.length?listHtml():ed.agentNote?`<p class="muted">${esc(ed.agentNote)}</p>`:''):listHtml()+criteriaHtml()+aiHtml()}
+  ${cold?criteriaHtml()+aiHtml()+(shown.length?listHtml():ed.agentNote?`<p class="muted">${esc(ed.agentNote)}</p>`:''):listHtml()+missingSuggestionsHtml()+partialDraftHtml()+criteriaHtml()+aiHtml()}
   ${unsureHtml()}
+  ${cold&&!shown.length?`<div class="rc-demo-strip"><div class="actions">${sampleButton(false)}${sampleNote}</div></div>`:''}
   ${pickerHtml()}
-  ${cold?`<div class="actions">${sampleButton(false)}${sampleNote}</div>${askHtml()}`:askHtml()}
-
-  <details class="rc-fold" id="rc-notes" ${lines(ed.questions).length?'open':''}>
-   <summary>Assumptions and open questions</summary>
-   <label for="questions">Open questions, one per line. Approval waits until these are answered or removed.</label>
-   <textarea id="questions" rows="2" maxlength="24000" ${busy?'disabled':''}>${esc(ed.questions)}</textarea>
-   <label for="assumptions">Assumptions about the preview and its test data, one per line</label>
-   <textarea id="assumptions" rows="2" maxlength="24000" ${busy?'disabled':''}>${esc(ed.assumptions)}</textarea>
-  </details>
 
   <p class="muted" id="open-criteria-note" ${openCount&&!saveHidden()?'':'hidden'}>${esc(openCriteriaNote(openCount))}</p>
   <div class="actions" id="editor-actions" ${saveHidden()?'hidden':''}>
-   <button class="primary" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
-   ${ed.askAgent?'':`<button id="suggest" ${busy?'disabled':''}>${ed.drafted?'Draft again from the ticket':'Draft from the ticket'}</button>`}
-   ${m?`<button id="cancel" ${busy?'disabled':''}>Cancel</button>`:''}
+   <button type="button" class="primary" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
+   ${m?`<button type="button" id="cancel" ${busy?'disabled':''}>Cancel</button>`:''}
    <span class="muted" id="dirty">${dirty?'Unsaved changes':''}</span>
   </div>
   <p class="muted" id="save-hint" ${saveHidden()?'hidden':''}>${esc(problem)}</p>
-  ${cold?'':`<p class="muted">Coding agents can suggest checks here. Only a person can approve them, and only approved checks can run. ${sampleButton(true)} ${sampleNote}</p>`}`;
 
- // Ticket criteria saved without a check. Shown wherever the checks are, so a pass is never read as covering them.
- const notCovered=notCoveredOf(s.current);
+  <details class="rc-fold rc-fold-box" id="rc-other-methods" ${lines(ed.questions).length?'open':''}>
+   <summary>More drafting options &amp; notes</summary>
+   <div class="rc-more-inner">
+    ${ed.askAgent?'':`<div class="actions"><button type="button" id="suggest" ${busy?'disabled':''}>${ed.drafted?'Draft again from the ticket':'Draft from the ticket'}</button><span class="muted">Re-reads quoted text from the Jira description.</span></div>`}
+    ${cold&&!shown.length?'':`<div class="actions">${sampleButton(false)} ${sampleNote}</div>`}
+    ${askHtml()}
+    <details class="rc-fold" id="rc-notes" ${lines(ed.questions).length?'open':''}>
+     <summary>Assumptions and open questions</summary>
+     <label for="questions">Open questions, one per line. Approval waits until these are answered or removed.</label>
+     <textarea id="questions" rows="2" maxlength="24000" ${busy?'disabled':''}>${esc(ed.questions)}</textarea>
+     <label for="assumptions">Assumptions about the preview and its test data, one per line</label>
+     <textarea id="assumptions" rows="2" maxlength="24000" ${busy?'disabled':''}>${esc(ed.assumptions)}</textarea>
+    </details>
+   </div>
+  </details>`;
+
  // Lines of the ticket's current text with no exact check drawn from them, for the coverage note on a pass.
  const ticketCriteriaTotal=(()=>{try{const d=draftChecksFromTicket(String(s.issue?.description??''));return d.ticketCriteria?.length??0;}catch{return 0;}})();
  const notCoveredList=()=>`<ul class="rc-plain">${notCovered.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul>`;
@@ -553,40 +689,49 @@ function render(){
  const agentHint=pendingAgent.length?`<p class="rc-hint">${pill(agentTag(agentName(s.agentSuggestion)),'agent')} ${plural(pendingAgent.length,'more check')} suggested. ${s.canEdit?'Choose “Edit checks” to review them.':''}</p>`:staleAgent?'<p class="muted">An agent suggested checks for an older version of this ticket text, so they are not shown.</p>':'';
 
  const approvalBox=(again=false)=>s.canEdit?`
-  <section class="rc-box rc-action" role="region" aria-label="Approval">
-   ${again?`<p class="rc-lead">The checks are unchanged since version ${esc(V)} was approved. Approving again adds a new approval to the history under your Jira name; no new version is saved.</p>${checkList(m.criteria)}`:''}
-   ${(k=>k?`<div class="rc-warnbox" role="note" id="loose-warning"><strong>${k===n?(n===1?'This check has':`None of these ${n} checks has`):`${k} of these ${n} checks ${k===1?'has':'have'}`} no exact text for the browser to click or look for.</strong> <span>${k===n?'A run would try nothing and come back “Not confirmed”, and it would still use a run.':`The browser cannot try ${k===1?'that one, so it comes':'those, so they come'} back “Not confirmed”.`} Use “Add a check” to rewrite ${k===1?'it':'them'} with the exact words on the page.</span> <button class="link" id="edit-loose" ${busy?'disabled':''}>Edit checks</button></div>`:'')(m.criteria.filter(c=>ownWords(c)).length)}
+  <section class="rc-box rc-action" id="rc-approval-form" role="region" aria-label="Approval">
+   ${again?`<h3>Re-approve version ${esc(V)}</h3><p class="rc-lead">The checks are unchanged since version ${esc(V)} was approved. Approving again adds a new approval to the history under your Jira name; no new version is saved.</p>${checkList(m.criteria)}`:''}
+   ${(k=>k?`<div class="rc-warnbox" role="note" id="loose-warning"><strong>${k===n?(n===1?'This check has':`None of these ${n} checks has`):`${k} of these ${n} checks ${k===1?'has':'have'}`} no exact text for the browser to click or look for.</strong> <span>${k===n?'A run would try nothing and come back “Not confirmed”, and it would still use a run.':`The browser cannot try ${k===1?'that one, so it comes':'those, so they come'} back “Not confirmed”.`} Use “Add a check” to rewrite ${k===1?'it':'them'} with the exact words on the page.</span> <button type="button" class="link" id="edit-loose" ${busy?'disabled':''}>Edit checks</button></div>`:'')(m.criteria.filter(c=>ownWords(c)).length)}
    <label class="rc-ack" for="ack-approval">
     <input id="ack-approval" type="checkbox" ${acknowledged?'checked':''} ${busy?'disabled':''}>
     <span>I have read ${n===1?'this 1 check and it describes':`these ${n} checks and they describe`} what this ticket should do.</span>
    </label>
+   ${!notCovered.length&&!detectedGapCount&&!checksFromExamples(s.current)?`<label class="rc-ack rc-ack-sub" for="ack-coverage">
+    <input id="ack-coverage" type="checkbox" ${coverageConfirmed?'checked':''} ${busy?'disabled':''}>
+    <span>I compared these checks against the ticket requirements and confirmed nothing is left uncovered. <span class="muted">(Optional — leave unticked if coverage is partial or unreviewed.)</span></span>
+   </label>`:notCovered.length?`<p class="muted" id="rc-coverage-blocked-note">${notCovered.length} requirement ${notCovered.length===1?'is':'are'} uncovered — approving here records partial coverage (“Partly checked”).</p>`:detectedGapCount?`<p class="muted" id="rc-coverage-blocked-note">${detectedGapCount===1?'1 requirement gap is':`${detectedGapCount} requirement gaps are`} open — approving here records partial coverage (edit checks to cover them first, or proceed deliberately).</p>`:''}
    <div class="actions">
-    <button class="primary" id="confirm-approval" aria-describedby="ack-hint" ${busy||!acknowledged?'disabled':''}>${again?`Approve v${esc(V)} again`:`Approve ${n===1?'this 1 check':`these ${n} checks`}`}</button>${again?`<button id="cancel-reapprove" ${busy?'disabled':''}>Cancel</button>`:''}
+    <button type="button" class="primary" id="confirm-approval" aria-describedby="ack-hint" ${busy||!acknowledged?'disabled':''}>${gapTotal?'Approve partial coverage':again?`Approve v${esc(V)} again`:`Approve ${n===1?'this 1 check':`these ${n} checks`}`}</button>${again?`<button type="button" id="cancel-reapprove" ${busy?'disabled':''}>Cancel</button>`:''}
     <span class="muted" id="ack-hint">${acknowledged?'Recorded under your Jira name.':'Tick the box to approve'}</span>
    </div>
    <p class="muted">If the checks or the ticket change later, this approval is cancelled and you will be asked to approve again. ReadyCheck never moves the ticket to Done.</p>
    ${block&&['paused','used','billing'].includes(block.kind)?`<p class="muted">${esc(block.text)} Approving does not start a run or turn runs on.</p>`:''}
   </section>`:'<p class="rc-hint">You can read these checks. Approving them needs the Edit Issues permission on this ticket.</p>';
 
- // One Run button. When it cannot be pressed it has exactly one reason and one next step,
- // and nothing is said about what a run would cost.
- const runControls=(primary,again,duplicate=false,afterDeploy=false)=>customerConfirmation?`
+ // One Run button. Supports controlled same-build reruns via explicit opt-in without forcing artificial deploys.
+ const testedBuildRef=!own&&(repeatJob||sameBuildRepeat)?buildOf(repeatJob||currentRun):'';
+ const runControls=(primary,again,duplicate=false)=>customerConfirmation?`
    <section class="rc-confirm" role="region" aria-label="Confirm browser check">
     <h3>Start one browser check?</h3>
     <p>${own?`Runs on your own runner at ${esc(hostOf(customerConfirmation.previewUrl))}. The ${n===1?'1 approved check':`${n} approved checks`} will run on:`:`The ${n===1?'1 approved check':`${n} approved checks`} will run on:`}</p>
     <p class="source">${esc(customerConfirmation.previewUrl)}</p>
     ${own?`<p class="muted">ReadyCheck never contacts this address or sees a password. Your runner signs in and reports back: ${esc(OWN_EVIDENCE[own.evidencePolicy]??'')}${own.allowSubmissions?' Form submissions allowed.':''}</p>`:s.testAccount?`<p class="muted">Signs in first as ${esc(s.testAccount.usernameMasked)} on <code>${esc(s.testAccount.loginPath)}</code>${s.testAccount.allowSubmissions?'. Form submissions allowed.':''}</p>`:customerConfirmation.signInPath?`<p class="muted">Signs in first via <code>${esc(customerConfirmation.signInPath)}</code></p>`:''}
-    ${own?'':repeatJob?`<p class="muted" id="confirm-repeat">These checks already ran on preview build ${esc(buildOf(repeatJob))}. If the preview is still on that build, this run is refused and no run is used. A run is used only if a new build is found (${esc(runsRemaining)} remaining).</p>`:`<p class="muted">This uses 1 of your ${esc(runsRemaining)} remaining ${runsRemaining===1?'run':'runs'}.</p>`}
-    <p class="muted" id="run-policy">${own?'Runs are not retried automatically.':'Every run that starts counts, whatever its result, and is not retried automatically. A run that stops before trying any check can be run again on the same build; that uses another run.'} The approval is checked again before it starts.</p>
-    <div class="actions"><button class="primary" id="confirm-customer-check" ${busy?'disabled':''}>Start the check</button><button id="cancel-customer-check" ${busy?'disabled':''}>Cancel</button></div>
+    ${!own&&testedBuildRef?`
+    <label class="rc-ack" for="ack-same-build">
+     <input type="checkbox" id="ack-same-build" ${confirmSameBuild?'checked':''} ${busy?'disabled':''}>
+     <span>Re-run on the same unchanged build (<code>${esc(testedBuildRef)}</code>) — uses 1 of ${esc(runsRemaining)} remaining ${runsRemaining===1?'run':'runs'}</span>
+    </label>
+    <p class="muted" id="confirm-repeat">${confirmSameBuild?'Will verify the current build immediately even if nothing was redeployed.':'Leave unticked to run only if a newer build is live (uses 0 runs if the build has not changed).'}</p>`:own?'':`<p class="muted">This uses 1 of your ${esc(runsRemaining)} remaining ${runsRemaining===1?'run':'runs'}.</p>`}
+    <p class="muted" id="run-policy">${own?'Runs are not retried automatically.':'Every run that starts counts and is not retried automatically. Approval is verified again before starting.'}</p>
+    <div class="actions"><button class="primary" id="confirm-customer-check" ${busy?'disabled':''}>${confirmSameBuild?'Start rerun on current build':'Start the check'}</button><button id="cancel-customer-check" ${busy?'disabled':''}>Cancel</button></div>
    </section>`:expired&&reapproving&&s.canEdit?approvalBox(true):expired?`
-   ${again?`<p class="rc-hint" role="status">${esc(moved?MOVED_TEXT:EXPIRED_TEXT)}</p>`:''}
+   ${again?`<p class="rc-hint" role="status">${esc(moved?MOVED_TEXT:expiredText(expiryHours))}</p>`:''}
    <div class="actions">
-    <button class="${primary?'primary':''}" id="reapprove" ${busy||!s.canEdit?'disabled':''}>Approve again</button>
-    <span class="muted">${s.canEdit?'You will be asked to read the checks and tick the box. No new version is saved, and nothing runs until you start it.':'Approving needs the Edit Issues permission on this ticket.'}</span>
+    <button type="button" class="${primary?'primary':''}" id="reapprove" ${busy||!s.canEdit?'disabled':''}>${gapTotal?'Approve partial coverage':'Approve again'}</button>
+    <span class="muted">${s.canEdit?'Opens confirmation right here. Nothing runs until you start it.':'Approving needs Edit Issues permission.'}</span>
    </div>${moreHtml}`:`
    <div class="actions">
-    ${customer||!judge?`<button class="${afterDeploy?'link':primary&&!block&&!duplicate?'primary':''}" id="request-customer-check" ${block?'aria-describedby="run-reason"':allowanceLine?'aria-describedby="run-allowance"':''} ${busy||customerAttempted||!customer||!approved||block?'disabled':''}>${afterDeploy?'I deployed a new build: run again':'Run browser check'+(again?' again':'')}</button>`:''}
+    ${customer||!judge?`<button class="${primary&&!block?'primary':''}" id="request-customer-check" ${block?'aria-describedby="run-reason"':allowanceLine?'aria-describedby="run-allowance"':''} ${busy||customerAttempted||!customer||!approved||block?'disabled':''}>${again||duplicate?'Run browser check again':'Run browser check'}</button>`:''}
     ${judge?`<button class="${primary&&!customer?'primary':''}" id="request-judge-check" ${busy||!approved||!m?'disabled':''}>${customer?'Run on GitHub Actions instead':'Run browser check'+(again?' again':'')}</button>`:''}
     ${block?.kind==='connect'&&boardUrl()?`<button id="open-board" class="${primary?'primary':''}">Connect on the release board</button>`:''}
    </div>
@@ -596,61 +741,155 @@ function render(){
  // The ticket names a preview the project does not test: say which site the browser opens.
  const mismatch=own?null:previewMismatch(ctx.previews,targetUrl);
  const mismatchHtml=mismatch?`<p class="rc-hint" id="rc-preview-mismatch">${esc(mismatch.text)}</p>`:'';
- // Said before the click, because the panel cannot see which build the preview is on now.
- const duplicateNote=sameChecksRun&&!provedNothing(sameChecksRun,verdictOf(sameChecksRun))?`<p class="rc-hint">These checks already ran on preview build ${esc(buildOf(sameChecksRun))} (${esc(resultLabel(verdictOf(sameChecksRun)).toLowerCase())}, ${esc(when(sameChecksRun.result?.completedAt??sameChecksRun.startedAt))}). A second run on the same build is refused as a duplicate and uses no run. Deploy a new build to the preview before running again. If you have deployed a new build since, you can run the check.</p>`:'';
- const runBox=()=>`
+ // Concise evidence note when checks already ran on the latest known build (no forced deploy message).
+ const duplicateNote=sameChecksRun&&!provedNothing(sameChecksRun,verdictOf(sameChecksRun))?`<p class="muted" id="rc-same-build-note">Last run on build <code>${esc(buildOf(sameChecksRun))}</code> (${esc(resultLabel(verdictOf(sameChecksRun)).toLowerCase())}, ${esc(day(sameChecksRun.result?.completedAt??sameChecksRun.startedAt))}). You can test a new build or confirm a rerun on the same build.</p>`:'';
+ const runBox=()=>{
+  if(expired&&!reapproving){
+   return `<section class="rc-box rc-action" aria-label="Next action">
+    ${mismatchHtml}
+    ${gapTotal?`<p class="rc-lead">${gapTotal===1?'1 requirement gap is':`${gapTotal} requirement gaps are`} open, and approval has expired (${esc(expLabel)} limit).</p>`:`<p class="rc-lead">${esc(moved?MOVED_TEXT:expiredText(expiryHours))}</p>`}
+    <div class="actions">
+     ${gapTotal&&s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
+     <button type="button" class="${gapTotal?'':'primary'}" id="reapprove" ${busy||!s.canEdit?'disabled':''}>${gapTotal?'Approve partial coverage':'Approve again'}</button>
+    </div>
+    ${moreHtml}
+   </section>`;
+  }
+  return `
   <section class="rc-box rc-action" aria-label="Run in a browser">
-   ${expired?'':own?`<p class="rc-lead">Your own runner opens ${esc(targetHost)} in a browser inside your network, tries ${n===1?'the 1 check':`each of the ${n} checks`}, and sends back only the result.</p>`:`<p class="rc-lead">We open the preview in a real browser, try ${n===1?'the 1 check':`each of the ${n} checks`}, and save what we saw on this ticket.</p>`}
+   ${expired?'':own?`<p class="rc-lead">Your own runner opens ${esc(targetHost)} and checks ${n===1?'1 check':`${n} checks`}.</p>`:`<p class="rc-lead">ReadyCheck’s browser opens ${esc(targetHost||'your preview')} and checks ${n===1?'1 check':`${n} checks`}.</p>`}
    ${customerConfirmation?'':mismatchHtml}
    ${customerConfirmation?'':duplicateNote}
    ${runControls(true,false,Boolean(duplicateNote))}
   </section>`;
- // The same checks already ran on the last known build: running again only makes sense after a new deploy
- // (admission refuses the repeat and it uses no run). The button stays, worded for that case and not as the next step.
- const sameBuildRepeat=Boolean(currentRun?.jobKind==='CUSTOMER'&&currentRun.build&&!provedNothing(currentRun,verdict)&&!own);
+ };
  const runAgain=()=>`
   <section class="rc-again" id="rc-run-again" aria-label="Run again">
    ${customerConfirmation?'':mismatchHtml}
-   ${customerConfirmation||(own&&(expired||block))?'':`<p>${own?'Run again any time. Each run is recorded here.':verdict==='PASSED'?'Deploy a new build to run again.':provedNothing(currentRun,verdict)?'This run tried no check, so you can run again on the same build. It uses another run.':checkSide?esc(checkSideAdvice(perCheck)):'Fix the preview, deploy it, then run again.'}${currentRun?.jobKind==='CUSTOMER'&&currentRun.build&&!provedNothing(currentRun,verdict)&&!checkSide?` The same build (${esc(buildOf(currentRun))}) will not run twice.`:''}</p>`}
-   ${checkSide&&!own&&!customerConfirmation?`<div class="actions"><button class="primary" id="edit-from-advice" ${busy||!s.canEdit?'disabled':''}>Edit checks</button></div>`:''}
-   ${runControls(false,true,false,sameBuildRepeat)}
+   ${checkSide&&!own&&!customerConfirmation?`<p>${esc(checkSideAdvice(perCheck))}</p><div class="actions"><button type="button" class="primary" id="edit-from-advice" ${busy||!s.canEdit?'disabled':''}>Edit checks</button></div>`:''}
+   ${expired?'<p class="muted">Approval expired — use the action card above to review gaps or renew approval before running again.</p>':`${runControls(false,true,sameBuildRepeat)}`}
   </section>`;
  const viewChecks=()=>`
   <details class="rc-fold rc-fold-box" id="rc-view-checks">
    <summary>The ${n===1?'1 approved check':`${n} approved checks`}</summary>
    ${checkList(m.criteria)}
    ${m.assumptions.length?`<p class="muted">Assumptions: ${esc(m.assumptions.join('; '))}</p>`:''}
-   <div class="actions"><button id="edit" ${busy||!s.canEdit?'disabled':''}>Edit checks</button><span class="muted">Editing needs a new approval before anything runs.</span></div>
+   <div class="actions"><button type="button" id="edit" ${busy||!s.canEdit?'disabled':''}>Edit checks</button><button type="button" id="copy-playwright" ${busy?'disabled':''}>Copy Playwright test</button><span class="muted">Editing needs a new approval before anything runs.</span></div>
   </details>`;
+
+ // Single consolidated top action card (Findings #5 & #6):
+ // Prioritizes "Review N coverage gaps" as the primary CTA whenever gaps exist, with explicit secondary partial-coverage approval.
+ const attentionCardHtml=()=>{
+  if(expired&&reapproving&&s.canEdit){
+   return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
+    <h2 id="rc-att-h">Renew approval</h2>
+    ${approvalBox(true)}
+   </section>`;
+  }
+  const hasCoverageGap=gapTotal>0;
+  const needsCoverageReview=verdict==='PASSED'&&!checksFromExamples(s.current)&&s.current?.coverageReviewed!==true;
+  if(!expired&&verdict==='PASSED'&&!hasCoverageGap&&!needsCoverageReview&&!setupBlocksRun)return '';
+  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(gapLine(g.text,g.missingObligations))}</span>${s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>Add check</button>`:''}</li>`).join('');
+  if(verdict!=='PASSED'){
+   return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
+    <h2 id="rc-att-h">Next action</h2>
+    <p>${esc(checkSide?checkSideAdvice(perCheck):verdict==='FAILED'?'Review the failed checks and preview behavior. Correct the checks or the preview, then run again.':'Review the browser observations below, then edit or run again.')}</p>
+    <div class="actions">
+     ${s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Edit checks</button><button type="button" id="jump-run-again">Go to Run again</button>`:`<button type="button" class="primary" id="jump-run-again">Go to Run again</button>`}
+    </div>
+   </section>`;
+  }
+  if(hasCoverageGap){
+   return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
+    <h2 id="rc-att-h">Resolve ${gapTotal===1?'1 coverage gap':`${gapTotal} coverage gaps`}</h2>
+    ${gapItems?`<ul class="rc-gap-list">${gapItems}</ul>`:`<p>${esc(notCheckedLine(notCovered.length))}</p>`}
+    <div class="actions">
+     ${s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
+     ${expired?`<button type="button" id="reapprove" ${busy||!s.canEdit?'disabled':''}>Approve partial coverage</button>`:''}
+    </div>
+    ${expired&&s.canEdit?`<p class="muted">Approval expired (${esc(expLabel)} limit). Add missing checks first, or explicitly approve partial coverage to re-run as-is.</p>`:''}
+   </section>`;
+  }
+  if(expired){
+   return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
+    <h2 id="rc-att-h">Renew approval</h2>
+    <p>${esc(moved?MOVED_TEXT:`Approval expired (${expLabel} limit, configurable in Setup). Renew here to run on a new build or confirm a rerun on the current build.`)}</p>
+    <div class="actions">
+     <button type="button" class="primary" id="reapprove" ${busy||!s.canEdit?'disabled':''}>Approve again</button>
+     ${s.canEdit&&needsCoverageReview?`<button type="button" class="link" id="edit-coverage-top" ${busy?'disabled':''}>Review checks &amp; coverage</button>`:''}
+    </div>
+   </section>`;
+  }
+  return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
+   <h2 id="rc-att-h">Confirm coverage</h2>
+   <p>${esc(ticketCriteriaTotal?coverageNote(ticketCriteriaTotal,n):`Confirm that these ${plural(n,'check')} cover every requirement in this ticket.`)}</p>
+   <div class="actions">
+    ${s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review checks &amp; coverage</button>`:''}
+   </div>
+  </section>`;
+ };
+
+ const coverageMapHtml=()=>{
+  if(!reqCoverage||!reqCoverage.total)return '';
+  const openGapCount=reqCoverage.uncheckedCount+reqCoverage.partialCount;
+  const parts=[
+   reqCoverage.matchedCount?`${reqCoverage.matchedCount} matched`:'',
+   reqCoverage.partialCount?`${reqCoverage.partialCount} partly matched`:'',
+   reqCoverage.uncheckedCount?`${reqCoverage.uncheckedCount} not checked`:''
+  ].filter(Boolean).join(' · ');
+  // Keep collapsed by default when gaps are already summarized in the top attention card to reduce repetition.
+  return `<details class="rc-fold rc-fold-box" id="rc-coverage-map">
+   <summary>Requirement-by-requirement coverage (${parts||`${reqCoverage.total} requirements`})</summary>
+   <ol class="rc-list rc-results">${reqCoverage.items.map(it=>`<li>
+    ${it.status==='matched'?`<span class="pill pill-pass">Matched</span>`:it.status==='partial'?`<span class="pill pill-warn">Partly matched</span>`:it.status==='needs_person'?`<span class="pill pill-neutral">${esc(NEEDS_PERSON_TAG)}</span>`:`<span class="pill pill-warn">Not checked</span>`}
+    <span class="rc-grow">
+     <span>${esc(it.status==='unchecked'?gapLine(it.text):it.text)}</span>
+     <span class="rc-obs muted">${it.status==='matched'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')}`:it.status==='partial'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')} · Missing: ${it.missingObligations.join(', ')}`:it.status==='needs_person'?NEEDS_PERSON_NOTE:'No saved check matches this yet.'}</span>
+    </span>
+    ${(it.status==='unchecked'||it.status==='partial')&&s.canEdit?`<button type="button" class="link" data-fix-gap="${esc(it.text)}" ${it.missingObligations?.length?`data-fix-missing="${esc(it.missingObligations[0])}"`:''} ${busy?'disabled':''}>Add check</button>`:''}
+   </li>`).join('')}</ol>
+  </details>`;
+ };
 
  const resultHtml=()=>{
   const ev=Array.isArray(currentRun.result?.evidence)?currentRun.result.evidence:[];
   const preview=safePreviewUrl(currentRun.previewUrl);
   const reason=runReason(currentRun);
   const dur=currentRun.result?.completedAt?durationText(currentRun.startedAt,currentRun.result.completedAt):'';
+  const hasReplay=replayFrames(currentRun).length>0;
+  const hasShot=currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'');
+  const evProfile=evidenceProfile(currentRun,perCheck??[],{hasReplay,hasScreenshot:hasShot});
+  const stageProg=stageProgressSummary(currentRun.result,m.criteria);
+  const diagLines=telemetryLines(ev);
   return `
+  ${attentionCardHtml()}
   <section aria-labelledby="rc-saw-h">
-   <div class="rc-head"><h2 id="rc-saw-h">What the browser saw</h2>${preview?`<button class="link" data-open="${esc(preview)}">Open the tested preview</button>`:''}</div>
+   <div class="rc-head"><h2 id="rc-saw-h">What the browser saw</h2>${preview?`<button type="button" class="link" data-open="${esc(preview)}">Open the tested preview</button>`:''}</div>
    <div class="rc-result-strip">
     <div class="rc-result-strip-meta">
      <strong>${esc(checkedByText(currentRun))}</strong>
-     ${currentRun.build?`<span>· Build <code>${esc(buildOf(currentRun))}</code></span>`:''}
-     ${dur?`<span>· ${esc(dur)}</span>`:''}
+     ${stageProg?`<span class="pill ${stageProg.failed?'pill-fail':stageProg.inconclusive?'pill-warn':'pill-pass'}" id="rc-stage-progress">${stageProg.passed}/${stageProg.total} milestones · ${stageProg.percent}%</span>`:''}
+     ${currentRun.build?`<span class="rc-meta-item">Build <code>${esc(buildOf(currentRun))}</code></span>`:''}
+     ${dur?`<span class="rc-meta-item">${esc(dur)}</span>`:''}
+     ${currentRun.sameBuildRerun?'<span class="pill pill-info">Controlled rerun</span>':''}
     </div>
+    ${evProfile.items.length?`<div class="rc-ev-line" id="rc-evidence-profile"><strong>Evidence:</strong> ${esc(evProfile.items.join(' · '))}</div>`:''}
+    ${evProfile.note?`<p class="muted rc-ev-note" id="rc-evidence-note">${esc(evProfile.note)}</p>`:''}
    </div>
-   ${!notCovered.length&&verdict==='PASSED'&&!checksFromExamples(s.current)&&ticketCriteriaTotal?`<p class="rc-hint" id="rc-coverage">${esc(coverageNote(ticketCriteriaTotal,n))}</p>`:''}
-   ${notCovered.length?`<p class="rc-hint" id="rc-not-checked"><strong>${esc(notCheckedLine(notCovered.length))}</strong></p><details class="rc-fold rc-fold-box" id="rc-not-covered"><summary>${esc(NOT_COVERED_TITLE)} (${notCovered.length})</summary>${notCoveredList()}</details>`:''}
+   ${diagLines.length?`<section class="rc-box rc-warn" id="rc-telemetry-diag" aria-label="Browser diagnostics"><strong>Browser diagnostics captured</strong><ul class="rc-plain">${diagLines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></section>`:''}
    ${reason&&(!perCheck||!['PASSED','FAILED'].includes(verdict))?`<p class="rc-hint">${esc(plainReason(reason))}</p>`:''}${verdict!=='PASSED'&&verdict!=='FAILED'?adviceHtml(reason,ev):''}
    ${perCheck?(()=>{
      const row=r=>`<li>${resultPill(r.status)}<span class="rc-grow"><span title="${esc(friendlyCheck(r.criterion))}">${esc(shortCheck(r.criterion))}</span>${r.status==='PASSED'?(read=>read?`<span class="rc-obs muted">${esc(read)}</span>`:'')(browserRead(r.criterion,currentRun.result)):`<span class="rc-obs">${esc(resultLine(r))}</span>`}</span></li>`;
+     const uncheckedRows=notCovered.map(t=>`<li><span class="pill pill-warn">Not checked</span><span class="rc-grow"><span>${esc(t)}</span><span class="rc-obs">Not turned into a browser check yet.</span></span></li>`).join('');
      const ordered=orderResults(perCheck),open=ordered.filter(r=>r.status!=='PASSED'),passed=ordered.filter(r=>r.status==='PASSED');
-     if(!open.length)return `<ol class="rc-list rc-results">${passed.map(row).join('')}</ol>`;
-     return `<ol class="rc-list rc-results">${open.map(row).join('')}</ol>${passed.length?`<details class="rc-fold rc-fold-box" id="rc-passed"><summary>${passed.length===1?'1 passed check':`${passed.length} passed checks`}</summary><ol class="rc-list rc-results">${passed.map(row).join('')}</ol></details>`:''}`;
+     if(!open.length)return `<ol class="rc-list rc-results">${passed.map(row).join('')}${uncheckedRows}</ol>`;
+     return `<ol class="rc-list rc-results">${open.map(row).join('')}${uncheckedRows}</ol>${passed.length?`<details class="rc-fold rc-fold-box" id="rc-passed"><summary>${passed.length===1?'1 passed check':`${passed.length} passed checks`}</summary><ol class="rc-list rc-results">${passed.map(row).join('')}</ol></details>`:''}`;
     })()
-    :shownEvidence(ev).length?`<ol class="rc-list">${shownEvidence(ev).map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol>`
+    :shownEvidence(ev).length?`${ev.some(line=>typeof line==='string'&&line.includes('[hidden]'))?'<p class="muted">Some evidence was hidden for privacy. <button type="button" class="link" id="view-approved-checks">View approved checks</button> to compare the expected behavior.</p>':''}<ol class="rc-list">${shownEvidence(ev).map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol>`
     :'<p class="muted">No observations were saved for this run.</p>'}
+   ${coverageMapHtml()}
    ${technicalHtml(reason,ev,'rc-tech')}
-   ${replayFrames(currentRun).length?replayHtml(currentRun,esc):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot" open><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
+   ${replayFrames(currentRun).length?replayHtml(currentRun,esc):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
    ${(st=>st.length?`<details class="rc-fold rc-fold-box" id="rc-steps-done"><summary>What the browser did (${st.length} steps)</summary><ol class="rc-list">${st.map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol><p class="muted">${currentRun.result?.attestation==='OWN_RUNNER'?'Reported by your runner.':'Recorded by the browser during this run.'}</p></details>`:'')(browserSteps(currentRun.result))}
   </section>
   ${viewChecks()}
@@ -674,7 +913,7 @@ function render(){
  else if(!currentRun)body=runBox()+agentHint+uncoveredHtml()+viewChecks();
  else if(!hasResult)body=`
   <section class="rc-box rc-action" aria-label="Browser check in progress">
-   <p class="rc-lead">${currentRun.location==='OWN_RUNNER'?'Waiting for your runner. It picks the run up the next time it checks in, and the result appears here when it finishes.':`A real browser is trying ${n===1?'the 1 check':`each of the ${n} checks`} on the preview. The result appears here when it finishes.`}</p>
+   <p class="rc-lead">${currentRun.location==='OWN_RUNNER'?(currentRun.executionPhase==='EXECUTING'?'Your runner has picked up this run and is executing the approved checks. The result appears here when it finishes.':'Waiting for your runner to pick up this run. The status updates automatically when it does.'):`A real browser is trying ${n===1?'the 1 check':`each of the ${n} checks`} on the preview. The result appears here when it finishes.`}</p>
    <div class="rc-progress" role="progressbar" aria-label="Browser check in progress"><span></span></div>
    <div class="actions"><span id="rc-started">Started ${esc(clock(currentRun.startedAt))} · ${currentRun.location==='OWN_RUNNER'?'on your runner':'usually about 2 minutes'}</span><button id="refresh-run" ${busy?'disabled':''}>Check now</button></div>
    <p class="muted">A run that does not report back within ${currentRun.location==='OWN_RUNNER'?30:15} minutes is marked as not confirmed.</p>
@@ -717,7 +956,7 @@ function render(){
    <h1 id="rc-title">${esc(head.title)}</h1>
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
   </header>
-  ${trustChainHtml()}
+  ${decisionSummaryHtml()}
   ${hasResult||s.status==='STALE'?'':stepsHtml(steps)}
   ${notice?`<p role="status" class="rc-notice ${noticeIsError?'is-error':''}">${esc(shownReason(notice))}</p>${noticeIsError?adviceHtml(notice):''}`:''}
   ${body}
@@ -774,7 +1013,7 @@ function render(){
 
    ${s.readiness&&!setupBlocksRun?setupHtml():''}
 
-   <details class="rc-fold" id="rc-example">
+   ${!jobs.length?`<details class="rc-fold" id="rc-example">
     <summary>Example: a bug a browser check caught, then confirmed fixed</summary>
     <p class="muted">Saved from our pilot. It is not a result for this ticket. The same approved checks ran on two builds: the first left a sold-out product on screen after filtering, the second fixed it.</p>
     <div class="rc-two">
@@ -785,13 +1024,14 @@ function render(){
       <p class="muted">Build ${esc(r.commit.slice(0,12))}</p>
      </article>`).join('')}
     </div>
-   </details>
+   </details>`:''}
     </div>
    </details>
   </div>
 
   <footer>
-   ${currentRun&&!hasResult&&!editor?'':`<span class="rc-foot-link"><button class="link" id="refresh" ${busy?'disabled':''}>Refresh</button></span>`}
+   ${currentRun&&!hasResult&&!editor?'':`<span class="rc-foot-link"><button type="button" class="link" id="refresh" ${busy?'disabled':''}>Refresh</button></span>`}
+   <span class="rc-build-id muted" id="rc-build-id" data-build="${esc(uiBuildId())}">Build ${esc(uiBuildId())}</span>
   </footer>
  `;
  for(const id of wasOpen){const d=document.getElementById(id);if(d)d.open=true;}
@@ -807,9 +1047,30 @@ function render(){
  on('open-board',()=>{const url=boardUrl();if(url)router.open(url);});
  on('nav-board',()=>{const url=boardUrl();if(url)router.navigate(url);});
  on('check-external',async()=>{await perform(async()=>{external=await call('external');});});
- on('edit',()=>{editing=true;acknowledged=false;reapproving=false;ed=null;render();});
- on('edit-from-advice',()=>{editing=true;acknowledged=false;reapproving=false;ed=null;render();});
- on('edit-loose',()=>{editing=true;acknowledged=false;reapproving=false;ed=null;render();});
+ on('edit',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('edit-from-advice',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('edit-from-repeat',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('edit-uncovered',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('edit-coverage',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('edit-coverage-top',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('edit-loose',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ on('view-approved-checks',()=>{const checks=document.getElementById('rc-view-checks');if(checks){checks.open=true;checks.scrollIntoView?.({block:'start'});}});
+ on('jump-run-again',()=>{document.getElementById('rc-run-again')?.scrollIntoView?.({block:'start'});document.getElementById('request-customer-check')?.focus?.();});
+ for(const b of app.querySelectorAll('[data-fix-gap]'))b.onclick=()=>{
+  const targetText=b.dataset.fixGap||'',missingItem=b.dataset.fixMissing||'';
+  editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;newEditor(s);
+  const match=ed.criteria.find(c=>sameLine(c.text,targetText))??ed.criteria.find(c=>!criterionDone(c))??null;
+  if(match){
+   ed.fromCriterion=match.id;
+   prefillBuilderFor(match,missingItem);
+  }
+  render();
+  if(match){
+   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0][0];
+   document.getElementById('rc-from')?.scrollIntoView?.({block:'nearest'});
+   document.getElementById('builder-'+empty)?.focus?.();
+  }
+ };
  on('cancel',()=>{if(!dirty||window.confirm('Discard unsaved changes?')){editing=false;dirty=false;ed=null;render();}});
  const refresh=()=>{if(!dirty||window.confirm('Discard unsaved changes and refresh?'))load();};
  on('refresh',refresh);on('refresh-run',refresh);
@@ -838,6 +1099,16 @@ function render(){
   if(copied)document.getElementById('copy-ask-more')?.focus();else selectRequest();
  });
  on('email-ask-more',()=>{if(more)router.open(more.mailto);});
+ on('copy-playwright',async()=>{
+  if(!m?.criteria?.length)return;
+  const spec=exportPlaywrightSpec({issueKey:s.issue?.key||'TICKET',title:s.issue?.title||'',version:versionOf(s.revision),previewUrl:targetUrl||preview||'',criteria:m.criteria});
+  const file=playwrightSpecFilename(s.issue?.key||'TICKET');
+  let copied=false;
+  try{await navigator.clipboard.writeText(spec);copied=true;}catch{}
+  say(copied?`Copied Playwright test (${file}). Drop it into your test suite or CI.`:`Clipboard is blocked in this frame. Use ReadyCheck MCP to read ${file}.`);
+  render();
+  document.getElementById('copy-playwright')?.focus();
+ });
  // The whole prompt is readable without scrolling inside the box.
  const promptEl=document.getElementById('agent-prompt');
  // The prompt sits in a fold; a closed fold has no height to measure, so size it when the fold opens too.
@@ -862,29 +1133,48 @@ function render(){
  };
  const touched=()=>{dirty=true;syncEditor();};
  for(const box of app.querySelectorAll('[data-keep]'))box.onchange=()=>{const row=ed.rows.find(r=>String(r.id)===box.dataset.keep);if(!row)return;row.keep=box.checked;
-  // Unticking a check made from a criterion reopens that criterion.
-  if(ed.criteria.some(c=>c.check===row.text)){dirty=true;render();document.getElementById('keep-'+row.id)?.focus();return;}
+  // Recalculate requirement coverage live against the current draft after every tick/untick.
+  if(ed.criteria.length||ed.partial?.some(p=>(p.addedChecks??[]).includes(row.text))){refreshDraftCoverage();dirty=true;render();document.getElementById('keep-'+row.id)?.focus();return;}
   box.closest('li').classList.toggle('is-off',!row.keep);touched();};
- on('toggle-all-checks',()=>{const vis=shownRows(),allOn=vis.every(r=>r.keep);for(const r of vis)r.keep=!allOn;dirty=true;render();});
- const bind=(id,key)=>{const el=document.getElementById(id);if(el)el.oninput=()=>{ed[key]=el.value;touched();};};
+ on('toggle-all-checks',()=>{const vis=shownRows(),allOn=vis.every(r=>r.keep);for(const r of vis)r.keep=!allOn;refreshDraftCoverage();dirty=true;render();});
+ const bind=(id,key)=>{const el=document.getElementById(id);if(el)el.oninput=()=>{ed[key]=el.value;if(key==='ownText')refreshDraftCoverage();touched();};};
  bind('criteria','ownText');bind('questions','questions');bind('assumptions','assumptions');
  for(const b of app.querySelectorAll('.rc-seg [data-kind]'))b.onclick=()=>{if(ed.kind===b.dataset.kind)return;ed.kind=b.dataset.kind;ed.activeField='';ed.builderError='';render();document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0][0])?.focus();};
  const addFromBuilder=()=>{
   const p=builderProblem(ed.kind,ed.vals),sentence=canonicalCheck(ed.kind,ed.vals);
-  if(p||!sentence){ed.builderError=p||'Fill in every box first.';render();return;}
+  if(p||!sentence){ed.builderError=p||'Review the check fields.';const missing=BUILDER_FIELDS[ed.kind].find(([k])=>!String(ed.vals[k]??'').trim())?.[0];ed.invalidField=missing;render();document.getElementById('builder-'+missing)?.focus();return;}
   // A check that is already listed still counts for the criterion it was written for.
   const crit=openItem(ed.fromCriterion);
   if(ed.ownWords){if(lines(ed.ownText).includes(sentence)){if(!crit){ed.builderError='That check is already in the list.';render();return;}}else ed.ownText=[...lines(ed.ownText),sentence].join('\n');}
   else if(!addRow(sentence,'added')){const twin=ed.rows.find(r=>r.text===sentence);if(twin&&!twin.keep){twin.keep=true;twin.hidden=false;}else if(!crit){ed.builderError='That check is already in the list.';render();return;}}
-  if(crit){crit.check=sentence;ed.fromCriterion=null;}
-  ed.vals={};ed.activeField='';ed.builderError='';dirty=true;render();
-  // From a criterion, move on to the next one still open.
-  const next=crit&&app.querySelector('[data-criterion]');
+  const isPartialCrit=Boolean(crit&&ed.partial?.includes(crit));
+  let stillHasMissing=false;
+  if(isPartialCrit){
+   const idx=ed.partial.indexOf(crit);
+   ed.partial[idx]=addCheckToPartialItem(crit,sentence);
+  }else if(crit){
+   crit.check=sentence;
+   refreshDraftCoverage();
+   stillHasMissing=Array.isArray(crit.missingObligations)&&crit.missingObligations.length>0;
+   if(stillHasMissing){
+    // Keep targeting this multi-obligation requirement and prefill the next missing item.
+    ed.fromCriterion=crit.id;
+    prefillBuilderFor(crit);
+   }else{
+    ed.fromCriterion=null;
+   }
+  }else{
+   refreshDraftCoverage();
+  }
+  if(!stillHasMissing){ed.vals={};ed.activeField='';ed.builderError='';}
+  dirty=true;render();
+  // From a completed single criterion, move on to the next one still open; when remaining obligations stay missing, focus the prefilled builder.
+  const next=!isPartialCrit&&!stillHasMissing&&crit&&app.querySelector('[data-criterion]');
   (next||document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0][0]))?.focus();
  };
  for(const input of app.querySelectorAll('[data-builder]')){
   input.onfocus=()=>{ed.activeField=input.dataset.builder;};
-  input.oninput=()=>{ed.vals[input.dataset.builder]=input.value;const pv=document.getElementById('builder-preview');if(pv){pv.textContent=builderPreview();pv.parentElement.hidden=!pv.textContent;}};
+  input.oninput=()=>{ed.vals[input.dataset.builder]=input.value;if(ed.invalidField===input.dataset.builder){ed.builderError='';ed.invalidField=null;input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby');document.getElementById('builder-error')?.remove();}const pv=document.getElementById('builder-preview');if(pv){pv.textContent=builderPreview();pv.parentElement.hidden=!pv.textContent;}};
   input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addFromBuilder();}};
  }
  // One-click quick-fill chips: drop ticket text into focused (or next empty) builder field and advance focus.
@@ -900,13 +1190,53 @@ function render(){
   (nextEmpty?document.getElementById('builder-'+nextEmpty):document.getElementById('builder-add'))?.focus();
  };
  on('builder-add',addFromBuilder);
+ // One-click concrete missing-check suggestions (Finding #3).
+ on('add-all-suggested',()=>{
+  if(!missingSug.direct.length)return;
+  let added=0;
+  for(const d of missingSug.direct){
+   if(addRow(d.sentence,'ticket'))added++;
+   else{const twin=ed.rows.find(r=>r.text===d.sentence);if(twin&&!twin.keep){twin.keep=true;twin.hidden=false;added++;}}
+  }
+  if(added){refreshDraftCoverage();dirty=true;render();}
+ });
+ for(const b of app.querySelectorAll('[data-add-suggested]'))b.onclick=()=>{
+  const sentence=b.dataset.addSuggested||'';if(!sentence)return;
+  if(!addRow(sentence,'ticket')){const twin=ed.rows.find(r=>r.text===sentence);if(twin){twin.keep=true;twin.hidden=false;}}
+  refreshDraftCoverage();dirty=true;render();
+ };
+ for(const b of app.querySelectorAll('[data-guide-req]'))b.onclick=()=>{
+  const reqText=b.dataset.guideReq||'',missingItem=b.dataset.guideMissing||'';
+  const match=ed.criteria.find(c=>sameLine(c.text,reqText))??ed.criteria.find(c=>!criterionDone(c))??null;
+  if(match){ed.fromCriterion=match.id;prefillBuilderFor(match,missingItem);}
+  else{ed.kind=missingItem&&/^hides\s+/i.test(missingItem)?'CLICK_THEN_NO_LONGER_SEE':criterionKind(reqText);ed.vals=missingItem?{after:missingItem.replace(/^hides\s+/i,'').trim()}:criterionPrefill(reqText,ed.kind);}
+  render();
+  const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0][0];
+  document.getElementById('rc-from')?.scrollIntoView?.({block:'nearest'});
+  document.getElementById('builder-'+empty)?.focus?.();
+ };
  // "Make this a check": the builder opens on the tab the criterion's words suggest, with nothing filled in.
  for(const b of app.querySelectorAll('[data-criterion]'))b.onclick=()=>{
   const c=ed.criteria.find(x=>String(x.id)===b.dataset.criterion);if(!c)return;
-  ed.fromCriterion=c.id;ed.kind=criterionKind(c.text);ed.vals=criterionPrefill(c.text,ed.kind);ed.activeField='';ed.builderError='';render();
-  // The first field still empty gets the cursor; quoted words from the ticket are already filled in.
+  ed.fromCriterion=c.id;prefillBuilderFor(c);render();
+  // The first field still empty gets the cursor; quoted words or missing items are already filled in.
   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0][0];
   document.getElementById('rc-from')?.scrollIntoView({block:'nearest'});document.getElementById('builder-'+empty)?.focus();
+ };
+ // "Make this a check" on a partially-extracted ticket line: opens builder for the remaining unquoted text.
+ for(const b of app.querySelectorAll('[data-partial]'))b.onclick=()=>{
+  const p=ed.partial?.find(x=>String(x.id)===b.dataset.partial);if(!p)return;
+  ed.fromCriterion=p.id;ed.kind=criterionKind(p.remainder||p.text);ed.vals={};ed.activeField='';ed.builderError='';render();
+  const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0])[0];
+  document.getElementById('rc-from')?.scrollIntoView({block:'nearest'});document.getElementById('builder-'+empty)?.focus();
+ };
+ for(const b of app.querySelectorAll('[data-dismiss-partial]'))b.onclick=()=>{
+  const p=ed.partial?.find(x=>String(x.id)===b.dataset.dismissPartial);if(!p)return;
+  p.dismissed=true;if(ed.fromCriterion===p.id)ed.fromCriterion=null;dirty=true;render();
+ };
+ for(const b of app.querySelectorAll('[data-reopen-partial]'))b.onclick=()=>{
+  const p=ed.partial?.find(x=>String(x.id)===b.dataset.reopenPartial);if(!p)return;
+  p.dismissed=false;dirty=true;render();
  };
  // An open question from an AI draft: the builder starts from the starting text and control it names in quotes, if any.
  for(const b of app.querySelectorAll('[data-unsure]'))b.onclick=()=>{
@@ -916,18 +1246,18 @@ function render(){
   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0][0];
   document.getElementById('rc-from')?.scrollIntoView({block:'nearest'});document.getElementById('builder-'+empty)?.focus();
  };
- on('criterion-clear',()=>{ed.fromCriterion=null;render();document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0][0])?.focus();});
+ on('criterion-clear',()=>{ed.fromCriterion=null;ed.builderError='';render();document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0][0])?.focus();});
  // Ticket prose that was not listed comes back here, as the ticket wrote it, so nothing is lost.
- on('own-words',()=>{ed.ownText=ed.rows.filter(r=>r.keep).map(r=>r.text).join('\n');ed.ownWords=true;render();document.getElementById('criteria')?.focus();});
+ on('own-words',()=>{ed.ownText=ed.rows.filter(r=>r.keep).map(r=>r.text).join('\n');ed.ownWords=true;ed.builderError='';render();document.getElementById('criteria')?.focus();});
  on('use-list',()=>{
   const typed=lines(ed.ownText),before=ed.rows;
   ed.rows=[];
   for(const t of typed){const old=before.find(r=>r.text===t);if(!ed.rows.some(r=>r.text===t))ed.rows.push(old?{...old,keep:true,hidden:false}:{id:++ed.seq,text:t,keep:true,source:'added',agent:''});}
   for(const old of before)if(!old.keep&&!ed.rows.some(r=>r.text===old.text))ed.rows.push(old);
-  ed.ownWords=false;render();
+  ed.ownWords=false;ed.builderError='';refreshDraftCoverage();render();
  });
- on('suggest',async()=>{if(dirty&&!window.confirm('Replace your unsaved checks with checks drafted from the ticket?'))return;await perform(async()=>{applySuggestion(await call('suggest'));dirty=true;});});
- on('load-sample',()=>{if(dirty&&!window.confirm('Replace your unsaved checks with the example checks?'))return;dirty=true;ed.rows=[];ed.ownWords=false;ed.ownText='';ed.drafted=false;ed.askAgent=false;ed.ticketNote='';ed.criteria=[];ed.fromCriterion=null;for(const c of SAMPLE_CRITERIA)addRow(c,'example');ed.assumptions='Public HTTPS preview';ed.questions='';say(`Loaded ${SAMPLE_CRITERIA.length} checks for ReadyCheck\u2019s demo store. They are not about this ticket. Replace them with your own checks to test this ticket.`);render();});
+ on('suggest',async()=>{if(dirty&&!window.confirm('Replace your unsaved checks with checks drafted from the ticket?'))return;await perform(async()=>{ed.builderError='';applySuggestion(await call('suggest'));dirty=true;});});
+ on('load-sample',()=>{if(dirty&&!window.confirm('Replace your unsaved checks with the example checks?'))return;dirty=true;ed.rows=[];ed.ownWords=false;ed.ownText='';ed.drafted=false;ed.askAgent=false;ed.ticketNote='';ed.builderError='';ed.partial=[];ed.criteria=[];ed.fromCriterion=null;for(const c of SAMPLE_CRITERIA)addRow(c,'example');ed.assumptions='Public HTTPS preview';ed.questions='';say(`Loaded ${SAMPLE_CRITERIA.length} checks for ReadyCheck\u2019s demo store. They are not about this ticket. Replace them with your own checks to test this ticket.`);render();});
  on('save',async()=>{
   if(saveProblem(s))return;
   const d=draft(),dismiss=ed.agentShown,shownAt=ed.agentAt;
@@ -941,7 +1271,7 @@ function render(){
    // A failed save throws here, so nothing below runs and the suggestion stays for the next try.
    const saved=await call('save',{revision:s.revision,sourceHash:s.sourceHash,draft:d,...(examples?{examples:true}:{}),...(fromAi?{checksFrom:'AI_DRAFT'}:{}),...(notCovered.length?{notCovered}:{})});
    state={...saved,viewer:s.viewer};
-   editing=false;dirty=false;acknowledged=false;ed=null;
+   editing=false;dirty=false;acknowledged=false;coverageConfirmed=false;ed=null;
    // Only now, with the save confirmed, has the person decided on the agent's suggestions
    // (kept or unticked). The backend deletes the suggestion only if it is still the one that
    // was shown, so a newer one that arrived meanwhile stays and is offered on this page.
@@ -966,7 +1296,9 @@ function render(){
  // ---- Approval: the explicit tick is required ----
  const ackEl=document.getElementById('ack-approval');
  if(ackEl)ackEl.onchange=()=>{acknowledged=ackEl.checked;const b=document.getElementById('confirm-approval'),h=document.getElementById('ack-hint');if(b)b.disabled=busy||!acknowledged;if(h)h.textContent=acknowledged?'Recorded under your Jira name.':'Tick the box to approve';};
- on('confirm-approval',async()=>{if(!acknowledged)return;await perform(async()=>{state={...await call('approve',{revision:s.revision,sourceHash:s.sourceHash,version:m.version,confirm:true}),viewer:s.viewer};acknowledged=false;reapproving=false;customerConfirmation=null;say('Approved under your Jira name. Approving does not start a run.');});});
+ const covEl=document.getElementById('ack-coverage');
+ if(covEl)covEl.onchange=()=>{coverageConfirmed=covEl.checked;};
+ on('confirm-approval',async()=>{if(!acknowledged)return;await perform(async()=>{state={...await call('approve',{revision:s.revision,sourceHash:s.sourceHash,version:m.version,confirm:true,coverageReviewed:coverageConfirmed&&!notCovered.length&&!detectedGapCount&&!checksFromExamples(s.current)}),viewer:s.viewer};acknowledged=false;coverageConfirmed=false;reapproving=false;customerConfirmation=null;say('Approved under your Jira name. Approving does not start a run.');});});
 
  // ---- Runs ----
  on('run-instant',async()=>{const target=document.getElementById('preview-url')?.value??urlValue;previewInput=target;await perform(async()=>{const res=await call('instantCheck',{previewUrl:target});state={...res.state,viewer:s.viewer};say(`Quick page check finished: ${resultLabel(res.record.verdict)}. ${res.record.summary}`);});});
@@ -979,19 +1311,21 @@ function render(){
  }));
  // A lapsed approval (older than 24 hours, or the run location changed) is approved again as it stands: the same version,
  // the same tick-box, and no new save. The backend records a new approval entry with who approved and when.
- on('reapprove',()=>{if(!expired||!s.canEdit||!m)return;reapproving=true;acknowledged=false;customerConfirmation=null;say('Read the checks, tick the box, then approve them again.');render();document.getElementById('ack-approval')?.focus();});
- on('cancel-reapprove',()=>{reapproving=false;acknowledged=false;render();document.getElementById('reapprove')?.focus();});
- // The 24 hours are measured when the button is pressed, not when the page was drawn.
- const expiredNow=()=>{if(!approvalTooOld(s.current?.at,serverNow()))return false;customerConfirmation=null;say(EXPIRED_TEXT,true);render();document.getElementById('reapprove')?.focus();return true;};
- on('request-customer-check',()=>{if(busy||customerAttempted||block||!s.customerExecutionAvailable||s.status!=='APPROVED'||expiredNow())return;customerConfirmation={confirm:true,revision:s.revision,version:m.version,sourceHash:s.sourceHash,previewUrl:own?own.targetUrl:s.projectConfig?.defaultPreviewUrl,signInPath:own?'':s.projectConfig?.signInPath??'',testAccountRevision:own?'':s.testAccount?.accountRevision??'',ownRunnerRevision:own?.revision??''};render();document.getElementById('confirm-customer-check')?.focus();});
- on('cancel-customer-check',()=>{customerConfirmation=null;render();document.getElementById('request-customer-check')?.focus();});
+ on('reapprove',()=>{if(!expired||!s.canEdit||!m)return;reapproving=true;acknowledged=false;coverageConfirmed=false;customerConfirmation=null;say('Review the checks below, tick the box, then click Approve again.');render();document.getElementById('rc-approval-form')?.scrollIntoView?.({block:'nearest'});document.getElementById('ack-approval')?.focus?.();});
+ on('cancel-reapprove',()=>{reapproving=false;acknowledged=false;coverageConfirmed=false;say('');render();document.getElementById('reapprove')?.focus?.();});
+ // Approval validity is measured against the project's configured expiry window on server time.
+ const expiredNow=()=>{if(!approvalTooOld(s.current?.at,serverNow(),expiryHours))return false;customerConfirmation=null;confirmSameBuild=false;say(expiredText(expiryHours),true);render();document.getElementById('reapprove')?.focus();return true;};
+ on('request-customer-check',()=>{if(busy||customerAttempted||block||!s.customerExecutionAvailable||s.status!=='APPROVED'||expiredNow())return;confirmSameBuild=false;customerConfirmation={confirm:true,revision:s.revision,version:m.version,sourceHash:s.sourceHash,previewUrl:own?own.targetUrl:s.projectConfig?.defaultPreviewUrl,signInPath:own?'':s.projectConfig?.signInPath??'',testAccountRevision:own?'':s.testAccount?.accountRevision??'',ownRunnerRevision:own?.revision??''};render();document.getElementById('confirm-customer-check')?.focus();});
+ const sameBuildEl=document.getElementById('ack-same-build');
+ if(sameBuildEl)sameBuildEl.onchange=()=>{confirmSameBuild=sameBuildEl.checked;render();document.getElementById('ack-same-build')?.focus();};
+ on('cancel-customer-check',()=>{customerConfirmation=null;confirmSameBuild=false;render();document.getElementById('request-customer-check')?.focus();});
  on('confirm-customer-check',async()=>{
-  const input=customerConfirmation;if(busy||customerAttempted||!input||expiredNow())return;
-  if(!s.customerExecutionAvailable||s.status!=='APPROVED'||input.revision!==s.revision||input.version!==m?.version||input.sourceHash!==s.sourceHash||input.ownRunnerRevision!==(own?.revision??'')||input.previewUrl!==(own?own.targetUrl:s.projectConfig?.defaultPreviewUrl)||input.signInPath!==(own?'':s.projectConfig?.signInPath??'')||input.testAccountRevision!==(own?'':s.testAccount?.accountRevision??'')){customerConfirmation=null;say('The approved checks or the preview changed. Review them again before starting a run.',true);render();return;}
-  customerAttempted=true;customerConfirmation=null;
+  const input=customerConfirmation?{...customerConfirmation,...(confirmSameBuild?{allowSameBuildRerun:true}:{})}:null;if(busy||customerAttempted||!input||expiredNow())return;
+  if(!s.customerExecutionAvailable||s.status!=='APPROVED'||input.revision!==s.revision||input.version!==m?.version||input.sourceHash!==s.sourceHash||input.ownRunnerRevision!==(own?.revision??'')||input.previewUrl!==(own?own.targetUrl:s.projectConfig?.defaultPreviewUrl)||input.signInPath!==(own?'':s.projectConfig?.signInPath??'')||input.testAccountRevision!==(own?'':s.testAccount?.accountRevision??'')){customerConfirmation=null;confirmSameBuild=false;say('The approved checks or the preview changed. Review them again before starting a run.',true);render();return;}
+  customerAttempted=true;customerConfirmation=null;confirmSameBuild=false;
   await perform(async()=>{
    let refusal=null;
-   try{const r=await call('requestCustomerCheck',input);say(`Browser check ${String(r.status).toLowerCase()}. The result appears here when it finishes.`);}catch(e){refusal=e;}
+   try{const r=await call('requestCustomerCheck',input);say(`Browser check requested. Status and results update automatically.`);}catch(e){refusal=e;}
    // Read what was actually recorded, whether or not the request was accepted.
    try{state={...await call('load'),viewer:s.viewer};}catch(e){if(!refusal)throw e;}
    if(refusal){
@@ -999,7 +1333,7 @@ function render(){
     // After any other failure a run may be reserved, so the button stays off until a refresh.
     if(nothingWasStarted(refusal.message))customerAttempted=false;
     if(isOutOfRuns(refusal.message))runsRefused=true; // Offer "Ask for more" under the Run button.
-    throw Error(isDuplicateRun(refusal.message)?'These checks already ran on this build. No run was started and none was used. Deploy a new build to the preview, then run again.':refusal.message);
+    throw Error(isDuplicateRun(refusal.message)?'These checks already ran on this build (no run was used). Tick "Re-run on the same unchanged build" to verify it again, or deploy a new build.':refusal.message);
    }
   });
  });
@@ -1014,8 +1348,8 @@ function builderPreview(){
  const sentence=canonicalCheck(ed.kind,ed.vals);
  return sentence?friendlyCheck(sentence):'';
 }
-// The criterion or AI open question the builder is writing a check for, while it is still open.
-function openItem(id){return id==null||!ed?null:[...ed.criteria,...ed.unsure].find(c=>c.id===id&&!criterionDone(c))??null;}
+// The criterion, partially-extracted ticket line, or AI open question the builder is writing a check for, while it is still open.
+function openItem(id){return id==null||!ed?null:[...ed.criteria.filter(c=>!criterionDone(c)),...openPartial(),...ed.unsure.filter(c=>!criterionDone(c))].find(c=>c.id===id)??null;}
 function stopAi(){if(aiTimer){clearInterval(aiTimer);aiTimer=null;}}
 function startAiPoll(){stopAi();aiRun={phase:'pending',until:Date.now()+AI_WAIT_MS};aiTimer=setInterval(aiPoll,AI_POLL_MS);}
 // One status read. It redraws only when the draft is no longer pending, and gives up after 3 minutes.
@@ -1055,7 +1389,7 @@ function syncPolling(running){
  else if(!pollTimer)pollTimer=setInterval(poll,POLL_MS);
 }
 // A quiet reload. It never touches the editor or the unsaved-changes flag, and it redraws
-// only when the run is no longer in progress.
+// when the execution phase changes or the run finishes.
 async function poll(){
  if(busy||polling||!pollTimer)return;
  polling=true;
@@ -1064,7 +1398,9 @@ async function poll(){
   if(busy||!pollTimer||editing)return;
   const before=runningJob(state);
   state={...next,viewer:state.viewer};
-  if(runningJob(state))return;
+  const active=runningJob(state);
+  if(active){if(active.executionPhase!==before?.executionPhase){say('');render();}return;}
+  customerAttempted=false;
   const done=before?(state.execution?.jobs??[]).find(j=>j.jobKind===before.jobKind&&j.slot===before.slot&&j.id===before.id):null;
   if(done&&verdictOf(done)!=='RUNNING')say(`The browser check finished: ${resultLabel(verdictOf(done)).toLowerCase()}.`);
   render();
@@ -1074,6 +1410,10 @@ async function poll(){
 async function perform(fn){
  if(busy)return;
  busy=true;say('');
+ const activeBtn=document.activeElement;
+ if(activeBtn?.id==='save')activeBtn.textContent='Saving…';
+ else if(activeBtn?.id==='confirm-approval')activeBtn.textContent='Approving…';
+ else if(activeBtn?.id==='confirm-customer-check')activeBtn.textContent='Starting…';
  app.querySelectorAll('button,textarea,input,select').forEach(b=>b.disabled=true);
  try{await fn();}catch(e){say(e.message,true);}
  finally{busy=false;render();}
@@ -1086,8 +1426,8 @@ async function load(checked=false){
  try{
   const context=await view.getContext();panelContext=context;
   state={...await call('load'),viewer:context.accountId};
-  editing=false;dirty=false;acknowledged=false;say('');external=null;ed=null;
-  try{const r=await requestJira(`/rest/api/3/issue/${state.issue.key}/properties/simakk.readycheck.pilot`);evidence=r.ok?(await r.json()).value:null;}catch{evidence=null;}
+  customerAttempted=false;
+  editing=false;dirty=false;acknowledged=false;coverageConfirmed=false;reapproving=false;say('');external=null;ed=null;
   // With nothing saved yet, draft from the ticket straight away so the person starts from a list, not a blank box.
   if(state.status==='EMPTY'||!state.current?.mission){
    newEditor(state);
@@ -1102,10 +1442,27 @@ async function load(checked=false){
   render();
   if(checkedForSuggestions)(document.getElementById('check-suggestions')??document.getElementById('rc-title'))?.focus?.();
  }catch(e){
-  app.innerHTML='<h1>Unable to load ReadyCheck</h1><p role="alert" class="error">'+esc(e.message)+'</p><button id="retry">Try again</button>';
+  const err=friendlyLoadError(e?.message);
+  if(state){say(err.summary,true);render();return;}
+  app.innerHTML=`<section class="card" aria-label="Unable to load ReadyCheck"><h1>Unable to load ReadyCheck</h1><p role="alert">${esc(err.summary)}</p><div class="actions"><button class="primary" id="retry">Try again</button></div>${err.detail?`<details class="rc-fold"><summary>Technical details</summary><p class="source">${esc(err.detail)}</p></details>`:''}</section>`;
   document.getElementById('retry').onclick=()=>load();
  }
 }
+let lastFocusCheck=0,focusChecking=false;
+async function checkFreshness(){
+ if(busy||editing||dirty||focusChecking||!state||runningJob(state))return;
+ if(Date.now()-lastFocusCheck<8000)return;
+ lastFocusCheck=Date.now();focusChecking=true;
+ try{
+  const next=await call('load');
+  if(busy||editing||dirty)return;
+  if(next.status!==state.status||next.sourceHash!==state.sourceHash||next.revision!==state.revision){
+   state={...next,viewer:state.viewer};customerAttempted=false;render();
+  }
+ }catch{}finally{focusChecking=false;}
+}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 window.addEventListener('pagehide',()=>{stopPolling();stopAi();});
+window.addEventListener('focus',()=>{checkFreshness();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkFreshness();});
 try{await view.theme.enable();}catch{}await load();

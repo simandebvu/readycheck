@@ -28,15 +28,16 @@ try{
  try{const b=await chromium.launch({headless:true});await b.close();}catch{throw Error('The browser could not start on this machine. Run "npx playwright install chromium" (or use the Docker image), then start the runner again.');}
  const execute=createOwnExecutor({
   call,allowedOrigins:config.allowedOrigins,extraOrigins:config.extraOrigins,localPolicy:config.localPolicy,allowSubmissions:config.allowSubmissions,maxSteps:config.maxSteps,
-  secrets:[config.model.key,pairing.secret],
+  preferDeterministic:config.deterministicFirst,
+  secrets:[...(config.model?.key?[config.model.key]:[]),pairing.secret],
   browserFactory:options=>createBrowserDriver(chromium,options),
-  providerFactory:()=>createCustomerModel({...config.model,maxCalls:Math.min(8,config.maxSteps)}),
+  providerFactory:config.model?()=>createCustomerModel({...config.model,maxCalls:Math.min(8,config.maxSteps)}):null,
   // Local troubleshooting only: prints why a run stopped on this machine. Never sent to Jira.
-  debug:process.env.READYCHECK_DEBUG==='1'?e=>console.error('debug: '+[e?.message,e?.cause?.message].filter(Boolean).join(' | ').split(config.model.key).join('[key]').slice(0,600)):null,
+  debug:process.env.READYCHECK_DEBUG==='1'?e=>console.error('debug: '+[e?.message,e?.cause?.message].filter(Boolean).join(' | ').split(config.model?.key||'__none__').join('[key]').slice(0,600)):null,
   signedInText:config.signedInText,signedOutPath:config.signedOutPath,
   signIn:createSignIn({cmd:config.signInCmd,storageStatePath:config.storageStatePath})
  });
- log({event:'started',version:VERSION,projectKey:pairing.projectKey,once:config.once,allowedOrigins:config.allowedOrigins});
+ log({event:'started',version:VERSION,projectKey:pairing.projectKey,once:config.once,allowedOrigins:config.allowedOrigins,mode:config.model?'hybrid':'deterministic'});
  const done=await run({state,call,execute,localPolicy:config.localPolicy,once:config.once,onceMinutes:config.onceMinutes,pollMs:config.pollMs,log,stopped:()=>stop});
  log({event:'finished',status:done.status});code=config.once?done.code:0;
 }catch(e){

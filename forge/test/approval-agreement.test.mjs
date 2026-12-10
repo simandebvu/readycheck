@@ -49,13 +49,18 @@ test('a run target change in hosted mode: the panel, the server re-approve and a
  assert.equal(row({changedAt:new Date(t+1000).toISOString()}).approvalLapsed,true);
 });
 
-test('the panel, the re-approve check and admission share one 24 hour boundary',async()=>{
+test('the panel, the re-approve check and admission share one configurable approval expiry boundary',async()=>{
  const at='2026-12-09T10:00:00.000Z',edge=Date.parse(at)+APPROVAL_HOURS*3600000;
  assert.equal(approvalLapse({at,now:edge}).expired,false);assert.equal(approvalLapse({at,now:edge+1}).expired,true);
+ // Configurable 72h and no-time-expiry (0) policies.
+ assert.equal(approvalLapse({at,now:edge+3600000,expiryHours:72}).expired,false);
+ assert.equal(approvalLapse({at,now:Date.parse(at)+72*3600000+1,expiryHours:72}).expired,true);
+ assert.equal(approvalLapse({at,now:Date.parse(at)+365*86400000,expiryHours:0}).expired,false);
+ assert.equal(approvalLapse({at,target:{changedAt:'2026-12-09T11:00:00.000Z'},now:Date.parse(at)+365*86400000,expiryHours:0}).moved,true,'target changes still invalidate even with no time expiry');
  const admission=await readFile(new URL('../src/customer/admission.mjs',import.meta.url),'utf8');
- assert.match(admission,/approvalTooOld\(s\.current\.at,now\(\)\)/);assert.match(admission,/targetChangedSince\(oc,s\.current\.at\)/);
+ assert.match(admission,/approvalTooOld\(s\.current\.at,now\(\),expiryHours\)/);assert.match(admission,/targetChangedSince\(oc,s\.current\.at\)/);
  // The panel judges expiry on server time (the last answer's readiness.checkedAt plus the time since), not the browser clock.
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
- assert.match(main,/approvalLapse\(\{at:s\.current\?\.at,target:\{changedAt:s\.runTargetChangedAt\?\?s\.ownRunner\?\.changedAt\},now:serverNow\(\)\}\)/);
- assert.match(main,/approvalTooOld\(s\.current\?\.at,serverNow\(\)\)/);assert.doesNotMatch(main,/approvalTooOld\(s\.current\?\.at\)/);
+ assert.match(main,/approvalLapse\(\{at:s\.current\?\.at,target:\{changedAt:s\.runTargetChangedAt\?\?s\.ownRunner\?\.changedAt\},now:serverNow\(\),expiryHours\}\)/);
+ assert.match(main,/approvalTooOld\(s\.current\?\.at,serverNow\(\),expiryHours\)/);assert.doesNotMatch(main,/approvalTooOld\(s\.current\?\.at\)/);
 });

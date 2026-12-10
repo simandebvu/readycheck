@@ -48,7 +48,7 @@ test('classification is strict and leaves other wording as free text',()=>{
  for(const line of ['Show three products','see "lowercase"','See "A" and "B".','HTTP 200','Title contains "Shop"','From "A", fill "Name" with "Ada" then see "B".','',null])assert.equal(classifyCheck(line),'FREE_TEXT');
  // The runner's fill form is a suggestible kind; its strict spelling is the only one classified.
  assert.equal(classifyCheck('From "A", fill "Name" with "Ada", then see "B".'),'FILL_THEN_SEE');assert.equal(classifyCheck('From "A", fill "Name" with "", then see "B"'),'FILL_THEN_SEE');
- assert.deepEqual(CHECK_KINDS,['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE']);assert.equal(normaliseCheck('From "A", fill "Name" with "Ada", then see "B".').kind,'FILL_THEN_SEE');
+ assert.deepEqual(CHECK_KINDS,['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE','URL_CONTAINS','CLICK_THEN_URL','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS']);assert.equal(normaliseCheck('From "A", fill "Name" with "Ada", then see "B".').kind,'FILL_THEN_SEE');
  assert.equal(classifyCheck('Must not see "Internal Server Error"'),'NOT_SEE');
  assert.equal(classifyCheck('See "3 products"'),'SEE');
 });
@@ -173,7 +173,7 @@ test('MCP context keeps its existing fields and adds the check shapes and plain 
  const f=fixture();
  let ctx=await f.mcp.context({issueKey:'TEST-1'});
  for(const k of ['issueKey','title','description','jiraStatus','sourceHash','reviewRevision','reviewStatus','currentCriteria','openQuestions','linkedContext','defaultPreviewUrl'])assert.ok(k in ctx,k);
- assert.deepEqual(ctx.checkShapes.map(s=>s.kind),['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE']);
+ assert.deepEqual(ctx.checkShapes.map(s=>s.kind),['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE','URL_CONTAINS','CLICK_THEN_URL','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS']);
  assert.equal(ctx.versionStatus,'No checks have been saved for this ticket yet.');assert.equal(ctx.approved,false);assert.equal(ctx.pendingSuggestion,null);
  let s=await f.service.load('100');
  s=await f.service.save('100',{revision:0,sourceHash:s.sourceHash,draft:{criteria:[sentences[0],'Looks tidy'],assumptions:[],questions:[]}},'user-1');
@@ -252,7 +252,7 @@ test('every error on the suggest path is at most 120 characters and starts with 
  assert.ok(messages.includes('Check 12: Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".'));
 });
 test('the check shapes sent to agents say a browser run cannot confirm NOT_SEE yet, without changing the kinds',async()=>{
- assert.deepEqual(CHECK_SHAPES.map(s=>s.kind),['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE']);
+ assert.deepEqual(CHECK_SHAPES.map(s=>s.kind),['SEE','NOT_SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE','URL_CONTAINS','CLICK_THEN_URL','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS']);
  assert.match(CHECK_SHAPES[1].meaning,/browser run cannot confirm this yet/);
  const ctx=await fixture().mcp.context({issueKey:'TEST-1'});
  assert.match(ctx.howToSuggest,/cannot confirm NOT_SEE yet/);assert.match(ctx.checkShapes[1].meaning,/cannot confirm/);

@@ -1,4 +1,5 @@
 import {runBrowserLoop} from '../agent/loop.mjs';
+import {canRunDeterministically,runDeterministicLoop} from '../agent/deterministic.mjs';
 import {OwnRunnerError,classify} from './errors.mjs';
 import {buildResult,effectivePolicy} from './egress.mjs';
 // Runs one claimed job inside the customer's network and returns the small result that may leave it.
@@ -23,7 +24,7 @@ function checkedJob(job){
  if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.hash)throw new OwnRunnerError('JOB_INVALID');
  return u;
 }
-export function createOwnExecutor({debug=null,signedInText='',signedOutPath='',call,allowedOrigins,extraOrigins=[],browserFactory,providerFactory,signIn=null,localPolicy,allowSubmissions=false,secrets=[],maxSteps=4,now=Date.now}){
+export function createOwnExecutor({debug=null,signedInText='',signedOutPath='',call,allowedOrigins,extraOrigins=[],browserFactory,providerFactory=null,signIn=null,localPolicy,allowSubmissions=false,secrets=[],maxSteps=4,preferDeterministic=false,now=Date.now}){
  const allowed=normalOrigins(allowedOrigins),extra=normalOrigins(extraOrigins);
  if(!allowed.length)throw Error('READYCHECK_ALLOWED_ORIGINS must list at least one site this runner may test.');
  return async job=>{
@@ -56,7 +57,14 @@ export function createOwnExecutor({debug=null,signedInText='',signedOutPath='',c
    }
    // During the run, landing on the signed-out path stops the run instead of being read as a failed check.
    const watched=signedOutPath?{...browser,async observe(id){const o=await browser.observe(id);if(signedOut(o.url))throw new OwnRunnerError('SIGN_IN_EXPIRED');return o;}}:browser;
-   try{loop=await runBrowserLoop({mission:{version:job.mission.version,criteria:job.mission.criteria},browser:watched,provider:providerFactory(),authorize,maxSteps});}
+   const useDeterministic=(preferDeterministic===true||typeof providerFactory!=='function')&&canRunDeterministically(job.mission.criteria);
+   try{
+    loop=useDeterministic
+     ?await runDeterministicLoop({mission:{version:job.mission.version,criteria:job.mission.criteria},browser:watched,authorize,maxSteps:Math.max(maxSteps,12)})
+     :typeof providerFactory==='function'
+      ?await runBrowserLoop({mission:{version:job.mission.version,criteria:job.mission.criteria},browser:watched,provider:providerFactory(),authorize,maxSteps})
+      :(()=>{throw new OwnRunnerError('MODEL_UNAVAILABLE');})();
+   }
    catch(e){loop=e?.partial??null;debug?.(e);throw new OwnRunnerError(classify(e,{blocked:browser.blocked?.()??''}));}
    finally{if(submit&&typeof browser.submissions==='function')submissions=browser.submissions();}
    if(loop.verdict==='INCONCLUSIVE'&&!Array.isArray(loop.evidenceChecks)&&!loop.stopCode)failure='BUDGET_EXHAUSTED';

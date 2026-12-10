@@ -3,7 +3,7 @@ import {issueFingerprint,makeMission} from '../../../runner/integration/core.mjs
 import {parseSuggestedChecks,cleanAgentName,onlyExampleChecks} from './check-shapes.mjs';
 import {draftChecksFromTicket} from './ticket-draft.mjs';
 import {checksVersionOf,checksVersions} from './version.mjs';
-import {approvalLapsed} from '../execution/presentation.mjs';
+import {APPROVAL_HOURS,approvalLapsed} from '../execution/presentation.mjs';
 export {checksVersionOf,checksVersions};
 export const LIMIT=50;
 // One mutable slot per issue. A suggestion is not a version: it is never part of
@@ -36,15 +36,29 @@ export function statusOf(event,issue){
 }
 // `runTarget(issue)` reads where this project's checks run (own-runner settings, or null). A change there after an approval
 // lapses that approval, as admission does (customer/admission.mjs), so the same checks may be approved again.
-export function createReviewService({store,readIssue,canEdit,executionMode=()=> 'REVIEW_ONLY',runTarget=async()=>null,clock=()=>new Date().toISOString()}){
+export function createReviewService({store,readIssue,canEdit,executionMode=()=> 'REVIEW_ONLY',runTarget=async()=>null,approvalExpiry=async()=>APPROVAL_HOURS,clock=()=>new Date().toISOString()}){
  // Immutable, consecutive slots. FAIL_IF_EXISTS is the compare-and-create boundary.
  // No mutable head pointer: concurrent writers cannot silently overwrite a revision.
  const key=(id,n)=>`review-v1:${id}:${n}`;
  async function history(id){const events=[];for(let n=1;n<=LIMIT;n++){const e=await store.get(key(id,n));if(!e)break;events.push(e);}return events;}
- async function load(id){await assertPrivacyActive(store);const issue=await readIssue(id);const events=await history(issue.id);const current=events.at(-1);const sourceHash=issueFingerprint(issue);return {issue,sourceHash,agentSuggestion:await suggestionFor(issue.id,sourceHash),revision:events.length,checksVersion:checksVersionOf(events),checksVersions:checksVersions(events),status:statusOf(current,issue)==='APPROVED'&&current.executionMode!==executionMode()?'MODE_CHANGED':statusOf(current,issue),current:current??null,history:events,canEdit:await canEdit(issue.id),execution:'DISABLED'};}
+ async function load(id){
+  await assertPrivacyActive(store);
+  let issue,events,savedSuggestion,editable;
+  if(/^\d+$/.test(String(id??''))){
+   const sid=String(id);
+   [issue,events,savedSuggestion,editable]=await Promise.all([readIssue(id),history(sid),store.get(suggestionKey(sid)),canEdit(sid)]);
+   if(String(issue.id)!==sid)[events,savedSuggestion,editable]=await Promise.all([history(issue.id),store.get(suggestionKey(issue.id)),canEdit(issue.id)]);
+  }else{
+   issue=await readIssue(id);
+   [events,savedSuggestion,editable]=await Promise.all([history(issue.id),store.get(suggestionKey(issue.id)),canEdit(issue.id)]);
+  }
+  const current=events.at(-1),sourceHash=issueFingerprint(issue);
+  return {issue,sourceHash,agentSuggestion:formatSuggestion(savedSuggestion,sourceHash),revision:events.length,checksVersion:checksVersionOf(events),checksVersions:checksVersions(events),status:statusOf(current,issue)==='APPROVED'&&current.executionMode!==executionMode()?'MODE_CHANGED':statusOf(current,issue),current:current??null,history:events,canEdit:editable,execution:'DISABLED'};
+ }
+ // Board read path: reuses the issue already fetched by project search so loading N rows does not issue 2*N extra Jira API calls.
+ async function loadSummary(issue){await assertPrivacyActive(store);const events=await history(issue.id);const current=events.at(-1);const sourceHash=issueFingerprint(issue);return {issue,sourceHash,revision:events.length,checksVersion:checksVersionOf(events),checksVersions:checksVersions(events),status:statusOf(current,issue)==='APPROVED'&&current.executionMode!==executionMode()?'MODE_CHANGED':statusOf(current,issue),current:current??null,history:events,execution:'DISABLED'};}
  // The panel sees the proposal and who (which agent name) sent it, never an account id.
- async function suggestionFor(id,sourceHash){
-  const saved=await store.get(suggestionKey(id));
+ function formatSuggestion(saved,sourceHash){
   if(!saved||!Array.isArray(saved.checks))return null;
   const out={checks:saved.checks.filter(c=>typeof c?.kind==='string'&&typeof c?.text==='string').map(c=>({kind:c.kind,text:c.text,...(typeof c.source==='string'&&c.source.trim()?{source:c.source.trim().slice(0,300)}:{})})),agent:typeof saved.agent==='string'?saved.agent:null,at:saved.at??null,stale:saved.sourceHash!==sourceHash};
   // An AI draft (review/ai-draft.mjs) also says so, which ticket line each check is for, and what it could not draft.
@@ -94,10 +108,14 @@ export function createReviewService({store,readIssue,canEdit,executionMode=()=> 
   let mission;
   if(type==='APPROVED'){
    if(!state.current||state.status==='STALE'||state.current.mission.version!==input.version)throw Error('Save and review the current checks before approving.');
-   // A current approval of this version is never recorded twice. One that has lapsed (older than APPROVAL_HOURS, or the run
+   // A current approval of this version is never recorded twice. One that has lapsed (older than the configured expiry window, or the run
    // target changed since) may be approved again without a new save: the approval stays bound to the same content hash.
-   let target=null;if(state.status==='APPROVED')try{target=await runTarget(state.issue);}catch{}
-   if(state.status==='APPROVED'&&!approvalLapsed({at:state.current.at,target,now:Date.parse(clock())}))throw Error('This version is already approved.');
+   let target=null,expiryHours=APPROVAL_HOURS;
+   if(state.status==='APPROVED'){
+    try{target=await runTarget(state.issue);}catch{}
+    try{expiryHours=await approvalExpiry(state.issue);}catch{}
+   }
+   if(state.status==='APPROVED'&&!approvalLapsed({at:state.current.at,target,now:Date.parse(clock()),expiryHours}))throw Error('This version is already approved.');
    if(state.current.mission.questions.length)throw Error('Resolve the open questions, then save before approving.');
    if(input.confirm!==true)throw Error('Explicit confirmation is required.');
    mission=state.current.mission;
@@ -108,13 +126,16 @@ export function createReviewService({store,readIssue,canEdit,executionMode=()=> 
   const fromExamples=type==='APPROVED'?state.current.checksFrom==='EXAMPLES':input.examples===true&&onlyExampleChecks(mission.criteria);
   // An approval keeps the list of the save it approves. Entries saved before this existed have none.
   const notCovered=type==='APPROVED'?cleanNotCovered(state.current.notCovered):cleanNotCovered(input.notCovered);
+  // Explicit human confirmation that the checks cover all ticket requirements (never allowed when omissions or demo-only checks exist).
+  // Older records and approvals made without confirming coverage omit this flag and read as coverage unknown.
+  const coverageReviewed=!fromExamples&&!notCovered.length&&(type==='APPROVED'?(input.coverageReviewed===true||(input.coverageReviewed===undefined&&state.current.coverageReviewed===true)):input.coverageReviewed===true);
   // Checks the panel accepted from an AI draft are recorded as such ("AI draft · reviewed by you"). Same rules as the examples mark.
   const fromAi=!fromExamples&&(type==='APPROVED'?state.current.checksFrom==='AI_DRAFT':input.checksFrom==='AI_DRAFT'&&await fromAiDraft(state,mission.criteria));
   const latest=await readIssue(state.issue.id);
   if(issueFingerprint(latest)!==state.sourceHash)throw Error('The Jira ticket changed while you were reviewing. Refresh and try again.');
-  const event={revision:state.revision+1,type,mission,actor,at:clock(),...(type==='APPROVED'?{executionMode:executionMode()}:{}),subjectAccountIds:Array.isArray(state.issue.subjectAccountIds)?state.issue.subjectAccountIds:[],source:type==='DRAFT_SAVED'?(input.origin==='ROVO'?'ROVO':'JIRA_PANEL'):'JIRA_PANEL',...(fromExamples?{checksFrom:'EXAMPLES'}:fromAi?{checksFrom:'AI_DRAFT'}:{}),...(notCovered.length?{notCovered}:{})};
+  const event={revision:state.revision+1,type,mission,actor,at:clock(),...(type==='APPROVED'?{executionMode:executionMode()}:{}),subjectAccountIds:Array.isArray(state.issue.subjectAccountIds)?state.issue.subjectAccountIds:[],source:type==='DRAFT_SAVED'?(input.origin==='ROVO'?'ROVO':'JIRA_PANEL'):'JIRA_PANEL',...(fromExamples?{checksFrom:'EXAMPLES'}:fromAi?{checksFrom:'AI_DRAFT'}:{}),...(notCovered.length?{notCovered}:{}),...(coverageReviewed?{coverageReviewed:true}:{})};
   try{await assertPrivacyActive(store);await store.create(key(state.issue.id,event.revision),event);}catch{throw Error('The save could not be confirmed or another reviewer saved first. Refresh before retrying; your text remains in the editor.');}
   return load(state.issue.id);
  }
- return {load,suggestChecks,dismissSuggestion,suggest:async id=>suggest(await readIssue(id)),save:(id,input,actor)=>mutate(id,input,actor,'DRAFT_SAVED'),approve:(id,input,actor)=>mutate(id,input,actor,'APPROVED')};
+ return {load,loadSummary,suggestChecks,dismissSuggestion,suggest:async id=>suggest(await readIssue(id)),save:(id,input,actor)=>mutate(id,input,actor,'DRAFT_SAVED'),approve:(id,input,actor)=>mutate(id,input,actor,'APPROVED')};
 }

@@ -55,6 +55,14 @@ export function validatePreviewUrl(raw,{anyHost=anyHostEnabled()}={}){
  }
  return u.href;
 }
+export const APPROVAL_EXPIRY_OPTIONS=[24,72,168,0];
+export const DEFAULT_APPROVAL_EXPIRY_HOURS=24;
+export function validateApprovalExpiryHours(raw){
+ if(raw===undefined||raw===null||raw==='')return DEFAULT_APPROVAL_EXPIRY_HOURS;
+ const n=Number(raw);
+ if(!Number.isInteger(n)||!APPROVAL_EXPIRY_OPTIONS.includes(n))throw Error('Approval expiry must be 24 hours, 3 days (72h), 7 days (168h), or no time expiry (0).');
+ return n;
+}
 export function validateProjectConfig(input={}){
  const repository=String(input.repository??'').trim();
  const vercelProject=String(input.vercelProject??'').trim();
@@ -67,7 +75,9 @@ export function validateProjectConfig(input={}){
  if(qaStatus.length>80)throw Error('QA status name is too long.');
  const defaultPreviewUrl=defaultPreviewUrlRaw?validatePreviewUrl(defaultPreviewUrlRaw):'';
  const signInPath=validateSignInPath(input.signInPath,defaultPreviewUrl);
- return {repository,vercelProject,vercelTeam,qaStatus,defaultPreviewUrl,signInPath};
+ const hasExpiry=input.approvalExpiryHours!==undefined&&input.approvalExpiryHours!==null&&input.approvalExpiryHours!=='';
+ const approvalExpiryHours=hasExpiry?validateApprovalExpiryHours(input.approvalExpiryHours):undefined;
+ return {repository,vercelProject,vercelTeam,qaStatus,defaultPreviewUrl,signInPath,...(approvalExpiryHours!==undefined?{approvalExpiryHours}:{})};
 }
 export function createProjectConfigService({store,canAdminister=async()=>false,clock=()=>new Date().toISOString()}){
  const key=projectKey=>`project-config-v1:${String(projectKey).toUpperCase()}`;
@@ -86,13 +96,16 @@ export function createProjectConfigService({store,canAdminister=async()=>false,c
   const k=assertKey(projectKey);
   if(await canAdminister(k,actor)!==true)throw Error('Jira administrator permission and Administer Projects permission are required to update project settings.');
   await assertPrivacyActive(store);
+  const prior=await store.get(key(k));
   // A caller that does not send the sign-in link (the ticket panel) keeps the saved one while a preview site is still set.
-  const signInPath=input?.signInPath!==undefined?input.signInPath:String(input?.defaultPreviewUrl??'').trim()?(await store.get(key(k)))?.signInPath??'':'';
-  const clean=validateProjectConfig({...input,signInPath});
+  const signInPath=input?.signInPath!==undefined?input.signInPath:String(input?.defaultPreviewUrl??'').trim()?prior?.signInPath??'':'';
+  // Preserve approvalExpiryHours when callers update other settings without sending it.
+  const approvalExpiryHours=input?.approvalExpiryHours!==undefined?input.approvalExpiryHours:prior?.approvalExpiryHours;
+  const clean=validateProjectConfig({...input,signInPath,approvalExpiryHours});
   const record={projectKey:k,...clean,updatedAt:clock(),updatedBy:actor};
   // A saved test account belongs to one preview site. When the preview address changes it is removed before the
   // new address is saved, so a password can never be typed on a site it was not entered for.
-  const [summaryKey,secretKey]=testAccountKeys(k),prior=await store.get(key(k));
+  const [summaryKey,secretKey]=testAccountKeys(k);
   let testAccountRemoved=false;
   if((prior?.defaultPreviewUrl??'')!==clean.defaultPreviewUrl&&await store.get(summaryKey)){
    if(typeof store.delete!=='function'||typeof store.deleteSecret!=='function')throw Error('This project has a saved test account. Change the preview on the ReadyCheck release board so the test account is removed with it.');
@@ -130,7 +143,16 @@ export function createProjectConfigService({store,canAdminister=async()=>false,c
   if(await canAdminister(k,actor)!==true)throw Error('Jira administrator permission and Administer Projects permission are required to update project settings.');
   if(typeof qaStatus!=='string'||!qaStatus.trim())throw Error('Choose a ticket status.');
   const c=await get(k);
-  return save(k,{repository:c.repository,vercelProject:c.vercelProject,vercelTeam:c.vercelTeam,qaStatus,defaultPreviewUrl:c.defaultPreviewUrl,signInPath:c.signInPath??''},actor);
+  return save(k,{repository:c.repository,vercelProject:c.vercelProject,vercelTeam:c.vercelTeam,qaStatus,defaultPreviewUrl:c.defaultPreviewUrl,signInPath:c.signInPath??'',approvalExpiryHours:c.approvalExpiryHours},actor);
+ }
+ // Saves only the approval expiry policy (24h, 72h, 168h, or 0 for no time expiry).
+ async function saveApprovalExpiry(projectKey,approvalExpiryHours,actor){
+  if(!actor)throw Error('Sign in to Jira before updating project settings.');
+  const k=assertKey(projectKey);
+  if(await canAdminister(k,actor)!==true)throw Error('Jira administrator permission and Administer Projects permission are required to update project settings.');
+  const cleanHours=validateApprovalExpiryHours(approvalExpiryHours);
+  const c=await get(k);
+  return save(k,{repository:c.repository,vercelProject:c.vercelProject,vercelTeam:c.vercelTeam,qaStatus:c.qaStatus,defaultPreviewUrl:c.defaultPreviewUrl,signInPath:c.signInPath??'',approvalExpiryHours:cleanHours},actor);
  }
  async function permissions(projectKey,actor){
   const k=assertKey(projectKey);
@@ -138,7 +160,7 @@ export function createProjectConfigService({store,canAdminister=async()=>false,c
   try{return {canConfigure:await canAdminister(k,actor)===true};}
   catch{return {canConfigure:false};}
  }
- return {get,save,saveSignInPath,saveQaStatus,permissions};
+ return {get,save,saveSignInPath,saveQaStatus,saveApprovalExpiry,permissions};
 }
 export function extractPreviewContext(issue,remoteLinks=[]){
  const previews=[],pullRequests=[],specs=[];

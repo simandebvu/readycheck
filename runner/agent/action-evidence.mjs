@@ -16,7 +16,21 @@ export function evidenceRequirement(criterion){
  if(m)return m[3]==='still'?{kind:'persistence',before:m[1],action:'click',control:m[2],value:'',after:m[4]}:{kind:'absence',before:m[1],action:'click',control:m[2],value:'',absent:m[4]};
  m=/^From "([^"\n]+)", fill "([^"\n]+)" with "([^"\n]*)", then (no longer|still) see "([^"\n]+)"\.?$/.exec(text);
  if(m)return m[4]==='still'?{kind:'persistence',before:m[1],action:'fill',control:m[2],value:m[3],after:m[5]}:{kind:'absence',before:m[1],action:'fill',control:m[2],value:m[3],absent:m[5]};
+ m=/^URL contains "([^"\n]+)"\.?$/.exec(text);
+ if(m)return {kind:'url',path:m[1]};
+ m=/^From "([^"\n]+)", click "([^"\n]+)", then URL contains "([^"\n]+)"\.?$/.exec(text);
+ if(m)return {kind:'url_transition',before:m[1],action:'click',control:m[2],value:'',path:m[3]};
+ if(/^No console errors\.?$/i.test(text))return {kind:'no_console_errors'};
+ if(/^No failed requests\.?$/i.test(text))return {kind:'no_failed_requests'};
  return null;
+}
+export function urlPathOf(raw){
+ try{const u=new URL(raw);return u.pathname+u.search;}catch{return '';}
+}
+export function urlMatches(rawUrl,expected){
+ const target=String(expected??'').trim();if(!target)return false;
+ const path=urlPathOf(rawUrl);if(!path)return false;
+ return path.includes(target);
 }
 const line=(text,expected)=>typeof text==='string'&&text.split('\n').some(l=>l.trim()===expected.trim());
 // Whether X is anywhere in the text, ignoring case, with line breaks and runs of spaces read as one space.
@@ -125,13 +139,14 @@ export function checkPassEvidence(criterion,outcome,observations,history){
  return {supported:true,kind:'transition',before:before.id,after:after.id,action:action.action,control:rule.control};
 }
 
-// Progress comes from runner-owned observations/history, never model claims.
+ // Progress comes from runner-owned observations/history, never model claims.
 export function missionProgress(mission,observations,history,remainingDecisions=4){
  const latest=observations.at(-1),ready=[];
  for(const [criterion,text] of mission.criteria.entries()){
-  const rule=evidenceRequirement(text);if(!['transition','absence','persistence'].includes(rule?.kind))continue;
-  const anchored=rule.kind!=='transition';
-  const supported=anchored?Boolean(anchoredEvidence(text,observations,history).status):observations.some(o=>checkPassEvidence(text,{observation:o.id,quote:rule.after},observations,history).supported);
+  const rule=evidenceRequirement(text);if(!['transition','absence','persistence','url_transition'].includes(rule?.kind))continue;
+  const anchored=rule.kind==='absence'||rule.kind==='persistence';
+  const isUrl=rule.kind==='url_transition';
+  const supported=anchored?Boolean(anchoredEvidence(text,observations,history).status):isUrl?Boolean(evaluateDeterministicRule(text,observations,history,null).status==='PASSED'):observations.some(o=>checkPassEvidence(text,{observation:o.id,quote:rule.after},observations,history).supported);
   if(supported)continue;
   // An attempted transition is not automatically retried, including a no-op.
   const attempted=history.some(h=>{
@@ -139,11 +154,66 @@ export function missionProgress(mission,observations,history,remainingDecisions=
    const control=before?.controls.find(c=>c.id===h.target);
    return h.action===rule.action&&control?.name===rule.control&&h.value===rule.value&&line(before.text,rule.before);
   });
-  // A transition is ready while its result is not shown yet; an anchored check while its text still is.
-  if(attempted||!latest||!line(latest.text,rule.before)||(anchored?!line(latest.text,rule.absent??rule.after):line(latest.text,rule.after)))continue;
+  // A transition is ready while its result is not shown yet; an anchored check while its text still is; a URL transition while URL doesn't match yet.
+  if(attempted||!latest||!line(latest.text,rule.before)||(anchored?!line(latest.text,rule.absent??rule.after):isUrl?urlMatches(latest.url,rule.path):line(latest.text,rule.after)))continue;
   const matches=latest.controls.filter(c=>c.name===rule.control&&c.actions.includes(rule.action));
   // No expectedResult for "no longer see": the model is never pointed at text it should not find.
-  if(matches.length===1)ready.push({criterion,action:rule.action,target:matches[0].id,value:rule.value,...(rule.kind==='absence'?{}:{expectedResult:rule.after})});
+  if(matches.length===1)ready.push({criterion,action:rule.action,target:matches[0].id,value:rule.value,...(rule.kind==='absence'?{}:isUrl?{expectedUrl:rule.path}:{expectedResult:rule.after})});
  }
  return {remainingDecisions,readyActions:ready,canFinish:remainingDecisions<=1||ready.length===0};
+}
+
+// Deterministic privileged-state rule evaluator (RobotArena-style: write rules once at approval time,
+// score every run directly from browser state without asking an LLM to judge).
+export function evaluateDeterministicRule(criterion,observations,history,telemetry=null){
+ const rule=evidenceRequirement(criterion);
+ if(!rule)return {status:'INCONCLUSIVE',code:'CRITERION_NEEDS_OBSERVABLE_REQUIREMENT',observation:0,quote:'Unsupported criterion shape'};
+ const lastObs=observations.at(-1)??{id:0,url:'',text:''};
+ if(rule.kind==='state'){
+  const hit=observations.find(o=>line(o.text,rule.after));
+  if(hit)return {status:'PASSED',kind:'state',after:hit.id,observation:hit.id,quote:rule.after};
+  return {status:'FAILED',kind:'state',code:'EXPECTED_RESULT_NOT_CITED',observation:lastObs.id,quote:`Expected line "${rule.after}" was not shown`};
+ }
+ if(rule.kind==='url'){
+  const hit=observations.find(o=>urlMatches(o.url,rule.path));
+  if(hit)return {status:'PASSED',kind:'url',after:hit.id,observation:hit.id,quote:`URL ${urlPathOf(hit.url)}`};
+  return {status:'FAILED',kind:'url',code:'EXPECTED_URL_NOT_REACHED',observation:lastObs.id,quote:`URL was ${urlPathOf(lastObs.url)||'(unknown)'}, expected "${rule.path}"`};
+ }
+ if(rule.kind==='no_console_errors'){
+  if(!telemetry||!Array.isArray(telemetry.consoleErrors)||!Array.isArray(telemetry.pageErrors))return {status:'INCONCLUSIVE',kind:'no_console_errors',code:'TELEMETRY_UNAVAILABLE',observation:lastObs.id,quote:'Browser error telemetry unavailable'};
+  const errs=[...telemetry.consoleErrors,...telemetry.pageErrors];
+  if(!errs.length)return {status:'PASSED',kind:'no_console_errors',after:lastObs.id,observation:lastObs.id,quote:'0 console or page errors'};
+  return {status:'FAILED',kind:'no_console_errors',code:'CONSOLE_ERRORS_OBSERVED',observation:lastObs.id,quote:`${errs.length} browser error(s): ${errs[0]}`};
+ }
+ if(rule.kind==='no_failed_requests'){
+  if(!telemetry||!Array.isArray(telemetry.failedRequests))return {status:'INCONCLUSIVE',kind:'no_failed_requests',code:'TELEMETRY_UNAVAILABLE',observation:lastObs.id,quote:'Browser network telemetry unavailable'};
+  const reqs=telemetry.failedRequests;
+  if(!reqs.length)return {status:'PASSED',kind:'no_failed_requests',after:lastObs.id,observation:lastObs.id,quote:'0 failed HTTP requests'};
+  const first=reqs[0];
+  return {status:'FAILED',kind:'no_failed_requests',code:'FAILED_REQUESTS_OBSERVED',observation:lastObs.id,quote:`${reqs.length} failed request(s): ${first.method} ${first.path} (HTTP ${first.status})`};
+ }
+ if(rule.kind==='absence'||rule.kind==='persistence'){
+  const r=anchoredEvidence(criterion,observations,history);
+  if(r.status==='PASSED')return {status:'PASSED',...r,observation:r.after,quote:rule.kind==='absence'?`not shown; observation ${r.before} showed ${rule.absent}`:rule.after};
+  if(r.status==='FAILED')return {status:'FAILED',...r,observation:r.after,quote:rule.kind==='absence'?rule.absent:`"${rule.after}" was no longer shown`};
+  return {status:'INCONCLUSIVE',kind:rule.kind,code:r.code,observation:lastObs.id,quote:r.code};
+ }
+ if(rule.kind==='transition'){
+  const step=anchoredStep(rule,observations,history);
+  if(!step.after)return {status:'INCONCLUSIVE',kind:'transition',code:step.code,observation:lastObs.id,quote:step.code};
+  const {before,after,h}=step;
+  const base={kind:'transition',before:before.id,after:after.id,action:h.action,control:rule.control};
+  if(line(before.text,rule.after))return {status:'INCONCLUSIVE',...base,code:'RESULT_ALREADY_SHOWN',observation:before.id,quote:rule.after};
+  if(line(after.text,rule.after))return {status:'PASSED',...base,observation:after.id,quote:rule.after};
+  return {status:'FAILED',...base,code:'EXPECTED_RESULT_NOT_CITED',observation:after.id,quote:`After ${h.action} "${rule.control}", "${rule.after}" was not shown`};
+ }
+ if(rule.kind==='url_transition'){
+  const step=anchoredStep(rule,observations,history);
+  if(!step.after)return {status:'INCONCLUSIVE',kind:'url_transition',code:step.code,observation:lastObs.id,quote:step.code};
+  const {before,after,h}=step;
+  const base={kind:'url_transition',before:before.id,after:after.id,action:h.action,control:rule.control};
+  if(urlMatches(after.url,rule.path))return {status:'PASSED',...base,observation:after.id,quote:`URL ${urlPathOf(after.url)}`};
+  return {status:'FAILED',...base,code:'EXPECTED_URL_NOT_REACHED',observation:after.id,quote:`After ${h.action} "${rule.control}", URL was ${urlPathOf(after.url)||'(unknown)'}`};
+ }
+ return {status:'INCONCLUSIVE',code:'CRITERION_NEEDS_OBSERVABLE_REQUIREMENT',observation:lastObs.id,quote:'Unsupported criterion shape'};
 }

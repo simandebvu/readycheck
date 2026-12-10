@@ -314,7 +314,7 @@ test('the ticket panel shows no run-allowance wording for an own-runner project'
  const {readFile}=await import('node:fs/promises');
  const main=await readFile(new URL('../src/main.js',import.meta.url),'utf8'),backend=await readFile(new URL('../src/review/backend.js',import.meta.url),'utf8');
  assert.match(main,/const allowanceLine=own\?'':allowanceLineOf\(/);
- assert.match(main,/\$\{own\?'':repeatJob\?`[^`]*`:`<p class="muted">This uses 1 of your /);
+ assert.match(main,/!own&&testedBuildRef\?`[\s\S]*?`:own\?'':`<p class="muted">This uses 1 of your /);
  // Whether a run can start on an own-runner project depends on pairing, not on runs left.
  assert.match(backend,/customerExecutionAvailable=data\.ownRunner\?data\.ownRunner\.paired===true:customerEnabled\(\)&&data\.customerAllowance\.remaining>0/);
 });
@@ -337,4 +337,17 @@ test('a run still waiting when its runner is revoked does not block a new run on
  const again=await f.request('101');assert.equal(again.status,'QUEUED');
  const next=await f.signed(fresh,{action:'next'});assert.equal(next.data.job.id,again.id,'the new runner gets the new run, not the revoked one');
  const all=await f.jobs.status('101');assert.deepEqual(all.map(j=>j.status),['INCONCLUSIVE','RUNNING']);assert.equal(all[0].stopped,'RUNNER_REVOKED');
+});
+
+test('public own-runner phase follows the authenticated claim and disappears on completion or expiry',async()=>{
+ const f=site({hostedOn:false});await f.configure();const runner=await f.pair();f.clock.t+=1000;f.state.at=new Date(f.clock.t).toISOString();
+ await f.request('101');
+ let status=(await f.jobs.status('101'))[0];assert.equal(status.status,'RUNNING');assert.equal(status.executionPhase,'QUEUED');assert.equal(status.claimedAt,null);
+ const job=(await f.signed(runner,{action:'next'})).data.job;
+ status=(await f.jobs.status('101'))[0];assert.equal(status.executionPhase,'EXECUTING');assert.equal(status.claimedAt,new Date(f.clock.t).toISOString());
+ assert.equal((await f.signed(runner,{action:'complete',slot:job.slot,token:job.token,result:f.result(job)})).ok,true);
+ status=(await f.jobs.status('101'))[0];assert.equal(status.status,'COMPLETED');assert.equal(status.executionPhase,undefined);
+ await f.request('101');f.clock.t+=1800001;
+ status=(await f.jobs.status('101')).at(-1);assert.equal(status.status,'INCONCLUSIVE');assert.equal(status.executionPhase,undefined);
+ assert.equal((await f.jobs.allowance()).reserved,0);assert.deepEqual(f.calls,{remote:0,verify:0});
 });

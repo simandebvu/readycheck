@@ -1,12 +1,12 @@
 # ReadyCheck: reviewer guide
 
-As of 9 December 2026, for the production app. This page lists what to look at for each judging criterion. Facts only.
+As of 10 December 2026. This page lists what to look at for each judging criterion. Facts only.
 
-To try the app first, follow [JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md). It takes about 5 minutes plus one run of about a minute and a half. Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser until 5 February 2027 01:00 UTC.
+To try the app first, follow [JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md). Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser until 5 February 2027 01:00 UTC.
 
 ## What the app does
 
-A person writes what a ticket should do as checks. A person approves them in Jira. ReadyCheck opens the preview site in a real browser. An AI model (Anthropic Claude Sonnet) judges each check against the visible page. The result is saved beside the ticket.
+A person drafts and approves exact acceptance checks in Jira (auto-drafted from ticket prose, suggested by coding agents via MCP, or built in the check picker). ReadyCheck executes those approved checks in a real Playwright Chromium browser—**deterministically from privileged browser state (DOM, URL, console errors, HTTP 4xx/5xx responses) with 0 AI calls per run**—saves milestone progress, step-by-step Replay screenshots, and failure diagnostics beside the ticket, marks proof **Out of date** whenever the ticket changes, and exports approved checks to runnable Playwright `.spec.ts` tests in one click.
 
 ## Technological Implementation
 
@@ -51,10 +51,10 @@ What to look at:
 
 What to look at:
 
-1. **A person's approval gates every AI run.** The model only judges checks that a person read and approved, on the version they approved.
-2. **Results expire with the requirement.** When the ticket text changes, the earlier approval and result are marked out of date.
-3. **Agents suggest, people approve.** Through MCP a coding agent can read a ticket's checks and suggest up to 12 checks. Suggested checks appear in the panel with a "Suggested by agent" tag. No MCP tool can save a version, approve or start a run.
-4. **Your own runner.** Where it is offered, the browser runs inside your own network with your own model key. Jira receives only the result, at the level you chose.
+1. **Compile/approve once, score deterministically from browser state (0 AI calls per run).** Instead of asking an LLM to judge every QA run (slow, expensive, prone to false passes), ReadyCheck separates authoring from scoring: humans approve exact observable checks once, and Playwright scores every build deterministically from privileged browser state (DOM transitions, anchored hide/keep continuity, URL navigation, JS console errors, and HTTP 4xx/5xx telemetry) with continuous milestone progress (`e.g. 8/8 · 100%`).
+2. **Requirement-drift staleness & obligation-level coverage mapping.** Ticket descriptions are split into individual obligations mapped live against saved checks (flagging exact gaps), and editing the ticket immediately invalidates prior approvals and results (`Out of date`).
+3. **Closed-loop coding agent workflow via Atlassian MCP.** Through four Rovo MCP tools, coding agents read ticket checks and exportable Playwright specs, inspect structured milestone progress and captured HTTP 4xx/5xx / JS console failure diagnostics (`rc-mcp-explain`), and propose draft checks (`rc-mcp-suggest-checks`). No MCP tool can approve or start a run—the agent writing code can never grade its own homework.
+4. **Zero-API-key own runner & 1-click Playwright `.spec.ts` export.** Teams testing private staging apps or SPAs can run `runner/own` inside Docker with `READYCHECK_MODEL_KIND=deterministic` (no LLM API key, zero page text egress) and export any approved ticket—or the entire Release Board—straight into CI-ready Playwright `.spec.ts` regression tests.
 
 ## Presentation
 

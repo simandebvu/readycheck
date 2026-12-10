@@ -3,6 +3,7 @@ import {extractPreviewContext} from '../review/project-config.mjs';
 import {explainExecution} from '../execution/explain.mjs';
 import {checksVersionOf} from '../review/version.mjs';
 import {CHECK_SHAPES,MAX_CHECKS,MAX_CHECK_LENGTH,classifyCheck} from '../review/check-shapes.mjs';
+import {exportPlaywrightSpec,playwrightSpecFilename} from '../review/playwright-export.mjs';
 // Plain sentence for the stored status enum; the enum itself is unchanged.
 export function versionStatusText(status,version){
  return ({
@@ -48,7 +49,17 @@ export function createMcpService({review,instantChecks,executionStatus,dashboard
    currentCriteria:state.current?.mission?.criteria??[],
    openQuestions:state.current?.mission?.questions??[],
    linkedContext,
-   defaultPreviewUrl:cfg?.defaultPreviewUrl||linkedContext.previews[0]?.url||''
+   defaultPreviewUrl:cfg?.defaultPreviewUrl||linkedContext.previews[0]?.url||'',
+   ...((state.current?.mission?.criteria?.length)?{
+    playwrightSpecFile:playwrightSpecFilename(state.issue.key),
+    playwrightSpec:exportPlaywrightSpec({
+     issueKey:state.issue.key,
+     title:state.issue.title,
+     version:state.checksVersion??checksVersionOf(state.history,state.revision),
+     previewUrl:cfg?.defaultPreviewUrl||linkedContext.previews[0]?.url||'',
+     criteria:state.current.mission.criteria
+    })
+   }:{})
   };
  }
  async function explain(payload){
@@ -98,7 +109,7 @@ export function createMcpService({review,instantChecks,executionStatus,dashboard
    shipConfidence:board.shipConfidence,
    counts:board.counts,
    blockers:board.blockers,
-   tickets:board.rows.slice(0,15).map(r=>({key:r.key,title:r.title,jiraStatus:r.jiraStatus,readyCheckStatus:r.bucket,latestVerdict:r.latestVerdict,latestSummary:r.latestSummary}))
+   tickets:board.rows.slice(0,15).map(r=>({key:r.key,title:r.title,jiraStatus:r.jiraStatus,readyCheckStatus:r.bucket,coverage:r.coverage,notCoveredCount:r.notCoveredCount,awaitingNewBuild:r.awaitingNewBuild,latestVerdict:r.latestVerdict,latestSummary:r.latestSummary}))
   };
  }
  // Write-like, but only into the suggestion slot. There is deliberately no path

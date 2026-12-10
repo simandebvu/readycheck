@@ -49,11 +49,19 @@ var isFill = (kind) => kind.startsWith("FILL_");
 var STRICT = {
   SEE: /^See "([^"\n]+)"\.?$/,
   NOT_SEE: /^Must not see "([^"\n]+)"\.?$/,
+  URL_CONTAINS: /^URL contains "([^"\n]+)"\.?$/,
+  CLICK_THEN_URL: /^From "([^"\n]+)", click "([^"\n]+)", then URL contains "([^"\n]+)"\.?$/,
+  NO_CONSOLE_ERRORS: /^No console errors\.?$/,
+  NO_FAILED_REQUESTS: /^No failed requests\.?$/,
   ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? new RegExp(`^From "([^"\\n]+)", fill "([^"\\n]+)" with "([^"\\n]*)", then ${e} "([^"\\n]+)"\\.?$`) : new RegExp(`^From "([^"\\n]+)", click "([^"\\n]+)", then ${e} "([^"\\n]+)"\\.?$`)]))
 };
 var LENIENT = {
   SEE: /^see\s*"([^"]+)"\s*\.?$/i,
   NOT_SEE: /^must\s+not\s+see\s*"([^"]+)"\s*\.?$/i,
+  URL_CONTAINS: /^url\s+contains\s*"([^"]+)"\s*\.?$/i,
+  CLICK_THEN_URL: /^from\s*"([^"]+)"\s*,?\s*click\s*"([^"]+)"\s*,?\s*then\s+url\s+contains\s*"([^"]+)"\s*\.?$/i,
+  NO_CONSOLE_ERRORS: /^no\s+console\s+errors\s*\.?$/i,
+  NO_FAILED_REQUESTS: /^no\s+failed\s+requests\s*\.?$/i,
   ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => {
     const end = e.replace(/ /g, "\\s+");
     return [k, isFill(k) ? new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*fill\\s*"([^"]+)"\\s*with\\s*"([^"]*)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i") : new RegExp(`^from\\s*"([^"]+)"\\s*,?\\s*click\\s*"([^"]+)"\\s*,?\\s*then\\s+${end}\\s*"([^"]+)"\\s*\\.?$`, "i")];
@@ -62,13 +70,23 @@ var LENIENT = {
 var compose = {
   SEE: ([a]) => `See "${a}".`,
   NOT_SEE: ([a]) => `Must not see "${a}".`,
+  URL_CONTAINS: ([a]) => `URL contains "${a}".`,
+  CLICK_THEN_URL: ([a, b, c]) => `From "${a}", click "${b}", then URL contains "${c}".`,
+  NO_CONSOLE_ERRORS: () => "No console errors.",
+  NO_FAILED_REQUESTS: () => "No failed requests.",
   ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ([a, b, c, d]) => `From "${a}", fill "${b}" with "${c}", then ${e} "${d}".` : ([a, b, c]) => `From "${a}", click "${b}", then ${e} "${c}".`]))
 };
 var CLICK_HELP = 'Write CLICK_THEN_SEE as From "A", click "B", then see "C".';
 var FILL_HELP = 'Write FILL_THEN_SEE as From "A", fill "B" with "C", then see "D".';
 var LAST = { see: "see", "no longer see": "noLongerSee", "still see": "stillSee" };
-var FIELDS = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]));
-var HELP = Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]));
+var FIELDS = {
+  CLICK_THEN_URL: ["from", "click", "path"],
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, isFill(k) ? ["from", "fill", "with", LAST[e]] : ["from", "click", LAST[e]]]))
+};
+var HELP = {
+  CLICK_THEN_URL: 'Write CLICK_THEN_URL as From "A", click "B", then URL contains "/path".',
+  ...Object.fromEntries(Object.entries(ENDING).map(([k, e]) => [k, k === "CLICK_THEN_SEE" ? CLICK_HELP : k === "FILL_THEN_SEE" ? FILL_HELP : `Write ${k} as ${compose[k](isFill(k) ? ["A", "B", "C", "D"] : ["A", "B", "C"])}`]))
+};
 var EXAMPLE_CHECKS = Object.freeze([
   'See "Pack for your next adventure."',
   'See "3 products"',

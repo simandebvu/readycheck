@@ -7,12 +7,12 @@ test('provider labels follow saved evidence without guessing unknown providers',
 import {canonicalCheck,builderProblem,friendlyCheck,ownWords,suggestionSentence,perCheckResults,checksVersion,resultLabel,durationText,BUILDER_KINDS} from '../src/execution/presentation.mjs';
 import {evidenceRequirement} from '../../runner/agent/action-evidence.mjs';
 test('the picker only offers and saves sentence forms the browser runner parses',()=>{
- assert.deepEqual(BUILDER_KINDS,['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE']);
+ assert.deepEqual(BUILDER_KINDS,['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE','URL_CONTAINS','CLICK_THEN_URL','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS']);
  const see=canonicalCheck('SEE',{text:' \u201C3 products\u201D '}),click=canonicalCheck('CLICK_THEN_SEE',{before:'3 products',control:'Available only',after:'2 products'});
  assert.equal(see,'See "3 products".');assert.equal(click,'From "3 products", click "Available only", then see "2 products".');
  assert.deepEqual(evidenceRequirement(see),{kind:'state',after:'3 products'});assert.equal(evidenceRequirement(click).control,'Available only');
  assert.equal(canonicalCheck('NOT_SEE',{text:'Error'}),'');assert.equal(canonicalCheck('SEE',{text:'say "hi"'}),'');
- assert.match(builderProblem('SEE',{text:'say "hi"'}),/quotation marks/);assert.match(builderProblem('CLICK_THEN_SEE',{before:'a',control:'',after:'c'}),/every box/);
+ assert.match(builderProblem('SEE',{text:'say "hi"'}),/quotation marks/);assert.match(builderProblem('CLICK_THEN_SEE',{before:'a',control:'',after:'c'}),/Enter the/);
 });
 test('display wording never changes what is saved, and own-words checks are flagged',()=>{
  assert.equal(friendlyCheck('See "Camp Mug".'),'The page shows \u201CCamp Mug\u201D');
@@ -198,7 +198,7 @@ test('the picker writes the fill sentence the runner parses, with the same valid
  assert.equal(friendlyCheck(fill),'Starting from \u201CTotal $80.00\u201D, typing \u201CSAVE10\u201D into \u201CPromo code\u201D then shows \u201CCode ready: SAVE10\u201D');
  assert.equal(ownWords(fill),false);assert.equal(hasRunnerReady([fill]),true);
  for(const k of ['before','field','value','after']){
-  assert.match(builderProblem('FILL_THEN_SEE',{...vals,[k]:' '}),/every box/,k);assert.equal(canonicalCheck('FILL_THEN_SEE',{...vals,[k]:''}),'',k);
+  assert.match(builderProblem('FILL_THEN_SEE',{...vals,[k]:' '}),/Enter the/,k);assert.equal(canonicalCheck('FILL_THEN_SEE',{...vals,[k]:''}),'',k);
   assert.match(builderProblem('FILL_THEN_SEE',{...vals,[k]:'say "hi"'}),/quotation marks/,k);assert.equal(canonicalCheck('FILL_THEN_SEE',{...vals,[k]:'say "hi"'}),'',k);
  }
  assert.match(builderProblem('FILL_THEN_SEE',{...vals,value:'x'.repeat(300)}),/at most 300/);

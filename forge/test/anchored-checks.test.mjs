@@ -32,7 +32,7 @@ test('the picker builds the click forms and the fill forms',()=>{
  assert.equal(canonicalCheck('CLICK_THEN_NO_LONGER_SEE',{before:'3 products',control:'Available only',after:'Camp Mug'}),GONE);
  assert.equal(canonicalCheck('CLICK_THEN_STILL_SEE',{before:'3 products',control:'Available only',after:'Trail Backpack'}),KEPT);
  assert.equal(canonicalCheck('FILL_THEN_NO_LONGER_SEE',{before:'3 products',field:'Search',value:'jacket',after:'Camp Mug'}),FILL_GONE);
- assert.match(builderProblem('CLICK_THEN_NO_LONGER_SEE',{before:'3 products',control:'',after:'Camp Mug'}),/every box/);
+ assert.match(builderProblem('CLICK_THEN_NO_LONGER_SEE',{before:'3 products',control:'',after:'Camp Mug'}),/Enter the/);
  assert.equal(builderProblem('CLICK_THEN_STILL_SEE',{before:'3 products',control:'Available only',after:'Trail Backpack'}),'');
 });
 test('results read in plain words',()=>{

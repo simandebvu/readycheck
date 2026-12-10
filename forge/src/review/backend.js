@@ -19,14 +19,15 @@ import {executionStatus,activeExecutionMode,policy,execution} from '../execution
 import {flatten} from '../../../rovo/src/domain.mjs';
 async function json(path,optional=false){const r=await asUser().requestJira(path,{method:'GET',headers:{Accept:'application/json'}});if(optional&&r.status===404)return null;if(!r.ok)throw Error(`Jira access failed (${r.status}). Check your access and app consent.`);return r.json();}
 const kvStore={get:key=>kvs.get(key),set:(key,value)=>kvs.set(key,value),delete:key=>kvs.delete(key),deleteSecret:key=>kvs.deleteSecret(key),create:(key,value)=>kvs.set(key,value,{keyPolicy:'FAIL_IF_EXISTS'})};
+export const projectConfig=createProjectConfigService({store:kvStore});
 export const service=createReviewService({
  executionMode:activeExecutionMode,
  runTarget:issue=>readOwnConfig(kvStore,issue.projectKey??issue.key.split('-')[0]),
+ approvalExpiry:async issue=>(await projectConfig.get(issue.projectKey??issue.key.split('-')[0]).catch(()=>null))?.approvalExpiryHours,
  store:kvStore,
  readIssue:async id=>{const i=await json(route`/rest/api/3/issue/${id}?fields=summary,description,status,project`);return {id:i.id,key:i.key,projectKey:i.fields.project?.key??i.key.split('-')[0],title:i.fields.summary,description:flatten(i.fields.description),subjectAccountIds:structuredSubjects(i.fields.description),status:i.fields.status.name};},
  canEdit:async id=>{const p=await json(route`/rest/api/3/mypermissions?issueId=${id}&permissions=EDIT_ISSUES`);return p.permissions?.EDIT_ISSUES?.havePermission===true;}
 });
-export const projectConfig=createProjectConfigService({store:kvStore});
 const hostedSetup=createHostedSetup({store:kvStore,projectConfig,enabled:()=>process.env.READYCHECK_HOSTED_SETUP_ENABLED==='true',remote:async(path,body)=>{
  const r=await invokeRemote('readycheck-onboarding',{path:hostedPath(path),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  if(!r.ok)throw Error('ReadyCheck\'s browser could not be reached to confirm the connection. Refresh in a few minutes.');
@@ -46,20 +47,25 @@ function mergedPolicy(cfg){
 }
 async function enrich(data){
  const pKey=data.issue.projectKey??data.issue.key.split('-')[0];
- const [exec,checks,cfg,remoteLinks,staleNotice]=await Promise.all([
+ const hostedSetupOn=process.env.READYCHECK_HOSTED_SETUP_ENABLED==='true';
+ const [exec,checks,cfg,remoteLinks,staleNotice,allowance,cfgOwn,testAccount,customerSetup]=await Promise.all([
   executionStatus(data.issue.id,{paginate:true}),
   instantChecks.list(data.issue.id),
   projectConfig.get(pKey).catch(()=>null),
   json(route`/rest/api/3/issue/${data.issue.id}/remotelink`,true).catch(()=>[]),
-  kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(()=>null)
+  kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(()=>null),
+  customer.allowance().catch(()=>({remaining:0,limit:0,executionEnabled:false})),
+  readOwnConfig(kvStore,pKey).catch(()=>null),
+  readTestAccount(kvStore,pKey).catch(()=>null),
+  hostedSetupOn?hostedSetup.status(pKey).catch(()=>({state:'SETUP_UNCONFIRMED'})):Promise.resolve(null)
  ]);
  const effPolicy=mergedPolicy(cfg);
  data.execution=exec;
  // The installation id is the key of this site's run limit. It is shown in the "ask for more runs" request.
- data.customerAllowance={...await customer.allowance(),installationId:getAppContext().installationAri.installationId};
+ data.customerAllowance={...allowance,installationId:getAppContext().installationAri.installationId};
  // Where this project's checks run. Settings only; no runner secret or pairing code is ever read here.
  // Read in every mode, as admission does: run target settings saved after an approval end it, even after switching back to hosted.
- const cfgOwn=await readOwnConfig(kvStore,pKey).catch(()=>null),own=ownRunnerEnabled()?cfgOwn:null;
+ const own=ownRunnerEnabled()?cfgOwn:null;
  data.runTargetChangedAt=cfgOwn?.changedAt??null;
  // The runner record as the release board reads it: paired, and when it last checked in. Read at server time `now`.
  const runner=own?.executionMode==='OWN_RUNNER'?await ownRunners.status(pKey).catch(()=>null):null,paired=runner?.state==='PAIRED';
@@ -69,14 +75,13 @@ async function enrich(data){
  data.judgeRequestAvailable=judgeRequest.available(getAppContext().installationAri.installationId);
  data.instantChecks=checks;
  data.projectConfig=cfg;
- data.testAccount=await readTestAccount(kvStore,pKey).catch(()=>null); // Summary only: never the password or authenticator key.
+ data.testAccount=testAccount; // Summary only: never the password or authenticator key.
  data.demoPreviews=DEMO_PREVIEWS;
  if(anyHostEnabled())data.anyHost=true; // The panel may then link to the project's saved preview site.
  data.linkedContext=extractPreviewContext(data.issue,remoteLinks);
  data.staleNotice=data.status==='STALE'?staleNotice:null;
  // AI draft checks: only when switched on. Absent means the panel shows nothing about them.
  if(aiDraftEnabled())data.aiDraft=await aiDraft.status(data.issue.id,data).catch(()=>null);
- const customerSetup=process.env.READYCHECK_HOSTED_SETUP_ENABLED==='true'?await hostedSetup.status(pKey).catch(()=>({state:'SETUP_UNCONFIRMED'})):null;
  data.readiness=readinessOf(data,{customer:data.ownRunner?{state:'OWN_RUNNER'}:customerSetup,policy:effPolicy,mode:activeExecutionMode(),secretConfigured:(process.env.READYCHECK_RUNNER_SECRET??'').length>=32});
  return data;
 }

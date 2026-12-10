@@ -51,7 +51,10 @@ for(const canConfigure of [true,false])test(`onboarding browser: ${canConfigure?
    await page.locator('#refresh').click();
    await page.getByRole('heading',{name:'Connect the browser to finish setup',exact:true}).waitFor();
   }else assert.equal(saves,0);
-  await page.getByRole('button',{name:'Review APP-1',exact:true}).click();
+  // Upfront compatibility profile is visible before the preview form, and Next action is directly clickable.
+  assert.equal(await page.locator('#rc-compat-profile').count(),1);
+  assert.match(await page.locator('.rc-row-action').first().innerText(),/Write checks/);
+  await page.getByRole('button',{name:canConfigure?'Write checks (APP-1)':'Review APP-1',exact:true}).click();
   assert.equal(opened,'/browse/APP-1');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('#app').evaluate(e=>e.scrollWidth<=window.innerWidth),true);

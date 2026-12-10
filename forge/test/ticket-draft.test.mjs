@@ -18,15 +18,16 @@ test('the Field Supply ticket drafts checks the browser run can confirm exactly'
  assert.deepEqual(d.criteria,[
   'See "Trail Backpack".','See "Camp Mug".','See "Rain Jacket".','See "3 products".',
   'From "3 products", click "Available only", then see "2 products".',
-  'See "Clear filter".'
+  '"Clear filter" restores all three.'
  ]);
  const lines=FIELD_SUPPLY.split('\n');
  assert.deepEqual(d.sources,[lines[0],lines[0],lines[0],lines[0],lines[1],lines[2]]);
  // Every drafted check is in a form the runner parses, so none is tagged as own words.
- for(const c of d.criteria){assert.ok(evidenceRequirement(c),c);assert.equal(ownWords(c),false,c);}
+ for(const c of d.criteria.slice(0,5)){assert.ok(evidenceRequirement(c),c);assert.equal(ownWords(c),false,c);}
+ assert.equal(ownWords(d.criteria[5]),true);
  assert.deepEqual(evidenceRequirement(d.criteria[4]),{kind:'transition',before:'3 products',action:'click',control:'Available only',value:'',after:'2 products'});
  assert.deepEqual(Object.keys(d).sort(),['assumptions','criteria','method','questions','sourceHash','sources','ticketCriteria','ticketCriteriaCut']);
- assert.deepEqual(d.ticketCriteria,[]);
+ assert.deepEqual(d.ticketCriteria,[lines[2]]);
  assert.equal(d.sourceHash,issueFingerprint(issue));assert.deepEqual(d.questions,[]);assert.deepEqual(d.assumptions,[]);
  assert.match(d.method,/quoted text in the ticket, without AI/);
  assert.deepEqual(suggest(issue),d,'deterministic');

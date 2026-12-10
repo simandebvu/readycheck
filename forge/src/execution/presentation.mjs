@@ -1,3 +1,5 @@
+import {impliedControl} from '../review/behavior-intent.mjs';
+import {isFixtureNote} from '../review/requirement-notes.mjs';
 import {normaliseCheck,parseCheck,classifyCheck} from '../review/check-shapes.mjs';
 import {checksVersionOf} from '../review/version.mjs';
 export function resultReason(result){
@@ -10,14 +12,15 @@ export function resultReason(result){
 
 // The sentence people read. `executionLabel` below stays the short technical label.
 export function checkedByText(job){
- if(job?.location==='OWN_RUNNER'||job?.result?.attestation==='OWN_RUNNER')return 'Verified by your runner';
+ if(job?.location==='OWN_RUNNER'||job?.result?.attestation==='OWN_RUNNER')return job?.result?.provenance==='DETERMINISTIC'?'Verified deterministically on your runner (0 AI calls)':'Verified by your runner';
  const label=executionLabel(job??{});
+ if(label==='Deterministic Playwright (0 AI calls)')return 'Checked deterministically by Playwright (0 AI calls)';
  return /Playwright/.test(label)?'Checked by an automated browser (Playwright)':label==='Recorded browser replay'?'Replayed from a recorded browser run':'Checked by an automated browser';
 }
 export function executionLabel(job){
  if(job.mode==='SCRIPTED_BROWSER')return 'Scripted Playwright';
  const p=job.result?.provenance;
- return p==='SONNET'?'Playwright + Sonnet':p==='GEMINI'?'Playwright + Gemini':p==='RECORDED_RESPONSES'?'Recorded browser replay':'Browser agent';
+ return p==='DETERMINISTIC'?'Deterministic Playwright (0 AI calls)':p==='SONNET'?'Playwright + Sonnet':p==='GEMINI'?'Playwright + Gemini':p==='RECORDED_RESPONSES'?'Recorded browser replay':'Browser agent';
 }
 
 // ---- Plain-language presentation helpers shared by the panel and the release board. ----
@@ -31,26 +34,35 @@ export function resultTone(verdict){
 // The builder saves exactly the sentence forms the runner parses. The grammar itself
 // lives in review/check-shapes.mjs; nothing here invents another one.
 const clean=v=>String(v??'').replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g,'').replace(/\s+/g,' ').trim();
-export const BUILDER_KINDS=['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE'];
+export const BUILDER_KINDS=['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_NO_LONGER_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_NO_LONGER_SEE','FILL_THEN_STILL_SEE','URL_CONTAINS','CLICK_THEN_URL','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'];
 // The anchored kinds use the same boxes as their "then see" kind; `after` holds the text that goes away or stays.
-const clickKind=k=>/^CLICK_THEN_/.test(k),fillKind=k=>/^FILL_THEN_/.test(k),goneKind=k=>/_NO_LONGER_SEE$/.test(k),keptKind=k=>/_STILL_SEE$/.test(k);
-const lastField=k=>goneKind(k)?'noLongerSee':keptKind(k)?'stillSee':'see';
-const partsOf=(kind,values)=>clickKind(kind)?[values.before,values.control,values.after]:fillKind(kind)?[values.before,values.field,values.value,values.after]:[values.text];
+const clickKind=k=>/^CLICK_THEN_/.test(k),fillKind=k=>/^FILL_THEN_/.test(k),goneKind=k=>/_NO_LONGER_SEE$/.test(k),keptKind=k=>/_STILL_SEE$/.test(k),zeroArgKind=k=>['NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(k);
+const lastField=k=>k==='CLICK_THEN_URL'?'path':goneKind(k)?'noLongerSee':keptKind(k)?'stillSee':'see';
+const partsOf=(kind,values)=>zeroArgKind(kind)?[]:kind==='URL_CONTAINS'?[values.text??values.path]:clickKind(kind)?[values.before,values.control,values.after]:fillKind(kind)?[values.before,values.field,values.value,values.after]:[values.text];
+export function startingTextCandidates(checks=[]){
+ const shapes=checks.map(parseCheck),lastAction=shapes.findLastIndex(s=>s.kind.startsWith('CLICK_')||s.kind.startsWith('FILL_'));
+ const current=lastAction<0?shapes:shapes.slice(lastAction);
+ return [...new Set(current.filter(s=>s.kind==='SEE'||s.kind.endsWith('_THEN_SEE')||s.kind.endsWith('_STILL_SEE')).map(s=>s.see).filter(Boolean))].reverse().slice(0,6);
+}
 export function builderProblem(kind,values={}){
  if(!BUILDER_KINDS.includes(kind))return 'Pick a kind of check first.';
+ if(zeroArgKind(kind))return '';
  for(const raw of partsOf(kind,values)){
   if(/"/.test(String(raw??'')))return 'Leave out quotation marks. They are added for you.';
-  if(!clean(raw))return 'Fill in every box first.';
+  if(!clean(raw)){const labels=kind==='URL_CONTAINS'?['URL path to match']:kind==='CLICK_THEN_URL'?['starting page text','control to click','expected URL path']:clickKind(kind)?['starting page text','control to click','expected result text']:fillKind(kind)?['starting page text','field name','value to type','expected result text']:['text the page should show'];return `Enter the ${labels[partsOf(kind,values).indexOf(raw)]}.`;}
  }
  try{build(kind,values);}catch(e){return e.message;}
  return '';
 }
 function build(kind,values){
+ if(zeroArgKind(kind))return normaliseCheck({kind}).text;
  const [a,b,c,d]=partsOf(kind,values).map(clean);
+ if(kind==='URL_CONTAINS')return normaliseCheck({kind,path:a}).text;
  return normaliseCheck(clickKind(kind)?{kind,from:a,click:b,[lastField(kind)]:c}:fillKind(kind)?{kind,from:a,fill:b,with:c,[lastField(kind)]:d}:{kind,text:`See "${a}".`}).text;
 }
 export function canonicalCheck(kind,values={}){
  if(!BUILDER_KINDS.includes(kind))return '';
+ if(zeroArgKind(kind))return build(kind,values);
  if(partsOf(kind,values).some(raw=>/"/.test(String(raw??''))||!clean(raw)))return '';
  try{return build(kind,values);}catch{return '';}
 }
@@ -62,6 +74,10 @@ export function friendlyCheck(criterion){
  const text=String(criterion??'').trim(),shape=parseCheck(text);
  if(shape.kind==='SEE')return `The page shows “${shape.see}”`;
  if(shape.kind==='NOT_SEE')return `The page does not show “${shape.see}”`;
+ if(shape.kind==='URL_CONTAINS')return `The URL contains “${shape.path}”`;
+ if(shape.kind==='CLICK_THEN_URL')return `Starting from “${shape.from}”, clicking “${shape.click}” navigates to a URL containing “${shape.path}”`;
+ if(shape.kind==='NO_CONSOLE_ERRORS')return 'No browser console or JavaScript errors occur';
+ if(shape.kind==='NO_FAILED_REQUESTS')return 'No failed HTTP requests (4xx/5xx) occur';
  if(shape.kind==='CLICK_THEN_SEE')return `Starting from “${shape.from}”, clicking “${shape.click}” then shows “${shape.see}”`;
  if(shape.kind==='FILL_THEN_SEE')return `Starting from “${shape.from}”, typing “${shape.value}” into “${shape.fill}” then shows “${shape.see}”`;
  if(goneKind(shape.kind)||keptKind(shape.kind))return `Starting from “${shape.from}”, ${afterAction(shape)}`;
@@ -116,7 +132,11 @@ const WHY={
  TEXT_SHOWN_AGAIN:'The text was back on the page in a later read, with no other action in between.',
  AFTER_STATE_UNSETTLED:'The page was still changing when it was read after the action (for example still loading), so the run could not confirm this.',
  AFTER_STATE_UNRELATED:'The page after the action was at a different address, or kept too little of the page before it (for example only the site header), so the run could not tell it was still the same page.',
- ACTION_CHANGED_NOTHING:'The page did not change after the action, so the run could not show the action did anything.'
+ ACTION_CHANGED_NOTHING:'The page did not change after the action, so the run could not show the action did anything.',
+ EXPECTED_URL_NOT_REACHED:'The browser did not navigate to the expected URL path.',
+ CONSOLE_ERRORS_OBSERVED:'The browser recorded at least one console or JavaScript exception during the run.',
+ FAILED_REQUESTS_OBSERVED:'The browser recorded at least one HTTP 4xx or 5xx response during the run.',
+ TELEMETRY_UNAVAILABLE:'This runner did not report browser error or network telemetry.'
 };
 // The same reasons for a check that types into a field instead of clicking.
 const WHY_FILL={
@@ -175,6 +195,10 @@ export function perCheckResults(criteria=[],evidence=[]){
 export function resultDetail(row){
  const shape=parseCheck(row?.criterion);
  const expected=shape.kind==='CLICK_THEN_SEE'?`Expected “${shape.see}” after clicking “${shape.click}”.`
+  :shape.kind==='CLICK_THEN_URL'?`Expected URL containing “${shape.path}” after clicking “${shape.click}”.`
+  :shape.kind==='URL_CONTAINS'?`Expected URL containing “${shape.path}”.`
+  :shape.kind==='NO_CONSOLE_ERRORS'?'Expected zero console or JavaScript errors.'
+  :shape.kind==='NO_FAILED_REQUESTS'?'Expected zero failed HTTP requests (4xx/5xx).'
   :shape.kind==='FILL_THEN_SEE'?`Expected “${shape.see}” after typing into “${shape.fill}”.`
   :shape.kind==='SEE'?`Expected “${shape.see}”.`
   :shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”.`
@@ -206,9 +230,30 @@ export function browserSteps(result){
 export function shortCheck(criterion){
  const shape=parseCheck(String(criterion??'').trim());
  if(shape.kind==='CLICK_THEN_SEE')return `Clicking “${shape.click}” shows “${shape.see}”`;
+ if(shape.kind==='CLICK_THEN_URL')return `Clicking “${shape.click}” opens URL “${shape.path}”`;
+ if(shape.kind==='URL_CONTAINS')return `URL contains “${shape.path}”`;
+ if(shape.kind==='NO_CONSOLE_ERRORS')return 'Zero browser console errors';
+ if(shape.kind==='NO_FAILED_REQUESTS')return 'Zero failed HTTP requests';
  if(shape.kind==='FILL_THEN_SEE')return `Typing “${shape.value}” into “${shape.fill}” shows “${shape.see}”`;
  if(goneKind(shape.kind)||keptKind(shape.kind)){const s=afterAction(shape);return s[0].toUpperCase()+s.slice(1);}
  return friendlyCheck(criterion);
+}
+// Surface privileged telemetry diagnostics (e.g. HTTP 500 or uncaught JS error lines) saved alongside a failed run.
+export function telemetryLines(evidence=[]){
+ return (Array.isArray(evidence)?evidence:[]).filter(l=>typeof l==='string'&&l.startsWith('Telemetry: ')).map(l=>l.slice('Telemetry: '.length));
+}
+// Continuous stage progress summary (RobotArena-style milestone scoring).
+export function stageProgressSummary(result,criteria=[]){
+ if(result?.stageProgress&&Number.isInteger(result.stageProgress.total)&&result.stageProgress.total>0){
+  const {passed=0,failed=0,inconclusive=0,total,percent}=result.stageProgress;
+  return {passed,failed,inconclusive,total,percent:Number.isFinite(percent)?percent:Math.round((passed/total)*100)};
+ }
+ const rows=perCheckResults(criteria,result?.evidence);
+ if(!rows||!rows.length)return null;
+ const passed=rows.filter(r=>r.status==='PASSED').length;
+ const failed=rows.filter(r=>r.status==='FAILED').length;
+ const inconclusive=rows.length-passed-failed;
+ return {passed,failed,inconclusive,total:rows.length,percent:Math.round((passed/rows.length)*100)};
 }
 // The one fact that matters on a row that did not pass: what was expected and what the browser read.
 export function resultLine(row){
@@ -296,14 +341,42 @@ export function resultSummary(reason){
 }
 
 // ---- Decisions the panel makes, kept here as pure functions so they can be tested. ----
-// An approval allows a run for 24 hours (the backend refuses older ones when a run starts).
+// Default approval validity is 24 hours; projects may configure 24h, 72h (3d), 168h (7d), or 0 (no time expiry).
 export const APPROVAL_HOURS=24;
-export function approvalTooOld(at,now=Date.now()){const age=now-Date.parse(at);return !Number.isFinite(age)||age<0||age>APPROVAL_HOURS*3600000;}
+export const APPROVAL_EXPIRY_CHOICES=[
+ {hours:24,label:'24 hours'},
+ {hours:72,label:'3 days (72 hours)'},
+ {hours:168,label:'7 days (168 hours)'},
+ {hours:0,label:'No time expiry (until checks or target change)'}
+];
+export function approvalExpiryHoursOf(raw){
+ if(raw===0||raw==='0')return 0;
+ const n=Number(raw);
+ return Number.isInteger(n)&&[24,72,168].includes(n)?n:APPROVAL_HOURS;
+}
+export function approvalExpiryLabel(hours=APPROVAL_HOURS){
+ const h=approvalExpiryHoursOf(hours);
+ if(h===0)return 'no time expiry';
+ if(h===24)return '24 hours';
+ if(h===72)return '3 days';
+ if(h===168)return '7 days';
+ return `${h} hours`;
+}
+export function approvalTooOld(at,now=Date.now(),expiryHours=APPROVAL_HOURS){
+ const age=now-Date.parse(at);
+ if(!Number.isFinite(age)||age<0)return true;
+ const h=approvalExpiryHoursOf(expiryHours);
+ if(h===0)return false;
+ return age>h*3600000;
+}
 // Where the checks run (the project's run target settings, in any mode) changed after the approval: the approval no longer covers a run.
 // The one rule used by admission, the server's re-approve check, readiness, the panel and the board.
 export const targetChangedSince=(target,at)=>Boolean(target?.changedAt)&&Date.parse(target.changedAt)>Date.parse(at);
-// Why an approval can no longer start a run: `expired` (older than APPROVAL_HOURS, or unreadable) wins over `moved`.
-export const approvalLapse=({at,target=null,now=Date.now()}={})=>{const expired=approvalTooOld(at,now);return {expired,moved:!expired&&targetChangedSince(target,at)};};
+// Why an approval can no longer start a run: `expired` (older than configured expiryHours, or unreadable) wins over `moved`.
+export const approvalLapse=({at,target=null,now=Date.now(),expiryHours=APPROVAL_HOURS}={})=>{
+ const expired=approvalTooOld(at,now,expiryHours);
+ return {expired,moved:!expired&&targetChangedSince(target,at)};
+};
 // An approval that can no longer start a run, so the same version may be approved again.
 export const approvalLapsed=(input={})=>{const l=approvalLapse(input);return l.expired||l.moved;};
 // A name an agent gave itself is always shown after "Suggested by agent:", so it cannot pass for a person or a role.
@@ -406,16 +479,55 @@ export function evidenceLine(line){
 // The saved "Execution stopped: ..." lines are the runner's own words; they belong under "Technical details".
 export const isStopLine=line=>typeof line==='string'&&line.startsWith('Execution stopped');
 
-// ---- Release board: a ticket whose browser run was not confirmed ----
-// The backend files it under NEEDS_BROWSER with "approved, not run". It did run, so the board shows it as its own
-// state, NOT_CONFIRMED. A quick page check is not a browser run and keeps its bucket. Stored data is unchanged.
+// ---- Release board: distinct presentation states so summary counts, bar segments, filters and rows agree ----
+// Stored buckets are unchanged. On the board:
+//  - an inconclusive browser run is NOT_CONFIRMED (separate from "Approved, not run");
+//  - a repeat-build hold is WAITING_NEW_BUILD (separate from "Approved, not run");
+//  - a historical pass whose approval lapsed is LAPSED_PASSED (separate from fresh "Needs approval");
+//  - a pass with known unchecked criteria or demo-only checks is PARTIAL_PASS (separate from green "Passed");
+//  - a pass whose requirement coverage was not confirmed is UNREVIEWED_PASS (separate from green "Passed").
 export function boardState(row){
- return row?.bucket==='NEEDS_BROWSER'&&row.latestVerdict==='INCONCLUSIVE'&&row.latestMode!=='FORGE_INSTANT_PREVIEW'?'NOT_CONFIRMED':row?.bucket;
+ if(row?.bucket==='NEEDS_BROWSER'&&row.latestVerdict==='INCONCLUSIVE'&&row.latestMode!=='FORGE_INSTANT_PREVIEW')return 'NOT_CONFIRMED';
+ // Combined blocker (when explicitly flagged by legacy callers).
+ if(row?.awaitingNewBuild===true&&row?.approvalLapsed===true&&(row.bucket==='APPROVED_PENDING_CHECK'||row.bucket==='AWAITING_APPROVAL'))return 'NEW_BUILD_AND_APPROVE';
+ if(row?.bucket==='APPROVED_PENDING_CHECK'&&row.awaitingNewBuild===true)return 'WAITING_NEW_BUILD';
+ // Passed ticket with unresolved coverage gaps (whether approval is current or expired) leads with Coverage gaps on BOTH Board and Panel.
+ const hasCoverageGaps=(row?.notCoveredCount??0)>0||(row?.detectedGapCount??0)>0;
+ if(row?.bucket==='AWAITING_APPROVAL'&&row.approvalLapsed===true){
+  if(row.latestVerdict==='PASSED'&&hasCoverageGaps&&row.examplesOnly!==true)return 'PARTIAL_PASS';
+  return 'LAPSED_PASSED';
+ }
+ if(row?.bucket==='VERIFIED_PASSED'){
+  if(hasCoverageGaps||row.examplesOnly===true||row.coverage==='PARTIAL'||row.coverage==='DEMO')return 'PARTIAL_PASS';
+  if(row.coverage==='UNKNOWN')return 'UNREVIEWED_PASS';
+ }
+ return row?.bucket;
 }
-// The board's counts with not-confirmed tickets taken out of "approved, not run".
+// Derive consistent board counts from boardState(row) so breakdown bar, filter chips, and row pills always agree 1-to-1.
 export function boardCounts(counts={},rows=[]){
- const notConfirmed=(Array.isArray(rows)?rows:[]).filter(r=>boardState(r)==='NOT_CONFIRMED').length;
- return {...counts,notConfirmed,needsBrowser:Math.max(0,(counts.needsBrowser??0)-notConfirmed)};
+ const list=Array.isArray(rows)?rows:[];
+ if(!list.length)return {...counts,notConfirmed:0};
+ const states=list.map(boardState);
+ const countOf=st=>states.filter(s=>s===st).length;
+ const out={...counts,notConfirmed:countOf('NOT_CONFIRMED')};
+ const set=(k,v)=>{if(k in counts||v>0)out[k]=v;};
+ set('total',list.length);
+ set('verifiedPassed',countOf('VERIFIED_PASSED'));
+ set('partialPassed',countOf('PARTIAL_PASS'));
+ set('unreviewedPassed',countOf('UNREVIEWED_PASS'));
+ set('running',countOf('RUNNING'));
+ set('failed',countOf('FAILED'));
+ set('stale',countOf('STALE'));
+ set('needsBrowser',countOf('NEEDS_BROWSER'));
+ set('approvedPendingCheck',countOf('APPROVED_PENDING_CHECK'));
+ set('waitingNewBuild',countOf('WAITING_NEW_BUILD'));
+ set('newBuildAndApprove',countOf('NEW_BUILD_AND_APPROVE'));
+ const lapsedPassed=countOf('LAPSED_PASSED');
+ set('lapsedPassed',lapsedPassed);
+ set('awaitingApproval',countOf('AWAITING_APPROVAL')+lapsedPassed);
+ set('loadError',countOf('LOAD_ERROR'));
+ set('notStarted',countOf('NOT_STARTED'));
+ return out;
 }
 // ---- Acceptance criteria written in plain words (review/ticket-draft.mjs ticketCriteria) ----
 // The panel lists them so each can be turned into a check. They are never saved as checks themselves.
@@ -434,7 +546,7 @@ export const openCriteriaNote=n=>n===1
 export const openCriteriaHead=n=>n===1?'1 criterion below is not a check yet.':`${n} criteria below are not checks yet.`;
 export const notCheckedLine=n=>n===1?'1 ticket criterion was not checked.':`${n} ticket criteria were not checked.`;
 // Saved beside the checks (review/service.mjs cleanNotCovered). Older entries have none.
-export const notCoveredOf=current=>Array.isArray(current?.notCovered)?current.notCovered.filter(t=>typeof t==='string'&&t.trim()):[];
+export const notCoveredOf=current=>Array.isArray(current?.notCovered)?current.notCovered.filter(t=>typeof t==='string'&&t.trim()&&!isFixtureNote(t)):[];
 
 // ---- AI draft checks (review/ai-draft.mjs). Shown only when the site has them switched on. ----
 export const checksFromAi=current=>current?.checksFrom==='AI_DRAFT';
@@ -468,7 +580,7 @@ export function criterionPrefill(text,kind){
  const quotes=[...t.matchAll(/"([^"\n]{1,200})"/g)].map(m=>m[1].trim()).filter(Boolean);
  if(!quotes.length)return {};
  if(kind==='SEE')return {text:quotes[0]};
- const control=/\b(?:click|press|tap|select|choose)(?:s|es|ed|ing)?\s+(?:on\s+)?(?:the\s+)?"([^"\n]{1,200})"/i.exec(t)?.[1]?.trim()??'';
+ const control=/\b(?:click|press|tap|select|choose)(?:s|es|ed|ing)?\s+(?:on\s+)?(?:the\s+)?"([^"\n]{1,200})"/i.exec(t)?.[1]?.trim()||impliedControl(t);
  const rest=quotes.filter(q=>q!==control);
  if(kind==='CLICK_THEN_SEE'){const out={};if(control)out.control=control;if(rest.length===1)out.after=rest[0];else if(rest.length>=2){out.before=rest[0];out.after=rest[rest.length-1];}return out;}
  if(kind==='FILL_THEN_SEE'){const out={};if(rest[0])out.value=rest[0];if(rest.length>1)out.after=rest[rest.length-1];return out;}
@@ -498,3 +610,189 @@ export function previewMismatch(ticketPreviews,testedUrl){
  return {ticket:named[0],tested,text:`This ticket mentions ${named[0]}. Runs open the project’s preview site instead: ${tested}. To test the ticket’s address, change the preview in Setup on the release board.`};
 }
 export const RUNNING_NOTE='Most runs take 1 to 3 minutes: the browser reads the whole page before and after every click or typed value. The result appears here on its own; you can leave this page.';
+
+// ---- Ordered blockers for an approved ticket with no run on the current approval ----
+// Shared by the Release Board and the Jira issue panel so both screens name the same primary blocker and next action.
+// Controlled same-build reruns are supported when explicitly confirmed, so a previously tested build is surfaced as
+// evidence context rather than forcing an artificial deployment of unchanged software.
+export function orderedRunBlockers({awaitingNewBuild=false,repeatBuild='',expired=false,moved=false,expiryHours=APPROVAL_HOURS}={}){
+ const lapsed=expired===true||moved===true;
+ const buildRef=repeatBuild?`build ${repeatBuild}`:'the last tested build';
+ const expLabel=approvalExpiryLabel(expiryHours);
+ if(awaitingNewBuild&&lapsed){
+  const whyLapsed=moved?'where checks run changed after approval':`approval expired (${expLabel} limit)`;
+  return {
+   both:true,
+   primary:'APPROVAL',
+   pill:[moved?'Settings changed':'Approval expired','warn'],
+   title:moved?'Run settings changed — approve again':'Approval expired — approve again',
+   boardLabel:moved?'Run settings changed':'Approval expired',
+   sub:`Checks already ran on ${buildRef}, and ${whyLapsed}. Approve again here to run on a new build or confirm a controlled rerun on ${buildRef}.`,
+   boardDetailMain:moved?'Where checks run changed':'Approval expired',
+   boardDetailSub:`Approve again (already ran on ${buildRef})`
+  };
+ }
+ if(awaitingNewBuild){
+  return {
+   both:false,
+   primary:'SAME_BUILD',
+   pill:['Tested on build','info'],
+   title:`Approved · last tested on ${buildRef}`,
+   boardLabel:`Tested on ${buildRef}`,
+   sub:`These checks already ran on ${buildRef}. Deploy a new build or explicitly confirm a same-build rerun to test again.`,
+   boardDetailMain:`Already ran on ${buildRef}`,
+   boardDetailSub:'Run on new build or confirm same-build rerun'
+  };
+ }
+ if(lapsed){
+  return {
+   both:false,
+   primary:'APPROVAL',
+   pill:[moved?'Settings changed':'Approval expired','warn'],
+   title:moved?'Where checks run changed \u2014 approve again to run':'Approval expired \u2014 approve again to run',
+   boardLabel:moved?'Run settings changed':'Approval expired',
+   sub:moved?'Where these checks run changed after they were approved. The checks have not changed.':`Approvals last ${expLabel} (configurable in Setup). The checks have not changed.`,
+   boardDetailMain:moved?'Where checks run changed':'Approval expired',
+   boardDetailSub:'Approve again to run'
+  };
+ }
+ return null;
+}
+
+// ---- Partial-extraction detection for deterministic ticket drafting ----
+// Identifies ticket lines that produced an exact quoted check while leaving substantive unquoted requirements behind
+// (for example, naming products without quotes alongside a quoted count like "3 products").
+const DRAFT_FRAME_WORDS=new Set([
+ 'the','a','an','page','screen','catalogue','catalog','header','footer','banner','list','lists','listed',
+ 'show','shows','shown','display','displays','displayed','see','sees','seen','count','of','with','and','or',
+ 'to','on','in','is','are','be','should','must','will','can','button','link','tab','option','filter','checkbox',
+ 'toggle','control','label','text','message','field','input','click','clicks','clicking','clicked','select',
+ 'selects','selecting','selected','press','presses','pressing','pressed','choose','chooses','choosing','chose',
+ 'tap','taps','tapping','tapped','when','user','users','then','from','into','that','it','its','for','at','as',
+ 'by','has','have','initial','initially','reads','says','appears','updates','changes','switches','goes','title',
+ 'contains','http','200','shows','starting','after','before','also','plus','still','no','longer'
+]);
+const REQUIREMENT_CLUE=/\b(?:hides?|hidden|removes?|removed|restores?|restored|clears?|cleared|disappears?|persists?|prices?|pricing|disabled|enabled|empty|sorts?|sorted|named|products?|items?|cards?|totals?|errors?|warnings?)\b/i;
+const normLine=v=>String(v??'').replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g,'"').replace(/\s+/g,' ').trim();
+export function partialDraftLines(draftedSources=[],excludeLines=[]){
+ const skip=new Set((Array.isArray(excludeLines)?excludeLines:[]).map(l=>normLine(l).toLowerCase()));
+ const seen=new Set(),out=[];
+ for(const raw of Array.isArray(draftedSources)?draftedSources:[]){
+  const line=String(raw??'').replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/,'').trim();
+  const key=normLine(line).toLowerCase();
+  if(!line||seen.has(key)||skip.has(key))continue;
+  seen.add(key);
+  const normalized=normLine(line);
+  if(!normalized.includes('"'))continue;
+  // Strip all quoted substrings to inspect what requirement prose was NOT turned into an exact check.
+  const stripped=normalized.replace(/"[^"]*"/g,' ').replace(/[(),.;:!?/\\[\]{}]+/g,' ').replace(/\s+/g,' ').trim();
+  if(!stripped)continue;
+  const words=stripped.split(/\s+/).filter(w=>w.length>1&&!DRAFT_FRAME_WORDS.has(w.toLowerCase()));
+  if(words.length>=2||(words.length===1&&REQUIREMENT_CLUE.test(words[0]))){
+   out.push({line:line.slice(0,2000),remainder:stripped.slice(0,240)});
+   if(out.length>=12)break;
+  }
+ }
+ return out;
+}
+
+// Adding a single check from a multi-requirement partial-extraction line records progress without clearing the line:
+// the warning stays open (and stays in notCovered on save) until a person explicitly confirms all parts are covered.
+export function addCheckToPartialItem(item,sentence){
+ const prev=Array.isArray(item?.addedChecks)?item.addedChecks:[];
+ const addedChecks=sentence&&!prev.includes(sentence)?[...prev,sentence]:prev;
+ return {...item,addedChecks,dismissed:item?.dismissed===true};
+}
+export function isPartialItemDone(item){
+ return item?.dismissed===true;
+}
+
+// ---- Evidence profile: what a run captured, and why any expected evidence is absent ----
+export function evidenceProfile(run,perCheck=[],{hasReplay=false,hasScreenshot=false}={}){
+ if(!run||typeof run!=='object')return {items:[],note:'',badge:''};
+ const ev=Array.isArray(run.result?.evidence)?run.result.evidence:[];
+ const verdictOnly=ev.length>0&&ev.every(l=>typeof l==='string'&&/^(PASSED|FAILED|BLOCKED|INCONCLUSIVE): check \d{1,2}$/.test(l));
+ const own=run.location==='OWN_RUNNER'||run.result?.attestation==='OWN_RUNNER';
+ const signedIn=Boolean(run.result?.signIn);
+ const hasDiffs=Array.isArray(perCheck)&&perCheck.some(r=>r?.status==='PASSED'&&Boolean(browserRead(r.criterion,run.result)));
+ const steps=browserSteps(run.result);
+ const items=[];
+ if(verdictOnly)items.push('Pass/fail verdicts only');
+ else if((Array.isArray(perCheck)&&perCheck.length)||ev.length)items.push('Per-check observations');
+ if(hasDiffs)items.push('Observed page text changes');
+ if(hasReplay)items.push('Step-by-step replay screenshots');
+ else if(hasScreenshot)items.push('Final page screenshot');
+ if(steps.length)items.push(`${steps.length} recorded browser ${steps.length===1?'step':'steps'}`);
+ let note='';
+ if(verdictOnly){
+  note='Your project’s runner evidence policy sends pass/fail verdicts only — no page text, diffs, or screenshots are stored in Jira.';
+ }else if(own){
+  note='Own-runner runs send text evidence according to your project’s runner policy and do not upload screenshots to Jira.';
+ }else if(signedIn&&!hasReplay&&!hasScreenshot){
+  note='Screenshots are omitted on signed-in runs so private test-account pages are not stored in Jira.';
+ }else if(!hasReplay&&hasScreenshot){
+  note='Final screenshot only (no step-by-step action replay frames were saved for this run; fresh public hosted runs capture step-by-step replay automatically).';
+ }else if(!hasReplay&&!hasScreenshot&&run.mode!=='FORGE_INSTANT_PREVIEW'){
+  note='No screenshots were saved for this run (for example, static-only checks, an interrupted run, or an older run format).';
+ }else if(!hasDiffs&&Array.isArray(perCheck)&&perCheck.length&&perCheck.every(r=>parseCheck(r?.criterion).kind==='SEE')){
+  note='Static text checks only: confirms text on the initial page without click or typing transitions.';
+ }
+ const badge=verdictOnly?'Verdicts only':hasReplay?'Replay + observations':hasScreenshot?'Screenshot + observations':signedIn?'Signed-in (no screenshots)':own?'Own-runner text evidence':'Text observations only';
+ return {items,note,badge};
+}
+
+// ---- Clear, actionable next step per Release Board row with explicit dependency attribution ----
+// `kind`: 'in_app' (actionable directly here or in the ticket panel), 'external' (depends on Jira workflow or preview deploy), or 'done'.
+export function rowNextAction(row,{qaStatus='',qaMissing=false}={}){
+ const st=boardState(row);
+ const gaps=Number(row?.detectedGapCount??0)||Number(row?.notCoveredCount??0)||0;
+ if(st==='LOAD_ERROR')return {label:'Refresh board',kind:'in_app',action:'refresh',title:'Reload saved ReadyCheck data'};
+ if(st==='RUNNING')return {label:'View run',kind:'in_app',action:'issue',title:'Open the active browser check'};
+ if(st==='FAILED')return {label:'Review failure',kind:'in_app',action:'issue',title:'Review the failed checks and preview behavior, then edit or rerun'};
+ if(st==='STALE')return {label:'Review ticket changes',kind:'in_app',action:'issue',title:'Open ticket to update checks for edited requirements'};
+ if(st==='NOT_CONFIRMED')return {label:'Review & refine checks',kind:'in_app',action:'issue',title:'Open ticket to inspect unconfirmed checks'};
+ if(st==='NEW_BUILD_AND_APPROVE'||st==='LAPSED_PASSED'){
+  if(gaps>0)return {label:`Review ${gaps} ${gaps===1?'gap':'gaps'}`,kind:'in_app',action:'issue',title:'Resolve missing requirement checks before approving again'};
+  return {label:'Approve again',kind:'in_app',action:'issue',title:'Renew approval on the current checks (no new deploy required)'};
+ }
+ if(st==='WAITING_NEW_BUILD'){
+  return {label:row?.approvalLapsed?'Approve & rerun':'Rerun or deploy',kind:'in_app',action:'issue',title:'Open ticket to rerun on current build or test a new build'};
+ }
+ if(st==='AWAITING_APPROVAL'){
+  if(gaps>0)return {label:`Review ${gaps} ${gaps===1?'gap':'gaps'}`,kind:'in_app',action:'issue',title:'Review uncovered ticket requirements before approving'};
+  return {label:row?.approvalLapsed?'Approve again':'Review & approve',kind:'in_app',action:'issue',title:'Open ticket to review and approve checks'};
+ }
+ if(st==='APPROVED_PENDING_CHECK'||st==='NEEDS_BROWSER'){
+  if(!qaMissing&&qaStatus&&row?.jiraStatus&&row.jiraStatus!==qaStatus){
+   return {label:`Move to ${qaStatus}`,kind:'external',dependency:'Jira workflow',title:`Change this ticket's Jira status to "${qaStatus}" before running`};
+  }
+  return {label:'Run browser check',kind:'in_app',action:'issue',title:'Open ticket and start a browser check'};
+ }
+ if(st==='PARTIAL_PASS'){
+  if(row?.examplesOnly)return {label:'Replace demo checks',kind:'in_app',action:'issue',title:'Replace demo store checks with ticket checks'};
+  return {label:gaps?`Review ${gaps} ${gaps===1?'gap':'gaps'}`:'Add unchecked criteria',kind:'in_app',action:'issue',title:'Add checks for the remaining ticket requirements'};
+ }
+ if(st==='UNREVIEWED_PASS'){
+  return {label:gaps?`Review ${gaps} ${gaps===1?'gap':'gaps'}`:'Confirm coverage',kind:'in_app',action:'issue',title:'Confirm whether checks cover all ticket requirements'};
+ }
+ if(st==='VERIFIED_PASSED')return {label:'Approved checks passed',kind:'done',action:'none',title:'Checks passed and coverage confirmed by a reviewer'};
+ return {label:'Write checks',kind:'in_app',action:'issue',title:'Open ticket to draft and save checks'};
+}
+export function nextActionForRow(row,opts={}){
+ return rowNextAction(row,opts).label;
+}
+
+// ---- Concise retry message for load/refresh failures, with raw platform errors folded into Technical details ----
+export function friendlyLoadError(raw){
+ const detail=String(raw??'').replace(/\s+/g,' ').trim().slice(0,400);
+ if(/timed?\s*out|timeout|25\s*seconds|504/i.test(detail)){
+  return {summary:'Loading took longer than Jira allows. Your saved checks and results are safe. Try again in a moment.',detail};
+ }
+ if(/503|502|500|service unavailable|network|failed to fetch|temporarily|invoking the function|gateway/i.test(detail)){
+  return {summary:'Jira or ReadyCheck had a temporary connection problem. Your saved checks and results are safe. Try again.',detail};
+ }
+ if(/permission|sign in|401|403|consent|project key|jira issue/i.test(detail)){
+  return {summary:detail,detail:''};
+ }
+ return {summary:'Could not load ReadyCheck right now. Your saved checks and results are safe. Try again.',detail};
+}

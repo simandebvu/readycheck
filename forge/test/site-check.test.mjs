@@ -185,7 +185,7 @@ test('Setup offers Check site, says what to do after a token is made, and uses c
  assert.ok(app.includes('id="site-token-block" tabindex="-1"'));
  const handler=app.slice(app.indexOf("const checkSite=document.getElementById('check-site')"),app.indexOf("const copyMarker="));
  assert.match(handler,/await call\('checkSite'\)/);assert.match(handler,/text:r\.text/);
- assert.ok(backend.includes("siteCheck:await siteChecks.view(projectKey).catch(()=>null)"));
+ assert.ok(backend.includes("siteChecks.view(projectKey).catch(()=>null)"));
  const added=[...app.matchAll(/.*(?:check-site|checkSite|checkNote|siteCheck|Check site).*/g)].map(m=>m[0]).join('\n');
  assert.ok(!/style=/.test(added),'no inline styles');assert.ok(!/[—–]/.test(added),'no dashes in new text');
 });
