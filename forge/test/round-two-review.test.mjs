@@ -7,6 +7,7 @@ import {setupSteps} from '../src/dashboard/setup-steps.mjs';
 test('human summaries support current runner metadata without overstating requirement coverage',()=>{
  assert.equal(resultSummary('FAILED: 5/6 criteria verified (83%, 0 AI calls); 1 failed, 0 blocked, 0 inconclusive.'),'5 of 6 checks passed, 1 failed');
  assert.equal(resultLine({status:'FAILED',criterion:'From "Draft ready", click "Resolve request", then see "Status: Resolved".',seen:'After click "Resolve request", "Status: Resolved" was not shown [[hidden]]'}),'Clicked “Resolve request”, but “Status: Resolved” did not appear.');
+ assert.doesNotMatch(resultLine({status:'FAILED',criterion:'From "Draft ready", click "Resolve request", then see "Status: Resolved".',seen:'Control not shown; action was not attempted'}),/^Clicked/);
  assert.equal(readableEvidence('Observation [[hidden]]'),'Observation [private text omitted]');
 });
 test('run comparison rejects different targets, different checks and future failures',()=>{

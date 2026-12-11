@@ -259,7 +259,7 @@ export function stageProgressSummary(result,criteria=[]){
 export function resultLine(row){
  if(row?.status==='FAILED' && /not shown/.test(row?.seen??'')){
   const p=parseCheck(row?.criterion);
-  if(p.kind==='CLICK_THEN_SEE')return `Clicked “${p.click}”, but “${p.see}” did not appear.`;
+  if(p.kind==='CLICK_THEN_SEE'&&row.seen.startsWith(`After click "${p.click}", "${p.see}" was not shown`))return `Clicked “${p.click}”, but “${p.see}” did not appear.`;
  }
 
  const shape=parseCheck(row?.criterion);
