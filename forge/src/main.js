@@ -515,7 +515,7 @@ function render(){
  const keptCount=editor?keptChecks().length:0;
 
  // Compact 4-row Decision Summary (Finding #4): Browser result · Coverage · Approval · Next step.
- const decisionSummaryHtml=()=>{
+ const decisionSummaryHtml=(compact=false)=>{
   if(editor||!m)return '';
   const ds=decisionSummary({
    status:s.status,
@@ -523,8 +523,8 @@ function render(){
    checksCount:n,
    passedCount:perCheck?perCheck.filter(r=>r.status==='PASSED').length:0,
    failedCount:perCheck?perCheck.filter(r=>r.status==='FAILED'||r.status==='BLOCKED').length:0,
-   build:currentRun?.build?buildOf(currentRun):'',
-   runDay:currentRun?day(currentRun.result?.completedAt??currentRun.startedAt):'',
+   build:!compact&&currentRun?.build?buildOf(currentRun):'',
+   runDay:!compact&&currentRun?day(currentRun.result?.completedAt??currentRun.startedAt):'',
    gapCount:detectedGapCount,
    notCoveredCount:notCovered.length,
    examplesOnly:checksFromExamples(s.current),
@@ -538,9 +538,10 @@ function render(){
    executionPhase:currentRun?.executionPhase,
    running:Boolean(currentRun)&&!hasResult
   });
+  if(compact)return `<dl class="rc-review-facts" aria-label="Review status"><div><dt>Checks</dt><dd>${esc(ds.browser.value)}</dd></div><div><dt>Coverage</dt><dd>${esc(ds.coverage.tone==='pass'?'Confirmed':ds.coverage.value)}</dd></div><div><dt>Approval</dt><dd>${esc(moved?'Settings changed':lapse.expired?'Expired':ds.approval.tone==='pass'?'Current':ds.approval.value)}</dd></div></dl>`;
   return `<details class="rc-fold rc-summary-details" id="rc-decision-details"><summary>Coverage, approval and result details</summary><dl class="rc-decision" id="rc-decision-summary" aria-label="Readiness summary">
-   <div class="rc-decision-row"><dt>Browser result</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div>
-   <div class="rc-decision-row"><dt>Requirement coverage</dt><dd class="is-${ds.coverage.tone}">${esc(ds.coverage.value)}</dd></div>
+   <div class="rc-decision-row"><dt>Checks</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div>
+   <div class="rc-decision-row"><dt>Coverage</dt><dd class="is-${ds.coverage.tone}">${esc(ds.coverage.value)}</dd></div>
    <div class="rc-decision-row"><dt>Approval</dt><dd class="is-${ds.approval.tone}">${esc(ds.approval.value)}</dd></div>
    <div class="rc-decision-row"><dt>Next step</dt><dd class="is-${ds.next.tone}">${esc(ds.next.value)}</dd></div>
   </dl><p class="muted">Browser results confirm the approved checks on the tested preview. Coverage is reviewed by a person; release approval remains your team’s decision.</p></details>`;
@@ -605,21 +606,23 @@ function render(){
     <details class="rc-fold" id="builder-more-types" ${BUILDER_KINDS.slice(3).some(([k])=>k===ed.kind)?'open':''}><summary>More check types: visibility, navigation &amp; diagnostics</summary><div class="rc-seg" role="group" aria-label="Additional check types">${BUILDER_KINDS.slice(3).map(([k,label])=>`<button type="button" data-kind="${k}" aria-pressed="${ed.kind===k}" ${busy?'disabled':''}>${esc(label)}</button>`).join('')}</div></details>
    </div>
    <div class="rc-builder">
-    <p class="rc-builder-help" id="builder-help">${esc(BUILDER_HELP[ed.kind])}</p>
-    ${safePreviewUrl(targetUrl)?`<button type="button" class="link rc-preview-link" data-open="${esc(safePreviewUrl(targetUrl))}">Open your test site to find the exact text ↗</button>`:''}
-    ${fromCriterion?`<p class="rc-from" id="rc-from"><span class="muted">${esc(fromUnsure?AI_UNSURE_TITLE+':':CRITERION_FROM)}</span> ${esc(fromCriterion.text)} <button type="button" class="link" id="criterion-clear" ${busy?'disabled':''}>Write a different check</button></p><p class="muted rc-from-hint">${esc(CRITERION_EXACT_HINT)}${targetHost&&safePreviewUrl(targetUrl)?` <button type="button" class="link" data-open="${esc(safePreviewUrl(targetUrl))}">Open ${esc(targetHost)}</button>`:''}</p>`:''}
-    ${!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)?'<p class="muted rc-from-hint">Checks share one browser session. Consecutive checks with the same starting text and action verify multiple outcomes of one action.</p>':''}
-    ${sharedOutcome?'<p class="rc-shared-action">Add another outcome to the previous action. The starting state and click are shared; the browser does not repeat the action.</p>':''}
+    ${fromCriterion?`<p class="rc-from" id="rc-from">${esc(fromCriterion.text)} <button type="button" class="link" id="criterion-clear" ${busy?'disabled':''}>Change requirement</button></p>`:''}
    ${BUILDER_FIELDS[ed.kind].length?`<div class="${BUILDER_FIELDS[ed.kind].length>1?'rc-builder-grid':''}">
      ${BUILDER_FIELDS[ed.kind].map(([k,label,ph])=>`<div><label class="rc-field" for="builder-${k}">${esc(label)}</label><input type="text" id="builder-${k}" data-builder="${k}" list="rc-candidates" aria-describedby="builder-help help-${k}${ed.invalidField===k&&ed.builderError?' builder-error':''}" maxlength="200" placeholder="${esc(ph)}" value="${esc(ed.vals[k]??'')}" ${ed.invalidField===k&&ed.builderError?'aria-invalid="true"':''} ${busy?'disabled':''}><span class="rc-field-help" id="help-${k}">${esc(FIELD_HELP[k])}</span>${ed.invalidField===k&&ed.builderError?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}</div>`).join('')}
     </div>`:'<p class="muted rc-from-hint">Checks the whole browser journey.</p>'}
-    ${!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)&&startCandidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Reuse starting text:</span>${startCandidates.map(c=>`<button type="button" class="rc-quick-chip is-start" data-chip-field="before" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
-    ${BUILDER_FIELDS[ed.kind].length&&candidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Click to fill:</span>${candidates.slice(0,10).map(c=>`<button type="button" class="rc-quick-chip" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
-    <p class="rc-preview" aria-live="polite" ${builderPreview()?'':'hidden'}>Check: <span id="builder-preview">${esc(builderPreview())}</span></p>
     <div class="actions">
-     <button id="builder-add" class="${cold&&keptCount===0?'primary':''}" ${busy?'disabled':''}>Add</button>
+     <button id="builder-add" class="primary" ${busy?'disabled':''}>Add check</button>
      ${ed.ownWords?'':`<button type="button" class="link" id="own-words" ${busy?'disabled':''}>Or write checks in your own words</button>`}
     </div>
+    <p class="rc-preview" aria-live="polite" ${builderPreview()?'':'hidden'}>Check: <span id="builder-preview">${esc(builderPreview())}</span></p>
+    <details class="rc-fold rc-builder-guidance"><summary>Help and text suggestions</summary>
+    <p class="rc-builder-help" id="builder-help">${esc(BUILDER_HELP[ed.kind])}</p>
+    ${safePreviewUrl(targetUrl)?`<button type="button" class="link rc-preview-link" data-open="${esc(safePreviewUrl(targetUrl))}">Open your test site to find the exact text ↗</button>`:''}
+    ${!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)?'<p class="muted rc-from-hint">Checks share one browser session. Consecutive checks with the same starting text and action verify multiple outcomes of one action.</p>':''}
+    ${sharedOutcome?'<p class="rc-shared-action">Add another outcome to the previous action. The starting state and click are shared; the browser does not repeat the action.</p>':''}
+    ${!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)&&startCandidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Reuse starting text:</span>${startCandidates.map(c=>`<button type="button" class="rc-quick-chip is-start" data-chip-field="before" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+    ${BUILDER_FIELDS[ed.kind].length&&candidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Click to fill:</span>${candidates.slice(0,10).map(c=>`<button type="button" class="rc-quick-chip" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+    </details>
    </div>
    <datalist id="rc-candidates">${candidates.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
    ${ed.builderError&&!ed.invalidField?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}
@@ -678,7 +681,7 @@ function render(){
  const editorHtml=()=>`
   <section class="rc-editor-workspace" aria-label="Check editor" tabindex="0">
   <div class="actions" id="editor-actions" ${saveHidden()?'hidden':''}>
-   <button type="button" class="primary" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
+   <button type="button" class="${fromCriterion&&!dirty?'':'primary'}" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
    ${m?`<button type="button" id="cancel" ${busy?'disabled':''}>Cancel</button>`:''}
    <span class="muted" id="dirty">${dirty?'Unsaved changes':''}</span>
   </div>
@@ -1002,6 +1005,7 @@ function render(){
     ${hasResult||s.status==='STALE'?'':stepsHtml(steps)}
   ${editor&&!jobs.length?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See a worked example</button><span class="muted">Recorded bug → fix evidence. No run used.</span></aside>`:''}
   ${notice?`<p role="status" class="rc-notice ${noticeIsError?'is-error':''}">${esc(shownReason(notice))}</p>${noticeIsError?adviceHtml(notice):''}`:''}
+  ${decisionSummaryHtml(true)}
   ${body}
   ${decisionSummaryHtml()}
 
@@ -1179,7 +1183,7 @@ function render(){
   const p=saveProblem(s),k=keptChecks().length,save=document.getElementById('save'),hint=document.getElementById('save-hint'),flag=document.getElementById('dirty'),pv=document.getElementById('builder-preview');
   if(save){save.textContent=`Save ${plural(k,'check')}`;save.disabled=busy||Boolean(p);save.hidden=saveHidden();}
   // On a prose ticket "Add" leads until there is a check to save.
-  document.getElementById('builder-add')?.classList.toggle('primary',coldStart()&&k===0);
+  document.getElementById('builder-add')?.classList.add('primary');
   if(hint){hint.textContent=p;hint.hidden=saveHidden();}
   const row=document.getElementById('editor-actions');if(row)row.hidden=saveHidden();
   const oc=document.getElementById('open-criteria-note'),openN=openCriteria().length;if(oc){oc.textContent=openCriteriaNote(openN);oc.hidden=!openN||saveHidden();}

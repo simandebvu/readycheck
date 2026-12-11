@@ -19,7 +19,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let loading=false,autoRefreshTimer=null,refreshFrozen=false;
 let suiteExport=null,exportScope='VISIBLE';
 const BOARD_REFRESH_MS=10000;
-let board=null,loadFailure=null,filter='ALL',qaOnly=false,openOnly=false,sprintFilter='ALL',versionFilter='ALL',searchQuery='',pageNum=1,busy=false,notice='',showSettings=false,setupTab='checklist',accountNote=null,accountDraft=null;
+let board=null,loadFailure=null,filter='ALL',qaOnly=false,openOnly=true,sprintFilter='ALL',versionFilter='ALL',searchQuery='',pageNum=1,busy=false,notice='',showSettings=false,setupTab='checklist',accountNote=null,accountDraft=null;
 const PAGE_SIZE=20;
 // Sign-in: which option is shown ('ACCOUNT' or 'LINK'; null follows what is saved). Looking at an option changes nothing that is saved.
 let signInChoice=null,linkNote=null,linkDraft=null;
@@ -45,7 +45,7 @@ function tabForFocus(id){
 }
 
 const BUCKET_META={
- VERIFIED_PASSED:{label:'Passed',tone:'pass'},
+ VERIFIED_PASSED:{label:'Reviewed pass',tone:'pass'},
  PARTIAL_PASS:{label:'Coverage gaps',tone:'warn'},
  UNREVIEWED_PASS:{label:'Coverage unreviewed',tone:'warn'},
  NEW_BUILD_AND_APPROVE:{label:'New build + approve',tone:'warn'},
@@ -112,7 +112,7 @@ function confidenceOf(c){
 // Distinguishes current readiness, historical passes whose approval lapsed, and coverage so the headline never contradicts rows.
 function headline(board,r=board.counts,total=board.counts.total,confidence=board.shipConfidence){
  const partial=r.partialPassed??0,unreviewed=r.unreviewedPassed??0,bothBlock=r.newBuildAndApprove??0,lapsed=r.lapsedPassed??0,err=r.loadError??0;
- const passed=r.total?`${r.verifiedPassed} of ${plural(r.total,'open ticket')} ${r.total===1?'has':'have'} a current reviewed pass`:'No open tickets to check';
+ const passed=r.total?`Reviewed pass: ${r.verifiedPassed} of ${plural(r.total,'open ticket')}`:'No open tickets to check';
  const partialPill=r.verifiedPassed===0&&partial>0&&unreviewed===0?['Coverage gaps','warn']:r.verifiedPassed===0&&unreviewed>0&&partial===0?['Coverage unreviewed','warn']:r.verifiedPassed===0&&(partial>0||unreviewed>0)?['Coverage incomplete','warn']:err>0?['Incomplete data','warn']:['In progress','info'];
  const unverifiedPill=err>0?['Incomplete data','warn']:bothBlock>0?['New build + approve','warn']:partial>0?['Coverage gaps','warn']:lapsed>0?['Approval expired','warn']:['0 ready','neutral'];
  return ({
@@ -133,7 +133,7 @@ function healthBarHtml(c){
  if(!c.total)return '';
  const notRun=(c.approvedPendingCheck??0)+(c.needsBrowser??0),waiting=c.waitingNewBuild??0,bothBlock=c.newBuildAndApprove??0,partial=c.partialPassed??0,unreviewed=c.unreviewedPassed??0,lapsed=c.lapsedPassed??0,err=c.loadError??0,needsApproval=Math.max(0,(c.awaitingApproval??0)-lapsed);
  const segs=[
-  {key:'VERIFIED_PASSED',n:c.verifiedPassed,cls:'rc-seg-pass',label:'Passed'},
+  {key:'VERIFIED_PASSED',n:c.verifiedPassed,cls:'rc-seg-pass',label:'Reviewed pass'},
   {key:'PARTIAL_PASS',n:partial,cls:'rc-seg-partial',label:'Coverage gaps'},
   {key:'UNREVIEWED_PASS',n:unreviewed,cls:'rc-seg-unreviewed',label:'Coverage unreviewed'},
   {key:'RUNNING',n:c.running??0,cls:'rc-seg-info',label:'Running'},
@@ -185,7 +185,7 @@ function render({preserveSearch=false}={}){
   .filter(r=>versionFilter==='ALL'||(Array.isArray(r.fixVersions)&&r.fixVersions.includes(versionFilter)));
  const openScoped=scopedRows.filter(r=>r.done!==true);
  const doneScopedCount=scopedRows.length-openScoped.length;
- if(openOnly&&!doneScopedCount)openOnly=false;
+
  const activeScopeRows=openOnly?openScoped:scopedRows;
  const rawCounts=scoped||openOnly?countsFromRows(activeScopeRows):board.counts;
  const openScopedCounts=scoped?countsFromRows(openScoped):null;
@@ -212,7 +212,7 @@ function render({preserveSearch=false}={}){
      ${count('WAITING_NEW_BUILD',c.waitingNewBuild??0,'New build needed','info')}
      ${count('UNREVIEWED_PASS',c.unreviewedPassed??0,'Coverage unreviewed','warn')}
      ${count('NOT_STARTED',c.notStarted,'No checks','')}
-     ${count('VERIFIED_PASSED',c.verifiedPassed,'Passed','pass')}
+     ${count('VERIFIED_PASSED',c.verifiedPassed,'Reviewed pass','pass')}
     </div>`;
  };
  const savedQa=qaStatusOf(board);
@@ -261,7 +261,7 @@ function render({preserveSearch=false}={}){
  const stepsHtml=`<ol class="rc-checklist" aria-label="Setup checklist">${steps.map(s=>`<li class="rc-check-item is-${s.state}"><span class="rc-check-mark" aria-hidden="true"></span><div class="rc-check-head"><span class="rc-check-title">${esc(s.title)}</span><span class="rc-check-state">${STEP_WORDS[s.state]}</span></div><span class="rc-check-status">${esc(s.status)}</span>${stepAction(s)}</li>`).join('')}</ol>`;
  // One primary action: the first ticket that needs attention, otherwise the first ticket.
  // While the first-time card is shown, its "Save preview" is the primary action instead.
- const byNeed=scopedRows.map((r,i)=>[r,i]).filter(([r])=>boardState(r)!=='VERIFIED_PASSED').sort((a,b)=>rank(a[0])-rank(b[0])||(a[0].jiraStatus===savedQa?0:1)-(b[0].jiraStatus===savedQa?0:1)||a[1]-b[1]).map(x=>x[0]);
+ const byNeed=activeScopeRows.map((r,i)=>[r,i]).filter(([r])=>boardState(r)!=='VERIFIED_PASSED').sort((a,b)=>rank(a[0])-rank(b[0])||(a[0].jiraStatus===savedQa?0:1)-(b[0].jiraStatus===savedQa?0:1)||a[1]-b[1]).map(x=>x[0]);
  const first=attention[0]??byNeed[0]??null;
  const firstAct=first?rowNextAction(first,{qaStatus:savedQa,qaMissing:board.qaStatusInProject===false}):null;
  const firstPriorityReason=first?(()=>{
@@ -585,7 +585,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   const start=(pageNum-1)*PAGE_SIZE,visible=list.slice(start,start+PAGE_SIZE);
   if(!list.length)return `<div class="rc-empty-board"><p class="muted">No tickets match this filter.</p>${filter!=='ALL'||qaOnly||openOnly||scoped||searchQuery?'<button id="reset-filters">Reset filters</button>':''}</div>`;
   const pager=totalPages>1?`<div class="rc-pager" role="navigation" aria-label="Ticket pages"><span class="muted">Showing ${start+1}\u2013${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}</span><div class="actions"><button type="button" id="page-prev" ${pageNum<=1?'disabled':''}>Previous</button><span class="muted">Page ${pageNum} of ${totalPages}</span><button type="button" id="page-next" ${pageNum>=totalPages?'disabled':''}>Next</button></div></div>`:'';
-  return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Status</th><th scope="col">Next action</th><th scope="col">Latest result</th></tr></thead><tbody>
+  return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Review status</th><th scope="col">Next action</th></tr></thead><tbody>
    ${visible.map(r=>{const bm=rowBadge(r),version=r.checksVersion??r.revision,inQa=!qaMissing&&r.jiraStatus===savedQa,act=rowNextAction(r,{qaStatus:savedQa,qaMissing}),nextAct=nextActionForRow(r,{qaStatus:savedQa,qaMissing});
     const gaps=Number(r.detectedGapCount??0)||Number(r.notCoveredCount??0)||0;
     const subParts=r.loadError
@@ -596,7 +596,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     const latestHtml=r.loadError
      ?`<span class="rc-result-main">${esc(r.lastKnownSummary?`Last loaded: ${resultSummary(r.lastKnownSummary)}`:'Couldn’t load saved checks or results')}</span><span class="rc-version">${esc(r.lastKnownBadge?`${r.lastKnownBadge} · Refresh to try again`:'Refresh to try again')}</span>`
      :r.bucket==='RUNNING'?`<span class="rc-result-main">${r.executionPhase==='QUEUED'?'Waiting for your runner':r.executionPhase==='EXECUTING'?'Your runner is executing the checks':'Browser check in progress'}</span>${r.latestSummary?`<span class="rc-version">Previous result: ${esc(resultSummary(r.latestSummary))}</span>`:''}`
-     :r.latestSummary?`<span class="rc-result-main">${esc(resultSummary(r.latestSummary))}</span><span class="rc-version">${esc([r.approvalLapsed?(r.approvalMoved?'Run settings changed since pass':'Approval expired · pass kept'):'',r.latestMode==='FORGE_INSTANT_PREVIEW'?'Quick page check':'',r.latestAt?shortWhen(r.latestAt):''].filter(Boolean).join(' · '))}</span>`:runBlocker?`<span class="rc-result-main">${esc(runBlocker.boardDetailMain)}</span><span class="rc-version">${esc(runBlocker.boardDetailSub)}</span>`:r.sameBuildTested&&r.repeatBuild?`<span class="rc-result-main">Tested on build ${esc(r.repeatBuild)}</span><span class="rc-version">Ready to rerun or test a new build</span>`:`<span class="muted">${r.criteriaCount?'Not run yet':'—'}</span>`;
+     :r.latestSummary?`<span class="rc-result-main">${esc(resultSummary(r.latestSummary))}</span><span class="rc-version">${esc([r.latestMode==='FORGE_INSTANT_PREVIEW'?'Quick page check':'',r.latestAt?shortWhen(r.latestAt):''].filter(Boolean).join(' · '))}</span>`:r.sameBuildTested&&r.repeatBuild?`<span class="rc-result-main">Tested on build ${esc(r.repeatBuild)}</span><span class="rc-version">Ready to rerun or test a new build</span>`:`<span class="muted">${r.criteriaCount?'Not run yet':'—'}</span>`;
     const nextActionCell=act.kind==='in_app'
      ?(act.action==='refresh'
       ?`<button type="button" class="rc-row-action" data-row-refresh="true" title="${esc(act.title)}">${esc(nextAct)} ↻</button>`
@@ -607,9 +607,12 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     return `<tr class="rc-row-clickable" data-row-issue="${esc(r.key)}">
      <td><div class="rc-ticket"><button class="link issue-link" data-issue="${esc(r.key)}">${esc(r.key)}</button><div class="rc-ticket-body"><span class="rc-ticket-title" title="${esc(r.title)}">${esc(r.title)}</span><span class="rc-row-sub">${esc(subParts.join(' · '))}</span></div></div></td>
      <td data-label="Jira status"><span class="pill ${inQa?'pill-qa':'pill-neutral'}" title="${esc(statusTip)}">${inQa?'<span class="rc-qa-dot" aria-hidden="true"></span>':''}${esc(r.jiraStatus)}</span></td>
-     <td data-label="Status"><div class="rc-cell">${pill(bm.label,bm.tone)}</div></td>
+     <td data-label="Review status"><dl class="rc-readiness-facts" aria-label="${esc(r.key)} review status">
+      <div><dt>Checks</dt><dd>${latestHtml}</dd></div>
+      <div><dt>Coverage</dt><dd>${esc(r.loadError?'Unavailable':gaps?plural(gaps,'gap'):r.examplesOnly?'Demo only':r.coverage==='REVIEWED'?'Confirmed':r.criteriaCount?'Not confirmed':'No checks')}</dd></div>
+      <div><dt>Approval</dt><dd>${esc(r.loadError?'Unavailable':r.approvalMoved?'Settings changed':r.approvalLapsed?'Expired':r.reviewStatus==='STALE'?'Out of date':r.reviewStatus==='APPROVED'?'Current':r.criteriaCount?'Needed':'Not started')}</dd></div>
+     </dl></td>
      <td data-label="Next action">${nextActionCell}</td>
-     <td data-label="Latest result"><div class="rc-cell"><div class="rc-result-stack">${latestHtml}</div><span class="rc-row-open" aria-hidden="true">Open →</span></div></td>
     </tr>`;}).join('')}
   </tbody></table></div>${pager}`;
  };
@@ -623,7 +626,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
      <div class="rc-brand">${pill(head.pill[0],head.pill[1])}${scopeSummary?pill(scopeSummary,'info'):''}<span class="muted">${countLine} · Updates automatically · Updated ${esc(when(board.generatedAt))}</span></div>
-     <h1>${esc(head.title)}</h1><p class="muted">A current reviewed pass requires passed checks, confirmed requirement coverage and valid approval. Historical passes remain in each ticket.</p>
+     <h1>${esc(head.title)}</h1><p class="muted">Reviewed pass = checks passed + coverage confirmed + approval current. Previous results remain available when approval expires.</p>
      ${heroNote(rc,openOnly)?`<p class="rc-sub">${esc(heroNote(rc,openOnly))}</p>`:''}
     </div>
     <div class="rc-hero-right">

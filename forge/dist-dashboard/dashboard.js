@@ -6132,6 +6132,79 @@ var require_out3 = __commonJS({
   }
 });
 
+// forge/src/shared/workflow-recording.mjs
+var workflowRecording = [
+  {
+    "run": 32,
+    "requestedAt": "2026-12-11T17:50:56.580Z",
+    "allowanceCost": 0,
+    "result": {
+      "completedAt": "2026-12-11T17:51:29.886Z",
+      "counts": {
+        "failed": 1,
+        "passed": 5,
+        "total": 6
+      },
+      "evidence": [
+        'PASSED: See "Signed in as demo reviewer". [observation 0] Signed in as demo reviewer',
+        'PASSED: From "1 open request", click "Open RC-42", then see "Request RC-42". [observation 1] Request RC-42',
+        'PASSED: From "Request RC-42", fill "Resolution note" with "Replacement sent", then see "Draft: Replacement sent". [observation 2] Draft: Replacement sent',
+        'FAILED: From "Draft: Replacement sent", click "Resolve request", then see "Status: Resolved". [observation 3] After click "Resolve request", "Status: Resolved" was not shown [[hidden]]',
+        "PASSED: No console errors. [observation 3] 0 console or page errors",
+        "PASSED: No failed requests. [observation 3] 0 failed HTTP requests"
+      ],
+      "missionVersion": "f7f057792765065b8c62d58f207d5bcc40f257ac1d430fac5c3bb82a550ca53b",
+      "provenance": "DETERMINISTIC",
+      "steps": [
+        "Opened the target page",
+        "Used the saved sign-in session",
+        "Clicked \u201COpen RC-42\u201D",
+        "Typed \u201CReplacement sent\u201D into \u201CResolution note\u201D",
+        "Clicked \u201CResolve request\u201D",
+        "Submitted a form to /api/resolve",
+        "Read the page 4 times, before and after each action"
+      ],
+      "verdict": "FAILED"
+    }
+  },
+  {
+    "run": 33,
+    "requestedAt": "2026-12-11T17:52:25.882Z",
+    "allowanceCost": 0,
+    "result": {
+      "completedAt": "2026-12-11T17:52:52.722Z",
+      "counts": {
+        "failed": 0,
+        "passed": 6,
+        "total": 6
+      },
+      "evidence": [
+        'PASSED: See "Signed in as demo reviewer". [observation 0] Signed in as demo reviewer',
+        'PASSED: From "1 open request", click "Open RC-42", then see "Request RC-42". [observation 1] Request RC-42',
+        'PASSED: From "Request RC-42", fill "Resolution note" with "Replacement sent", then see "Draft: Replacement sent". [observation 2] Draft: Replacement sent',
+        'PASSED: From "Draft: Replacement sent", click "Resolve request", then see "Status: Resolved". [observation 3] Status: Resolved',
+        "PASSED: No console errors. [observation 3] 0 console or page errors",
+        "PASSED: No failed requests. [observation 3] 0 failed HTTP requests"
+      ],
+      "missionVersion": "f7f057792765065b8c62d58f207d5bcc40f257ac1d430fac5c3bb82a550ca53b",
+      "provenance": "DETERMINISTIC",
+      "steps": [
+        "Opened the target page",
+        "Used the saved sign-in session",
+        "Clicked \u201COpen RC-42\u201D",
+        "Typed \u201CReplacement sent\u201D into \u201CResolution note\u201D",
+        "Clicked \u201CResolve request\u201D",
+        "Submitted a form to /api/resolve",
+        "Read the page 4 times, before and after each action"
+      ],
+      "verdict": "PASSED"
+    }
+  }
+];
+
+// forge/src/shared/evidence-language.mjs
+var readableEvidence = (value) => String(value ?? "").replace(/\[+hidden\]+/g, "[private text omitted]");
+
 // forge/src/review/check-shapes.mjs
 var CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE", "URL_CONTAINS", "CLICK_THEN_URL", "NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"];
 var ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
@@ -6384,18 +6457,23 @@ function dialogShell(title) {
   return dialog;
 }
 function openWorkflowExample() {
-  const dialog = dialogShell("A support request that did not resolve");
+  const dialog = dialogShell("Catch the failure. Prove the repair.");
+  dialog.classList.add("rc-workflow-demo");
+  const esc3 = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const content = document.createElement("div");
-  content.innerHTML = `<p><strong>Recorded synthetic pilot \xB7 11 December 2026.</strong> This example is separate from your project's tickets and readiness. Opening it starts no run.</p>
- <p>A support agent enters a resolution note and clicks Resolve request. The business risk: the request remains open even though the agent thinks the work is finished.</p>
- <table><thead><tr><th>Scenario</th><th>Observed result in Jira</th></tr></thead><tbody>
- <tr><td>Broken resolution</td><td>5 of 6 checks passed. \u201CStatus: Resolved\u201D never appeared.</td></tr>
- <tr><td>Repaired application, same checks</td><td>6 of 6 checks passed.</td></tr>
- <tr><td>Expired saved sign-in</td><td>Not confirmed; refresh the local session. Not classified as an application failure.</td></tr>
- <tr><td>Refreshed session</td><td>6 of 6 checks passed again.</td></tr></tbody></table>
- <p>This authenticated dynamic app ran on a customer-managed runner with zero AI calls and no hosted allowance consumption. The pilot reused an existing pairing. It does not measure fresh-install effort or customer ROI.</p>
- <p><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce the synthetic workflow locally</a> \xB7 <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your own staging app</a> \xB7 <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/PILOT.md" target="_blank" rel="noopener noreferrer">Measure a customer pilot</a></p>
- <p>For a live demonstration, use a dedicated staging project with a QA status such as Ready for QA. Show the failed and repaired evidence side by side; keep installation-test tickets outside that demonstration.</p>`;
+  content.innerHTML = `<p class="rc-demo-label">Recorded synthetic pilot \xB7 11 December 2026 \xB7 No run starts here</p>
+ <p class="rc-demo-intro">A support agent clicks <strong>Resolve request</strong>. The request must actually become resolved.</p>
+ <div class="rc-demo-comparison">${workflowRecording.map((run, i) => `<section class="rc-demo-evidence ${i ? "is-pass" : "is-fail"}" aria-label="${i ? "After repair" : "Before repair"}">
+ <p class="rc-demo-label">${i ? "2 \xB7 After repair" : "1 \xB7 Before repair"} \xB7 Run ${run.run}</p>
+ <h3>${run.result.counts.passed} of ${run.result.counts.total} checks passed</h3>
+ <p class="rc-demo-verdict">${i ? "The request resolved" : "The request did not resolve"}</p>
+ <dl><dt>Action</dt><dd>Click \u201CResolve request\u201D</dd><dt>Expected</dt><dd>Status: Resolved</dd><dt>Recorded observation</dt><dd><blockquote>${esc3(readableEvidence(run.result.evidence[3].split("[observation 3] ")[1]))}</blockquote></dd></dl>
+ <details><summary>Inspect run ${run.run} evidence</summary><p>Recorded ${esc3(run.requestedAt)} \xB7 Deterministic browser \xB7 ${run.allowanceCost} hosted runs used</p><ol>${run.result.evidence.map((e) => `<li>${esc3(readableEvidence(e))}</li>`).join("")}</ol><details><summary>Browser actions</summary><ol>${run.result.steps.map((e) => `<li>${esc3(e)}</li>`).join("")}</ol></details></details>
+ </section>`).join("")}</div>
+ <p class="rc-demo-proof"><strong>Same six checks. Same check-version identifier.</strong> Only the application was repaired between these recorded runs. These are recorded text observations, not screenshots or a live replay.</p>
+ <details class="rc-demo-secondary"><summary>What happens when sign-in expires?</summary><p>The separate session-expiry rehearsal returned <strong>Not confirmed</strong>. Refreshing the local session restored a six-check pass without pairing again. This is a setup problem, not proof of an application defect.</p></details>
+ <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
+ <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div>`;
   const close = document.createElement("button");
   close.textContent = "Back to project";
   close.onclick = () => dialog.close();
@@ -6737,9 +6815,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.45.0";
+var UI_VERSION = "9.46.0";
 function uiBuildId() {
-  const hash = "3d86dd94" ? "3d86dd94" : "dev";
+  const hash = "022d6495" ? "022d6495" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -6911,7 +6989,7 @@ var board = null;
 var loadFailure = null;
 var filter = "ALL";
 var qaOnly = false;
-var openOnly = false;
+var openOnly = true;
 var sprintFilter = "ALL";
 var versionFilter = "ALL";
 var searchQuery = "";
@@ -6958,7 +7036,7 @@ function tabForFocus(id) {
   return "checklist";
 }
 var BUCKET_META = {
-  VERIFIED_PASSED: { label: "Passed", tone: "pass" },
+  VERIFIED_PASSED: { label: "Reviewed pass", tone: "pass" },
   PARTIAL_PASS: { label: "Coverage gaps", tone: "warn" },
   UNREVIEWED_PASS: { label: "Coverage unreviewed", tone: "warn" },
   NEW_BUILD_AND_APPROVE: { label: "New build + approve", tone: "warn" },
@@ -7015,7 +7093,7 @@ function confidenceOf(c) {
 }
 function headline(board2, r = board2.counts, total = board2.counts.total, confidence = board2.shipConfidence) {
   const partial = r.partialPassed ?? 0, unreviewed = r.unreviewedPassed ?? 0, bothBlock = r.newBuildAndApprove ?? 0, lapsed = r.lapsedPassed ?? 0, err = r.loadError ?? 0;
-  const passed = r.total ? `${r.verifiedPassed} of ${plural(r.total, "open ticket")} ${r.total === 1 ? "has" : "have"} a current reviewed pass` : "No open tickets to check";
+  const passed = r.total ? `Reviewed pass: ${r.verifiedPassed} of ${plural(r.total, "open ticket")}` : "No open tickets to check";
   const partialPill = r.verifiedPassed === 0 && partial > 0 && unreviewed === 0 ? ["Coverage gaps", "warn"] : r.verifiedPassed === 0 && unreviewed > 0 && partial === 0 ? ["Coverage unreviewed", "warn"] : r.verifiedPassed === 0 && (partial > 0 || unreviewed > 0) ? ["Coverage incomplete", "warn"] : err > 0 ? ["Incomplete data", "warn"] : ["In progress", "info"];
   const unverifiedPill = err > 0 ? ["Incomplete data", "warn"] : bothBlock > 0 ? ["New build + approve", "warn"] : partial > 0 ? ["Coverage gaps", "warn"] : lapsed > 0 ? ["Approval expired", "warn"] : ["0 ready", "neutral"];
   return {
@@ -7033,7 +7111,7 @@ function healthBarHtml(c) {
   if (!c.total) return "";
   const notRun = (c.approvedPendingCheck ?? 0) + (c.needsBrowser ?? 0), waiting = c.waitingNewBuild ?? 0, bothBlock = c.newBuildAndApprove ?? 0, partial = c.partialPassed ?? 0, unreviewed = c.unreviewedPassed ?? 0, lapsed = c.lapsedPassed ?? 0, err = c.loadError ?? 0, needsApproval = Math.max(0, (c.awaitingApproval ?? 0) - lapsed);
   const segs = [
-    { key: "VERIFIED_PASSED", n: c.verifiedPassed, cls: "rc-seg-pass", label: "Passed" },
+    { key: "VERIFIED_PASSED", n: c.verifiedPassed, cls: "rc-seg-pass", label: "Reviewed pass" },
     { key: "PARTIAL_PASS", n: partial, cls: "rc-seg-partial", label: "Coverage gaps" },
     { key: "UNREVIEWED_PASS", n: unreviewed, cls: "rc-seg-unreviewed", label: "Coverage unreviewed" },
     { key: "RUNNING", n: c.running ?? 0, cls: "rc-seg-info", label: "Running" },
@@ -7093,7 +7171,6 @@ function render({ preserveSearch = false } = {}) {
   const scopedRows = board.rows.filter((r) => sprintFilter === "ALL" || r.sprint === sprintFilter).filter((r) => versionFilter === "ALL" || Array.isArray(r.fixVersions) && r.fixVersions.includes(versionFilter));
   const openScoped = scopedRows.filter((r) => r.done !== true);
   const doneScopedCount = scopedRows.length - openScoped.length;
-  if (openOnly && !doneScopedCount) openOnly = false;
   const activeScopeRows = openOnly ? openScoped : scopedRows;
   const rawCounts = scoped || openOnly ? countsFromRows(activeScopeRows) : board.counts;
   const openScopedCounts = scoped ? countsFromRows(openScoped) : null;
@@ -7118,7 +7195,7 @@ function render({ preserveSearch = false } = {}) {
      ${count("WAITING_NEW_BUILD", c.waitingNewBuild ?? 0, "New build needed", "info")}
      ${count("UNREVIEWED_PASS", c.unreviewedPassed ?? 0, "Coverage unreviewed", "warn")}
      ${count("NOT_STARTED", c.notStarted, "No checks", "")}
-     ${count("VERIFIED_PASSED", c.verifiedPassed, "Passed", "pass")}
+     ${count("VERIFIED_PASSED", c.verifiedPassed, "Reviewed pass", "pass")}
     </div>`;
   };
   const savedQa = qaStatusOf(board);
@@ -7156,7 +7233,7 @@ function render({ preserveSearch = false } = {}) {
   const STEP_WORDS = { done: "Done", todo: "To do", attention: "Needs attention", optional: "Optional" };
   const stepAction = (s) => !s.action ? "" : s.go?.issue ? `<button class="link rc-step-action" data-issue="${esc2(s.go.issue)}">${esc2(s.action)}</button>` : s.go?.focus ? `<button class="link rc-step-action" data-step-focus="${esc2(s.go.focus)}">${esc2(s.action)}</button>` : `<span class="rc-step-action">${esc2(s.action)}</span>`;
   const stepsHtml = `<ol class="rc-checklist" aria-label="Setup checklist">${steps2.map((s) => `<li class="rc-check-item is-${s.state}"><span class="rc-check-mark" aria-hidden="true"></span><div class="rc-check-head"><span class="rc-check-title">${esc2(s.title)}</span><span class="rc-check-state">${STEP_WORDS[s.state]}</span></div><span class="rc-check-status">${esc2(s.status)}</span>${stepAction(s)}</li>`).join("")}</ol>`;
-  const byNeed = scopedRows.map((r, i) => [r, i]).filter(([r]) => boardState(r) !== "VERIFIED_PASSED").sort((a, b) => rank(a[0]) - rank(b[0]) || (a[0].jiraStatus === savedQa ? 0 : 1) - (b[0].jiraStatus === savedQa ? 0 : 1) || a[1] - b[1]).map((x) => x[0]);
+  const byNeed = activeScopeRows.map((r, i) => [r, i]).filter(([r]) => boardState(r) !== "VERIFIED_PASSED").sort((a, b) => rank(a[0]) - rank(b[0]) || (a[0].jiraStatus === savedQa ? 0 : 1) - (b[0].jiraStatus === savedQa ? 0 : 1) || a[1] - b[1]).map((x) => x[0]);
   const first = attention[0] ?? byNeed[0] ?? null;
   const firstAct = first ? rowNextAction(first, { qaStatus: savedQa, qaMissing: board.qaStatusInProject === false }) : null;
   const firstPriorityReason = first ? (() => {
@@ -7458,21 +7535,24 @@ function render({ preserveSearch = false } = {}) {
     const start = (pageNum - 1) * PAGE_SIZE, visible = list.slice(start, start + PAGE_SIZE);
     if (!list.length) return `<div class="rc-empty-board"><p class="muted">No tickets match this filter.</p>${filter !== "ALL" || qaOnly || openOnly || scoped || searchQuery ? '<button id="reset-filters">Reset filters</button>' : ""}</div>`;
     const pager = totalPages > 1 ? `<div class="rc-pager" role="navigation" aria-label="Ticket pages"><span class="muted">Showing ${start + 1}\u2013${Math.min(start + PAGE_SIZE, list.length)} of ${list.length}</span><div class="actions"><button type="button" id="page-prev" ${pageNum <= 1 ? "disabled" : ""}>Previous</button><span class="muted">Page ${pageNum} of ${totalPages}</span><button type="button" id="page-next" ${pageNum >= totalPages ? "disabled" : ""}>Next</button></div></div>` : "";
-    return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Status</th><th scope="col">Next action</th><th scope="col">Latest result</th></tr></thead><tbody>
+    return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Review status</th><th scope="col">Next action</th></tr></thead><tbody>
    ${visible.map((r) => {
       const bm = rowBadge(r), version = r.checksVersion ?? r.revision, inQa = !qaMissing && r.jiraStatus === savedQa, act = rowNextAction(r, { qaStatus: savedQa, qaMissing }), nextAct = nextActionForRow(r, { qaStatus: savedQa, qaMissing });
       const gaps = Number(r.detectedGapCount ?? 0) || Number(r.notCoveredCount ?? 0) || 0;
       const subParts = r.loadError ? [r.assignee && r.assignee !== "Unassigned" ? r.assignee : "Unassigned", r.criteriaCount ? `${plural(r.criteriaCount, "check")}${version ? ` \xB7 v${version}` : ""}` : r.lastKnownCriteriaCount ? `Last loaded: ${plural(r.lastKnownCriteriaCount, "check")}` : "Saved data could not be read", "Checks were not deleted", r.sprint || "", ...Array.isArray(r.fixVersions) ? r.fixVersions.map((v) => `Release ${v}`) : []].filter(Boolean) : [r.assignee && r.assignee !== "Unassigned" ? r.assignee : "Unassigned", r.done ? "Done in Jira" : "", r.criteriaCount ? `${plural(r.criteriaCount, "check")}${version ? ` \xB7 v${version}` : ""}` : "No checks yet", gaps > 0 ? gaps === 1 ? "1 coverage gap" : `${gaps} coverage gaps` : r.examplesOnly ? "Demo store checks only" : r.coverage === "UNKNOWN" ? "Coverage not confirmed" : "", r.sprint || "", ...Array.isArray(r.fixVersions) ? r.fixVersions.map((v) => `Release ${v}`) : []].filter(Boolean);
       const statusTip = inQa ? "Matches QA status: eligible for browser runs" : qaMissing ? "No QA status is set for this project. Choose an existing status in Setup." : "Move to " + savedQa + " to run checks";
       const runBlocker = r.awaitingNewBuild || !r.latestSummary && r.approvalLapsed ? orderedRunBlockers({ awaitingNewBuild: r.awaitingNewBuild === true, repeatBuild: r.repeatBuild || "", expired: r.approvalLapsed === true, moved: r.approvalMoved === true, expiryHours: savedExpiry }) : null;
-      const latestHtml = r.loadError ? `<span class="rc-result-main">${esc2(r.lastKnownSummary ? `Last loaded: ${resultSummary(r.lastKnownSummary)}` : "Couldn\u2019t load saved checks or results")}</span><span class="rc-version">${esc2(r.lastKnownBadge ? `${r.lastKnownBadge} \xB7 Refresh to try again` : "Refresh to try again")}</span>` : r.bucket === "RUNNING" ? `<span class="rc-result-main">${r.executionPhase === "QUEUED" ? "Waiting for your runner" : r.executionPhase === "EXECUTING" ? "Your runner is executing the checks" : "Browser check in progress"}</span>${r.latestSummary ? `<span class="rc-version">Previous result: ${esc2(resultSummary(r.latestSummary))}</span>` : ""}` : r.latestSummary ? `<span class="rc-result-main">${esc2(resultSummary(r.latestSummary))}</span><span class="rc-version">${esc2([r.approvalLapsed ? r.approvalMoved ? "Run settings changed since pass" : "Approval expired \xB7 pass kept" : "", r.latestMode === "FORGE_INSTANT_PREVIEW" ? "Quick page check" : "", r.latestAt ? shortWhen(r.latestAt) : ""].filter(Boolean).join(" \xB7 "))}</span>` : runBlocker ? `<span class="rc-result-main">${esc2(runBlocker.boardDetailMain)}</span><span class="rc-version">${esc2(runBlocker.boardDetailSub)}</span>` : r.sameBuildTested && r.repeatBuild ? `<span class="rc-result-main">Tested on build ${esc2(r.repeatBuild)}</span><span class="rc-version">Ready to rerun or test a new build</span>` : `<span class="muted">${r.criteriaCount ? "Not run yet" : "\u2014"}</span>`;
+      const latestHtml = r.loadError ? `<span class="rc-result-main">${esc2(r.lastKnownSummary ? `Last loaded: ${resultSummary(r.lastKnownSummary)}` : "Couldn\u2019t load saved checks or results")}</span><span class="rc-version">${esc2(r.lastKnownBadge ? `${r.lastKnownBadge} \xB7 Refresh to try again` : "Refresh to try again")}</span>` : r.bucket === "RUNNING" ? `<span class="rc-result-main">${r.executionPhase === "QUEUED" ? "Waiting for your runner" : r.executionPhase === "EXECUTING" ? "Your runner is executing the checks" : "Browser check in progress"}</span>${r.latestSummary ? `<span class="rc-version">Previous result: ${esc2(resultSummary(r.latestSummary))}</span>` : ""}` : r.latestSummary ? `<span class="rc-result-main">${esc2(resultSummary(r.latestSummary))}</span><span class="rc-version">${esc2([r.latestMode === "FORGE_INSTANT_PREVIEW" ? "Quick page check" : "", r.latestAt ? shortWhen(r.latestAt) : ""].filter(Boolean).join(" \xB7 "))}</span>` : r.sameBuildTested && r.repeatBuild ? `<span class="rc-result-main">Tested on build ${esc2(r.repeatBuild)}</span><span class="rc-version">Ready to rerun or test a new build</span>` : `<span class="muted">${r.criteriaCount ? "Not run yet" : "\u2014"}</span>`;
       const nextActionCell = act.kind === "in_app" ? act.action === "refresh" ? `<button type="button" class="rc-row-action" data-row-refresh="true" title="${esc2(act.title)}">${esc2(nextAct)} \u21BB</button>` : `<button type="button" class="rc-row-action" data-issue="${esc2(r.key)}" title="${esc2(act.title)}">${esc2(nextAct)} \u2192</button>` : act.kind === "external" ? `<div class="rc-ext-act" title="${esc2(act.title)}"><span class="rc-dep-tag">${esc2(act.dependency)}</span><span class="rc-next-act">${esc2(nextAct)}</span></div>` : `<span class="rc-next-done">${esc2(nextAct)}</span>`;
       return `<tr class="rc-row-clickable" data-row-issue="${esc2(r.key)}">
      <td><div class="rc-ticket"><button class="link issue-link" data-issue="${esc2(r.key)}">${esc2(r.key)}</button><div class="rc-ticket-body"><span class="rc-ticket-title" title="${esc2(r.title)}">${esc2(r.title)}</span><span class="rc-row-sub">${esc2(subParts.join(" \xB7 "))}</span></div></div></td>
      <td data-label="Jira status"><span class="pill ${inQa ? "pill-qa" : "pill-neutral"}" title="${esc2(statusTip)}">${inQa ? '<span class="rc-qa-dot" aria-hidden="true"></span>' : ""}${esc2(r.jiraStatus)}</span></td>
-     <td data-label="Status"><div class="rc-cell">${pill2(bm.label, bm.tone)}</div></td>
+     <td data-label="Review status"><dl class="rc-readiness-facts" aria-label="${esc2(r.key)} review status">
+      <div><dt>Checks</dt><dd>${latestHtml}</dd></div>
+      <div><dt>Coverage</dt><dd>${esc2(r.loadError ? "Unavailable" : gaps ? plural(gaps, "gap") : r.examplesOnly ? "Demo only" : r.coverage === "REVIEWED" ? "Confirmed" : r.criteriaCount ? "Not confirmed" : "No checks")}</dd></div>
+      <div><dt>Approval</dt><dd>${esc2(r.loadError ? "Unavailable" : r.approvalMoved ? "Settings changed" : r.approvalLapsed ? "Expired" : r.reviewStatus === "STALE" ? "Out of date" : r.reviewStatus === "APPROVED" ? "Current" : r.criteriaCount ? "Needed" : "Not started")}</dd></div>
+     </dl></td>
      <td data-label="Next action">${nextActionCell}</td>
-     <td data-label="Latest result"><div class="rc-cell"><div class="rc-result-stack">${latestHtml}</div><span class="rc-row-open" aria-hidden="true">Open \u2192</span></div></td>
     </tr>`;
     }).join("")}
   </tbody></table></div>${pager}`;
@@ -7486,7 +7566,7 @@ function render({ preserveSearch = false } = {}) {
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
      <div class="rc-brand">${pill2(head.pill[0], head.pill[1])}${scopeSummary ? pill2(scopeSummary, "info") : ""}<span class="muted">${countLine} \xB7 Updates automatically \xB7 Updated ${esc2(when(board.generatedAt))}</span></div>
-     <h1>${esc2(head.title)}</h1><p class="muted">A current reviewed pass requires passed checks, confirmed requirement coverage and valid approval. Historical passes remain in each ticket.</p>
+     <h1>${esc2(head.title)}</h1><p class="muted">Reviewed pass = checks passed + coverage confirmed + approval current. Previous results remain available when approval expires.</p>
      ${heroNote(rc, openOnly) ? `<p class="rc-sub">${esc2(heroNote(rc, openOnly))}</p>` : ""}
     </div>
     <div class="rc-hero-right">

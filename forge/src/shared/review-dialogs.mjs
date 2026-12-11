@@ -1,3 +1,4 @@
+import {workflowRecording} from './workflow-recording.mjs';
 import {readableEvidence} from './evidence-language.mjs';
 import {resultSummary} from '../execution/presentation.mjs';
 import {replayFrames} from '../execution/replay.mjs';
@@ -47,18 +48,23 @@ export function openEvidenceDialog(run,esc,when){
 }
 
 export function openWorkflowExample(){
- const dialog=dialogShell('A support request that did not resolve');
+ const dialog=dialogShell('Catch the failure. Prove the repair.');
+ dialog.classList.add('rc-workflow-demo');
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const content=document.createElement('div');
- content.innerHTML=`<p><strong>Recorded synthetic pilot · 11 December 2026.</strong> This example is separate from your project's tickets and readiness. Opening it starts no run.</p>
- <p>A support agent enters a resolution note and clicks Resolve request. The business risk: the request remains open even though the agent thinks the work is finished.</p>
- <table><thead><tr><th>Scenario</th><th>Observed result in Jira</th></tr></thead><tbody>
- <tr><td>Broken resolution</td><td>5 of 6 checks passed. “Status: Resolved” never appeared.</td></tr>
- <tr><td>Repaired application, same checks</td><td>6 of 6 checks passed.</td></tr>
- <tr><td>Expired saved sign-in</td><td>Not confirmed; refresh the local session. Not classified as an application failure.</td></tr>
- <tr><td>Refreshed session</td><td>6 of 6 checks passed again.</td></tr></tbody></table>
- <p>This authenticated dynamic app ran on a customer-managed runner with zero AI calls and no hosted allowance consumption. The pilot reused an existing pairing. It does not measure fresh-install effort or customer ROI.</p>
- <p><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce the synthetic workflow locally</a> · <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your own staging app</a> · <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/PILOT.md" target="_blank" rel="noopener noreferrer">Measure a customer pilot</a></p>
- <p>For a live demonstration, use a dedicated staging project with a QA status such as Ready for QA. Show the failed and repaired evidence side by side; keep installation-test tickets outside that demonstration.</p>`;
+ content.innerHTML=`<p class="rc-demo-label">Recorded synthetic pilot · 11 December 2026 · No run starts here</p>
+ <p class="rc-demo-intro">A support agent clicks <strong>Resolve request</strong>. The request must actually become resolved.</p>
+ <div class="rc-demo-comparison">${workflowRecording.map((run,i)=>`<section class="rc-demo-evidence ${i?'is-pass':'is-fail'}" aria-label="${i?'After repair':'Before repair'}">
+ <p class="rc-demo-label">${i?'2 · After repair':'1 · Before repair'} · Run ${run.run}</p>
+ <h3>${run.result.counts.passed} of ${run.result.counts.total} checks passed</h3>
+ <p class="rc-demo-verdict">${i?'The request resolved':'The request did not resolve'}</p>
+ <dl><dt>Action</dt><dd>Click “Resolve request”</dd><dt>Expected</dt><dd>Status: Resolved</dd><dt>Recorded observation</dt><dd><blockquote>${esc(readableEvidence(run.result.evidence[3].split('[observation 3] ')[1]))}</blockquote></dd></dl>
+ <details><summary>Inspect run ${run.run} evidence</summary><p>Recorded ${esc(run.requestedAt)} · Deterministic browser · ${run.allowanceCost} hosted runs used</p><ol>${run.result.evidence.map(e=>`<li>${esc(readableEvidence(e))}</li>`).join('')}</ol><details><summary>Browser actions</summary><ol>${run.result.steps.map(e=>`<li>${esc(e)}</li>`).join('')}</ol></details></details>
+ </section>`).join('')}</div>
+ <p class="rc-demo-proof"><strong>Same six checks. Same check-version identifier.</strong> Only the application was repaired between these recorded runs. These are recorded text observations, not screenshots or a live replay.</p>
+ <details class="rc-demo-secondary"><summary>What happens when sign-in expires?</summary><p>The separate session-expiry rehearsal returned <strong>Not confirmed</strong>. Refreshing the local session restored a six-check pass without pairing again. This is a setup problem, not proof of an application defect.</p></details>
+ <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
+ <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div>`;
  const close=document.createElement('button');close.textContent='Back to project';close.onclick=()=>dialog.close();
  dialog.append(content,close);dialog.showModal();close.focus();
 }

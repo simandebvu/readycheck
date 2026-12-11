@@ -242,5 +242,10 @@ test('opening a specific coverage gap keeps the action bar visible while focusin
   assert.equal(await frame.locator('#builder-control').inputValue(),'Clear filter');
   const save=await frame.locator('#save').boundingBox();assert.ok(save.y>130&&save.y+save.height<900,'Save stays below the parent sticky header and in view');
   assert.match(await frame.evaluate(()=>document.activeElement.id),/^builder-/);
+  const add=await frame.locator('#builder-add').boundingBox(),workspace=await frame.locator('.rc-editor-workspace').boundingBox();
+  assert.ok(add.y>130&&add.y+add.height<900,'Add is visible in the parent viewport');
+  assert.ok(add.y+add.height<workspace.y+workspace.height,'Add is inside the editor without scrolling');
+  assert.equal(await frame.locator('.rc-builder-guidance').getAttribute('open'),null);
+  assert.equal(await frame.locator('.rc-builder [data-open]').count(),1,'one preview link in builder');
  }finally{await browser.close();}
 });
