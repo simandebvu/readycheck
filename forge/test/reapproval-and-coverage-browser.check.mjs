@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -226,4 +227,20 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
  }finally{
   await browser.close();
  }
+});
+
+
+test('opening a specific coverage gap keeps the action bar visible while focusing its builder',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+  const page=await browser.newPage({viewport:{width:1100,height:900}});
+  page.setDefaultTimeout(5000);
+  const state=makeKan2State();state.issue.description='The catalogue shows "3 products". Clicking "Available only" shows "2 products". Clicking "Clear filter" shows "3 products" again.';
+  await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+  await page.setContent('<header style="position:fixed;top:0;height:130px;z-index:100;background:white">Jira</header><div style="height:500px">Description</div><iframe style="height:2400px;width:850px" src="about:blank"></iframe>');
+  const frame=page.frames()[1];await frame.setContent('<main id="app"></main>');await frame.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});await frame.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await frame.locator('#rc-attention [data-fix-gap]').last().click();
+  assert.equal(await frame.locator('#builder-control').inputValue(),'Clear filter');
+  const save=await frame.locator('#save').boundingBox();assert.ok(save.y>130&&save.y+save.height<900,'Save stays below the parent sticky header and in view');
+  assert.match(await frame.evaluate(()=>document.activeElement.id),/^builder-/);
+ }finally{await browser.close();}
 });

@@ -318,6 +318,17 @@ function runningJob(s){
  return j&&verdictOf(j)==='RUNNING'?j:null;
 }
 
+// Keep the nested editor and its actions in view while moving to a prefilled field.
+function focusBuilderField(id){
+ const workspace=app.querySelector('.rc-editor-workspace'),field=document.getElementById(id);
+ if(!workspace||!field)return;
+ workspace.scrollTop=0;
+ workspace.scrollIntoView({block:'center'});
+ const area=workspace.getBoundingClientRect(),target=field.getBoundingClientRect();
+ if(target.bottom>area.bottom-16)workspace.scrollTop+=target.bottom-area.bottom+16;
+ field.focus({preventScroll:true});
+}
+
 function checkList(criteria){
  return `<ol class="rc-list">${criteria.map((c,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow" title="${esc(c)}">${esc(friendlyCheck(c))}</span>${ownTag(c)}</li>`).join('')}</ol>`;
 }
@@ -1112,8 +1123,7 @@ function render(){
   render();
   if(match){
    const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
-   document.getElementById('rc-from')?.scrollIntoView?.({block:'nearest'});
-   document.getElementById('builder-'+empty)?.focus?.();
+   focusBuilderField('builder-'+empty);
   }
  };
  on('cancel',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes?')){editing=false;dirty=false;ed=null;render();}});
@@ -1259,8 +1269,7 @@ function render(){
   else{ed.kind=missingItem&&/^hides\s+/i.test(missingItem)?'CLICK_THEN_NO_LONGER_SEE':criterionKind(reqText);ed.vals=missingItem?{after:missingItem.replace(/^hides\s+/i,'').trim()}:criterionPrefill(reqText,ed.kind);}
   render();
   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
-  document.getElementById('rc-from')?.scrollIntoView?.({block:'nearest'});
-  document.getElementById('builder-'+empty)?.focus?.();
+  focusBuilderField('builder-'+empty);
  };
  // "Make this a check": the builder opens on the tab the criterion's words suggest, with nothing filled in.
  for(const b of app.querySelectorAll('[data-criterion]'))b.onclick=()=>{
@@ -1268,14 +1277,14 @@ function render(){
   ed.fromCriterion=c.id;prefillBuilderFor(c);render();
   // The first field still empty gets the cursor; quoted words or missing items are already filled in.
   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
-  document.getElementById('rc-from')?.scrollIntoView({block:'nearest'});document.getElementById('builder-'+empty)?.focus();
+  focusBuilderField('builder-'+empty);
  };
  // "Make this a check" on a partially-extracted ticket line: opens builder for the remaining unquoted text.
  for(const b of app.querySelectorAll('[data-partial]'))b.onclick=()=>{
   const p=ed.partial?.find(x=>String(x.id)===b.dataset.partial);if(!p)return;
   ed.fromCriterion=p.id;ed.kind=criterionKind(p.remainder||p.text);ed.vals={};ed.activeField='';ed.builderError='';render();
   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0])[0];
-  document.getElementById('rc-from')?.scrollIntoView({block:'nearest'});document.getElementById('builder-'+empty)?.focus();
+  focusBuilderField('builder-'+empty);
  };
  for(const b of app.querySelectorAll('[data-dismiss-partial]'))b.onclick=()=>{
   const p=ed.partial?.find(x=>String(x.id)===b.dataset.dismissPartial);if(!p)return;
@@ -1291,7 +1300,7 @@ function render(){
   const pre=questionPrefill(q.text);
   ed.fromCriterion=q.id;ed.kind=pre.before||pre.control?'CLICK_THEN_SEE':criterionKind(q.text);ed.vals=ed.kind==='CLICK_THEN_SEE'?{...pre}:{};ed.activeField='';ed.builderError='';render();
   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
-  document.getElementById('rc-from')?.scrollIntoView({block:'nearest'});document.getElementById('builder-'+empty)?.focus();
+  focusBuilderField('builder-'+empty);
  };
  on('criterion-clear',()=>{ed.fromCriterion=null;ed.builderError='';render();(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();});
  // Ticket prose that was not listed comes back here, as the ticket wrote it, so nothing is lost.

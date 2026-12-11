@@ -6737,9 +6737,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.44.0";
+var UI_VERSION = "9.45.0";
 function uiBuildId() {
-  const hash = "b08b7925" ? "b08b7925" : "dev";
+  const hash = "3d86dd94" ? "3d86dd94" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
