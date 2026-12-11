@@ -61,3 +61,24 @@ for(const canConfigure of [true,false])test(`onboarding browser: ${canConfigure?
   assert.equal(network,0);
  }finally{await browser.close();}
 });
+
+test('suite export defaults to current filters and allows an explicit approved-only or wider scope',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(8000);await page.route('**/*',r=>r.abort());
+  const rows=[
+   {key:'APP-1',title:'Current',bucket:'VERIFIED_PASSED',jiraStatus:'QA',reviewStatus:'APPROVED',coverageReviewed:true,criteria:['See "Ready".']},
+   {key:'APP-2',title:'Expired',bucket:'AWAITING_APPROVAL',jiraStatus:'QA',reviewStatus:'APPROVED',approvalLapsed:true,coverageReviewed:true,criteria:['See "Older".']},
+   {key:'APP-3',title:'Unreviewed',bucket:'NOT_STARTED',jiraStatus:'QA',criteria:[]}
+  ];
+  const board={projectKey:'APP',config:{defaultPreviewUrl:'https://fixture.test/',qaStatus:'QA'},permissions:{canConfigure:true},hostedSetup:{state:'CONNECTED_PAUSED'},counts:{...counts,total:3,verifiedPassed:1},rows,blockers:[],generatedAt:new Date().toISOString()};
+  await page.exposeFunction('testInvoke',()=>({ok:true,data:board}));await page.exposeFunction('testOpen',()=>{});
+  await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await page.locator('#board-search').fill('APP-2');await page.locator('#copy-release-suite').click();
+  assert.equal(await page.locator('#export-scope').inputValue(),'VISIBLE');
+  assert.match(await page.locator('#export-code').inputValue(),/APP-2/);assert.doesNotMatch(await page.locator('#export-code').inputValue(),/APP-1:/);
+  await page.locator('#export-scope').selectOption('APPROVED');assert.doesNotMatch(await page.locator('#export-code').inputValue(),/test\(/);
+  await page.locator('#export-scope').selectOption('ALL');const all=await page.locator('#export-code').inputValue();
+  assert.match(all,/APP-1:/);assert.match(all,/APP-2:/);assert.match(all,/Approval: expired/);assert.doesNotMatch(all,/APP-3:/);
+ }finally{await browser.close();}
+});

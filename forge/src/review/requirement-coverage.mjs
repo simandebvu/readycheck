@@ -154,6 +154,7 @@ export function extractObligations(reqText){
  for(const m of text.matchAll(/"([^"\n]{2,80})"/g)){
   const before=text.slice(Math.max(0,m.index-40),m.index);
   if(CONTROL_BEFORE_QUOTE.test(before)||m[1]===impliedControl(text))continue;
+  if(/(?:^|\b)(?:starting\s+)?from\s*$/i.test(before)){add(m[1],'from');continue;}
   const after=text.slice(m.index+m[0].length,m.index+m[0].length+28);
   const isNegAfter=/^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
   add(m[1],isNegAfter?'hide':'see');
@@ -198,6 +199,7 @@ export function extractObligations(reqText){
 
  // 5. Explicit count outcomes like "3 products" or "2 products" when not already captured.
  for(const m of text.matchAll(/\b(\d+\s+(?:products?|items?|results?|orders?|cards?|entries|rows))\b/gi)){
+  if(out.some(o=>o.kind==='from'&&normKey(o.label)===normKey(m[1])))continue;
   add(m[1],'see');
  }
 
@@ -207,6 +209,7 @@ export function extractObligations(reqText){
 // Does one saved check satisfy a specific extracted obligation?
 function checkCoversObligation(parsed,rawCheck,ob,reqIsAction){
  const label=ob.label;
+ if(ob.kind==='from')return Boolean(parsed.from)&&normKey(parsed.from)===normKey(label);
  if(ob.kind==='hide'){
   if(['CLICK_THEN_NO_LONGER_SEE','FILL_THEN_NO_LONGER_SEE','NOT_SEE'].includes(parsed.kind)){
    if(mentions(unquotedNorm(parsed.see),label)||mentions(unquotedNorm(label),parsed.see))return true;

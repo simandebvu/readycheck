@@ -1594,7 +1594,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached. Nothing was started.");
     const reservedAt = now(), day = new Date(reservedAt).toISOString().slice(0, 10);
     if (all.filter((j) => j.location === "OWN_RUNNER" && j.projectKey === projectKey && String(j.startedAt).slice(0, 10) === day).length >= OWN_DAILY_LIMIT) throw Error("Daily limit for your own runner reached. Nothing was started.");
-    const slot = all.length + 1, job = { id: idHash, base, jobKind: "CUSTOMER", location: "OWN_RUNNER", slot, issueId: String(id), issueKey: s.issue.key, projectKey, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", deployment: { url, targetType: "RUNNER_ATTESTED" }, ownRunner: { configRevision: oc.revision, evidencePolicy: oc.evidencePolicy, allowSubmissions: oc.allowSubmissions === true, pairing: runner.pairing }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 18e5 };
+    const slot = all.length + 1, job = { id: idHash, base, jobKind: "CUSTOMER", location: "OWN_RUNNER", slot, requestedBy: actor, allowanceCost: 0, issueId: String(id), issueKey: s.issue.key, projectKey, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", deployment: { url, targetType: "RUNNER_ATTESTED" }, ownRunner: { configRevision: oc.revision, evidencePolicy: oc.evidencePolicy, allowSubmissions: oc.allowSubmissions === true, pairing: runner.pairing }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 18e5 };
     if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
     await assertPrivacyActive(store4);
     await store4.create(key(slot), job);
@@ -1668,7 +1668,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
       if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
       const reservedAt = now(), charged = periodAllowance(await policy2(), counted(all), enabled(), reservedAt);
       if (charged.remaining === 0) throw Error("No runs are left on this Jira site. Nothing was started.");
-      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, ...explicitRerun ? { sameBuildRerun: true } : {}, jobKind: "CUSTOMER", slot, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
+      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, ...explicitRerun ? { sameBuildRerun: true } : {}, jobKind: "CUSTOMER", slot, requestedBy: actor, allowanceCost: 1, ...earlier.length ? { previousRun: earlier.at(-1).slot } : {}, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
       if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
       await assertPrivacyActive(store4);
       await store4.create(key(slot), job);
@@ -1822,6 +1822,13 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
       }
       return { stored: true };
     },
+    async evidence(id, slot) {
+      await assertPrivacyActive(store4);
+      if (!validSlot(slot)) throw Error("Invalid customer job");
+      const j = await store4.get(key(slot));
+      if (!j || j.issueId !== String(id)) throw Error("Run does not belong to this ticket");
+      return present(j, true);
+    },
     async statusPage(id, input = {}) {
       const limit = input.limit ?? 20;
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw Error("Invalid history page size");
@@ -1861,7 +1868,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     const frames = result && withPicture && j.location !== "OWN_RUNNER" ? await framesOf(j.slot) : [];
     const active = !result && now() < j.expiresAt && !gone;
     const claim = active && j.location === "OWN_RUNNER" ? await store4.get(key(j.slot) + ":claimed") : null;
-    return { ...j, ...active && j.location === "OWN_RUNNER" ? { executionPhase: claim ? "EXECUTING" : "QUEUED", claimedAt: claim?.at ?? null } : {}, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames };
+    return { ...j, ...active && j.location === "OWN_RUNNER" ? { executionPhase: claim ? "EXECUTING" : "QUEUED", claimedAt: claim?.at ?? null } : {}, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames, evidenceLoaded: withPicture };
   }
 }
 var import_node_crypto5, NOTHING, PREFLIGHT_MESSAGE;
@@ -3452,6 +3459,15 @@ var aiDraft = createAiDraftService({ store: kvStore, review: service, previewUrl
   return r.json();
 } });
 var resolver = new Resolver();
+resolver.define("review.customerEvidence", async ({ payload, context: context2 }) => {
+  try {
+    const { id } = panelRequest(context2, payload);
+    await service.load(id);
+    return { ok: true, data: await customer.evidence(id, payload?.slot) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
 resolver.define("review.customerHistory", async ({ payload, context: context2 }) => {
   try {
     const { id } = panelRequest(context2, payload);
@@ -4363,6 +4379,10 @@ function extractObligations(reqText) {
   for (const m of text.matchAll(/"([^"\n]{2,80})"/g)) {
     const before = text.slice(Math.max(0, m.index - 40), m.index);
     if (CONTROL_BEFORE_QUOTE.test(before) || m[1] === impliedControl(text)) continue;
+    if (/(?:^|\b)(?:starting\s+)?from\s*$/i.test(before)) {
+      add(m[1], "from");
+      continue;
+    }
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
     const isNegAfter = /^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
     add(m[1], isNegAfter ? "hide" : "see");
@@ -4397,12 +4417,14 @@ function extractObligations(reqText) {
     }
   }
   for (const m of text.matchAll(/\b(\d+\s+(?:products?|items?|results?|orders?|cards?|entries|rows))\b/gi)) {
+    if (out.some((o) => o.kind === "from" && normKey(o.label) === normKey(m[1]))) continue;
     add(m[1], "see");
   }
   return out;
 }
 function checkCoversObligation(parsed, rawCheck, ob, reqIsAction) {
   const label = ob.label;
+  if (ob.kind === "from") return Boolean(parsed.from) && normKey(parsed.from) === normKey(label);
   if (ob.kind === "hide") {
     if (["CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE", "NOT_SEE"].includes(parsed.kind)) {
       if (mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see)) return true;
@@ -5094,6 +5116,10 @@ init_check_shapes();
 init_check_shapes();
 var escJs = (s) => JSON.stringify(String(s ?? ""));
 var escRegex = (s) => String(s ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function actionKey(shape) {
+  if (!shape?.from || !shape.click && !shape.fill) return "";
+  return JSON.stringify([shape.from, shape.click ? "click" : "fill", shape.click || shape.fill, shape.value ?? ""]);
+}
 var safeFileKey = (key) => String(key ?? "ticket").replace(/[^A-Za-z0-9_-]/g, "-").toLowerCase() || "ticket";
 function playwrightSpecFilename(issueKey2) {
   return `readycheck-${safeFileKey(issueKey2)}.spec.ts`;
@@ -5107,7 +5133,9 @@ function exportPlaywrightSpec({ issueKey: issueKey2 = "TICKET", title: title2 = 
   const cleanTitle = String(title2 ?? "").replace(/[\r\n]+/g, " ").trim();
   const testName = [issueKey2, cleanTitle].filter(Boolean).join(": ") || "ReadyCheck verified flow";
   const lines = [
-    `// Generated by ReadyCheck from Jira ${issueKey2}${version ? ` (approved version ${version})` : ""}`,
+    `// Generated by ReadyCheck from Jira ${issueKey2}${version ? ` (saved version ${version})` : ""}`,
+    `// Saved checks only; export does not certify approval, coverage, or release readiness.`,
+    `// Configure test authentication and PREVIEW_URL before running in CI.`,
     `// Run locally or in CI: npx playwright test ${playwrightSpecFilename(issueKey2)}`,
     `import { test, expect } from '@playwright/test';`,
     ``,
@@ -5128,54 +5156,26 @@ function exportPlaywrightSpec({ issueKey: issueKey2 = "TICKET", title: title2 = 
   const clickControl = (control) => `  await page.getByRole('button', { name: ${escJs(control)}, exact: true }).or(page.getByRole('link', { name: ${escJs(control)}, exact: true })).first().click();`;
   const fillField = (field, val) => `  await page.getByLabel(${escJs(field)}).or(page.getByPlaceholder(${escJs(field)})).first().fill(${escJs(val)});`;
   const ordered = [...shapes.filter((x) => !["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(x.shape.kind)), ...shapes.filter((x) => ["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(x.shape.kind))];
-  for (const [idx, { text, shape }] of ordered.entries()) {
+  for (let idx = 0; idx < ordered.length; ) {
+    const first = ordered[idx], key = actionKey(first.shape), group = [first];
+    let next = idx + 1;
+    while (key && next < ordered.length && actionKey(ordered[next].shape) === key) group.push(ordered[next++]);
     lines.push(``);
-    lines.push(`  // Check ${idx + 1}: ${text}`);
-    if (shape.kind === "SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "NOT_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
-    } else if (shape.kind === "URL_CONTAINS") {
-      lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
-    } else if (shape.kind === "CLICK_THEN_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "CLICK_THEN_URL") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
-    } else if (shape.kind === "CLICK_THEN_NO_LONGER_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
-    } else if (shape.kind === "CLICK_THEN_STILL_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "FILL_THEN_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(fillField(shape.fill, shape.value));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "FILL_THEN_NO_LONGER_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(fillField(shape.fill, shape.value));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
-    } else if (shape.kind === "FILL_THEN_STILL_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(fillField(shape.fill, shape.value));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "NO_CONSOLE_ERRORS") {
-      lines.push(`  expect(consoleErrors, 'Expected zero console or page errors').toEqual([]);`);
-    } else if (shape.kind === "NO_FAILED_REQUESTS") {
-      lines.push(`  expect(failedRequests, 'Expected zero HTTP 4xx/5xx responses').toEqual([]);`);
-    } else {
-      lines.push(`  // TODO: Manual or custom assertion for free-text check: ${text}`);
+    for (const [offset, item] of group.entries()) lines.push(`  // Check ${idx + offset + 1}: ${item.text.replace(/[\r\n]+/g, " ")}`);
+    if (key) {
+      lines.push(`  await expect(page.getByText(${escJs(first.shape.from)}, { exact: true }).first()).toBeVisible();`);
+      for (const { shape } of group) if (/_(NO_LONGER_SEE|STILL_SEE)$/.test(shape.kind)) lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(first.shape.click ? clickControl(first.shape.click) : fillField(first.shape.fill, first.shape.value));
     }
+    for (const { text, shape } of group) {
+      if (["SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_STILL_SEE"].includes(shape.kind)) lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      else if (["NOT_SEE", "CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE"].includes(shape.kind)) lines.push(`  await expect(page.getByText(${escJs(shape.see)})).not.toBeVisible();`);
+      else if (["URL_CONTAINS", "CLICK_THEN_URL"].includes(shape.kind)) lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
+      else if (shape.kind === "NO_CONSOLE_ERRORS") lines.push(`  expect(consoleErrors, 'Expected zero console or page errors').toEqual([]);`);
+      else if (shape.kind === "NO_FAILED_REQUESTS") lines.push(`  expect(failedRequests, 'Expected zero HTTP 4xx/5xx responses').toEqual([]);`);
+      else lines.push(`  test.skip(true, ${escJs("Manual check requires implementation: " + text)});`);
+    }
+    idx = next;
   }
   lines.push(`});`);
   lines.push(``);

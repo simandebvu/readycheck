@@ -113,7 +113,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
   // Abuse guard in place of the allowance: a bounded number of reservations per project per UTC day.
   const reservedAt=now(),day=new Date(reservedAt).toISOString().slice(0,10);
   if(all.filter(j=>j.location==='OWN_RUNNER'&&j.projectKey===projectKey&&String(j.startedAt).slice(0,10)===day).length>=OWN_DAILY_LIMIT)throw Error('Daily limit for your own runner reached. Nothing was started.');
-  const slot=all.length+1,job={id:idHash,base,jobKind:'CUSTOMER',location:'OWN_RUNNER',slot,issueId:String(id),issueKey:s.issue.key,projectKey,mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},mode:'BROWSER_AGENT',deployment:{url,targetType:'RUNNER_ATTESTED'},ownRunner:{configRevision:oc.revision,evidencePolicy:oc.evidencePolicy,allowSubmissions:oc.allowSubmissions===true,pairing:runner.pairing},startedAt:new Date(reservedAt).toISOString(),expiresAt:reservedAt+1800000};
+  const slot=all.length+1,job={id:idHash,base,jobKind:'CUSTOMER',location:'OWN_RUNNER',slot,requestedBy:actor,allowanceCost:0,issueId:String(id),issueKey:s.issue.key,projectKey,mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},mode:'BROWSER_AGENT',deployment:{url,targetType:'RUNNER_ATTESTED'},ownRunner:{configRevision:oc.revision,evidencePolicy:oc.evidencePolicy,allowSubmissions:oc.allowSubmissions===true,pairing:runner.pairing},startedAt:new Date(reservedAt).toISOString(),expiresAt:reservedAt+1800000};
   if(s.issue.status!==cfg.qaStatus)throw Error('Move the ticket to the QA status “'+cfg.qaStatus+'” before starting a run. Nothing was started.');
   // Reserved in the same append-only history as every other run. Forge never contacts the target or the hosted service.
   await assertPrivacyActive(store);await store.create(key(slot),job);await secrets.create(key(slot),{token:randomBytes(32).toString('hex')});
@@ -176,7 +176,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
    if(!Number.isSafeInteger(all.length+1)||all.some(j=>j.id===idHash))throw Error('Job limit reached, or a duplicate run of these checks on this build. No automatic retry');
    const reservedAt=now(),charged=periodAllowance(await policy(),counted(all),enabled(),reservedAt);
    if(charged.remaining===0)throw Error('No runs are left on this Jira site. Nothing was started.');
-   const slot=all.length+1,job={id:idHash,...(idHash!==baseHash?{base:baseHash}:{}),...(explicitRerun?{sameBuildRerun:true}:{}),jobKind:'CUSTOMER',slot,issueId:String(id),projectKey,setupRevision,mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},mode:'BROWSER_AGENT',allowance:{period:charged.period,startsAt:charged.startsAt,resetsAt:charged.resetsAt,limit:charged.limit},deployment:{...receipt,url,...(signInPath?{signInPath}:{}),...(plan.testAccount?{testAccount:plan.testAccount,...(plan.allowSubmissions?{allowSubmissions:true}:{})}:{})},startedAt:new Date(reservedAt).toISOString(),expiresAt:reservedAt+900000};
+   const slot=all.length+1,job={id:idHash,...(idHash!==baseHash?{base:baseHash}:{}),...(explicitRerun?{sameBuildRerun:true}:{}),jobKind:'CUSTOMER',slot,requestedBy:actor,allowanceCost:1,...(earlier.length?{previousRun:earlier.at(-1).slot}:{}),issueId:String(id),projectKey,setupRevision,mission:s.current.mission,approval:{revision:s.revision,actor:s.current.actor,at:s.current.at},mode:'BROWSER_AGENT',allowance:{period:charged.period,startsAt:charged.startsAt,resetsAt:charged.resetsAt,limit:charged.limit},deployment:{...receipt,url,...(signInPath?{signInPath}:{}),...(plan.testAccount?{testAccount:plan.testAccount,...(plan.allowSubmissions?{allowSubmissions:true}:{})}:{})},startedAt:new Date(reservedAt).toISOString(),expiresAt:reservedAt+900000};
    if(s.issue.status!==cfg.qaStatus)throw Error('Move the ticket to the QA status “'+cfg.qaStatus+'” before starting a run. Nothing was started.');
    // Atomic create reserves a run in append-only history before any dispatch. Failed attempts stay counted.
    await assertPrivacyActive(store);await store.create(key(slot),job);await secrets.create(key(slot),{token:randomBytes(32).toString('hex')});
@@ -273,6 +273,13 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
    try{await store.create(key(j.slot)+':frame:'+i,f);}catch{} // A repeated frame keeps the first copy.
    return {stored:true};
   },
+  async evidence(id,slot){
+   await assertPrivacyActive(store);
+   if(!validSlot(slot))throw Error('Invalid customer job');
+   const j=await store.get(key(slot));
+   if(!j||j.issueId!==String(id))throw Error('Run does not belong to this ticket');
+   return present(j,true);
+  },
   async statusPage(id,input={}){
    const limit=input.limit??20;
    if(!Number.isInteger(limit)||limit<1||limit>50)throw Error('Invalid history page size');
@@ -291,5 +298,5 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
  };
  // An own-runner job whose runner was revoked or replaced can never finish: nothing else may claim or complete it.
  async function ownGone(j){if(j.location!=='OWN_RUNNER')return false;try{return (await ownRunner.runner(j.projectKey))?.pairing!==j.ownRunner.pairing;}catch{return false;}}
- async function present(j,withPicture=false){const result=await store.get(key(j.slot)+':result')??null,gone=!result&&await ownGone(j),screenshot=result&&withPicture?picture(await store.get(key(j.slot)+':shot')):null;const frames=result&&withPicture&&j.location!=='OWN_RUNNER'?await framesOf(j.slot):[];const active=!result&&now()<j.expiresAt&&!gone;const claim=active&&j.location==='OWN_RUNNER'?await store.get(key(j.slot)+':claimed'):null;return {...j,...(active&&j.location==='OWN_RUNNER'?{executionPhase:claim?'EXECUTING':'QUEUED',claimedAt:claim?.at??null}:{}),status:result?'COMPLETED':now()>=j.expiresAt||gone?'INCONCLUSIVE':'RUNNING',...(gone?{stopped:'RUNNER_REVOKED'}:{}),missionVersion:j.mission.version,approvalRevision:j.approval.revision,build:j.deployment.sha,...(j.deployment.buildLabel?{buildLabel:j.deployment.buildLabel}:{}),previewUrl:j.deployment.url,...(j.deployment.signInPath?{signInPath:j.deployment.signInPath}:{}),result,screenshot,frames};}
+ async function present(j,withPicture=false){const result=await store.get(key(j.slot)+':result')??null,gone=!result&&await ownGone(j),screenshot=result&&withPicture?picture(await store.get(key(j.slot)+':shot')):null;const frames=result&&withPicture&&j.location!=='OWN_RUNNER'?await framesOf(j.slot):[];const active=!result&&now()<j.expiresAt&&!gone;const claim=active&&j.location==='OWN_RUNNER'?await store.get(key(j.slot)+':claimed'):null;return {...j,...(active&&j.location==='OWN_RUNNER'?{executionPhase:claim?'EXECUTING':'QUEUED',claimedAt:claim?.at??null}:{}),status:result?'COMPLETED':now()>=j.expiresAt||gone?'INCONCLUSIVE':'RUNNING',...(gone?{stopped:'RUNNER_REVOKED'}:{}),missionVersion:j.mission.version,approvalRevision:j.approval.revision,build:j.deployment.sha,...(j.deployment.buildLabel?{buildLabel:j.deployment.buildLabel}:{}),previewUrl:j.deployment.url,...(j.deployment.signInPath?{signInPath:j.deployment.signInPath}:{}),result,screenshot,frames,evidenceLoaded:withPicture};}
 }

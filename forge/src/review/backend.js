@@ -92,6 +92,10 @@ const aiDraft=createAiDraftService({store:kvStore,review:service,previewUrlFor:a
  if(!r.ok)throw Error('Draft not started');return r.json();
 }});
 const resolver=new Resolver();
+resolver.define('review.customerEvidence',async({payload,context})=>{try{
+ const {id}=panelRequest(context,payload);await service.load(id);
+ return {ok:true,data:await customer.evidence(id,payload?.slot)};
+}catch(e){return {ok:false,error:e.message};}});
 resolver.define('review.customerHistory',async({payload,context})=>{try{
  const {id}=panelRequest(context,payload);await service.load(id);
  return {ok:true,data:await customer.statusPage(id,{before:payload?.before,limit:20})};

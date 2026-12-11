@@ -7,7 +7,7 @@ import {signInTestMessage} from '../review/sign-in-test-codes.mjs';
 import {runnerHealth} from '../shared/runner-health.mjs';
 import {view,invoke,router} from '@forge/bridge';
 import {askForMore,MORE_RUNS_NOTE} from '../execution/more-runs.mjs';
-import {exportReleasePlaywrightSuite,releaseSuiteFilename} from '../review/playwright-export.mjs';
+import {exportReleasePlaywrightSuite,releaseSuiteFilename,exportTargetUrl} from '../review/playwright-export.mjs';
 const DEMO_PREVIEW_URL='https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/'; // same address as DEMO_PREVIEWS in review/project-config.mjs
 // A project can list statuses that only some ticket types use. Statuses that tickets are in now come first, with a count.
 const usedBy=(counts,n)=>Number.isSafeInteger(counts?.[n])?counts[n]:0;
@@ -16,6 +16,7 @@ const statusLabel=(n,counts)=>{const c=usedBy(counts,n);return !counts||!Object.
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let loading=false,autoRefreshTimer=null,refreshFrozen=false;
+let suiteExport=null,exportScope='VISIBLE';
 const BOARD_REFRESH_MS=10000;
 let board=null,loadFailure=null,filter='ALL',qaOnly=false,openOnly=false,sprintFilter='ALL',versionFilter='ALL',searchQuery='',pageNum=1,busy=false,notice='',showSettings=false,setupTab='checklist',accountNote=null,accountDraft=null;
 const PAGE_SIZE=20;
@@ -110,7 +111,7 @@ function confidenceOf(c){
 // Distinguishes current readiness, historical passes whose approval lapsed, and coverage so the headline never contradicts rows.
 function headline(board,r=board.counts,total=board.counts.total,confidence=board.shipConfidence){
  const partial=r.partialPassed??0,unreviewed=r.unreviewedPassed??0,bothBlock=r.newBuildAndApprove??0,lapsed=r.lapsedPassed??0,err=r.loadError??0;
- const passed=r.total?`Approved checks passed: ${r.verifiedPassed} of ${plural(r.total,'open ticket')}${r.notStarted?` · ${r.notStarted} without checks`:''}${err?` · ${err} couldn’t load`:''}`:'No open tickets to check';
+ const passed=r.total?`Checks passed on ${r.verifiedPassed} of ${plural(r.total,'open ticket')}`:'No open tickets to check';
  const partialPill=r.verifiedPassed===0&&partial>0&&unreviewed===0?['Coverage gaps','warn']:r.verifiedPassed===0&&unreviewed>0&&partial===0?['Coverage unreviewed','warn']:r.verifiedPassed===0&&(partial>0||unreviewed>0)?['Coverage incomplete','warn']:err>0?['Incomplete data','warn']:['In progress','info'];
  const unverifiedPill=err>0?['Incomplete data','warn']:bothBlock>0?['New build + approve','warn']:partial>0?['Coverage gaps','warn']:lapsed>0?['Approval expired','warn']:['0 ready','neutral'];
  return ({
@@ -123,7 +124,7 @@ function headline(board,r=board.counts,total=board.counts.total,confidence=board
 // Concise hero note for exclusions not visible in the readiness ratio (done tickets or failed reads).
 function heroNote(c,hidingDone=false){
  const err=c.loadError??0;
- return [err?`${err} couldn’t load (excluded from readiness)`:'',c.done?`${c.done} done in Jira (excluded from readiness${hidingDone?' · hidden below':' · shown in list below'})`:''].filter(Boolean).join(' · ');
+ return [c.notStarted?`${c.notStarted} open ${c.notStarted===1?'ticket has':'tickets have'} no checks yet`:'',err?`${err} couldn’t load (excluded from readiness)`:'',c.done?`${c.done} done in Jira (excluded from readiness${hidingDone?' · hidden below':' · shown in list below'})`:''].filter(Boolean).join(' · ');
 }
 // Interactive, keyboard-accessible stacked release bar (zero inline style attributes for Jira Forge CSP).
 // Counts match the filter row directly below 1-to-1 so bar segments, filter chips, and table rows always agree.
@@ -336,13 +337,13 @@ function render({preserveSearch=false}={}){
     <div class="actions"><button id="save-approval-expiry" ${busy||!canConfigure?'disabled':''}>Save approval policy</button>${expiryNote?`<span role="status" class="rc-inline-note ${expiryNote.ok?'is-ok':'is-error'}">${esc(expiryNote.text)}</span>`:''}</div>
    </section>`:''}`;
  // What the hosted browser sees and where page text goes (PRIVACY.md, "Automatic hosted connection and customer runs").
- const HOSTED_SEES='ReadyCheck’s browser opens your preview and reads the visible page text and the names of its buttons, links and fields. An AI model (Anthropic Claude Sonnet) reads that text to choose the next approved click or typed value. It does not decide pass or fail: a check passes only when the browser itself finds the exact approved text on the page after the action. The page text is saved with the result in Jira.';
+ const HOSTED_SEES='Structured checks run deterministically in Playwright with no AI calls. If model-assisted execution is used for free-text checks, Claude Sonnet (Anthropic) receives page text and control names to choose actions; browser observations still determine the result. Each result identifies which mode ran. AI drafting is a separate action that sends ticket and preview text to Claude. Observations are stored in Jira; public hosted runs can include screenshots, while signed-in runs omit images.';
  const runnerLine=r=>r?.state==='CODE_PENDING'?'Waiting for the runner to use the pairing code':[runnerHealth({paired:r?.state==='PAIRED',lastSeen:r?.lastSeen,now:serverNow}).label,r?.state==='PAIRED'&&r.version?'v'+String(r.version).replace(/^v/,''):''].filter(Boolean).join(' · ');
  // Same image name, setting names and state volume as runner/own/README.md. Settings go in a file, not on the command line.
  // The model key is the customer's own and is never entered in Jira; only the single-use pairing code is filled in.
  const BUILD_LINE='docker build -f runner/own/Dockerfile -t readycheck-runner .';
  const DOCKER_LINE='docker run --rm --read-only --tmpfs /tmp --env-file runner.env -v readycheck-state:/state readycheck-runner';
- const envLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CODE=${p.code}`,`READYCHECK_ALLOWED_ORIGINS=${originOf(ownCfg.targetUrl)}`,'READYCHECK_MODEL_NAME=<model name>','READYCHECK_MODEL_KEY=<your model key>'].join('\n');
+ const envLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CODE=${p.code}`,`READYCHECK_ALLOWED_ORIGINS=${originOf(ownCfg.targetUrl)}`,'READYCHECK_MODEL_KIND=deterministic'].join('\n');
 const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CODE=${p.code}`,`READYCHECK_ALLOWED_ORIGINS=${originOf(ownCfg.targetUrl)}`,'READYCHECK_MODEL_KIND=deterministic'].join('\n');
  // Connection status and Connect/Disconnect sit directly under the "ReadyCheck's browser" option.
  const hostedHtml=()=>`
@@ -372,9 +373,9 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <details class="rc-fold"><summary>Compare setup, costs and evidence</summary>
      <table class="rc-capabilities" aria-label="Runner capabilities"><thead><tr><th>Capability</th><th>ReadyCheck’s browser</th><th>Your own runner</th></tr></thead><tbody>
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
-      <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker, model key, allowed origins; saved session if needed</td></tr>
+      <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker and allowed origins; saved session if needed. No model key for structured checks</td></tr>
       <tr><th>Evidence in Jira</th><td>Text observations and replay on new public runs. Signed-in runs omit pictures.</td><td>Verdicts or text lines. No screenshots or replay uploaded.</td></tr>
-      <tr><th>Costs and limits</th><td>6 free hosted runs per site during judging; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner and pay model costs</td></tr>
+      <tr><th>Costs and limits</th><td>6 free hosted runs per site during judging; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
      </tbody></table>
     </details>
     ${own?`<div class="rc-mode-cards" role="group" aria-label="Where checks run">
@@ -384,14 +385,15 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode==='OWN_RUNNER'}" ${busy||!canConfigure?'disabled':''}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode==='OWN_RUNNER'?pill('Currently saved','neutral'):''}${ownMode==='OWN_RUNNER'&&ownMode!==savedMode?pill('Selected change','info'):''}</span>
-      <span class="rc-mode-card-desc">Docker + your model key · no hosted-run allowance; 200 runs/project/day limit. You pay model and infrastructure costs. Required for React, Next.js, Vue, SPAs, or private networks.</span>
+      <span class="rc-mode-card-desc">Docker · no model key for structured checks. Runs in your network, up to 200 runs/project/day. You provide the infrastructure.</span>
      </button>
     </div>`:''}
     ${ownMode==='OWN_RUNNER'?`
     <p class="muted">The browser runs inside your network and signs in your way. ReadyCheck never receives a password or contacts your site. Works with React, Next.js, Vue, SPAs, and private staging environments.</p>
-    <p class="muted"><strong>Before pairing:</strong> ask an engineer to install Docker, clone <code>https://github.com/simandebvu/readycheck</code>, and build the image. Prepare a model key and a test session if sign-in is required. Pair only once these are ready; the code lasts 10 minutes.</p>
+    <details class="rc-fold rc-fold-box" open><summary>Runner installation instructions</summary>
+    <p class="muted"><strong>Before pairing:</strong> ask an engineer to install Docker, clone <code>https://github.com/simandebvu/readycheck</code>, and build the image. No model key is needed for structured checks. Prepare a test session if sign-in is required. Pair only once these are ready; the code lasts 10 minutes.</p>
     <p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p>
-    <p class="muted"><strong>3-step setup:</strong> 1. Save your site URL below · 2. Click <strong>Pair runner</strong> to generate a 10-minute pairing code · 3. Run the Docker container with your model key (Anthropic or OpenAI-compatible).</p>
+    <ol class="rc-runner-guide"><li><strong>Prepare:</strong> build Docker and prepare a test session; keep credentials in your network.</li><li><strong>Connect:</strong> save the target, pair, start Docker, then use Test connection until Online appears.</li><li><strong>Verify:</strong> approve one visible-text check in a QA ticket, run it, and inspect the result. Then test an action and its outcome.</li></ol><p class="muted">Your runner returns text or verdicts, not screenshot replay. Start with the authenticated dynamic-app rehearsal in <code>runner/own/demo/README.md</code>.</p><p class="muted"><strong>3-step setup:</strong> 1. Save your site URL below · 2. Click <strong>Pair runner</strong> to generate a 10-minute pairing code · 3. Run the Docker container using the generated deterministic configuration. Model-assisted execution is an optional advanced configuration.</p></details>
     <div class="form-grid">
      <div><label for="own-target">Site to check</label><input id="own-target" type="url" maxlength="300" placeholder="https://staging.example.internal/" value="${esc(ownCfg.targetUrl??'')}"></div>
      <div><label for="own-evidence">What the result shows in Jira</label><select id="own-evidence">
@@ -618,11 +620,11 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <div class="rc-hero-right">
      <div class="rc-hero-actions">
       ${primaryAction}
-      ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Copy Playwright suite</button>`:''}
+      ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
       <button id="refresh" ${busy?'disabled':''}>Refresh</button>
      </div>
-     ${first?`<span class="rc-next-why muted">${esc(firstWhy)}</span>`:''}
+
     </div>
    </div>
    ${healthBarHtml(activeScopeCounts)}
@@ -632,6 +634,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   ${notice&&!showSettings?`<p role="status" class="rc-notice">${esc(notice)}</p>`:''}
 
   ${setupCalloutHtml}
+  ${!showSettings&&board.ownRunner?.config?.executionMode==='OWN_RUNNER'&&board.ownRunner?.runner?.state==='PAIRED'&&!runnerConnection(board.ownRunner.runner,serverNow).ok?`<div class="rc-runtime-note"><span><strong>Runner offline.</strong> Your setup is saved. Start the Docker container to process checks.</span><button type="button" data-open-tab="runner" data-open-focus="test-own-runner">Connection details</button></div>`:''}
 
   <section class="rc-board-card" aria-labelledby="rc-tickets-h">
    <div class="rc-toolbar">
@@ -659,6 +662,18 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <span class="rc-build-id muted" id="rc-build-id" data-build="${esc(uiBuildId())}">Build ${esc(uiBuildId())}</span>
   </footer>
 
+  ${suiteExport?`<section class="rc-export-panel rc-box" aria-label="Export saved tests">
+   <div class="section-head"><h2>Export saved tests</h2><button id="close-export">Close export</button></div>
+   <label for="export-scope">Tickets to export</label><select id="export-scope">
+    <option value="VISIBLE" ${exportScope==='VISIBLE'?'selected':''}>Matching current filters (all matching pages)</option>
+    <option value="ALL" ${exportScope==='ALL'?'selected':''}>All tickets in the selected release or sprint</option>
+    <option value="APPROVED" ${exportScope==='APPROVED'?'selected':''}>Currently approved with confirmed coverage, in current filters</option>
+   </select>
+   <p>${suiteExport.count} tickets included · ${suiteExport.omitted} excluded · ${suiteExport.reviewNeeded} included tickets need approval or coverage review.</p>
+   <p class="muted">Drafts and unavailable versions are omitted. Exported versions may have expired approval or coverage gaps. Review each test and configure authentication before CI. Exporting does not approve checks or certify a release.</p>
+   <label for="export-code">${esc(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc(suiteExport.text)}</textarea>
+   <div class="actions"><button id="copy-export" class="primary">Copy test suite</button><span id="export-feedback" role="status"></span></div>
+  </section>`:''}
   ${setupDrawerHtml}
  `;
 
@@ -822,16 +837,21 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   const copy=document.getElementById(button);
   if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById(source).textContent);notice=done;}catch{notice='Copy did not work here. Select the text and copy it.';}render();};
  }
- const copySuite=document.getElementById('copy-release-suite');
- if(copySuite)copySuite.onclick=async()=>{
-  const exportable=scopedRows.filter(r=>Array.isArray(r.criteria)&&r.criteria.length);
-  const suite=exportReleasePlaywrightSuite({projectKey:board.projectKey,previewUrl:board.config?.defaultPreviewUrl||board.ownRunner?.targetUrl||'',tickets:exportable});
-  const file=releaseSuiteFilename(board.projectKey);
-  try{await navigator.clipboard.writeText(suite);notice=`Copied ${file} (${exportable.length} ${exportable.length===1?'ticket':'tickets'}).`;}
-  catch{notice='Copy did not work here. Use ReadyCheck MCP to read the Playwright specs.';}
-  render();
+ const approvedForExport=r=>r.reviewStatus==='APPROVED'&&!r.approvalLapsed&&!r.approvalMoved&&r.coverageReviewed===true&&!(r.detectedGapCount>0)&&!(r.notCoveredCount>0)&&!r.examplesOnly;
+ const prepareExport=()=>{
+  const candidates=exportScope==='ALL'?scopedRows:filterRows();
+  const exportable=candidates.filter(r=>Array.isArray(r.criteria)&&r.criteria.length&&(exportScope!=='APPROVED'||approvedForExport(r)));
+  suiteExport={file:releaseSuiteFilename(board.projectKey),count:exportable.length,omitted:candidates.length-exportable.length,reviewNeeded:exportable.filter(r=>!approvedForExport(r)).length,text:exportReleasePlaywrightSuite({projectKey:board.projectKey,previewUrl:exportTargetUrl(board),tickets:exportable})};
  };
- // Ask for more runs: open the box, copy the request, or open the person's email program. Nothing is sent from here.
+ const copySuite=document.getElementById('copy-release-suite');
+ if(copySuite)copySuite.onclick=()=>{exportScope='VISIBLE';prepareExport();render();document.getElementById('export-scope')?.focus();};
+ const scopeSelect=document.getElementById('export-scope');
+ if(scopeSelect)scopeSelect.onchange=()=>{exportScope=scopeSelect.value;prepareExport();render();document.getElementById('export-scope')?.focus();};
+ const closeExport=document.getElementById('close-export');if(closeExport)closeExport.onclick=()=>{suiteExport=null;render();document.getElementById('copy-release-suite')?.focus();};
+ const copyExport=document.getElementById('copy-export');if(copyExport)copyExport.onclick=async()=>{
+  try{await navigator.clipboard.writeText(suiteExport.text);document.getElementById('export-feedback').textContent='Copied '+suiteExport.file;}
+  catch{const code=document.getElementById('export-code');code.focus();code.select();document.getElementById('export-feedback').textContent='Press ⌘C or Ctrl+C to copy the selected test suite.';}
+ };
  const askMore=document.getElementById('ask-more'),copyMore=document.getElementById('copy-ask-more'),emailMore=document.getElementById('email-ask-more');
  if(askMore)askMore.onclick=()=>{askMoreOpen=!askMoreOpen;moreNote=null;render();document.getElementById('ask-more')?.focus();};
  if(copyMore)copyMore.onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('ask-more-text').textContent);moreNote={ok:true,text:'Request copied.'};}catch{moreNote={ok:false,text:'Copy did not work here. Select the text and copy it.'};}render();};

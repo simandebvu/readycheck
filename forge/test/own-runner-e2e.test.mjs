@@ -152,9 +152,9 @@ test('Setup: the copyable docker command matches the runner README, and re-pairi
  assert.ok(readme.includes('--env-file runner.env')&&readme.includes('-v readycheck-state:/state')&&readme.includes(buildLine)&&buildLine.endsWith('-t readycheck-runner .')&&docker.includes('READYCHECK_STATE_DIR=/state'));
  const env=/const envLines=p=>\[([^\]]+)\]/.exec(ui)?.[1]??'';
  const names=[...env.matchAll(/(READYCHECK_[A-Z_]+)=/g)].map(m=>m[1]);
- assert.deepEqual(names,['READYCHECK_URL','READYCHECK_PAIRING_CODE','READYCHECK_ALLOWED_ORIGINS','READYCHECK_MODEL_NAME','READYCHECK_MODEL_KEY']);
+ assert.deepEqual(names,['READYCHECK_URL','READYCHECK_PAIRING_CODE','READYCHECK_ALLOWED_ORIGINS','READYCHECK_MODEL_KIND']);
  // The model key and name are placeholders the admin fills in on their own machine; Jira never holds them.
- assert.ok(env.includes("'READYCHECK_MODEL_KEY=<your model key>'")&&env.includes("'READYCHECK_MODEL_NAME=<model name>'"));
+ assert.ok(env.includes("'READYCHECK_MODEL_KIND=deterministic'"));
  for(const name of names)assert.ok(readme.includes('| `'+name+'` |'),name+' is documented');
  // Every setting the README marks as always required is in the file lines (the state folder is set inside the image).
  const required=[...readme.matchAll(/^\| `(READYCHECK_[A-Z_]+)` \| yes \|/gm)].map(m=>m[1]);

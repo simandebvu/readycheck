@@ -1491,7 +1491,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached. Nothing was started.");
     const reservedAt = now(), day = new Date(reservedAt).toISOString().slice(0, 10);
     if (all.filter((j) => j.location === "OWN_RUNNER" && j.projectKey === projectKey && String(j.startedAt).slice(0, 10) === day).length >= OWN_DAILY_LIMIT) throw Error("Daily limit for your own runner reached. Nothing was started.");
-    const slot = all.length + 1, job = { id: idHash, base, jobKind: "CUSTOMER", location: "OWN_RUNNER", slot, issueId: String(id), issueKey: s.issue.key, projectKey, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", deployment: { url, targetType: "RUNNER_ATTESTED" }, ownRunner: { configRevision: oc.revision, evidencePolicy: oc.evidencePolicy, allowSubmissions: oc.allowSubmissions === true, pairing: runner.pairing }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 18e5 };
+    const slot = all.length + 1, job = { id: idHash, base, jobKind: "CUSTOMER", location: "OWN_RUNNER", slot, requestedBy: actor, allowanceCost: 0, issueId: String(id), issueKey: s.issue.key, projectKey, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", deployment: { url, targetType: "RUNNER_ATTESTED" }, ownRunner: { configRevision: oc.revision, evidencePolicy: oc.evidencePolicy, allowSubmissions: oc.allowSubmissions === true, pairing: runner.pairing }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 18e5 };
     if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
     await assertPrivacyActive(store4);
     await store4.create(key(slot), job);
@@ -1565,7 +1565,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
       if (!Number.isSafeInteger(all.length + 1) || all.some((j) => j.id === idHash)) throw Error("Job limit reached, or a duplicate run of these checks on this build. No automatic retry");
       const reservedAt = now(), charged = periodAllowance(await policy2(), counted(all), enabled(), reservedAt);
       if (charged.remaining === 0) throw Error("No runs are left on this Jira site. Nothing was started.");
-      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, ...explicitRerun ? { sameBuildRerun: true } : {}, jobKind: "CUSTOMER", slot, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
+      const slot = all.length + 1, job = { id: idHash, ...idHash !== baseHash ? { base: baseHash } : {}, ...explicitRerun ? { sameBuildRerun: true } : {}, jobKind: "CUSTOMER", slot, requestedBy: actor, allowanceCost: 1, ...earlier.length ? { previousRun: earlier.at(-1).slot } : {}, issueId: String(id), projectKey, setupRevision, mission: s.current.mission, approval: { revision: s.revision, actor: s.current.actor, at: s.current.at }, mode: "BROWSER_AGENT", allowance: { period: charged.period, startsAt: charged.startsAt, resetsAt: charged.resetsAt, limit: charged.limit }, deployment: { ...receipt, url, ...signInPath ? { signInPath } : {}, ...plan.testAccount ? { testAccount: plan.testAccount, ...plan.allowSubmissions ? { allowSubmissions: true } : {} } : {} }, startedAt: new Date(reservedAt).toISOString(), expiresAt: reservedAt + 9e5 };
       if (s.issue.status !== cfg.qaStatus) throw Error("Move the ticket to the QA status \u201C" + cfg.qaStatus + "\u201D before starting a run. Nothing was started.");
       await assertPrivacyActive(store4);
       await store4.create(key(slot), job);
@@ -1719,6 +1719,13 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
       }
       return { stored: true };
     },
+    async evidence(id, slot) {
+      await assertPrivacyActive(store4);
+      if (!validSlot(slot)) throw Error("Invalid customer job");
+      const j = await store4.get(key(slot));
+      if (!j || j.issueId !== String(id)) throw Error("Run does not belong to this ticket");
+      return present(j, true);
+    },
     async statusPage(id, input = {}) {
       const limit = input.limit ?? 20;
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw Error("Invalid history page size");
@@ -1758,7 +1765,7 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
     const frames = result && withPicture && j.location !== "OWN_RUNNER" ? await framesOf(j.slot) : [];
     const active = !result && now() < j.expiresAt && !gone;
     const claim = active && j.location === "OWN_RUNNER" ? await store4.get(key(j.slot) + ":claimed") : null;
-    return { ...j, ...active && j.location === "OWN_RUNNER" ? { executionPhase: claim ? "EXECUTING" : "QUEUED", claimedAt: claim?.at ?? null } : {}, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames };
+    return { ...j, ...active && j.location === "OWN_RUNNER" ? { executionPhase: claim ? "EXECUTING" : "QUEUED", claimedAt: claim?.at ?? null } : {}, status: result ? "COMPLETED" : now() >= j.expiresAt || gone ? "INCONCLUSIVE" : "RUNNING", ...gone ? { stopped: "RUNNER_REVOKED" } : {}, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, ...j.deployment.buildLabel ? { buildLabel: j.deployment.buildLabel } : {}, previewUrl: j.deployment.url, ...j.deployment.signInPath ? { signInPath: j.deployment.signInPath } : {}, result, screenshot, frames, evidenceLoaded: withPicture };
   }
 }
 var import_node_crypto6, NOTHING, PREFLIGHT_MESSAGE;
@@ -3975,6 +3982,15 @@ var aiDraft = createAiDraftService({ store: kvStore, review: service, previewUrl
   return r.json();
 } });
 var resolver = new Resolver();
+resolver.define("review.customerEvidence", async ({ payload, context }) => {
+  try {
+    const { id } = panelRequest(context, payload);
+    await service.load(id);
+    return { ok: true, data: await customer.evidence(id, payload?.slot) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
 resolver.define("review.customerHistory", async ({ payload, context }) => {
   try {
     const { id } = panelRequest(context, payload);
@@ -4253,6 +4269,10 @@ function extractObligations(reqText) {
   for (const m of text.matchAll(/"([^"\n]{2,80})"/g)) {
     const before = text.slice(Math.max(0, m.index - 40), m.index);
     if (CONTROL_BEFORE_QUOTE.test(before) || m[1] === impliedControl(text)) continue;
+    if (/(?:^|\b)(?:starting\s+)?from\s*$/i.test(before)) {
+      add(m[1], "from");
+      continue;
+    }
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
     const isNegAfter = /^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
     add(m[1], isNegAfter ? "hide" : "see");
@@ -4287,12 +4307,14 @@ function extractObligations(reqText) {
     }
   }
   for (const m of text.matchAll(/\b(\d+\s+(?:products?|items?|results?|orders?|cards?|entries|rows))\b/gi)) {
+    if (out.some((o) => o.kind === "from" && normKey(o.label) === normKey(m[1]))) continue;
     add(m[1], "see");
   }
   return out;
 }
 function checkCoversObligation(parsed, rawCheck, ob, reqIsAction) {
   const label = ob.label;
+  if (ob.kind === "from") return Boolean(parsed.from) && normKey(parsed.from) === normKey(label);
   if (ob.kind === "hide") {
     if (["CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE", "NOT_SEE"].includes(parsed.kind)) {
       if (mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see)) return true;

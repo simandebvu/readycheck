@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const bundled=await build({entryPoints:[new URL('../src/main.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',plugins:[{name:'bridge',setup(b){b.onResolve({filter:/^@forge\/bridge$/},()=>({path:'bridge',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:`export const view={theme:{enable:async()=>{}},getContext:async()=>({accountId:'reviewer',extension:{project:{key:'QA',type:'software'}}})};export const invoke=(n,p)=>window.testInvoke(n,p);export const router={open:()=>{},navigate:()=>{}};`,loader:'js'}));}}]});
+const css=await readFile(new URL('../static/style.css',import.meta.url),'utf8');
+const testTime=new Date().toISOString();
+const base=()=>({issue:{key:'QA-1',projectKey:'QA',description:'',title:'Synthetic journey',status:'To Do'},sourceHash:'hash',revision:0,status:'EMPTY',canEdit:true,current:null,history:[],execution:{jobs:[]},projectConfig:{defaultPreviewUrl:'https://fixture.test/',qaStatus:'To Do'},readiness:{checkedAt:testTime,path:'CUSTOMER',location:'HOSTED',rows:[]},customerExecutionAvailable:true,customerAllowance:{remaining:3,limit:6,executionEnabled:true}});
+test('keyboard authoring validates, preserves draft on failed save, and completes explicit save/approve/run flow at narrow widths',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});page.setDefaultTimeout(8000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',r=>r.abort());let state=base(),saveAttempts=0,runCalls=0;
+  await page.exposeFunction('testInvoke',async(name,p)=>{
+   if(name==='review.load')return {ok:true,data:state};
+   if(name==='review.suggest')return {ok:true,data:{criteria:[],ticketCriteria:[]}};
+   if(name==='review.save'){
+    if(++saveAttempts===1)return {ok:false,error:'Temporary connection problem. Try saving again.'};
+    state={...state,status:'DRAFT',revision:1,checksVersion:1,current:{actor:'reviewer',at:testTime,mission:{version:'v1',...p.draft}}};return {ok:true,data:state};
+   }
+   if(name==='review.approve'){assert.equal(p.confirm,true);state={...state,status:'APPROVED',revision:2,current:{...state.current,at:testTime,coverageReviewed:true}};return {ok:true,data:state};}
+   if(name==='review.requestCustomerCheck'){
+    runCalls++;assert.equal(p.confirm,true);
+    state.execution.jobs=[{id:'run1',jobKind:'CUSTOMER',slot:1,missionVersion:'v1',approvalRevision:2,startedAt:testTime,result:{verdict:'FAILED',completedAt:testTime,reason:'Expected 3 products but found 2 products',evidence:['FAILED: See "3 products". [observation 0] Expected 3 products but found 2 products']}}];return {ok:true,data:{id:'run1',status:'QUEUED'}};
+   }
+   throw Error(name);
+  });
+  await page.setContent('<main id="app"></main>');await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await page.locator('#builder-add').waitFor();
+  await page.locator('#show-worked-example').click();
+  assert.match(await page.locator('#rc-example').innerText(),/not a result for this ticket/);
+  assert.equal(runCalls,0);await page.locator('#return-to-builder').press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'builder-text');
+  assert.equal(await page.getByRole('button',{name:'No JS errors',exact:true}).isVisible(),false);
+  await page.locator('#builder-add').press('Enter');
+  assert.equal(await page.locator('#builder-text').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'builder-text');
+  await page.locator('#builder-text').fill('3 products');await page.locator('#builder-text').press('Enter');
+  await page.getByText('Check added. 1 check ready to save. Saving comes before approval and running.',{exact:true}).waitFor();
+  await page.locator('#save').click();await page.getByText('Temporary connection problem. Try saving again.',{exact:true}).waitFor();
+  assert.equal(await page.locator('[data-keep]').count(),1,'failed save retains the draft');
+  await page.locator('#save').click();await page.locator('#ack-approval').waitFor();
+  assert.equal(runCalls,0);assert.equal(await page.locator('#confirm-approval').isEnabled(),false);
+  await page.locator('#ack-approval').check();await page.locator('#confirm-approval').click();
+  await page.locator('#request-customer-check').click();assert.equal(runCalls,0,'review confirmation precedes starting a run');
+  await page.locator('#confirm-customer-check').click();await page.locator('#inspect-result').waitFor();
+  assert.equal(runCalls,1);await page.locator('#inspect-result').press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.resultStatus),'FAILED');
+  for(const width of [390,700,1200]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`no overflow at ${width}`);}
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+test('diagnostic check types have a safe keyboard focus target and remain addable',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.exposeFunction('testInvoke',n=>({ok:true,data:n==='review.suggest'?{criteria:[],ticketCriteria:[]}:base()}));
+  await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await page.locator('#builder-more-types > summary').click();
+  for(const name of ['No JS errors','No HTTP 4xx/5xx']){
+   await page.getByRole('button',{name,exact:true}).press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'builder-add');await page.locator('#builder-add').press('Enter');
+  }
+  assert.equal(await page.locator('[data-keep]').count(),2);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+
+test('draft confirmation is keyboard-safe, preserves edits on Escape, and restores focus',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(8000);
+  let calls=0;
+  await page.exposeFunction('testInvoke',name=>{calls++;return {ok:true,data:name==='review.suggest'?{criteria:[],ticketCriteria:[]}:base()};});
+  await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await page.locator('#builder-text').fill('Unsaved check');await page.locator('#builder-add').click();
+  const before=calls;
+  await page.locator('#refresh').click();await page.getByRole('dialog').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Keep editing',exact:true}).evaluate(el=>el===document.activeElement),true);
+  await page.getByRole('dialog').press('Escape');assert.equal(await page.locator('[data-keep]').count(),1);assert.equal(calls,before);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'refresh');
+  await page.locator('#refresh').click();await page.getByRole('button',{name:'Discard draft',exact:true}).click();
+  await page.getByRole('dialog').waitFor({state:'detached'});
+  await page.locator('[data-keep]').waitFor({state:'detached'});
+  await page.locator('#builder-text').waitFor();assert.equal(await page.locator('[data-keep]').count(),0);
+ }finally{await browser.close();}
+});

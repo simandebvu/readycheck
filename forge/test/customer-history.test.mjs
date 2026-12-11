@@ -44,3 +44,19 @@ test('holes inside the append-only ledger deny accounting rather than undercount
 test('monthly limit remains an independent cap even when history is large',async()=>{
  const f=await fixture(1000);for(let n=999;n<=1000;n++)f.store.data.get(customerJobKey(n)).startedAt='2026-12-01T00:00:00Z';assert.equal((await f.service.allowance()).remaining,0);await assert.rejects(f.request('1001'),/No runs are left/);
 });
+
+test('older evidence loads on demand with ticket isolation and without changing allowance',async()=>{
+ const f=await fixture(3),shot={mime:'image/jpeg',data:'QUJD'};
+ const frame={mime:'image/jpeg',data:'QUJD',action:'click',label:'Resolve',viewport:{width:1280,height:800}};
+ f.store.data.set(customerJobKey(1)+':shot',shot);f.store.data.set(customerJobKey(1)+':frame:0',frame);
+ const before=await f.service.allowance(),page=await f.service.statusPage('1');
+ assert.equal(page.items.find(j=>j.slot===1).screenshot,null);
+ const older=await f.service.evidence('1',1);assert.deepEqual(older.screenshot,shot);assert.deepEqual(older.frames,[frame]);assert.equal(older.evidenceLoaded,true);
+ await assert.rejects(f.service.evidence('2',1),/belong/);
+ for(const slot of [0,-1,'1',1.5])await assert.rejects(f.service.evidence('1',slot),/Invalid/);
+ assert.deepEqual(await f.service.allowance(),before);assert.equal(f.dispatches(),0);
+});
+test('new reservations record requester and charged allowance independently of approver',async()=>{
+ const f=await fixture(0);await f.request('1');const job=f.store.data.get(customerJobKey(1));
+ assert.equal(job.requestedBy,'reviewer');assert.equal(job.allowanceCost,1);assert.equal(job.previousRun,undefined);
+});

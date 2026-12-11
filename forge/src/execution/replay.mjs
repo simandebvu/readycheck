@@ -11,11 +11,11 @@ export function replayFrames(run){
   const label=typeof f.label==='string'&&f.label.trim()?`“${f.label.trim().replace(/\s+/g,' ').slice(0,80)}”`:'a control';
   const w=f.viewport?.width,h=f.viewport?.height,b=f.box;
   const ring=b&&w>0&&h>0&&[b.x,b.y,b.width,b.height].every(Number.isFinite)?{left:pct(b.x,w),top:pct(b.y,h),width:pct(b.width,w),height:pct(b.height,h)}:null;
-  out.push({src:'data:image/jpeg;base64,'+f.data,caption:f.action==='fill'?`Types into ${label}`:`Clicks ${label}`,ring});
+  out.push({src:'data:image/jpeg;base64,'+f.data,caption:f.action==='fill'?`Before typing into ${label}`:`Before clicking ${label}`,ring});
  }
  if(!out.length)return [];
  const s=run?.screenshot;
- if(s?.mime==='image/jpeg'&&typeof s.data==='string'&&B64.test(s.data))out.push({src:'data:image/jpeg;base64,'+s.data,caption:'The page at the end of the run',ring:null});
+ if(s?.mime==='image/jpeg'&&typeof s.data==='string'&&B64.test(s.data))out.push({src:'data:image/jpeg;base64,'+s.data,caption:'After all actions — final page',ring:null});
  return out;
 }
 
@@ -26,6 +26,7 @@ export function replayHtml(run,esc){
  const frames=replayFrames(run);
  if(!frames.length)return '';
  return `<section class="rc-replay" id="rc-replay" aria-label="Replay of this run">
+  <p class="muted">Frames show the page before each action, then the final outcome. The ring marks the action target. Several checks can verify one action.</p>
   <div class="rc-replay-head"><strong>Replay</strong><span class="muted" id="rc-replay-count"></span></div>
   <div class="rc-replay-stage"><img id="rc-replay-img" alt=""><span class="rc-ring" id="rc-replay-ring" aria-hidden="true"></span></div>
   <p class="rc-replay-cap" id="rc-replay-cap" aria-live="polite"></p>

@@ -4,7 +4,7 @@ Run ReadyCheck's browser checks inside your network, against sites only you can 
 
 - The runner connects **out** to Jira. Nothing connects in to you.
 - ReadyCheck never receives a password, a one-time code, a cookie or a session.
-- **Zero-AI-key Deterministic Mode (`READYCHECK_MODEL_KIND=deterministic`):** Structured checks run 100% locally in Playwright with **0 LLM calls, no API key required, and zero page content leaving your network** (typically ~1–3 seconds per run).
+- **Zero-AI-key Deterministic Mode (`READYCHECK_MODEL_KIND=deterministic`):** Structured checks run 100% locally in Playwright with **0 LLM calls, no API key required, and no page content sent to a model (selected evidence can still be sent to Jira)** (typically ~1–3 seconds per run).
 - Optional hybrid mode: if you also supply `anthropic` or `openai-compatible` credentials, deterministic checks still run locally first (`READYCHECK_DETERMINISTIC_FIRST=true`) and your model endpoint is only called for free-text checks.
 - Jira receives only the result, at the evidence level you choose.
 - A person still approves the checks in Jira. The runner re-checks that approval before sign-in, before every step, and before it reports.
@@ -13,7 +13,7 @@ Status: first cut (v0.1.0). One runner per Jira project.
 
 ## Before setup
 
-An engineer needs Docker, a model API key, the site’s allowed origins, and (if required) a saved test-account session. Build the image **before** generating the 10-minute pairing code. Model and infrastructure charges are yours; The runner does not use the hosted allowance; a 200-run/project/UTC-day abuse limit applies. Jira receives text or verdicts, not screenshots/replay.
+An engineer needs Docker, the site’s allowed origins, and (if required) a saved test-account session. Use `READYCHECK_MODEL_KIND=deterministic` for structured browser checks: no model API key or model calls are needed. Model-assisted execution is optional and requires a model API key. Build the image **before** generating the 10-minute pairing code. Infrastructure costs, and model costs only when model-assisted execution is configured, are yours; The runner does not use the hosted allowance; a 200-run/project/UTC-day abuse limit applies. Jira receives text or verdicts, not screenshots/replay.
 
 ```sh
 git clone https://github.com/simandebvu/readycheck.git

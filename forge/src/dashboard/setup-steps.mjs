@@ -60,6 +60,7 @@ export function setupSteps(board,now=Date.now()){
  if(own){
   const h=runnerHealth({paired:runner?.state==='PAIRED',lastSeen:runner?.lastSeen,now});
   if(h.online)steps.push(step('location','Where checks run','done',`Runner connected${runner.version?' · v'+String(runner.version).replace(/^v/,''):''}`));
+  else if(h.state==='OFFLINE')steps.push(step('location','Where checks run','done','Runner paired · currently offline'));
   else if(h.state!=='NOT_PAIRED')steps.push(step('location','Where checks run','attention',h.state==='OFFLINE'?`Runner paired but not seen for ${Math.floor(h.age/60000)} min.`:'Runner paired but not seen yet.','Start it.'));
   else steps.push(step('location','Where checks run','todo','Runner not paired','Pair a runner',{focus:'pair-own-runner'}));
  }else{

@@ -61,7 +61,7 @@ test('the builder tab is guessed from fixed words in the criterion',()=>{
 test('panel wording for plain criteria',()=>{
  assert.equal(criteriaIntro(3),'This ticket has 3 acceptance criteria in plain words. Turn each one into a check the browser can confirm.');
  assert.equal(criteriaIntro(1),'This ticket has 1 acceptance criterion in plain words. Turn each one into a check the browser can confirm.');
- assert.equal(CRITERION_BUTTON,'Make this a check');assert.equal(CRITERION_DONE,'Check added');assert.equal(CRITERION_FROM,'From the ticket:');
+ assert.equal(CRITERION_BUTTON,'Build a check');assert.equal(CRITERION_DONE,'Check added');assert.equal(CRITERION_FROM,'From the ticket:');
  assert.equal(openCriteriaNote(2),'2 criteria are not checks yet. They stay listed as not covered; you can still approve.');
  assert.equal(openCriteriaNote(1),'1 criterion is not a check yet. It stays listed as not covered; you can still approve.');
  assert.equal(openCriteriaHead(2),'2 criteria below are not checks yet.');assert.equal(openCriteriaHead(1),'1 criterion below is not a check yet.');

@@ -36,7 +36,7 @@ test('ticket polling renders queued then executing then completed without a manu
   const state={issue:{id:'1',key:'UNT-12',projectKey:'UNT',title:'Synthetic',status:'Pending',description:'The page shows Welcome.'},revision:2,status:'APPROVED',canEdit:true,current:{type:'APPROVED',at,executionMode:'BROWSER_AGENT',coverageReviewed:true,mission:{version:'v1',criteria:['See "Welcome".'],questions:[],assumptions:[]}},history:[],execution:{mode:'BROWSER_AGENT',enabled:true,jobs:[job]},projectConfig:{qaStatus:'Pending'},readiness:{rows:[]}};
   await page.exposeFunction('testInvoke',async name=>{assert.equal(name,'review.load');return {ok:true,data:state};});
   await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:panelScript});await page.getByRole('heading',{name:'Browser check is queued',exact:true}).waitFor();
-  assert.match(await page.locator('#rc-decision-summary').innerText(),/Queued — waiting for runner/);
+  await page.locator('#rc-decision-details').evaluate(el=>el.open=true);assert.match(await page.locator('#rc-decision-summary').innerText(),/Queued — waiting for runner/);
   job.executionPhase='EXECUTING';await page.clock.runFor(12000);await page.getByRole('heading',{name:'Your runner is executing the checks',exact:true}).waitFor();assert.doesNotMatch(await page.locator('#app').innerText(),/Waiting for your runner/);
   job.status='COMPLETED';delete job.executionPhase;job.result={verdict:'PASSED',completedAt:at,reason:'1 of 1 check passed',evidence:['PASSED: See "Welcome". [observation 1] Welcome']};
   await page.clock.runFor(12000);await page.getByRole('heading',{name:'The 1 check passed',exact:true}).waitFor();
@@ -50,7 +50,7 @@ test('review fixes: board counts unchecked tickets and distinguishes saved mode 
   const at=new Date().toISOString(),board={projectKey:'KAN',config:{qaStatus:'To Do',defaultPreviewUrl:'https://example.vercel.app/'},permissions:{canConfigure:true},hostedSetup:{state:'CONNECTED',executionEnabled:true},ownRunner:{available:true,config:{executionMode:'HOSTED'},runner:{state:'NOT_PAIRED'}},counts:{total:4,verifiedPassed:1,partialPassed:1,awaitingApproval:1,notStarted:1},rows:[{id:'1',key:'KAN-1',title:'Passed',bucket:'VERIFIED_PASSED',jiraStatus:'To Do'},{id:'2',key:'KAN-2',title:'Partial',bucket:'PARTIAL_PASSED',jiraStatus:'To Do'},{id:'3',key:'KAN-3',title:'Waiting',bucket:'DRAFT',jiraStatus:'To Do'},{id:'4',key:'KAN-4',title:'No checks',bucket:'NOT_STARTED',jiraStatus:'To Do'}],blockers:[],shipConfidence:'PARTIAL',generatedAt:at};
   await page.exposeFunction('testInvoke',async name=>{assert.equal(name,'dashboard.load');return {ok:true,data:board};});
   await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:boardScript});
-  await page.getByRole('heading',{name:'Approved checks passed: 1 of 4 open tickets · 1 without checks',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Checks passed on 1 of 4 open tickets',exact:true}).waitFor();
   await page.locator('#toggle-settings').click();
   await page.getByRole('button',{name:'React / Next.js / Vue / SPA',exact:true}).click();
   const saved=page.locator('[data-own-mode=HOSTED]'),pending=page.locator('[data-own-mode=OWN_RUNNER]');
@@ -72,7 +72,7 @@ test('review fixes: implicit action ticket has no preselected presence checks an
   await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:panelScript});
   await page.getByRole('heading',{name:'Write the first check for this ticket',exact:true}).waitFor();
   assert.equal(await page.locator('[data-keep]:checked').count(),0);
-  await page.getByRole('button',{name:/Make this a check: "Clear filter"/}).click();
+  await page.getByRole('button',{name:/Build a check: "Clear filter"/}).click();
   assert.equal(await page.locator('#builder-control').inputValue(),'Clear filter');assert.equal(await page.locator('#builder-after').inputValue(),'3 products');
   await page.getByRole('button',{name:'Add',exact:true}).click();
   assert.equal(await page.getByRole('alert').innerText(),'Enter the starting page text.');
@@ -82,5 +82,8 @@ test('review fixes: implicit action ticket has no preselected presence checks an
   assert.match(await page.locator('#app').innerText(),/Not checked: Camp Mug/);
   assert.equal(await page.locator('#builder-after').inputValue(),'Camp Mug');
   assert.equal(await page.locator('#builder-before').inputValue(),'2 products');
+  assert.match(await page.locator('.rc-builder').innerText(),/does not repeat the action/);
+  await page.getByRole('button',{name:'Add',exact:true}).click();
+  assert.match(await page.locator('.rc-picklist').innerText(),/does not click twice/);
  }finally{await browser.close();}
 });

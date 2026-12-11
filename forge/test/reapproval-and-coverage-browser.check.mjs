@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {UI_VERSION} from '../src/shared/build-info.mjs';
 
 const bundle=await build({
  entryPoints:[new URL('../src/main.js',import.meta.url).pathname],
@@ -116,6 +117,7 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
 
   await page.setContent('<main id="app"></main>');
   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.getByText('Coverage, approval and result details',{exact:true}).click();
   await page.locator('#rc-decision-summary').waitFor();
 
   // 1. Compact 4-row Decision Summary gives one immediate answer without repeating deploy-new-build warnings.
@@ -206,8 +208,10 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
    history:[],
    execution:{enabled:true,mode:'BROWSER_AGENT',jobs:[]}
   };
-  page.once('dialog',d=>d.accept());
   await page.locator('#refresh').click();
+  await page.getByRole('button',{name:'Discard draft',exact:true}).click();
+  await page.getByRole('dialog').waitFor({state:'detached'});
+  await page.locator('#rc-title').filter({hasText:'Edit the checks'}).waitFor({state:'detached'});
   await page.locator('#rc-missing-suggestions').waitFor({state:'visible'});
   const kan3Body=await page.locator('#app').innerText();
   assert.match(kan3Body,/Also verify Trail Backpack, Camp Mug, and Rain Jacket/);
@@ -216,9 +220,9 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
   assert.equal(await page.locator('#rc-missing-suggestions').count(),0,'all 3 missing items cleared immediately after Add all 3');
   assert.equal(await page.locator('.rc-picklist > li').count(),4,'3 products + Trail Backpack + Camp Mug + Rain Jacket');
 
-  // 6. Build identifier is exposed in the footer with updated version 9.37.0.
+  // 6. Build identifier matches the source version.
   const buildId=await page.locator('#rc-build-id').innerText();
-  assert.match(buildId,/Build 9\.38\.0-test1234/);
+  assert.equal(buildId,`Build ${UI_VERSION}-test1234`);
  }finally{
   await browser.close();
  }

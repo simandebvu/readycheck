@@ -40,7 +40,7 @@ test('where checks run, own runner',()=>{
  assert.deepEqual([ok.state,ok.status],['done','Runner connected · v0.1.0']);
  assert.equal(by(own({state:'PAIRED',lastSeen:recent,version:'v0.1.0'}),'location').status,'Runner connected · v0.1.0');
  const old=by(own({state:'PAIRED',lastSeen:new Date(NOW-7*60000).toISOString()}),'location');
- assert.equal(old.state,'attention');assert.equal(`${old.status} ${old.action}`,'Runner paired but not seen for 7 min. Start it.');
+ assert.equal(old.state,'done');assert.equal(old.status,'Runner paired · currently offline');
  assert.equal(by(own({state:'PAIRED',lastSeen:null}),'location').state,'attention');
  for(const runner of [null,{state:'NOT_PAIRED'},{state:'CODE_PENDING'}]){const s=by(own(runner),'location');assert.equal(s.state,'todo');assert.equal(s.action,'Pair a runner');}
 });

@@ -533,7 +533,7 @@ export function boardCounts(counts={},rows=[]){
 // The panel lists them so each can be turned into a check. They are never saved as checks themselves.
 const criteriaCount=n=>n===1?'1 acceptance criterion':`${n} acceptance criteria`;
 export const criteriaIntro=n=>`This ticket has ${criteriaCount(n)} in plain words. Turn each one into a check the browser can confirm.`;
-export const CRITERION_BUTTON='Make this a check';
+export const CRITERION_BUTTON='Build a check';
 export const CRITERION_DONE='Check added';
 export const CRITERION_FROM='From the ticket:';
 export const CRITERIA_CUT='Only the first 12 criteria are listed.';

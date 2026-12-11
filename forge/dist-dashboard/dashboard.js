@@ -6564,6 +6564,7 @@ function setupSteps(board2, now = Date.now()) {
   if (own) {
     const h = runnerHealth({ paired: runner?.state === "PAIRED", lastSeen: runner?.lastSeen, now });
     if (h.online) steps2.push(step("location", "Where checks run", "done", `Runner connected${runner.version ? " \xB7 v" + String(runner.version).replace(/^v/, "") : ""}`));
+    else if (h.state === "OFFLINE") steps2.push(step("location", "Where checks run", "done", "Runner paired \xB7 currently offline"));
     else if (h.state !== "NOT_PAIRED") steps2.push(step("location", "Where checks run", "attention", h.state === "OFFLINE" ? `Runner paired but not seen for ${Math.floor(h.age / 6e4)} min.` : "Runner paired but not seen yet.", "Start it."));
     else steps2.push(step("location", "Where checks run", "todo", "Runner not paired", "Pair a runner", { focus: "pair-own-runner" }));
   } else {
@@ -6649,16 +6650,17 @@ var pill = ([text, tone]) => `<span class="pill pill-${tone}">${esc(text)}</span
 var steps = (board2) => `<ol class="rc-checklist rc-onboard-steps">${setupSteps(board2, Date.parse(board2.ownRunner?.checkedAt) || Date.now()).map((s) => `
    <li><strong>${esc(s.title)}</strong><span class="rc-check-status">${esc(s.status)}</span></li>`).join("")}
   </ol>`;
+var FIRST_CHECK = '<div class="rc-first-check" aria-label="Your first browser check"><strong>Your first result, step by step</strong><ol><li><strong>Connect a test site.</strong> Use the Demo Shop below or choose the runner for your app.</li><li><strong>Open a Jira ticket.</strong> Add one visible outcome, such as the page showing \u201C3 products\u201D on the Demo Shop.</li><li><strong>Save, review, and approve.</strong> Confirm that the checks reflect the ticket, then start the browser check.</li><li><strong>Read the evidence.</strong> Compare each outcome with its observation and review any uncovered requirements.</li></ol><p class="muted">Saving and approving do not start a run. You confirm before the browser starts.</p></div>';
 var INTRO = '<p class="rc-lead">Write what a ticket should do as checks, approve them, then run them in a real browser. The result is saved beside the ticket.</p>';
 var COMPAT_STRIP = `<div class="rc-compat-box" id="rc-compat-profile" aria-label="Supported app types">
  <p class="rc-compat-head"><strong>Before you set up: check which runner your app needs</strong></p>
  <div class="rc-compat-grid">
-  <div class="rc-compat-item"><strong>ReadyCheck\u2019s browser (zero infra \xB7 6 free runs)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Includes a 1-click Demo Shop to evaluate live proof right away.</span></div>
-  <div class="rc-compat-item"><strong>Your own runner (customer-managed Docker \xB7 unlimited runs)</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Runs inside your network (outbound HTTPS only) with your own model key and sign-in.</span></div>
+  <div class="rc-compat-item"><strong>ReadyCheck\u2019s browser (zero infra \xB7 6 free runs)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
+  <div class="rc-compat-item"><strong>Your own runner (customer-managed Docker \xB7 200 runs/project/day)</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Runs inside your network (outbound HTTPS only) with no model key for structured checks and your own sign-in.</span></div>
  </div>
 </div>`;
 var PROOF_STRIP = `<div class="rc-proof-strip" aria-label="How ReadyCheck works">
- <div class="rc-proof-item"><strong>Plain-English checks</strong><span>No test scripts or brittle selectors to maintain in git.</span></div>
+ <div class="rc-proof-item"><strong>Plain-English checks</strong><span>Describe visible text, clicks, and expected outcomes.</span></div>
  <div class="rc-proof-item"><strong>Stale detection built in</strong><span>If a Jira ticket changes, old approvals and results flag automatically.</span></div>
  <div class="rc-proof-item"><strong>Visual proof in Jira</strong><span>Click-by-click replay and per-check evidence stay right on the ticket.</span></div>
 </div>`;
@@ -6676,6 +6678,7 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
   if (!s.preview) return `<section class="card card-elevated" aria-label="ReadyCheck setup">
   <div class="section-head"><h3>${s.title}</h3>${s.hostedState === "UNAVAILABLE" ? pill(s.connection) : ""}</div>
   ${INTRO}
+  ${FIRST_CHECK}
   ${COMPAT_STRIP}
   ${form}
   ${hostedChosen ? `<p class="muted">${s.hostedState === "UNAVAILABLE" ? esc(s.executionMessage) : "Next: connect ReadyCheck\u2019s browser (appears after you save a preview)."}</p>` : ""}
@@ -6697,9 +6700,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.38.0";
+var UI_VERSION = "9.43.0";
 function uiBuildId() {
-  const hash = "270669d2" ? "270669d2" : "dev";
+  const hash = "dfd467c7" ? "dfd467c7" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -6734,7 +6737,7 @@ var import_bridge = __toESM(require_out3());
 // forge/src/execution/more-runs.mjs
 var MORE_RUNS_EMAIL = "info@simakk.co.za";
 var MORE_RUNS_SUBJECT = "ReadyCheck: more runs";
-var MORE_RUNS_NOTE = "Additional hosted runs are reviewed manually by email; approval and response time are not guaranteed. If a technical failure used a run, include its ticket and run time so we can review a replacement. Preflight refusals use no runs. Your own runner has no hosted-run allowance; 200 runs/project/day limit, but you pay model and infrastructure costs. Send the request below to:";
+var MORE_RUNS_NOTE = "Additional hosted runs are reviewed manually by email; approval and response time are not guaranteed. If a technical failure used a run, include its ticket and run time so we can review a replacement. Preflight refusals use no runs. Your own runner has no hosted-run allowance; 200 runs/project/day limit, you provide infrastructure; structured checks need no model key. Send the request below to:";
 var whole = (v) => Number.isSafeInteger(v) && v >= 0;
 var plainId = (v) => /^[A-Za-z0-9-]{1,64}$/.test(String(v ?? "")) ? String(v) : "";
 function askForMore({ allowance = null, own = false, refused = false } = {}) {
@@ -6753,6 +6756,10 @@ If requesting replacement after a technical failure, ticket key and run time:`;
 // forge/src/review/playwright-export.mjs
 var escJs = (s) => JSON.stringify(String(s ?? ""));
 var escRegex = (s) => String(s ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function actionKey(shape) {
+  if (!shape?.from || !shape.click && !shape.fill) return "";
+  return JSON.stringify([shape.from, shape.click ? "click" : "fill", shape.click || shape.fill, shape.value ?? ""]);
+}
 var safeFileKey = (key) => String(key ?? "ticket").replace(/[^A-Za-z0-9_-]/g, "-").toLowerCase() || "ticket";
 function playwrightSpecFilename(issueKey) {
   return `readycheck-${safeFileKey(issueKey)}.spec.ts`;
@@ -6766,7 +6773,9 @@ function exportPlaywrightSpec({ issueKey = "TICKET", title = "", version = null,
   const cleanTitle = String(title ?? "").replace(/[\r\n]+/g, " ").trim();
   const testName = [issueKey, cleanTitle].filter(Boolean).join(": ") || "ReadyCheck verified flow";
   const lines = [
-    `// Generated by ReadyCheck from Jira ${issueKey}${version ? ` (approved version ${version})` : ""}`,
+    `// Generated by ReadyCheck from Jira ${issueKey}${version ? ` (saved version ${version})` : ""}`,
+    `// Saved checks only; export does not certify approval, coverage, or release readiness.`,
+    `// Configure test authentication and PREVIEW_URL before running in CI.`,
     `// Run locally or in CI: npx playwright test ${playwrightSpecFilename(issueKey)}`,
     `import { test, expect } from '@playwright/test';`,
     ``,
@@ -6787,58 +6796,33 @@ function exportPlaywrightSpec({ issueKey = "TICKET", title = "", version = null,
   const clickControl = (control) => `  await page.getByRole('button', { name: ${escJs(control)}, exact: true }).or(page.getByRole('link', { name: ${escJs(control)}, exact: true })).first().click();`;
   const fillField = (field, val) => `  await page.getByLabel(${escJs(field)}).or(page.getByPlaceholder(${escJs(field)})).first().fill(${escJs(val)});`;
   const ordered = [...shapes.filter((x) => !["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(x.shape.kind)), ...shapes.filter((x) => ["NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(x.shape.kind))];
-  for (const [idx, { text, shape }] of ordered.entries()) {
+  for (let idx = 0; idx < ordered.length; ) {
+    const first = ordered[idx], key = actionKey(first.shape), group = [first];
+    let next = idx + 1;
+    while (key && next < ordered.length && actionKey(ordered[next].shape) === key) group.push(ordered[next++]);
     lines.push(``);
-    lines.push(`  // Check ${idx + 1}: ${text}`);
-    if (shape.kind === "SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "NOT_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
-    } else if (shape.kind === "URL_CONTAINS") {
-      lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
-    } else if (shape.kind === "CLICK_THEN_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "CLICK_THEN_URL") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
-    } else if (shape.kind === "CLICK_THEN_NO_LONGER_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
-    } else if (shape.kind === "CLICK_THEN_STILL_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(clickControl(shape.click));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "FILL_THEN_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(fillField(shape.fill, shape.value));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "FILL_THEN_NO_LONGER_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(fillField(shape.fill, shape.value));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)})).toHaveCount(0);`);
-    } else if (shape.kind === "FILL_THEN_STILL_SEE") {
-      lines.push(`  await expect(page.getByText(${escJs(shape.from)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-      lines.push(fillField(shape.fill, shape.value));
-      lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-    } else if (shape.kind === "NO_CONSOLE_ERRORS") {
-      lines.push(`  expect(consoleErrors, 'Expected zero console or page errors').toEqual([]);`);
-    } else if (shape.kind === "NO_FAILED_REQUESTS") {
-      lines.push(`  expect(failedRequests, 'Expected zero HTTP 4xx/5xx responses').toEqual([]);`);
-    } else {
-      lines.push(`  // TODO: Manual or custom assertion for free-text check: ${text}`);
+    for (const [offset, item] of group.entries()) lines.push(`  // Check ${idx + offset + 1}: ${item.text.replace(/[\r\n]+/g, " ")}`);
+    if (key) {
+      lines.push(`  await expect(page.getByText(${escJs(first.shape.from)}, { exact: true }).first()).toBeVisible();`);
+      for (const { shape } of group) if (/_(NO_LONGER_SEE|STILL_SEE)$/.test(shape.kind)) lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      lines.push(first.shape.click ? clickControl(first.shape.click) : fillField(first.shape.fill, first.shape.value));
     }
+    for (const { text, shape } of group) {
+      if (["SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_STILL_SEE"].includes(shape.kind)) lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+      else if (["NOT_SEE", "CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE"].includes(shape.kind)) lines.push(`  await expect(page.getByText(${escJs(shape.see)})).not.toBeVisible();`);
+      else if (["URL_CONTAINS", "CLICK_THEN_URL"].includes(shape.kind)) lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
+      else if (shape.kind === "NO_CONSOLE_ERRORS") lines.push(`  expect(consoleErrors, 'Expected zero console or page errors').toEqual([]);`);
+      else if (shape.kind === "NO_FAILED_REQUESTS") lines.push(`  expect(failedRequests, 'Expected zero HTTP 4xx/5xx responses').toEqual([]);`);
+      else lines.push(`  test.skip(true, ${escJs("Manual check requires implementation: " + text)});`);
+    }
+    idx = next;
   }
   lines.push(`});`);
   lines.push(``);
   return lines.join("\n");
+}
+function exportTargetUrl(board2) {
+  return board2?.ownRunner?.config?.executionMode === "OWN_RUNNER" ? board2.ownRunner.config.targetUrl || "" : board2?.config?.defaultPreviewUrl || "";
 }
 function releaseSuiteFilename(projectKey) {
   return `readycheck-${safeFileKey(projectKey)}-release.spec.ts`;
@@ -6848,17 +6832,24 @@ function exportReleasePlaywrightSuite({ projectKey = "PROJECT", previewUrl = "",
   const url = typeof previewUrl === "string" && previewUrl.trim() ? previewUrl.trim() : "https://your-preview-url.example.com/";
   const header = [
     `// Generated by ReadyCheck Release Board for project ${projectKey} (${valid.length} ${valid.length === 1 ? "ticket" : "tickets"})`,
+    `// Includes exportable reviewed versions. Approval may have expired; coverage may be incomplete.`,
+    `// Configure authentication and target URLs before running; this is not a release sign-off.`,
     `// Run locally or in CI: npx playwright test ${releaseSuiteFilename(projectKey)}`,
     `import { test, expect } from '@playwright/test';`,
     ``,
     `const PREVIEW_URL = process.env.PREVIEW_URL || ${escJs(url)};`,
     ``
   ];
-  if (!valid.length) return [...header, `// No approved ticket checks in the current view yet.`, ``].join("\n");
+  if (!valid.length) return [...header, `// No exportable reviewed versions in the selected release or sprint.`, ``].join("\n");
   const blocks = valid.map((t) => {
+    const coverage = t.coverageReviewed === true ? "confirmed by reviewer" : "not confirmed";
+    const gaps = Math.max(t.detectedGapCount ?? 0, t.notCoveredCount ?? 0);
+    const approval = t.approvalLapsed ? "expired" : t.approvalMoved ? "target changed" : t.reviewStatus === "APPROVED" ? "current" : "not verified";
     const single = exportPlaywrightSpec({ issueKey: t.key ?? t.issueKey ?? "TICKET", title: t.title ?? "", version: t.checksVersion ?? t.version ?? null, previewUrl: t.previewUrl || url, criteria: t.criteria });
-    const start = single.indexOf("test(");
-    return start >= 0 ? single.slice(start).trimEnd() : "";
+    const start = single.indexOf("\ntest(") + 1;
+    return start > 0 ? `// ${String(t.key ?? "TICKET").replace(/[\r\n]+/g, " ")} \xB7 saved version ${t.checksVersion ?? t.version ?? "unknown"} \xB7 ${String(t.bucket ?? "approval not verified").replace(/[\r\n]+/g, " ")}
+// Approval: ${approval}; coverage: ${coverage}; detected gaps: ${gaps}.
+` + single.slice(start).replace("page.goto(PREVIEW_URL,", `page.goto(process.env.PREVIEW_URL || ${escJs(t.previewUrl || url)},`).trimEnd() : "";
   }).filter(Boolean);
   return [...header, blocks.join("\n\n"), ``].join("\n");
 }
@@ -6876,6 +6867,8 @@ var esc2 = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<
 var loading = false;
 var autoRefreshTimer = null;
 var refreshFrozen = false;
+var suiteExport = null;
+var exportScope = "VISIBLE";
 var BOARD_REFRESH_MS = 1e4;
 var board = null;
 var loadFailure = null;
@@ -6985,7 +6978,7 @@ function confidenceOf(c) {
 }
 function headline(board2, r = board2.counts, total = board2.counts.total, confidence = board2.shipConfidence) {
   const partial = r.partialPassed ?? 0, unreviewed = r.unreviewedPassed ?? 0, bothBlock = r.newBuildAndApprove ?? 0, lapsed = r.lapsedPassed ?? 0, err = r.loadError ?? 0;
-  const passed = r.total ? `Approved checks passed: ${r.verifiedPassed} of ${plural(r.total, "open ticket")}${r.notStarted ? ` \xB7 ${r.notStarted} without checks` : ""}${err ? ` \xB7 ${err} couldn\u2019t load` : ""}` : "No open tickets to check";
+  const passed = r.total ? `Checks passed on ${r.verifiedPassed} of ${plural(r.total, "open ticket")}` : "No open tickets to check";
   const partialPill = r.verifiedPassed === 0 && partial > 0 && unreviewed === 0 ? ["Coverage gaps", "warn"] : r.verifiedPassed === 0 && unreviewed > 0 && partial === 0 ? ["Coverage unreviewed", "warn"] : r.verifiedPassed === 0 && (partial > 0 || unreviewed > 0) ? ["Coverage incomplete", "warn"] : err > 0 ? ["Incomplete data", "warn"] : ["In progress", "info"];
   const unverifiedPill = err > 0 ? ["Incomplete data", "warn"] : bothBlock > 0 ? ["New build + approve", "warn"] : partial > 0 ? ["Coverage gaps", "warn"] : lapsed > 0 ? ["Approval expired", "warn"] : ["0 ready", "neutral"];
   return {
@@ -6997,7 +6990,7 @@ function headline(board2, r = board2.counts, total = board2.counts.total, confid
 }
 function heroNote(c, hidingDone = false) {
   const err = c.loadError ?? 0;
-  return [err ? `${err} couldn\u2019t load (excluded from readiness)` : "", c.done ? `${c.done} done in Jira (excluded from readiness${hidingDone ? " \xB7 hidden below" : " \xB7 shown in list below"})` : ""].filter(Boolean).join(" \xB7 ");
+  return [c.notStarted ? `${c.notStarted} open ${c.notStarted === 1 ? "ticket has" : "tickets have"} no checks yet` : "", err ? `${err} couldn\u2019t load (excluded from readiness)` : "", c.done ? `${c.done} done in Jira (excluded from readiness${hidingDone ? " \xB7 hidden below" : " \xB7 shown in list below"})` : ""].filter(Boolean).join(" \xB7 ");
 }
 function healthBarHtml(c) {
   if (!c.total) return "";
@@ -7198,11 +7191,11 @@ function render({ preserveSearch = false } = {}) {
     <p class="muted">Approvals always invalidate automatically if the ticket text, checks, or run target change. Controlled reruns on an unchanged build are allowed when explicitly confirmed.</p>
     <div class="actions"><button id="save-approval-expiry" ${busy || !canConfigure ? "disabled" : ""}>Save approval policy</button>${expiryNote ? `<span role="status" class="rc-inline-note ${expiryNote.ok ? "is-ok" : "is-error"}">${esc2(expiryNote.text)}</span>` : ""}</div>
    </section>` : ""}`;
-  const HOSTED_SEES = "ReadyCheck\u2019s browser opens your preview and reads the visible page text and the names of its buttons, links and fields. An AI model (Anthropic Claude Sonnet) reads that text to choose the next approved click or typed value. It does not decide pass or fail: a check passes only when the browser itself finds the exact approved text on the page after the action. The page text is saved with the result in Jira.";
+  const HOSTED_SEES = "Structured checks run deterministically in Playwright with no AI calls. If model-assisted execution is used for free-text checks, Claude Sonnet (Anthropic) receives page text and control names to choose actions; browser observations still determine the result. Each result identifies which mode ran. AI drafting is a separate action that sends ticket and preview text to Claude. Observations are stored in Jira; public hosted runs can include screenshots, while signed-in runs omit images.";
   const runnerLine = (r) => r?.state === "CODE_PENDING" ? "Waiting for the runner to use the pairing code" : [runnerHealth({ paired: r?.state === "PAIRED", lastSeen: r?.lastSeen, now: serverNow }).label, r?.state === "PAIRED" && r.version ? "v" + String(r.version).replace(/^v/, "") : ""].filter(Boolean).join(" \xB7 ");
   const BUILD_LINE = "docker build -f runner/own/Dockerfile -t readycheck-runner .";
   const DOCKER_LINE = "docker run --rm --read-only --tmpfs /tmp --env-file runner.env -v readycheck-state:/state readycheck-runner";
-  const envLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_NAME=<model name>", "READYCHECK_MODEL_KEY=<your model key>"].join("\n");
+  const envLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_KIND=deterministic"].join("\n");
   const deterministicEnvLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_KIND=deterministic"].join("\n");
   const hostedHtml = () => `
     <div class="rc-conn rc-drawer-card" id="rc-conn">
@@ -7230,9 +7223,9 @@ function render({ preserveSearch = false } = {}) {
     <details class="rc-fold"><summary>Compare setup, costs and evidence</summary>
      <table class="rc-capabilities" aria-label="Runner capabilities"><thead><tr><th>Capability</th><th>ReadyCheck\u2019s browser</th><th>Your own runner</th></tr></thead><tbody>
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
-      <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker, model key, allowed origins; saved session if needed</td></tr>
+      <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker and allowed origins; saved session if needed. No model key for structured checks</td></tr>
       <tr><th>Evidence in Jira</th><td>Text observations and replay on new public runs. Signed-in runs omit pictures.</td><td>Verdicts or text lines. No screenshots or replay uploaded.</td></tr>
-      <tr><th>Costs and limits</th><td>6 free hosted runs per site during judging; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner and pay model costs</td></tr>
+      <tr><th>Costs and limits</th><td>6 free hosted runs per site during judging; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
      </tbody></table>
     </details>
     ${own ? `<div class="rc-mode-cards" role="group" aria-label="Where checks run">
@@ -7242,14 +7235,15 @@ function render({ preserveSearch = false } = {}) {
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode === "OWN_RUNNER"}" ${busy || !canConfigure ? "disabled" : ""}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode === "OWN_RUNNER" ? pill2("Currently saved", "neutral") : ""}${ownMode === "OWN_RUNNER" && ownMode !== savedMode ? pill2("Selected change", "info") : ""}</span>
-      <span class="rc-mode-card-desc">Docker + your model key \xB7 no hosted-run allowance; 200 runs/project/day limit. You pay model and infrastructure costs. Required for React, Next.js, Vue, SPAs, or private networks.</span>
+      <span class="rc-mode-card-desc">Docker \xB7 no model key for structured checks. Runs in your network, up to 200 runs/project/day. You provide the infrastructure.</span>
      </button>
     </div>` : ""}
     ${ownMode === "OWN_RUNNER" ? `
     <p class="muted">The browser runs inside your network and signs in your way. ReadyCheck never receives a password or contacts your site. Works with React, Next.js, Vue, SPAs, and private staging environments.</p>
-    <p class="muted"><strong>Before pairing:</strong> ask an engineer to install Docker, clone <code>https://github.com/simandebvu/readycheck</code>, and build the image. Prepare a model key and a test session if sign-in is required. Pair only once these are ready; the code lasts 10 minutes.</p>
+    <details class="rc-fold rc-fold-box" open><summary>Runner installation instructions</summary>
+    <p class="muted"><strong>Before pairing:</strong> ask an engineer to install Docker, clone <code>https://github.com/simandebvu/readycheck</code>, and build the image. No model key is needed for structured checks. Prepare a test session if sign-in is required. Pair only once these are ready; the code lasts 10 minutes.</p>
     <p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p>
-    <p class="muted"><strong>3-step setup:</strong> 1. Save your site URL below \xB7 2. Click <strong>Pair runner</strong> to generate a 10-minute pairing code \xB7 3. Run the Docker container with your model key (Anthropic or OpenAI-compatible).</p>
+    <ol class="rc-runner-guide"><li><strong>Prepare:</strong> build Docker and prepare a test session; keep credentials in your network.</li><li><strong>Connect:</strong> save the target, pair, start Docker, then use Test connection until Online appears.</li><li><strong>Verify:</strong> approve one visible-text check in a QA ticket, run it, and inspect the result. Then test an action and its outcome.</li></ol><p class="muted">Your runner returns text or verdicts, not screenshot replay. Start with the authenticated dynamic-app rehearsal in <code>runner/own/demo/README.md</code>.</p><p class="muted"><strong>3-step setup:</strong> 1. Save your site URL below \xB7 2. Click <strong>Pair runner</strong> to generate a 10-minute pairing code \xB7 3. Run the Docker container using the generated deterministic configuration. Model-assisted execution is an optional advanced configuration.</p></details>
     <div class="form-grid">
      <div><label for="own-target">Site to check</label><input id="own-target" type="url" maxlength="300" placeholder="https://staging.example.internal/" value="${esc2(ownCfg.targetUrl ?? "")}"></div>
      <div><label for="own-evidence">What the result shows in Jira</label><select id="own-evidence">
@@ -7453,11 +7447,11 @@ function render({ preserveSearch = false } = {}) {
     <div class="rc-hero-right">
      <div class="rc-hero-actions">
       ${primaryAction}
-      ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button id="copy-release-suite" ${busy ? "disabled" : ""}>Copy Playwright suite</button>` : ""}
+      ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
       ${!showSettings ? `<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
       <button id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
      </div>
-     ${first ? `<span class="rc-next-why muted">${esc2(firstWhy)}</span>` : ""}
+
     </div>
    </div>
    ${healthBarHtml(activeScopeCounts)}
@@ -7467,6 +7461,7 @@ function render({ preserveSearch = false } = {}) {
   ${notice && !showSettings ? `<p role="status" class="rc-notice">${esc2(notice)}</p>` : ""}
 
   ${setupCalloutHtml}
+  ${!showSettings && board.ownRunner?.config?.executionMode === "OWN_RUNNER" && board.ownRunner?.runner?.state === "PAIRED" && !runnerConnection(board.ownRunner.runner, serverNow).ok ? `<div class="rc-runtime-note"><span><strong>Runner offline.</strong> Your setup is saved. Start the Docker container to process checks.</span><button type="button" data-open-tab="runner" data-open-focus="test-own-runner">Connection details</button></div>` : ""}
 
   <section class="rc-board-card" aria-labelledby="rc-tickets-h">
    <div class="rc-toolbar">
@@ -7494,6 +7489,18 @@ function render({ preserveSearch = false } = {}) {
    <span class="rc-build-id muted" id="rc-build-id" data-build="${esc2(uiBuildId())}">Build ${esc2(uiBuildId())}</span>
   </footer>
 
+  ${suiteExport ? `<section class="rc-export-panel rc-box" aria-label="Export saved tests">
+   <div class="section-head"><h2>Export saved tests</h2><button id="close-export">Close export</button></div>
+   <label for="export-scope">Tickets to export</label><select id="export-scope">
+    <option value="VISIBLE" ${exportScope === "VISIBLE" ? "selected" : ""}>Matching current filters (all matching pages)</option>
+    <option value="ALL" ${exportScope === "ALL" ? "selected" : ""}>All tickets in the selected release or sprint</option>
+    <option value="APPROVED" ${exportScope === "APPROVED" ? "selected" : ""}>Currently approved with confirmed coverage, in current filters</option>
+   </select>
+   <p>${suiteExport.count} tickets included \xB7 ${suiteExport.omitted} excluded \xB7 ${suiteExport.reviewNeeded} included tickets need approval or coverage review.</p>
+   <p class="muted">Drafts and unavailable versions are omitted. Exported versions may have expired approval or coverage gaps. Review each test and configure authentication before CI. Exporting does not approve checks or certify a release.</p>
+   <label for="export-code">${esc2(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc2(suiteExport.text)}</textarea>
+   <div class="actions"><button id="copy-export" class="primary">Copy test suite</button><span id="export-feedback" role="status"></span></div>
+  </section>` : ""}
   ${setupDrawerHtml}
  `;
   if (searchNode) document.getElementById("board-search")?.replaceWith(searchNode);
@@ -7926,18 +7933,43 @@ function render({ preserveSearch = false } = {}) {
       render();
     };
   }
+  const approvedForExport = (r) => r.reviewStatus === "APPROVED" && !r.approvalLapsed && !r.approvalMoved && r.coverageReviewed === true && !(r.detectedGapCount > 0) && !(r.notCoveredCount > 0) && !r.examplesOnly;
+  const prepareExport = () => {
+    const candidates = exportScope === "ALL" ? scopedRows : filterRows();
+    const exportable = candidates.filter((r) => Array.isArray(r.criteria) && r.criteria.length && (exportScope !== "APPROVED" || approvedForExport(r)));
+    suiteExport = { file: releaseSuiteFilename(board.projectKey), count: exportable.length, omitted: candidates.length - exportable.length, reviewNeeded: exportable.filter((r) => !approvedForExport(r)).length, text: exportReleasePlaywrightSuite({ projectKey: board.projectKey, previewUrl: exportTargetUrl(board), tickets: exportable }) };
+  };
   const copySuite = document.getElementById("copy-release-suite");
-  if (copySuite) copySuite.onclick = async () => {
-    const exportable = scopedRows.filter((r) => Array.isArray(r.criteria) && r.criteria.length);
-    const suite = exportReleasePlaywrightSuite({ projectKey: board.projectKey, previewUrl: board.config?.defaultPreviewUrl || board.ownRunner?.targetUrl || "", tickets: exportable });
-    const file = releaseSuiteFilename(board.projectKey);
-    try {
-      await navigator.clipboard.writeText(suite);
-      notice = `Copied ${file} (${exportable.length} ${exportable.length === 1 ? "ticket" : "tickets"}).`;
-    } catch {
-      notice = "Copy did not work here. Use ReadyCheck MCP to read the Playwright specs.";
-    }
+  if (copySuite) copySuite.onclick = () => {
+    exportScope = "VISIBLE";
+    prepareExport();
     render();
+    document.getElementById("export-scope")?.focus();
+  };
+  const scopeSelect = document.getElementById("export-scope");
+  if (scopeSelect) scopeSelect.onchange = () => {
+    exportScope = scopeSelect.value;
+    prepareExport();
+    render();
+    document.getElementById("export-scope")?.focus();
+  };
+  const closeExport = document.getElementById("close-export");
+  if (closeExport) closeExport.onclick = () => {
+    suiteExport = null;
+    render();
+    document.getElementById("copy-release-suite")?.focus();
+  };
+  const copyExport = document.getElementById("copy-export");
+  if (copyExport) copyExport.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(suiteExport.text);
+      document.getElementById("export-feedback").textContent = "Copied " + suiteExport.file;
+    } catch {
+      const code = document.getElementById("export-code");
+      code.focus();
+      code.select();
+      document.getElementById("export-feedback").textContent = "Press \u2318C or Ctrl+C to copy the selected test suite.";
+    }
   };
   const askMore = document.getElementById("ask-more"), copyMore = document.getElementById("copy-ask-more"), emailMore = document.getElementById("email-ask-more");
   if (askMore) askMore.onclick = () => {

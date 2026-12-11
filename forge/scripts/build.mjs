@@ -5,7 +5,7 @@ const root=new URL('../',import.meta.url);
 // Deterministic content hash of UI sources so the live UI can expose its exact bundle build
 // while repeated builds remain byte-identical for CI diff checks.
 const uiHashFiles=[
- 'src/main.js','src/dashboard/app.js','src/execution/presentation.mjs',
+ 'src/shared/review-dialogs.mjs','src/execution/replay.mjs','src/main.js','src/dashboard/app.js','src/execution/presentation.mjs',
  'src/review/requirement-notes.mjs','src/review/panel-status.mjs','src/review/requirement-coverage.mjs',
  'src/review/onboarding.mjs','src/dashboard/setup-steps.mjs',
  'src/shared/build-info.mjs','src/review/behavior-intent.mjs','src/review/ticket-draft.mjs','src/review/playwright-export.mjs','static/style.css'
