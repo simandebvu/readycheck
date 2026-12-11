@@ -24,6 +24,8 @@ test('the draft heading names where the checks came from, and never calls typed 
 const trace=JSON.parse(readFileSync(new URL('../../runner/agent/fixtures/recorded/verified-filter-clear-live-trace.json',import.meta.url))).result;
 test('a passed click check shows how the page text changed, as what the browser read',()=>{
  assert.equal(browserRead('From "3 products", click "Available only", then see "2 products".',trace),'What the browser read: no longer shown: 3 products, Camp Mug, Sold out · newly shown: 2 products');
+ const failedTrace={...trace,evidence:['FAILED: From "3 products", click "Available only", then see "1 product". [observation 1] After click "Available only", "1 product" was not shown']};
+ assert.equal(browserRead('From "3 products", click "Available only", then see "1 product".',failedTrace),'What the browser read: no longer shown: 3 products, Camp Mug, Sold out · newly shown: 2 products');
  assert.equal(browserRead('From "2 products", click "Clear filter", then see "3 products".',trace),'What the browser read: no longer shown: 2 products · newly shown: 3 products, Camp Mug, Sold out');
  // Not for See checks, and nothing for results saved without the page readings.
  assert.equal(browserRead('See "Camp Mug".',trace),'');

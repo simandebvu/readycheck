@@ -1,6 +1,6 @@
 # ReadyCheck: reviewer guide
 
-As of 11 December 2026 (UI `9.47.0`). This page lists what to look at for each judging criterion. Facts only.
+As of 11 December 2026 (UI `9.48.0`). This page lists what to look at for each judging criterion. Facts only.
 
 To try the app first, follow [JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md). Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser until 5 February 2027 01:00 UTC.
 

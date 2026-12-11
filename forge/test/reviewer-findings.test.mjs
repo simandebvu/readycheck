@@ -42,3 +42,8 @@ test('passing assertions never constitute release approval',()=>{
  assert.equal(d.next.value,'Approved checks passed');
  assert.equal(d.coverage.value,'Confirmed by reviewer');
 });
+test('quoted starting precondition after click does not create a false coverage gap',()=>{
+ const r=evaluateRequirement('On the Field Supply catalogue, clicking "Available only" from "3 products" shows "1 product".',['From "3 products", click "Available only", then see "1 product".']);
+ assert.equal(r.status,'matched');
+ assert.deepEqual(r.missingObligations,[]);
+});

@@ -276,9 +276,14 @@ export function browserRead(criterion,result){
  const shape=parseCheck(String(criterion??'').trim());
  if(!['CLICK_THEN_SEE','FILL_THEN_SEE'].includes(shape.kind))return '';
  const obs=Array.isArray(result?.observations)?result.observations:[],hist=Array.isArray(result?.history)?result.history:[];
- const head=`PASSED: ${String(criterion).trim()} [observation `;
- const line=(Array.isArray(result?.evidence)?result.evidence:[]).find(l=>typeof l==='string'&&l.startsWith(head));
- const id=line?Number(/^(\d+)\]/.exec(line.slice(head.length))?.[1]):NaN;
+ const crit=String(criterion).trim();
+ const prefixes=['PASSED','FAILED','BLOCKED','INCONCLUSIVE'].map(st=>`${st}: ${crit} [observation `);
+ const evList=Array.isArray(result?.evidence)?result.evidence:[];
+ let id=NaN;
+ for(const head of prefixes){
+  const line=evList.find(l=>typeof l==='string'&&l.startsWith(head));
+  if(line){id=Number(/^(\d+)\]/.exec(line.slice(head.length))?.[1]);if(Number.isInteger(id))break;}
+ }
  if(!Number.isInteger(id))return '';
  // The action whose next reading is the cited one, as the runner pairs them (runner/agent/action-evidence.mjs).
  const act=hist.find(h=>h?.observation+1===id),before=act&&obs.find(o=>o?.id===act.observation),after=obs.find(o=>o?.id===id);

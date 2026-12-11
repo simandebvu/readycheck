@@ -402,7 +402,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       <li><strong>Verify in Jira.</strong> Open a ticket in “${esc(qaStatusOf(board))}”, approve one signed-in assertion (or one visible fact for a public app), run it, then inspect its evidence. Add an action and outcome only after that first result.</li>
      </ol>
      <p class="muted">Zero-screenshot privacy by design: only verified assertions and step logs return to Jira; screenshots never leave your network. If sign-in expires, refresh the local session and retry without re-pairing.</p>
-     <details class="rc-fold"><summary>Run on-demand in GitHub Actions (no always-on server)</summary><p class="muted">Use <code>READYCHECK_ONCE=1</code> in CI to process queued Jira runs after a preview deploys, then exit automatically. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/github-action.yml" target="_blank" rel="noopener noreferrer">View workflow template</a>.</p><p class="source" id="own-gha-snippet">env:\n  READYCHECK_URL: \${{ secrets.READYCHECK_URL }}\n  READYCHECK_ALLOWED_ORIGINS: ${esc(originOf(ownCfg.targetUrl)||'https://staging.example.com')}\n  READYCHECK_MODEL_KIND: deterministic\n  READYCHECK_ONCE: "1"\nrun: node runner/own/start.mjs</p></details>
+     <details class="rc-fold"><summary>Run on-demand in GitHub Actions (no always-on server)</summary><p class="muted">Use <code>READYCHECK_ONCE=1</code> in CI to process queued Jira runs after a preview deploys, then exit automatically. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/github-action.yml" target="_blank" rel="noopener noreferrer">View full workflow</a>.</p><p class="source" id="own-gha-snippet">env:\n  READYCHECK_URL: \${{ secrets.READYCHECK_URL }}\n  READYCHECK_ALLOWED_ORIGINS: ${esc(originOf(ownCfg.targetUrl)||'https://staging.example.com')}\n  READYCHECK_MODEL_KIND: deterministic\n  READYCHECK_ONCE: "1"\nrun: node runner/own/start.mjs</p><div class="actions"><button type="button" id="download-own-gha">Download readycheck.yml</button><button type="button" id="copy-own-gha">Copy snippet</button></div></details>
      <details class="rc-fold"><summary>Docker build command</summary><p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p></details>
     </section>
     <div class="form-grid">
@@ -637,7 +637,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <p>${plural(suiteExport.count,'ticket')} included · ${suiteExport.omitted} excluded · ${plural(suiteExport.reviewNeeded,'included ticket')} ${suiteExport.reviewNeeded===1?'needs':'need'} approval or coverage review.</p>
    <p class="muted">Drafts and unavailable versions are omitted. Review each test and configure authentication before CI.</p>
    <label for="export-code">${esc(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc(suiteExport.text)}</textarea>
-   <div class="actions"><button type="button" id="copy-export" class="primary">Copy test suite</button><button type="button" id="download-export">Download .spec.ts</button><span id="export-feedback" role="status"></span></div>
+   <div class="actions"><button type="button" id="download-export" class="primary">Download .spec.ts</button><button type="button" id="copy-export">Copy test suite</button><span id="export-feedback" role="status"></span></div>
   </section>`:'';
 
  app.innerHTML=`
@@ -646,7 +646,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   ${ready?`<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
-     <div class="rc-brand">${pill(head.pill[0],head.pill[1])}${scopeSummary?pill(scopeSummary,'info'):''}<span class="muted">${countLine} · Updates automatically · Updated ${esc(when(board.generatedAt))}</span></div>
+     <div class="rc-brand">${pill(head.pill[0],head.pill[1])}${scopeSummary?pill(scopeSummary,'info'):''}<span class="muted">${countLine} · Updates automatically · <span class="rc-nowrap">Updated ${esc(when(board.generatedAt))}</span></span></div>
      <h1>${esc(head.title)}</h1><p class="muted">Reviewed pass = checks passed + coverage confirmed + approval current. Previous results remain available when approval expires.</p>
      ${heroNote(rc,openOnly)?`<p class="rc-sub">${esc(heroNote(rc,openOnly))}</p>`:''}
     </div>
@@ -857,10 +857,17 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  };
  const revokeOwn=document.getElementById('revoke-own-runner');
  if(revokeOwn)revokeOwn.onclick=()=>ownAction(async()=>{board.ownRunner=await call('revokeOwnRunner');ownPairing=null;ownNote=null;notice='Runner disconnected. It can no longer fetch or report runs.';});
- for(const [button,source,done] of [['copy-own-docker','own-docker','Command copied.'],['copy-own-env','own-env','File lines copied.'],['copy-own-env-det','own-env-det','Zero-AI-key deterministic runner.env lines copied.']]){
+ for(const [button,source,done] of [['copy-own-docker','own-docker','Command copied.'],['copy-own-env','own-env','File lines copied.'],['copy-own-env-det','own-env-det','Zero-AI-key deterministic runner.env lines copied.'],['copy-own-gha','own-gha-snippet','GitHub Actions snippet copied.']]){
   const copy=document.getElementById(button);
   if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById(source).textContent);notice=done;}catch{notice='Copy did not work here. Select the text and copy it.';}render();};
  }
+ const dlOwnGha=document.getElementById('download-own-gha');
+ if(dlOwnGha)dlOwnGha.onclick=()=>{
+  const origin=originOf(ownCfg.targetUrl)||'https://staging.example.com';
+  const yml=`name: ReadyCheck Staging Runner\non:\n  workflow_dispatch:\n  deployment_status:\njobs:\n  readycheck-verify:\n    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          repository: simandebvu/readycheck\n          path: readycheck-runner\n      - uses: actions/setup-node@v4\n        with:\n          node-version: "22"\n      - working-directory: readycheck-runner\n        run: npm ci --ignore-scripts && npx playwright install --with-deps chromium\n      - env:\n          READYCHECK_PAIRING_JSON: \${{ secrets.READYCHECK_PAIRING_JSON }}\n        run: |\n          mkdir -p "$RUNNER_TEMP/rc-state" && chmod 700 "$RUNNER_TEMP/rc-state"\n          printf '%s' "$READYCHECK_PAIRING_JSON" > "$RUNNER_TEMP/rc-state/pairing.json" && chmod 600 "$RUNNER_TEMP/rc-state/pairing.json"\n      - working-directory: readycheck-runner\n        env:\n          READYCHECK_URL: \${{ secrets.READYCHECK_URL }}\n          READYCHECK_ALLOWED_ORIGINS: ${origin}\n          READYCHECK_STATE_DIR: \${{ runner.temp }}/rc-state\n          READYCHECK_MODEL_KIND: deterministic\n          READYCHECK_EVIDENCE_POLICY: REDACTED_LINES\n          READYCHECK_ONCE: "1"\n          READYCHECK_ONCE_MINUTES: "10"\n        run: node runner/own/start.mjs\n`;
+  const url=URL.createObjectURL(new Blob([yml],{type:'text/yaml;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='readycheck.yml';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
  const approvedForExport=r=>r.reviewStatus==='APPROVED'&&!r.approvalLapsed&&!r.approvalMoved&&r.coverageReviewed===true&&!(r.detectedGapCount>0)&&!(r.notCoveredCount>0)&&!r.examplesOnly;
  const prepareExport=()=>{
   const candidates=exportScope==='ALL'?scopedRows:filterRows();

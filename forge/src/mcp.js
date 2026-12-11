@@ -4378,11 +4378,11 @@ function extractObligations(reqText) {
   }
   for (const m of text.matchAll(/"([^"\n]{2,80})"/g)) {
     const before = text.slice(Math.max(0, m.index - 40), m.index);
-    if (CONTROL_BEFORE_QUOTE.test(before) || m[1] === impliedControl(text)) continue;
     if (/(?:^|\b)(?:starting\s+)?from\s*$/i.test(before)) {
       add(m[1], "from");
       continue;
     }
+    if (CONTROL_BEFORE_QUOTE.test(before) || m[1] === impliedControl(text)) continue;
     const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
     const isNegAfter = /^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
     add(m[1], isNegAfter ? "hide" : "see");
