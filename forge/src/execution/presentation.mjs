@@ -351,7 +351,7 @@ export const APPROVAL_HOURS=24;
 export const APPROVAL_EXPIRY_CHOICES=[
  {hours:24,label:'24 hours'},
  {hours:72,label:'3 days (72 hours)'},
- {hours:168,label:'7 days (168 hours)'},
+ {hours:168,label:'7 days (recommended for active sprints)'},
  {hours:0,label:'No time expiry (until checks or target change)'}
 ];
 export function approvalExpiryHoursOf(raw){

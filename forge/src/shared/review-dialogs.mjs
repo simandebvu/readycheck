@@ -3,11 +3,21 @@ import {readableEvidence} from './evidence-language.mjs';
 import {resultSummary} from '../execution/presentation.mjs';
 import {replayFrames} from '../execution/replay.mjs';
 
+function formatRecordedTime(iso){
+ const d=new Date(iso);
+ if(!Number.isFinite(d.getTime()))return String(iso??'');
+ return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC',hour12:false})+' UTC';
+}
+
 function dialogShell(title){
  const previous=document.activeElement,dialog=document.createElement('dialog');
  dialog.className='rc-review-dialog';
+ const head=document.createElement('div');head.className='rc-dialog-head';
  const heading=document.createElement('h2');heading.textContent=title;heading.id='rc-dialog-title';
- dialog.setAttribute('aria-labelledby',heading.id);dialog.append(heading);
+ const closeX=document.createElement('button');closeX.type='button';closeX.className='rc-dialog-close';closeX.setAttribute('aria-label','Close dialog');closeX.textContent='\u00d7';
+ closeX.onclick=()=>dialog.close();
+ head.append(heading,closeX);
+ dialog.setAttribute('aria-labelledby',heading.id);dialog.append(head);
  dialog.addEventListener('close',()=>{dialog.remove();if(previous?.isConnected)previous.focus();},{once:true});
  document.body.append(dialog);
  return dialog;
@@ -18,7 +28,7 @@ export function confirmDraft(message,action='Discard draft'){
   const dialog=dialogShell('ReadyCheck — unsaved draft');
   const text=document.createElement('p');text.textContent=message;dialog.append(text);
   const actions=document.createElement('div');actions.className='actions';
-  const keep=document.createElement('button');keep.textContent='Keep editing';keep.autofocus=true;
+  const keep=document.createElement('button');keep.textContent='Keep editing';
   const discard=document.createElement('button');discard.textContent=action;
   keep.onclick=()=>dialog.close('keep');discard.onclick=()=>dialog.close('discard');
   actions.append(keep,discard);dialog.append(actions);
@@ -61,7 +71,7 @@ export function openWorkflowExample(){
  <h3>${run.result.counts.passed} of ${run.result.counts.total} checks passed</h3>
  <p class="rc-demo-verdict">${i?'The request resolved':'The request did not resolve'}</p>
  <dl><dt>Action</dt><dd>Click “Resolve request”</dd><dt>Expected</dt><dd>Status: Resolved</dd><dt>Recorded observation</dt><dd><blockquote>${esc(readableEvidence(run.result.evidence[3].split('[observation 3] ')[1]))}</blockquote></dd></dl>
- <details><summary>Inspect run ${run.run} evidence</summary><p>Recorded ${esc(run.requestedAt)} · Deterministic browser · ${run.allowanceCost} hosted runs used</p><ol>${run.result.evidence.map(e=>`<li>${esc(readableEvidence(e))}</li>`).join('')}</ol><details><summary>Browser actions</summary><ol>${run.result.steps.map(e=>`<li>${esc(e)}</li>`).join('')}</ol></details></details>
+ <details><summary>Inspect run ${run.run} evidence</summary><p>Recorded ${esc(formatRecordedTime(run.requestedAt))} · Deterministic browser · ${run.allowanceCost} hosted runs used</p><ol>${run.result.evidence.map(e=>`<li>${esc(readableEvidence(e))}</li>`).join('')}</ol><details><summary>Browser actions</summary><ol>${run.result.steps.map(e=>`<li>${esc(e)}</li>`).join('')}</ol></details></details>
  </section>`).join('')}</div>
  <p class="rc-demo-proof"><strong>Same six checks. Same check-version identifier.</strong> Only the application was repaired between these recorded runs. These are recorded text observations, not screenshots or a live replay.</p>
  <details class="rc-demo-secondary"><summary>What happens when sign-in expires?</summary><p>The separate session-expiry rehearsal returned <strong>Not confirmed</strong>. Refreshing the local session restored a six-check pass without pairing again. This is a setup problem, not proof of an application defect.</p></details>

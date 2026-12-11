@@ -475,7 +475,8 @@ function render(){
   const ts=currentRun.result?.completedAt??currentRun.startedAt,dur=currentRun.result?.completedAt?durationText(currentRun.startedAt,currentRun.result.completedAt):'';
   const counted=perCheck?resultCounts(perCheck):'';
   const demoOnlyNow=checksFromExamples(s.current),coverageUnreviewed=!gapTotal&&!demoOnlyNow&&s.current?.coverageReviewed!==true;
-  const meta=[`Version ${V}`,`run ${when(ts)}`,dur?`took ${dur}`:''].filter(Boolean).join(' · ');
+  const durLabel=dur?(currentRun.location==='OWN_RUNNER'?`took ${dur}`:`turnaround ${dur}`):'';
+  const meta=[`Version ${V}`,`run ${when(ts)}`,durLabel].filter(Boolean).join(' · ');
   const title=verdict==='PASSED'?(gapTotal?`${plural(n,'check')} passed · ${plural(gapTotal,'coverage gap')}`:coverageUnreviewed?`${plural(n,'check')} passed · coverage unconfirmed`:`All ${plural(n,'check')} passed`.replace('All 1 check','The 1 check'))
    :counted?counted.charAt(0).toUpperCase()+counted.slice(1)
    :verdict==='FAILED'?'Browser check failed'
@@ -538,7 +539,7 @@ function render(){
    executionPhase:currentRun?.executionPhase,
    running:Boolean(currentRun)&&!hasResult
   });
-  if(compact)return `<dl class="rc-review-facts" aria-label="Review status"><div><dt>Checks</dt><dd>${esc(ds.browser.value)}</dd></div><div><dt>Coverage</dt><dd>${esc(ds.coverage.tone==='pass'?'Confirmed':ds.coverage.value)}</dd></div><div><dt>Approval</dt><dd>${esc(moved?'Settings changed':lapse.expired?'Expired':ds.approval.tone==='pass'?'Current':ds.approval.value)}</dd></div></dl>`;
+  if(compact)return `<dl class="rc-review-facts" aria-label="Review status"><div><dt>Checks</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div><div><dt>Coverage</dt><dd class="is-${ds.coverage.tone}">${esc(ds.coverage.tone==='pass'?'Confirmed':ds.coverage.value)}</dd></div><div><dt>Approval</dt><dd class="is-${ds.approval.tone}">${esc(moved?'Settings changed':lapse.expired?'Expired':ds.approval.tone==='pass'?'Current':ds.approval.value)}</dd></div></dl>`;
   return `<details class="rc-fold rc-summary-details" id="rc-decision-details"><summary>Coverage, approval and result details</summary><dl class="rc-decision" id="rc-decision-summary" aria-label="Readiness summary">
    <div class="rc-decision-row"><dt>Checks</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div>
    <div class="rc-decision-row"><dt>Coverage</dt><dd class="is-${ds.coverage.tone}">${esc(ds.coverage.value)}</dd></div>
@@ -807,7 +808,7 @@ function render(){
   <section class="rc-again" id="rc-run-again" aria-label="Run again">
    ${customerConfirmation?'':mismatchHtml}
    ${checkSide&&!own&&!customerConfirmation?`<p>${esc(checkSideAdvice(perCheck))}</p><div class="actions"><button type="button" class="primary" id="edit-from-advice" ${busy||!s.canEdit?'disabled':''}>Edit checks</button></div>`:''}
-   ${expired?`<p class="muted">${esc(moved?'Run settings changed — review the new target and approve again.':'Approval expired — review gaps or renew approval before running again.')}</p>`:`${runControls(false,true,sameBuildRepeat)}`}
+   ${expired?`<p class="muted">${esc(moved?'Run settings changed — review the new target and approve again.':gapTotal?'Approval expired — review coverage gaps or renew approval before running again.':'Approval expired — renew approval before running again.')}</p>`:`${runControls(false,true,sameBuildRepeat)}`}
   </section>`;
  const viewChecks=()=>`
   <details class="rc-fold rc-fold-box" id="rc-view-checks">
@@ -913,7 +914,7 @@ function render(){
      <strong>${esc(checkedByText(currentRun))}</strong>
      ${stageProg?`<span class="pill ${stageProg.failed?'pill-fail':stageProg.inconclusive||gapTotal||s.current?.coverageReviewed!==true?'pill-warn':'pill-pass'}" id="rc-stage-progress">${stageProg.passed} of ${stageProg.total} checks passed${gapTotal?`; ${gapTotal} requirement ${gapTotal===1?'gap remains':'gaps remain'}`:s.current?.coverageReviewed!==true?'; requirement coverage unconfirmed':''}</span>`:''}
      ${currentRun.build?`<span class="rc-meta-item">Tested app build <code>${esc(buildOf(currentRun))}</code></span>`:''}
-     ${dur?`<span class="rc-meta-item">${esc(dur)}</span>`:''}
+     ${dur?`<span class="rc-meta-item" title="${own?'Total run time on your runner':'End-to-end hosted turnaround including sandbox startup and signed delivery'}">${esc(own?dur:`Turnaround ${dur}`)}</span>`:''}
      ${currentRun.sameBuildRerun?'<span class="pill pill-info">Controlled rerun</span>':''}
     </div>
     ${evProfile.items.length?`<div class="rc-ev-line" id="rc-evidence-profile"><strong>Evidence:</strong> ${esc(evProfile.items.join(' · '))}</div>`:''}
@@ -936,7 +937,7 @@ function render(){
    ${(st=>st.length?`<details class="rc-fold rc-fold-box" id="rc-steps-done"><summary>What the browser did (${st.length} steps)</summary><ol class="rc-list">${st.map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol><p class="muted">${currentRun.result?.attestation==='OWN_RUNNER'?'Reported by your runner.':'Recorded by the browser during this run.'}</p></details>`:'')(browserSteps(currentRun.result))}
   </section>
   ${viewChecks()}
-  ${testExport?`<section class="rc-box rc-export-panel" aria-label="Export saved test"><div class="section-head"><h3>${esc(testExport.file)}</h3><button id="close-test-export">Close export</button></div><p class="muted">Saved checks only. Export does not certify approval or complete requirement coverage.</p><textarea id="test-export-code" aria-label="Playwright test" readonly rows="10">${esc(testExport.spec)}</textarea></section>`:''}
+  ${testExport?`<section class="rc-box rc-export-panel" aria-label="Export saved test"><div class="section-head"><h3>${esc(testExport.file)}</h3><div class="actions"><button type="button" id="copy-playwright-again">Copy</button><button type="button" id="download-playwright">Download .spec.ts</button><button type="button" id="close-test-export">Close</button></div></div>${testExport.status?`<p role="status" class="rc-inline-note ${testExport.ok?'is-ok':''}" id="test-export-status">${esc(testExport.status)}</p>`:''}<p class="muted">Saved checks only. Configure test authentication and PREVIEW_URL before running in CI.</p><textarea id="test-export-code" aria-label="Playwright test" readonly rows="10">${esc(testExport.spec)}</textarea></section>`:''}
   ${runAgain()}`;
  };
 
@@ -1002,7 +1003,7 @@ function render(){
    <h1 id="rc-title">${esc(head.title)}</h1>
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
   </header>
-    ${hasResult||s.status==='STALE'?'':stepsHtml(steps)}
+    ${hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
   ${editor&&!jobs.length?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See a worked example</button><span class="muted">Recorded bug → fix evidence. No run used.</span></aside>`:''}
   ${notice?`<p role="status" class="rc-notice ${noticeIsError?'is-error':''}">${esc(shownReason(notice))}</p>${noticeIsError?adviceHtml(notice):''}`:''}
   ${decisionSummaryHtml(true)}
@@ -1106,19 +1107,20 @@ function render(){
  on('return-to-builder',()=>{document.getElementById('rc-builder-h')?.scrollIntoView?.({block:'start'});(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();});
  on('nav-board',()=>{const url=boardUrl();if(url)router.navigate(url);});
  on('check-external',async()=>{await perform(async()=>{external=await call('external');});});
- on('edit',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
- on('edit-from-advice',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
- on('edit-from-repeat',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
- on('edit-uncovered',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
- on('edit-coverage',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
- on('edit-coverage-top',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
- on('edit-loose',()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;render();});
+ const enterEdit=()=>{editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;notice='';noticeIsError=false;testExport=null;};
+ on('edit',()=>{enterEdit();render();});
+ on('edit-from-advice',()=>{enterEdit();render();});
+ on('edit-from-repeat',()=>{enterEdit();render();});
+ on('edit-uncovered',()=>{enterEdit();render();});
+ on('edit-coverage',()=>{enterEdit();render();});
+ on('edit-coverage-top',()=>{enterEdit();render();});
+ on('edit-loose',()=>{enterEdit();render();});
  on('view-approved-checks',()=>{const checks=document.getElementById('rc-view-checks');if(checks){checks.open=true;checks.scrollIntoView?.({block:'start'});}});
  on('inspect-result',()=>{const target=app.querySelector('[data-result-status]:not([data-result-status="PASSED"])')??document.getElementById('rc-saw-h');target?.scrollIntoView?.({block:'center'});target?.focus?.();});
  on('jump-run-again',()=>{document.getElementById('rc-run-again')?.scrollIntoView?.({block:'start'});document.getElementById('request-customer-check')?.focus?.();});
  for(const b of app.querySelectorAll('[data-fix-gap]'))b.onclick=()=>{
   const targetText=b.dataset.fixGap||'',missingItem=b.dataset.fixMissing||'';
-  editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;newEditor(s);
+  enterEdit();newEditor(s);
   const match=ed.criteria.find(c=>sameLine(c.text,targetText))??ed.criteria.find(c=>!criterionDone(c))??null;
   if(match){
    ed.fromCriterion=match.id;
@@ -1130,7 +1132,7 @@ function render(){
    focusBuilderField('builder-'+empty);
   }
  };
- on('cancel',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes?')){editing=false;dirty=false;ed=null;render();}});
+ on('cancel',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes?')){editing=false;dirty=false;ed=null;notice='';noticeIsError=false;render();}});
  const refresh=async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and refresh?'))load();};
  on('refresh',refresh);on('refresh-run',refresh);
  on('check-suggestions',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and check for suggestions?'))load(true);});
@@ -1159,16 +1161,30 @@ function render(){
  });
  on('email-ask-more',()=>{if(more)router.open(more.mailto);});
  on('close-test-export',()=>{testExport=null;render();document.getElementById('copy-playwright')?.focus();});
+ const copySpecToClipboard=async(file,spec)=>{
+  testExport={file,spec,ok:false,status:''};
+  render();
+  const codeEl=document.getElementById('test-export-code');
+  let copied=false;
+  try{await navigator.clipboard.writeText(spec);copied=true;}catch{}
+  if(!copied&&codeEl){codeEl.focus();codeEl.select();try{copied=document.execCommand('copy');}catch{}}
+  testExport={file,spec,ok:copied,status:copied?`Copied ${file}.`:'Selected below — press ⌘C or Ctrl+C, or use Download .spec.ts.'};
+  render();
+  const el=document.getElementById('test-export-code');
+  el?.scrollIntoView?.({block:'nearest'});
+  if(!copied&&el){el.focus();el.select();}
+ };
  on('copy-playwright',async()=>{
   if(!m?.criteria?.length)return;
   const spec=exportPlaywrightSpec({issueKey:s.issue?.key||'TICKET',title:s.issue?.title||'',version:versionOf(s.revision),previewUrl:targetUrl||preview||'',criteria:m.criteria});
   const file=playwrightSpecFilename(s.issue?.key||'TICKET');
-  let copied=false;
-  try{await navigator.clipboard.writeText(spec);copied=true;}catch{}
-  testExport={file,spec};
-  say(copied?`Copied ${file}. Review the saved checks and configure authentication before CI.`:'Copy is unavailable. Select the test below and press ⌘C or Ctrl+C.');
-  render();
-  document.getElementById('test-export-code')?.focus();
+  await copySpecToClipboard(file,spec);
+ });
+ on('copy-playwright-again',async()=>{if(testExport)await copySpecToClipboard(testExport.file,testExport.spec);});
+ on('download-playwright',()=>{
+  if(!testExport)return;
+  const url=URL.createObjectURL(new Blob([testExport.spec],{type:'text/plain;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download=testExport.file;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  });
  // The whole prompt is readable without scrolling inside the box.
  const promptEl=document.getElementById('agent-prompt');

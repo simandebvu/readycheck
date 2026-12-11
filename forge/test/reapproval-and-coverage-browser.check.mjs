@@ -249,3 +249,29 @@ test('opening a specific coverage gap keeps the action bar visible while focusin
   assert.equal(await frame.locator('.rc-builder [data-open]').count(),1,'one preview link in builder');
  }finally{await browser.close();}
 });
+
+test('discarding a draft clears the check-added banner and Playwright copy keeps status inline',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+  const page=await browser.newPage({viewport:{width:1100,height:900}});
+  page.setDefaultTimeout(5000);
+  const state=makeKan2State();
+  await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+  await page.setContent('<main id="app"></main>');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.locator('#rc-view-checks').evaluate(el=>el.open=true);
+  await page.locator('#copy-playwright').click();
+  await page.locator('#test-export-code').waitFor({state:'visible'});
+  assert.equal(await page.locator('.rc-notice').count(),0,'copy feedback stays inline inside export box, not at panel top');
+  assert.equal(await page.locator('#download-playwright').count(),1,'download button available inside export panel');
+  await page.locator('#rc-attention [data-fix-gap]').first().click();
+  assert.equal(await page.locator('.rc-export-panel').count(),0,'entering edit closes export panel');
+  await page.locator('#builder-add').click();
+  assert.match(await page.locator('.rc-notice').innerText(),/Check added/);
+  await page.locator('#cancel').click();
+  await page.getByRole('button',{name:'Discard draft',exact:true}).click();
+  await page.getByRole('dialog').waitFor({state:'detached'});
+  await page.locator('#save').waitFor({state:'detached'});
+  assert.equal(await page.locator('.rc-notice').count(),0,'discarding draft clears stale check-added notice');
+ }finally{await browser.close();}
+});

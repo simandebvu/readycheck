@@ -1,6 +1,6 @@
 # ReadyCheck: reviewer guide
 
-As of 10 December 2026. This page lists what to look at for each judging criterion. Facts only.
+As of 11 December 2026 (UI `9.47.0`). This page lists what to look at for each judging criterion. Facts only.
 
 To try the app first, follow [JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md). Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser until 5 February 2027 01:00 UTC.
 
@@ -27,14 +27,14 @@ What to look at:
 
 What to look at:
 
-1. **Three fixed steps on the ticket panel:** "Write checks", "Approve", "Run in a browser". The header says where you are.
-2. **The check picker.** "Add a check" has three types: "Page shows", "Click, then shows" and "Type, then shows". It shows "Will be saved as:" with the finished sentence.
-3. **The approval box.** A tick box, "I have read these 3 checks and they describe what this ticket should do.", then one button, "Approve these 3 checks".
+1. **Three clear workflow steps & independent readiness facts:** Fresh tickets guide you through "Write checks", "Approve", and "Run in a browser". Saved tickets surface **Checks**, **Coverage**, and **Approval** as three independent, color-coded facts so a pass with coverage gaps or expired approval never reads as a green reviewed pass.
+2. **The check picker.** "Add a check" leads with three core types ("Page shows text", "Click something", "Type something") plus an expandable section for anchored hide/keep assertions, URL assertions, zero JS errors, and zero HTTP 4xx/5xx requests. It previews the exact check sentence live ("Check: ...") before adding to the draft.
+3. **The approval box.** An explicit confirmation checkbox ("I have read these N checks and they describe what this ticket should do.") plus coverage confirmation, then one button ("Approve these N checks").
 4. **One Run button.** When it cannot be pressed, it shows one reason and one next step.
-5. **Plain refusals.** Each refusal says whether anything was started. Stopped runs show a line that starts with "What to do:".
-6. **The Setup checklist on the board.** Five steps: Preview site, Sign-in, Where checks run, Ticket status, First check. Each step that is not done links to its control.
-7. **The board.** Counts for Failed, Out of date, Needs approval, Approved, not run yet, No checks yet and Passed. Tickets that need work are listed first.
-8. **Runs left.** The count is on the ticket panel and in Setup. "Need more runs? Ask for more" appears when 2 or fewer are left.
+5. **Plain refusals.** Each refusal says whether anything was started. Stopped runs show plain-language guidance starting with "What to do:", keeping raw technical strings folded under Technical details.
+6. **The Setup drawer on the board.** Tabbed Setup (`Checklist`, `Site & Runner`, `Sign-in`, `Workflow & More`) covering Preview site, Sign-in, Where checks run (Hosted vs. Your own runner with Docker or GitHub Actions CI), Ticket status, Approval validity (24h, 3d, 7d recommended for active sprints, or no time expiry), and First check.
+7. **The board.** Interactive breakdown bar with legend and filter counts (`Failed`, `Out of date`, `Coverage gaps`, `Approval expired`, `Reviewed pass`, etc.). Open tickets that need attention are listed first; completed Jira tickets are hidden by default with a toggle to inspect them.
+8. **Runs left & Export.** The allowance count is shown on the ticket panel and in Setup ("Need more runs? Ask for more" appears at 2 or fewer remaining). Tickets and the Board support 1-click Copy and `.spec.ts` download for Playwright CI export.
 
 ## Potential Impact
 
@@ -43,7 +43,7 @@ What to look at:
 1. **Who it is for.** Software teams that track work in Jira and deploy a preview site before QA.
 2. **What it replaces.** Opening the preview by hand and checking each acceptance line, then repeating that after a fix.
 3. **What stays with people.** A person approves the checks. A person moves the ticket to Done. ReadyCheck never changes a ticket's status.
-4. **What is checked today.** Text visible on a page, a click followed by visible text, and typing into a field followed by visible text. Sites must be public https test sites with the marker file, or reached through your own runner.
+4. **What is checked today.** Eleven deterministic check shapes: visible text, click/type followed by visible text, anchored disappear/persist assertions (`no longer see` / `still see`), URL path assertions (`URL contains`, `Click opens URL`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`). Static public HTTPS previews run in ReadyCheck's hosted browser; dynamic SPAs (React/Next.js/Vue) and private staging run via your own runner (GitHub Actions one-shot CI or Docker).
 5. **What is not claimed.** Customer time savings have not been measured. A bare "Must not see" check cannot be confirmed by a browser run; text disappearing is confirmed only as part of an action ("From "A", click "B", then no longer see "X"."), where X must be on the page before the click and gone from the same page after it. Real customer data is not supported in the hosted browser.
 6. **Access during judging.** Hosted runs are for up to 10 new Jira sites in total within a shared budget. If it is used up the app says so and nothing is started.
 
@@ -69,9 +69,10 @@ What to look at:
 
 ## What a run sends where
 
-- Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
-- ReadyCheck's browser reads the visible page text and the names of buttons, links and fields on the preview.
-- That text is sent to an AI model (Anthropic Claude Sonnet). The result is saved in Jira.
+- Jira sends the approved checks, the ticket and site identifiers, the approval details, and the preview address to ReadyCheck's hosted service (or queues them for your own runner over outbound-only HTTPS).
+- **Deterministic structured checks (default, 0 AI calls):** Playwright executes and scores every approved check directly from privileged browser state (DOM text, controls, URL, console errors, and HTTP 4xx/5xx status codes). No page text is sent to any LLM.
+- **Optional AI drafting or free-text fallback:** Only when a user explicitly invokes AI drafting (or runs an unstructured free-text check on a model-enabled runner) does ticket/page text go to Claude Sonnet (Anthropic). Even then, browser observations still decide the verdict, and credentials/secrets are never sent to any model.
+- **Your own runner (GitHub Actions CI or Docker):** Runs entirely inside your network with `READYCHECK_MODEL_KIND=deterministic` (0 LLM API keys), zero screenshots uploaded to Jira by design, and strict egress policies (`VERDICT_ONLY`, `REDACTED_LINES`, or `FULL`).
 - Full detail: [PRIVACY.md](PRIVACY.md).
 
 Support: info@simakk.co.za

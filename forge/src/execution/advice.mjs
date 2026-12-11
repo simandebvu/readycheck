@@ -48,6 +48,7 @@ const TABLE=[
  [/JOB_EXPIRED|not finished before it expired|Job lease expired/i,'RUNNER','The run took too long and expired. Run again.'],
  [/MODEL_LIMIT|MODEL_UNAVAILABLE|MODEL_BAD_RESPONSE|MODEL_INPUT_TOO_LARGE|EVIDENCE_UNSUPPORTED|model endpoint|model did not return|model request allowance|page was too large|evidence that was not on the page|Observation budget exhausted|step budget|BUDGET_EXHAUSTED/i,'RUNNER','The run could not settle every check. Make the checks smaller or simpler, or check your runner\'s model settings, then run again.'],
  [/APPROVAL_CHANGED|JOB_INVALID|Jira no longer authorizes|Approval changed|Approval or target changed/i,'CHECKS','The approval or the checks changed during the run. Approve the current checks, then run again.'],
+ [/Invalid live result provenance|Only offline replay results supported/i,'RUNNER','The run result could not be verified by the service. Run the check again.'],
  [/Execution stopped|RUN_STOPPED|run stopped before a verdict|stopped before an available approved action|integrity was not established/i,'RUNNER','The run stopped before it reached a result. Run again, and contact support if it keeps happening.'],
  // Refusals when starting
  [/Edit Issues permission/i,'SETUP','You need permission to edit this ticket. Ask a project admin to give you the Edit Issues permission, then run again.'],
@@ -76,7 +77,7 @@ export const LIMIT_SENTENCE='ReadyCheck\'s browser did not take this run.';
 export const plainLine=text=>{const t=String(text??''),lead=t.startsWith('Execution stopped: ')?'Execution stopped: ':'';return isRawBrowserError(t)?lead+RAW_ERROR_SENTENCE:isInternalLimit(t)?lead+LIMIT_SENTENCE:t;};
 
 // A stop reason written by a program, not for people: a gateway code, a browser call, an error code.
-export const isTechnicalReason=text=>/gateway stopped|\bpage\.[a-z]+[A-Za-z]*:|\b(?:locator|elementHandle|browserContext|browser|frame)\.[a-z]+[A-Za-z]*:|Target page, context or browser has been closed|net::ERR_|\bTypeError\b|\bError:|\b[A-Z]{2,}(?:_[A-Z]+)+\b/.test(String(text??''));
+export const isTechnicalReason=text=>/gateway stopped|Invalid live result provenance|Only offline replay results supported|\bpage\.[a-z]+[A-Za-z]*:|\b(?:locator|elementHandle|browserContext|browser|frame)\.[a-z]+[A-Za-z]*:|Target page, context or browser has been closed|net::ERR_|\bTypeError\b|\bError:|\b[A-Z]{2,}(?:_[A-Z]+)+\b/.test(String(text??''));
 export const TECHNICAL_STOP='The run stopped early because of a technical problem.';
 // The sentence shown for a run's saved reason. A reason written by a program becomes one plain sentence;
 // the saved words are kept for a folded "Technical details" (see technicalDetail).

@@ -28,10 +28,13 @@ test('workflow demonstration shows real paired evidence and remains usable on na
   const dialog=page.getByRole('dialog'),heading=dialog.getByRole('heading',{level:2});
   assert.equal(await dialog.evaluate(el=>el.scrollTop),0,'opens at the beginning, not at the footer');
   const titleBox=await heading.boundingBox(),dialogBox=await dialog.boundingBox();assert.ok(titleBox.y>=dialogBox.y&&titleBox.y+titleBox.height<dialogBox.y+dialogBox.height,'title visible on opening');
+  const closeX=dialog.getByRole('button',{name:'Close dialog'});
+  const closeBox=await closeX.boundingBox();assert.ok(closeBox&&closeBox.y>=dialogBox.y&&closeBox.y+closeBox.height<=dialogBox.y+dialogBox.height,'top-right close button visible on opening');
   const before=page.getByRole('region',{name:'Before repair'}),after=page.getByRole('region',{name:'After repair'});
   assert.match(await before.innerText(),/5 of 6 checks passed/);assert.match(await after.innerText(),/6 of 6 checks passed/);
   const a=await before.boundingBox(),b=await after.boundingBox();assert.ok(Math.abs(a.y-b.y)<2&&b.x>a.x,'paired evidence is side by side');
   await before.getByText('Inspect run 32 evidence',{exact:true}).click();assert.match(await before.innerText(),/FAILED:.*Resolve request/);
+  assert.doesNotMatch(await before.innerText(),/T17:50:56\.580Z/,'formats recorded timestamps instead of raw ISO');
   for(const width of [390,700,1100]){await page.setViewportSize({width,height:850});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
   await page.getByRole('button',{name:'Back to project'}).click();assert.equal(await page.getByRole('dialog').count(),0);assert.equal(await page.evaluate(()=>document.activeElement.id),'demo');
  }finally{await browser.close();}

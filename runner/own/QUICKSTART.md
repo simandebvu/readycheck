@@ -35,4 +35,4 @@ An engineer needs Docker, access to your test application and permission to conf
 | No visible signed-in text | Use text that appears only after sign-in; verify the app actually renders it. |
 | Check fails | Compare expected behavior with the observation before changing the check. |
 
-Try the [authenticated support-desk rehearsal](demo/README.md) without customer credentials first. Own-runner evidence is text/verdicts; it does not upload screenshots.
+Try the [authenticated support-desk rehearsal](demo/README.md) without customer credentials first. To run on-demand from CI without maintaining an always-on Docker server, use [github-action.yml](github-action.yml) with `READYCHECK_ONCE=1`. Own-runner evidence returns verified assertions and step logs (no screenshots leave your private network by design).

@@ -50,7 +50,7 @@ export function exportPlaywrightSpec({issueKey='TICKET',title='',version=null,pr
   lines.push(`  page.on('response', (res) => { if (res.status() >= 400) failedRequests.push(\`\${res.request().method()} \${new URL(res.url()).pathname} (HTTP \${res.status()})\`); });`);
  }
 
- lines.push(`  await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' });`);
+ lines.push(`  await page.goto(PREVIEW_URL, { waitUntil: 'domcontentloaded' });`);
 
  const clickControl=(control)=>`  await page.getByRole('button', { name: ${escJs(control)}, exact: true }).or(page.getByRole('link', { name: ${escJs(control)}, exact: true })).first().click();`;
  const fillField=(field,val)=>`  await page.getByLabel(${escJs(field)}).or(page.getByPlaceholder(${escJs(field)})).first().fill(${escJs(val)});`;
@@ -58,6 +58,7 @@ export function exportPlaywrightSpec({issueKey='TICKET',title='',version=null,pr
  // Consecutive checks for the same transition share one action and its before/after state.
  // Assert every precondition before the click, then every outcome afterwards.
  const ordered=[...shapes.filter(x=>!['NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(x.shape.kind)),...shapes.filter(x=>['NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(x.shape.kind))];
+ let lastVisible=null;
  for(let idx=0;idx<ordered.length;){
   const first=ordered[idx], key=actionKey(first.shape), group=[first];
   let next=idx+1;
@@ -65,13 +66,17 @@ export function exportPlaywrightSpec({issueKey='TICKET',title='',version=null,pr
   lines.push(``);
   for(const [offset,item] of group.entries())lines.push(`  // Check ${idx+offset+1}: ${item.text.replace(/[\r\n]+/g,' ')}`);
   if(key){
-   lines.push(`  await expect(page.getByText(${escJs(first.shape.from)}, { exact: true }).first()).toBeVisible();`);
-   for(const {shape} of group)if(/_(NO_LONGER_SEE|STILL_SEE)$/.test(shape.kind))lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+   if(lastVisible!==first.shape.from)lines.push(`  await expect(page.getByText(${escJs(first.shape.from)}, { exact: true }).first()).toBeVisible();`);
+   for(const {shape} of group)if(/_(NO_LONGER_SEE|STILL_SEE)$/.test(shape.kind)&&shape.see!==first.shape.from)lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
    lines.push(first.shape.click?clickControl(first.shape.click):fillField(first.shape.fill,first.shape.value));
+   lastVisible=null;
   }
   for(const {text,shape} of group){
-   if(['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_STILL_SEE'].includes(shape.kind))lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
-   else if(['NOT_SEE','CLICK_THEN_NO_LONGER_SEE','FILL_THEN_NO_LONGER_SEE'].includes(shape.kind))lines.push(`  await expect(page.getByText(${escJs(shape.see)})).not.toBeVisible();`);
+   if(['SEE','CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_STILL_SEE'].includes(shape.kind)){
+    lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true }).first()).toBeVisible();`);
+    lastVisible=shape.see;
+   }
+   else if(['NOT_SEE','CLICK_THEN_NO_LONGER_SEE','FILL_THEN_NO_LONGER_SEE'].includes(shape.kind))lines.push(`  await expect(page.getByText(${escJs(shape.see)}, { exact: true })).not.toBeVisible();`);
    else if(['URL_CONTAINS','CLICK_THEN_URL'].includes(shape.kind))lines.push(`  await expect(page).toHaveURL(new RegExp(${escJs(escRegex(shape.path))}));`);
    else if(shape.kind==='NO_CONSOLE_ERRORS')lines.push(`  expect(consoleErrors, 'Expected zero console or page errors').toEqual([]);`);
    else if(shape.kind==='NO_FAILED_REQUESTS')lines.push(`  expect(failedRequests, 'Expected zero HTTP 4xx/5xx responses').toEqual([]);`);

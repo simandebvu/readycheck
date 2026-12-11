@@ -21,9 +21,9 @@ It does one job cleanly:
 1. **Draft checks once:** Ticket acceptance criteria are auto-drafted deterministically into structured checks (with optional AI drafting or coding-agent suggestions via MCP).
 2. **Approve in Jira:** A person reviews obligation-level coverage gaps and approves that exact version (approvals without explicit coverage confirmation remain labeled **Coverage unreviewed** rather than green **Passed**). Agents can never approve or start a run.
 3. **Score deterministically in Playwright (0 AI calls per run):** ReadyCheck opens the preview in a real Chromium browser and executes every approved check directly against privileged browser state—visible text, clicks, typed inputs, anchored hide/keep assertions, URL navigation (`URL contains`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`)—with continuous milestone progress (`e.g. 8/8 · 100%`) and automatic failure diagnostics.
-4. **Save proof beside the ticket & export to CI:** Step-by-step Replay screenshots, browser telemetry diagnostics, and exact observations stay on the ticket, turn **Out of date** immediately if requirements change, and export in one click to runnable Playwright `.spec.ts` tests.
+4. **Save proof beside the ticket & export to CI:** Step-by-step Replay screenshots, browser telemetry diagnostics, and exact observations stay on the ticket, turn **Out of date** immediately if requirements change, and export in one click (Copy or Download `.spec.ts`) to runnable Playwright tests.
 
-Facts on this page are as of 10 December 2026.
+Facts on this page are as of 11 December 2026.
 
 ## What a judge gets
 
@@ -66,7 +66,7 @@ A run takes about a minute and a half. The result appears on the ticket on its o
 
 - Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
 - ReadyCheck's browser opens the preview and executes approved structured checks **deterministically in Playwright with 0 LLM calls**, verifying DOM text, clicks, typed values, URL paths, console errors, and HTTP 4xx/5xx responses directly from browser state. (Optional AI-assisted drafting or free-text fallback uses Claude Sonnet only when enabled, and never decides pass or fail.)
-- For private apps or dynamic SPAs (React/Next.js/Vue), teams can run [runner/own](runner/own/README.md) inside their own network with `READYCHECK_MODEL_KIND=deterministic`—**zero LLM API key required**, zero page text leaving the network, and strict Jira privacy policies (`VERDICT_ONLY`, `REDACTED_LINES`, or `FULL`).
+- For private apps or dynamic SPAs (React/Next.js/Vue), teams can run [runner/own](runner/own/README.md) on-demand in **GitHub Actions CI** ([runner/own/github-action.yml](runner/own/github-action.yml) with `READYCHECK_ONCE=1`, no always-on server) or in Docker with `READYCHECK_MODEL_KIND=deterministic`—**zero LLM API key required**, zero screenshots leaving the network, and strict Jira privacy policies (`VERDICT_ONLY`, `REDACTED_LINES`, or `FULL`).
 - Use test sites and test accounts only. No real customer data. Full detail: [PRIVACY.md](PRIVACY.md).
 
 ## Coding agents (MCP)
