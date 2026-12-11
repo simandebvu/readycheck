@@ -25,11 +25,25 @@ test('workflow demonstration shows real paired evidence and remains usable on na
   await page.setContent('<button id="demo">Example</button>');
   const {readFile}=await import('node:fs/promises');await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});await page.addScriptTag({type:'module',content:code});
   await page.locator('#demo').focus();await page.evaluate(()=>window.openDemo());
+  const dialog=page.getByRole('dialog'),heading=dialog.getByRole('heading',{level:2});
+  assert.equal(await dialog.evaluate(el=>el.scrollTop),0,'opens at the beginning, not at the footer');
+  const titleBox=await heading.boundingBox(),dialogBox=await dialog.boundingBox();assert.ok(titleBox.y>=dialogBox.y&&titleBox.y+titleBox.height<dialogBox.y+dialogBox.height,'title visible on opening');
   const before=page.getByRole('region',{name:'Before repair'}),after=page.getByRole('region',{name:'After repair'});
   assert.match(await before.innerText(),/5 of 6 checks passed/);assert.match(await after.innerText(),/6 of 6 checks passed/);
   const a=await before.boundingBox(),b=await after.boundingBox();assert.ok(Math.abs(a.y-b.y)<2&&b.x>a.x,'paired evidence is side by side');
   await before.getByText('Inspect run 32 evidence',{exact:true}).click();assert.match(await before.innerText(),/FAILED:.*Resolve request/);
   for(const width of [390,700,1100]){await page.setViewportSize({width,height:850});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
   await page.getByRole('button',{name:'Back to project'}).click();assert.equal(await page.getByRole('dialog').count(),0);assert.equal(await page.evaluate(()=>document.activeElement.id),'demo');
+ }finally{await browser.close();}
+});
+test('workflow opens at its heading below Jira chrome in an auto-sized iframe',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+  const page=await browser.newPage({viewport:{width:1200,height:900}});
+  await page.setContent('<header style="position:fixed;top:0;height:130px;background:white;z-index:99">Jira</header><div style="height:400px">Project</div><iframe style="width:1100px;height:2400px" src="about:blank"></iframe>');
+  const frame=page.frames()[1];await frame.setContent('<button id="demo">Example</button>');
+  const {readFile}=await import('node:fs/promises');await frame.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});await frame.addScriptTag({type:'module',content:code});
+  await frame.evaluate(()=>window.openDemo());
+  const title=await frame.getByRole('heading',{level:2}).boundingBox();assert.ok(title.y>130&&title.y+title.height<900,'heading is visible below the parent sticky header: '+JSON.stringify(title));
+  assert.equal(await frame.getByRole('dialog').evaluate(el=>el.scrollTop),0);
  }finally{await browser.close();}
 });

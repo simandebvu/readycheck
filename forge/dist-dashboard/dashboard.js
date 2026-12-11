@@ -6457,8 +6457,10 @@ function dialogShell(title) {
   return dialog;
 }
 function openWorkflowExample() {
+  const trigger = document.activeElement;
   const dialog = dialogShell("Catch the failure. Prove the repair.");
   dialog.classList.add("rc-workflow-demo");
+  dialog.style.top = `${Math.max(16, (trigger?.getBoundingClientRect().top ?? 16) + window.scrollY - 80)}px`;
   const esc3 = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const content = document.createElement("div");
   content.innerHTML = `<p class="rc-demo-label">Recorded synthetic pilot \xB7 11 December 2026 \xB7 No run starts here</p>
@@ -6479,7 +6481,11 @@ function openWorkflowExample() {
   close.onclick = () => dialog.close();
   dialog.append(content, close);
   dialog.showModal();
-  close.focus();
+  const heading = dialog.querySelector("h2");
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  dialog.scrollTop = 0;
+  dialog.scrollIntoView({ block: "center" });
 }
 
 // forge/src/privacy/ui.js
@@ -6815,9 +6821,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.46.0";
+var UI_VERSION = "9.46.1";
 function uiBuildId() {
-  const hash = "022d6495" ? "022d6495" : "dev";
+  const hash = "09a31124" ? "09a31124" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 

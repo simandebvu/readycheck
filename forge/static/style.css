@@ -1173,3 +1173,6 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .rc-review-facts dt { color: var(--rc-muted); font-size: 12px; margin-bottom: 4px; }
 .rc-review-facts dd { margin: 0; font-weight: 600; font-size: 14px; }
 @media(max-width:460px) { .rc-review-facts { grid-template-columns: 1fr; } .rc-review-facts > div { display: grid; grid-template-columns: 75px 1fr; gap: 8px; } }
+/* Jira auto-sizes app iframes: cap the dialog in pixels as well as viewport units. */
+.rc-workflow-demo { position: absolute; bottom: auto; margin: 0 auto; max-height: min(600px,72vh); box-sizing: border-box; }
+.rc-workflow-demo h2:focus { outline: none; }

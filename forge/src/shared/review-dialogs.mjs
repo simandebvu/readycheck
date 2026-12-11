@@ -48,8 +48,10 @@ export function openEvidenceDialog(run,esc,when){
 }
 
 export function openWorkflowExample(){
+ const trigger=document.activeElement;
  const dialog=dialogShell('Catch the failure. Prove the repair.');
  dialog.classList.add('rc-workflow-demo');
+ dialog.style.top=`${Math.max(16,(trigger?.getBoundingClientRect().top??16)+window.scrollY-80)}px`;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const content=document.createElement('div');
  content.innerHTML=`<p class="rc-demo-label">Recorded synthetic pilot · 11 December 2026 · No run starts here</p>
@@ -66,5 +68,7 @@ export function openWorkflowExample(){
  <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
  <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div>`;
  const close=document.createElement('button');close.textContent='Back to project';close.onclick=()=>dialog.close();
- dialog.append(content,close);dialog.showModal();close.focus();
+ dialog.append(content,close);dialog.showModal();
+ // Focus the title, not the footer: a tall evidence dialog must open at its beginning.
+ const heading=dialog.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});dialog.scrollTop=0;dialog.scrollIntoView({block:'center'});
 }
