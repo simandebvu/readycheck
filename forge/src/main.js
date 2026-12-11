@@ -975,6 +975,8 @@ function render(){
     ${s.readiness.path!=='CUSTOMER'?`<div class="actions"><button id="check-external" ${busy?'disabled':''}>Check GitHub and the preview</button>${external?`<span class="muted">Checked ${esc(when(external.checkedAt))} · ${esc(external.requests)} read-only requests</span>`:''}</div>`:''}
    </details>`;
  const active=document.activeElement?.id;
+ const previousEditor=app.querySelector('.rc-editor-workspace');
+ const editorScroll=previousEditor?.scrollTop??0;
  // Sections the person opened stay open when the panel redraws.
  const wasOpen=new Set([...app.querySelectorAll('details[id][open]')].map(d=>d.id));
  app.innerHTML=`
@@ -1067,7 +1069,9 @@ function render(){
   </footer>
  `;
  for(const id of wasOpen){const d=document.getElementById(id);if(d)d.open=true;}
- if(active)document.getElementById(active)?.focus?.();
+ if(editor&&previousEditor){const workspace=app.querySelector('.rc-editor-workspace');if(workspace)workspace.scrollTop=editorScroll;}
+ if(active)document.getElementById(active)?.focus?.({preventScroll:Boolean(editor&&previousEditor)});
+ if(editor&&editing&&!previousEditor){const save=document.getElementById('save');(save&&!save.disabled&&!save.hidden?save:app.querySelector('.rc-editor-workspace'))?.focus?.();}
 
  bindReplay(currentRun&&hasResult?currentRun:null);
  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};

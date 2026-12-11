@@ -105,3 +105,17 @@ test('editor actions stay in its scrollport inside an auto-sized Jira-style ifra
   assert.ok((await workspace.boundingBox()).height<=670,'iframe content cannot stretch the editor indefinitely');
  }finally{await browser.close();}
 });
+
+
+test('opening an existing check editor brings its action bar into the parent viewport',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+  const page=await browser.newPage({viewport:{width:1100,height:900}});
+  const state={...base(),status:'DRAFT',revision:1,checksVersion:1,current:{mission:{version:'v1',criteria:['See "Saved fact".'],assumptions:[],questions:[]}}};
+  await page.exposeFunction('testInvoke',n=>({ok:true,data:n==='review.suggest'?{criteria:[],ticketCriteria:[]}:state}));
+  await page.setContent('<div style="height:500px">Jira description</div><iframe style="height:2400px;width:850px" src="about:blank"></iframe>');
+  const frame=page.frames()[1];await frame.setContent('<main id="app"></main>');await frame.addStyleTag({content:css});await frame.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await frame.locator('#edit').click();
+  assert.equal(await frame.evaluate(()=>document.activeElement.id),'save');
+  const box=await frame.locator('#save').boundingBox();assert.ok(box.y>=0&&box.y+box.height<900,'Save is in the parent viewport when editing begins');
+ }finally{await browser.close();}
+});
