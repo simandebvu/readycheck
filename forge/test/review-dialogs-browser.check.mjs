@@ -24,7 +24,7 @@ test('workflow demonstration shows real paired evidence and remains usable on na
   const page=await browser.newPage({viewport:{width:1100,height:850}});
   await page.setContent('<button id="demo">Example</button>');
   const {readFile}=await import('node:fs/promises');await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});await page.addScriptTag({type:'module',content:code});
-  await page.locator('#demo').focus();await page.evaluate(()=>window.openDemo());
+  await page.waitForFunction(()=>typeof window.openDemo==='function');await page.locator('#demo').focus();await page.evaluate(()=>window.openDemo());
   const dialog=page.getByRole('dialog'),heading=dialog.getByRole('heading',{level:2});
   assert.equal(await dialog.evaluate(el=>el.scrollTop),0,'opens at the beginning, not at the footer');
   const titleBox=await heading.boundingBox(),dialogBox=await dialog.boundingBox();assert.ok(titleBox.y>=dialogBox.y&&titleBox.y+titleBox.height<dialogBox.y+dialogBox.height,'title visible on opening');
@@ -42,7 +42,7 @@ test('workflow opens at its heading below Jira chrome in an auto-sized iframe',a
   await page.setContent('<header style="position:fixed;top:0;height:130px;background:white;z-index:99">Jira</header><div style="height:400px">Project</div><iframe style="width:1100px;height:2400px" src="about:blank"></iframe>');
   const frame=page.frames()[1];await frame.setContent('<button id="demo">Example</button>');
   const {readFile}=await import('node:fs/promises');await frame.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});await frame.addScriptTag({type:'module',content:code});
-  await frame.evaluate(()=>window.openDemo());
+  await frame.waitForFunction(()=>typeof window.openDemo==='function');await frame.evaluate(()=>window.openDemo());
   const title=await frame.getByRole('heading',{level:2}).boundingBox();assert.ok(title.y>130&&title.y+title.height<900,'heading is visible below the parent sticky header: '+JSON.stringify(title));
   assert.equal(await frame.getByRole('dialog').evaluate(el=>el.scrollTop),0);
  }finally{await browser.close();}
