@@ -84,3 +84,24 @@ test('draft confirmation is keyboard-safe, preserves edits on Escape, and restor
   await page.locator('#builder-text').waitFor();assert.equal(await page.locator('[data-keep]').count(),0);
  }finally{await browser.close();}
 });
+
+test('editor actions stay in its scrollport inside an auto-sized Jira-style iframe',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1100,height:900}});
+  const state=base();state.issue.description=Array.from({length:18},(_,i)=>`The page shows "Item ${i}".`).join('\n');
+  await page.exposeFunction('testInvoke',n=>({ok:true,data:n==='review.suggest'?{criteria:[],ticketCriteria:[]}:state}));
+  await page.setContent('<div style="height:120px">Jira ticket</div><iframe style="height:2400px;width:850px" src="about:blank"></iframe>');
+  const frame=page.frames()[1];
+  await frame.setContent('<main id="app"></main>');await frame.addStyleTag({content:css});await frame.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await frame.locator('#builder-add').waitFor();
+  await frame.locator('#builder-text').fill('First visible fact');await frame.locator('#builder-add').click();
+  const workspace=frame.locator('.rc-editor-workspace');
+  for(const scroll of [0,100000]){
+   await workspace.evaluate((el,y)=>{el.scrollTop=y;},scroll);
+   const box=await workspace.boundingBox(),save=await frame.locator('#save').boundingBox();
+   assert.ok(save.y>=box.y&&save.y+save.height<=box.y+80,'Save remains in the top action bar');
+  }
+  assert.ok((await workspace.boundingBox()).height<=670,'iframe content cannot stretch the editor indefinitely');
+ }finally{await browser.close();}
+});

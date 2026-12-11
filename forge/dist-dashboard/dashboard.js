@@ -6132,145 +6132,6 @@ var require_out3 = __commonJS({
   }
 });
 
-// forge/src/privacy/ui.js
-function mountPrivacyControls({ parent, call: call2, onFreeze = () => {
-} }) {
-  if (document.getElementById("readycheck-privacy")) return;
-  const section = document.createElement("section");
-  section.id = "readycheck-privacy";
-  section.className = "rc-privacy";
-  parent.append(section);
-  let data = null, busy2 = false, message = "";
-  const esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  function render2() {
-    section.innerHTML = `<details class="rc-fold"><summary>Privacy and data removal (Jira administrators)</summary>
- <p class="muted">Inspect or remove ReadyCheck content across <strong>all projects in this Jira installation</strong>. This does not delete Jira tickets or give back used runs. Contact info@simakk.co.za to coordinate hosted data, backups and other external copies.</p>
- <div class="actions"><button id="privacy-inspect" ${busy2 ? "disabled" : ""}>Inspect stored data</button>${message ? `<span role="status" class="rc-inline-note">${esc3(message)}</span>` : ""}</div>
- ${data ? `<div class="rc-privacy-grid" aria-label="Stored data summary">
-  <div class="rc-stat-box"><span class="rc-stat-num">${data.counts.content}</span><span class="muted">Content records</span></div>
-  <div class="rc-stat-box"><span class="rc-stat-num">${data.counts.reservations}</span><span class="muted">Kept run records</span></div>
-  <div class="rc-stat-box"><span class="rc-stat-num">${data.counts.unknown ?? 0}</span><span class="muted">Needs support review</span></div>
-  <div class="rc-stat-box"><span class="rc-stat-num">${esc3(data.fence?.state ?? "Active")}</span><span class="muted">Installation state</span></div>
- </div>
- ${data.unclassifiedKeys?.length ? `<details class="rc-fold"><summary>Storage types needing classification</summary><ul class="rc-plain">${data.unclassifiedKeys.map((k) => `<li><code>${esc3(k)}</code></li>`).join("")}</ul></details>` : ""}
- ${data.installationCheck ? `<p class="muted">Installation environment: ${esc3(data.installationCheck.environment)} \xB7 Forge license: ${esc3(data.installationCheck.license === "NOT_REPORTED" ? "Free / unlicensed" : data.installationCheck.license)}${data.installationCheck.simulated ? " (test environment; not a paid entitlement)" : ""}.</p>` : ""}
- ${data.reporting ? `<p class="muted">Privacy reporting: ${data.reporting.subjects} identified accounts \xB7 ${data.reporting.reportable ?? 0} with reportable retrieval dates \xB7 ${data.reporting.missingAge ?? 0} awaiting retrieval-date review \xB7 ${data.reporting.pendingActions.length} pending removal/update requests \xB7 ${data.reporting.unresolved} records requiring subject review \xB7 ${data.reporting.cycleReview ?? 0} reporting schedules requiring review.</p><p class="muted">Names in free text are not automatically attributed to the author. A pending request remains open until content and external copies are handled.</p>` : ""}
- ${data.reporting?.reviewRecords?.length ? `<details class="rc-fold"><summary>Records needing privacy review</summary><ul class="rc-plain">${data.reporting.reviewRecords.map((r) => `<li><code>${esc3(r.key)}</code>: ${r.reason === "MISSING_RETRIEVAL_TIME" ? "Retrieval date missing; do not substitute today." : "Review people mentioned in free text."}</li>`).join("")}</ul></details>` : ""}
- ${data.rehearsalAvailable ? `<div class="actions"><button id="privacy-rehearse" ${busy2 || data.rehearsal ? "disabled" : ""}>Test the Atlassian privacy API (test accounts only)</button><span class="muted">Rehearsal: ${esc3(data.rehearsal?.state ?? "Not run")}${data.rehearsal ? " \xB7 Reporting schedule: " + (data.rehearsal.scheduleVerified ? "verified" : "needs review") : ""}.</span></div>` : ""}
- <div class="rc-pairing">
-  <p>Installation: <code>${esc3(data.installationId)}</code></p>
-  <p class="muted">Freezing blocks new checks, approvals, settings changes and browser runs for this entire installation. Removal permanently deletes saved checks, approvals, results and setup records. The count of used runs is kept so the run allowance cannot be reset. These controls do not automatically delete every external copy.</p>
-  <div><label for="privacy-confirm">Type <code>${data.fence ? "ERASE" : "FREEZE"} ${esc3(data.installationId)}</code> to confirm</label><input id="privacy-confirm" type="text" autocomplete="off"></div>
-  <div class="actions">
-   <button id="privacy-freeze" ${busy2 || data.fence || !data.executionDisabled ? "disabled" : ""}>Freeze changes before removal</button>
-   <button id="privacy-erase" ${busy2 || data.counts.unknown > 0 || !data.fence || !data.hostedErased || !data.executionDisabled ? "disabled" : ""}>Permanently remove ReadyCheck content</button>
-  </div>
-  ${data.hostedErased ? "" : '<p class="muted">Removal stays locked until ReadyCheck support confirms that data held by ReadyCheck\u2019s browser has been removed for this site. You do not need credentials or a terminal.</p>'}
- </div>` : ""}</details>`;
-    if (data || message) section.querySelector("details").open = true;
-    for (const action of ["inspect", "freeze", "erase", "rehearse"]) section.querySelector("#privacy-" + action)?.addEventListener("click", async () => {
-      const confirm = section.querySelector("#privacy-confirm")?.value ?? "", digest = data?.digest;
-      busy2 = true;
-      message = "";
-      render2();
-      try {
-        const result = await call2("privacy" + action[0].toUpperCase() + action.slice(1), { confirm, digest });
-        if (action === "rehearse") {
-          message = "Privacy API rehearsal: " + result.state;
-          data = await call2("privacyInspect");
-        } else if (action === "erase") {
-          message = "ReadyCheck content removed. The count of used runs is kept. Support must finish any remaining requests about copies held elsewhere.";
-          data = await call2("privacyInspect");
-          onFreeze();
-        } else {
-          data = result;
-          if (action === "freeze") {
-            onFreeze();
-            message = "Changes are frozen. Ask support to remove the data held by ReadyCheck\u2019s browser, then inspect again before confirming removal.";
-          }
-        }
-      } catch (e) {
-        message = e.message;
-      } finally {
-        busy2 = false;
-        render2();
-      }
-    });
-  }
-  render2();
-}
-
-// forge/src/review/project-config.mjs
-var ALLOWED_PREVIEW_SUFFIXES = [".vercel.app"];
-var anyHostEnabled = () => typeof process !== "undefined" && process?.env?.READYCHECK_ANY_HOST_ENABLED === "true";
-var isVercelHost = (host) => ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length);
-function isVercelPreview(raw) {
-  try {
-    const u = new URL(String(raw ?? "").trim());
-    return u.protocol === "https:" && isVercelHost(u.hostname.toLowerCase());
-  } catch {
-    return false;
-  }
-}
-var DENIED_HOSTS = ["localhost", "local", "internal", "arpa", "test", "invalid", "simakk.co.za", "atlassian.net", "atlassian.com", "atlassian.app", "atlassian-dev.net", "onion", "alt", "home", "lan", "corp", "intranet", "private"];
-var HOST_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
-var NOT_PUBLIC = "Preview URL must be a public site name. IP addresses, private names and ReadyCheck or Atlassian addresses are not accepted.";
-function validateAnyHostUrl(raw) {
-  const value = String(raw ?? "").trim();
-  if (!value) throw Error("Enter a public HTTPS preview URL.");
-  if (value.length > 500) throw Error("Preview URL is too long.");
-  let u;
-  try {
-    u = new URL(value);
-  } catch {
-    throw Error("Preview URL must be a valid HTTPS address.");
-  }
-  if (u.protocol !== "https:") throw Error("Preview URL must use HTTPS.");
-  if (u.username || u.password || u.port || u.hash || /^[a-z]+:\/\/[^/?#]*[@:]/i.test(value)) throw Error("Preview URL cannot include credentials, custom ports or fragments.");
-  if (u.search || u.pathname !== "/" || /[?#]/.test(value)) throw Error("Use the home address of the site, with nothing after the slash.");
-  const host = u.hostname, typed = value.toLowerCase();
-  if (typed !== u.origin && typed !== u.origin + "/") throw Error(NOT_PUBLIC);
-  const labels = host.split(".");
-  if (host.length > 253 || labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l))) throw Error(NOT_PUBLIC);
-  const tld = labels.at(-1);
-  if (!/^[a-z]{2,63}$/.test(tld) && !/^xn--[a-z0-9-]{1,59}$/.test(tld)) throw Error(NOT_PUBLIC);
-  if (DENIED_HOSTS.some((d) => host === d || host.endsWith("." + d))) throw Error(NOT_PUBLIC);
-  return u.origin + "/";
-}
-function validatePreviewUrl(raw, { anyHost = anyHostEnabled() } = {}) {
-  const value = String(raw ?? "").trim();
-  if (!value) throw Error("Enter a public HTTPS preview URL.");
-  if (value.length > 500) throw Error("Preview URL is too long.");
-  let u;
-  try {
-    u = new URL(value);
-  } catch {
-    throw Error("Preview URL must be a valid HTTPS address.");
-  }
-  if (u.protocol !== "https:") throw Error("Preview URL must use HTTPS.");
-  if (u.username || u.password || u.port || u.hash) throw Error("Preview URL cannot include credentials, custom ports or fragments.");
-  const host = u.hostname.toLowerCase();
-  if (!ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length)) {
-    if (anyHost === true) return validateAnyHostUrl(value);
-    throw Error("Preview URL must be hosted on *.vercel.app.");
-  }
-  return u.href;
-}
-
-// forge/src/shared/runner-health.mjs
-var RUNNER_RECENT_MS = 2 * 60 * 1e3;
-var ageText = (ms) => {
-  const s = Math.max(0, Math.floor(ms / 1e3));
-  return s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min" : s < 172800 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d";
-};
-function runnerHealth({ paired = false, lastSeen = null, now = Date.now() } = {}) {
-  if (!paired) return { state: "NOT_PAIRED", online: false, label: "Not paired", ago: "" };
-  const seen = Date.parse(lastSeen);
-  if (!Number.isFinite(seen) || !Number.isFinite(now)) return { state: "NOT_SEEN", online: false, label: "Paired \xB7 not seen yet", ago: "" };
-  const age = Math.max(0, now - seen), ago = ageText(age) + " ago";
-  return age <= RUNNER_RECENT_MS ? { state: "ONLINE", online: true, label: "Paired \xB7 online", age, ago } : { state: "OFFLINE", online: false, label: `Paired \xB7 offline \xB7 last seen ${ago}`, age, ago };
-}
-
 // forge/src/review/check-shapes.mjs
 var CHECK_KINDS = ["SEE", "NOT_SEE", "CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_NO_LONGER_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_NO_LONGER_SEE", "FILL_THEN_STILL_SEE", "URL_CONTAINS", "CLICK_THEN_URL", "NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"];
 var ENDING = { CLICK_THEN_SEE: "see", FILL_THEN_SEE: "see", CLICK_THEN_NO_LONGER_SEE: "no longer see", FILL_THEN_NO_LONGER_SEE: "no longer see", CLICK_THEN_STILL_SEE: "still see", FILL_THEN_STILL_SEE: "still see" };
@@ -6343,7 +6204,7 @@ var EXAMPLE_CHECKS = Object.freeze([
 // forge/src/execution/presentation.mjs
 function resultSummary(reason) {
   const text = typeof reason === "string" ? reason : "";
-  const m = /^(?:PASSED|FAILED|BLOCKED|INCONCLUSIVE): (\d+)\/(\d+) criteria verified; (\d+) failed, (\d+) blocked, (\d+) inconclusive\.$/.exec(text.trim());
+  const m = /^(?:PASSED|FAILED|BLOCKED|INCONCLUSIVE): (\d+)\/(\d+) criteria verified(?: \([^)]*\))?; (\d+) failed, (\d+) blocked, (\d+) inconclusive\.$/.exec(text.trim());
   if (!m) return text;
   const [passed, total, failed, blocked, inconclusive] = m.slice(1).map(Number);
   const rest = [failed ? `${failed} failed` : "", blocked ? `${blocked} blocked` : "", inconclusive ? `${inconclusive} could not be confirmed` : ""].filter(Boolean);
@@ -6506,6 +6367,182 @@ function friendlyLoadError(raw) {
   return { summary: "Could not load ReadyCheck right now. Your saved checks and results are safe. Try again.", detail };
 }
 
+// forge/src/shared/review-dialogs.mjs
+function dialogShell(title) {
+  const previous = document.activeElement, dialog = document.createElement("dialog");
+  dialog.className = "rc-review-dialog";
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  heading.id = "rc-dialog-title";
+  dialog.setAttribute("aria-labelledby", heading.id);
+  dialog.append(heading);
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (previous?.isConnected) previous.focus();
+  }, { once: true });
+  document.body.append(dialog);
+  return dialog;
+}
+function openWorkflowExample() {
+  const dialog = dialogShell("A support request that did not resolve");
+  const content = document.createElement("div");
+  content.innerHTML = `<p><strong>Recorded synthetic pilot \xB7 11 December 2026.</strong> This example is separate from your project's tickets and readiness. Opening it starts no run.</p>
+ <p>A support agent enters a resolution note and clicks Resolve request. The business risk: the request remains open even though the agent thinks the work is finished.</p>
+ <table><thead><tr><th>Scenario</th><th>Observed result in Jira</th></tr></thead><tbody>
+ <tr><td>Broken resolution</td><td>5 of 6 checks passed. \u201CStatus: Resolved\u201D never appeared.</td></tr>
+ <tr><td>Repaired application, same checks</td><td>6 of 6 checks passed.</td></tr>
+ <tr><td>Expired saved sign-in</td><td>Not confirmed; refresh the local session. Not classified as an application failure.</td></tr>
+ <tr><td>Refreshed session</td><td>6 of 6 checks passed again.</td></tr></tbody></table>
+ <p>This authenticated dynamic app ran on a customer-managed runner with zero AI calls and no hosted allowance consumption. The pilot reused an existing pairing. It does not measure fresh-install effort or customer ROI.</p>
+ <p><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce the synthetic workflow locally</a> \xB7 <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your own staging app</a> \xB7 <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/PILOT.md" target="_blank" rel="noopener noreferrer">Measure a customer pilot</a></p>
+ <p>For a live demonstration, use a dedicated staging project with a QA status such as Ready for QA. Show the failed and repaired evidence side by side; keep installation-test tickets outside that demonstration.</p>`;
+  const close = document.createElement("button");
+  close.textContent = "Back to project";
+  close.onclick = () => dialog.close();
+  dialog.append(content, close);
+  dialog.showModal();
+  close.focus();
+}
+
+// forge/src/privacy/ui.js
+function mountPrivacyControls({ parent, call: call2, onFreeze = () => {
+} }) {
+  if (document.getElementById("readycheck-privacy")) return;
+  const section = document.createElement("section");
+  section.id = "readycheck-privacy";
+  section.className = "rc-privacy";
+  parent.append(section);
+  let data = null, busy2 = false, message = "";
+  const esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function render2() {
+    section.innerHTML = `<details class="rc-fold"><summary>Privacy and data removal (Jira administrators)</summary>
+ <p class="muted">Inspect or remove ReadyCheck content across <strong>all projects in this Jira installation</strong>. This does not delete Jira tickets or give back used runs. Contact info@simakk.co.za to coordinate hosted data, backups and other external copies.</p>
+ <div class="actions"><button id="privacy-inspect" ${busy2 ? "disabled" : ""}>Inspect stored data</button>${message ? `<span role="status" class="rc-inline-note">${esc3(message)}</span>` : ""}</div>
+ ${data ? `<div class="rc-privacy-grid" aria-label="Stored data summary">
+  <div class="rc-stat-box"><span class="rc-stat-num">${data.counts.content}</span><span class="muted">Content records</span></div>
+  <div class="rc-stat-box"><span class="rc-stat-num">${data.counts.reservations}</span><span class="muted">Kept run records</span></div>
+  <div class="rc-stat-box"><span class="rc-stat-num">${data.counts.unknown ?? 0}</span><span class="muted">Needs support review</span></div>
+  <div class="rc-stat-box"><span class="rc-stat-num">${esc3(data.fence?.state ?? "Active")}</span><span class="muted">Installation state</span></div>
+ </div>
+ ${data.unclassifiedKeys?.length ? `<details class="rc-fold"><summary>Storage types needing classification</summary><ul class="rc-plain">${data.unclassifiedKeys.map((k) => `<li><code>${esc3(k)}</code></li>`).join("")}</ul></details>` : ""}
+ ${data.installationCheck ? `<p class="muted">Installation environment: ${esc3(data.installationCheck.environment)} \xB7 Forge license: ${esc3(data.installationCheck.license === "NOT_REPORTED" ? "Free / unlicensed" : data.installationCheck.license)}${data.installationCheck.simulated ? " (test environment; not a paid entitlement)" : ""}.</p>` : ""}
+ ${data.reporting ? `<p class="muted">Privacy reporting: ${data.reporting.subjects} identified accounts \xB7 ${data.reporting.reportable ?? 0} with reportable retrieval dates \xB7 ${data.reporting.missingAge ?? 0} awaiting retrieval-date review \xB7 ${data.reporting.pendingActions.length} pending removal/update requests \xB7 ${data.reporting.unresolved} records requiring subject review \xB7 ${data.reporting.cycleReview ?? 0} reporting schedules requiring review.</p><p class="muted">Names in free text are not automatically attributed to the author. A pending request remains open until content and external copies are handled.</p>` : ""}
+ ${data.reporting?.reviewRecords?.length ? `<details class="rc-fold"><summary>Records needing privacy review</summary><ul class="rc-plain">${data.reporting.reviewRecords.map((r) => `<li><code>${esc3(r.key)}</code>: ${r.reason === "MISSING_RETRIEVAL_TIME" ? "Retrieval date missing; do not substitute today." : "Review people mentioned in free text."}</li>`).join("")}</ul></details>` : ""}
+ ${data.rehearsalAvailable ? `<div class="actions"><button id="privacy-rehearse" ${busy2 || data.rehearsal ? "disabled" : ""}>Test the Atlassian privacy API (test accounts only)</button><span class="muted">Rehearsal: ${esc3(data.rehearsal?.state ?? "Not run")}${data.rehearsal ? " \xB7 Reporting schedule: " + (data.rehearsal.scheduleVerified ? "verified" : "needs review") : ""}.</span></div>` : ""}
+ <div class="rc-pairing">
+  <p>Installation: <code>${esc3(data.installationId)}</code></p>
+  <p class="muted">Freezing blocks new checks, approvals, settings changes and browser runs for this entire installation. Removal permanently deletes saved checks, approvals, results and setup records. The count of used runs is kept so the run allowance cannot be reset. These controls do not automatically delete every external copy.</p>
+  <div><label for="privacy-confirm">Type <code>${data.fence ? "ERASE" : "FREEZE"} ${esc3(data.installationId)}</code> to confirm</label><input id="privacy-confirm" type="text" autocomplete="off"></div>
+  <div class="actions">
+   <button id="privacy-freeze" ${busy2 || data.fence || !data.executionDisabled ? "disabled" : ""}>Freeze changes before removal</button>
+   <button id="privacy-erase" ${busy2 || data.counts.unknown > 0 || !data.fence || !data.hostedErased || !data.executionDisabled ? "disabled" : ""}>Permanently remove ReadyCheck content</button>
+  </div>
+  ${data.hostedErased ? "" : '<p class="muted">Removal stays locked until ReadyCheck support confirms that data held by ReadyCheck\u2019s browser has been removed for this site. You do not need credentials or a terminal.</p>'}
+ </div>` : ""}</details>`;
+    if (data || message) section.querySelector("details").open = true;
+    for (const action of ["inspect", "freeze", "erase", "rehearse"]) section.querySelector("#privacy-" + action)?.addEventListener("click", async () => {
+      const confirm = section.querySelector("#privacy-confirm")?.value ?? "", digest = data?.digest;
+      busy2 = true;
+      message = "";
+      render2();
+      try {
+        const result = await call2("privacy" + action[0].toUpperCase() + action.slice(1), { confirm, digest });
+        if (action === "rehearse") {
+          message = "Privacy API rehearsal: " + result.state;
+          data = await call2("privacyInspect");
+        } else if (action === "erase") {
+          message = "ReadyCheck content removed. The count of used runs is kept. Support must finish any remaining requests about copies held elsewhere.";
+          data = await call2("privacyInspect");
+          onFreeze();
+        } else {
+          data = result;
+          if (action === "freeze") {
+            onFreeze();
+            message = "Changes are frozen. Ask support to remove the data held by ReadyCheck\u2019s browser, then inspect again before confirming removal.";
+          }
+        }
+      } catch (e) {
+        message = e.message;
+      } finally {
+        busy2 = false;
+        render2();
+      }
+    });
+  }
+  render2();
+}
+
+// forge/src/review/project-config.mjs
+var ALLOWED_PREVIEW_SUFFIXES = [".vercel.app"];
+var anyHostEnabled = () => typeof process !== "undefined" && process?.env?.READYCHECK_ANY_HOST_ENABLED === "true";
+var isVercelHost = (host) => ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length);
+function isVercelPreview(raw) {
+  try {
+    const u = new URL(String(raw ?? "").trim());
+    return u.protocol === "https:" && isVercelHost(u.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+var DENIED_HOSTS = ["localhost", "local", "internal", "arpa", "test", "invalid", "simakk.co.za", "atlassian.net", "atlassian.com", "atlassian.app", "atlassian-dev.net", "onion", "alt", "home", "lan", "corp", "intranet", "private"];
+var HOST_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+var NOT_PUBLIC = "Preview URL must be a public site name. IP addresses, private names and ReadyCheck or Atlassian addresses are not accepted.";
+function validateAnyHostUrl(raw) {
+  const value = String(raw ?? "").trim();
+  if (!value) throw Error("Enter a public HTTPS preview URL.");
+  if (value.length > 500) throw Error("Preview URL is too long.");
+  let u;
+  try {
+    u = new URL(value);
+  } catch {
+    throw Error("Preview URL must be a valid HTTPS address.");
+  }
+  if (u.protocol !== "https:") throw Error("Preview URL must use HTTPS.");
+  if (u.username || u.password || u.port || u.hash || /^[a-z]+:\/\/[^/?#]*[@:]/i.test(value)) throw Error("Preview URL cannot include credentials, custom ports or fragments.");
+  if (u.search || u.pathname !== "/" || /[?#]/.test(value)) throw Error("Use the home address of the site, with nothing after the slash.");
+  const host = u.hostname, typed = value.toLowerCase();
+  if (typed !== u.origin && typed !== u.origin + "/") throw Error(NOT_PUBLIC);
+  const labels = host.split(".");
+  if (host.length > 253 || labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l))) throw Error(NOT_PUBLIC);
+  const tld = labels.at(-1);
+  if (!/^[a-z]{2,63}$/.test(tld) && !/^xn--[a-z0-9-]{1,59}$/.test(tld)) throw Error(NOT_PUBLIC);
+  if (DENIED_HOSTS.some((d) => host === d || host.endsWith("." + d))) throw Error(NOT_PUBLIC);
+  return u.origin + "/";
+}
+function validatePreviewUrl(raw, { anyHost = anyHostEnabled() } = {}) {
+  const value = String(raw ?? "").trim();
+  if (!value) throw Error("Enter a public HTTPS preview URL.");
+  if (value.length > 500) throw Error("Preview URL is too long.");
+  let u;
+  try {
+    u = new URL(value);
+  } catch {
+    throw Error("Preview URL must be a valid HTTPS address.");
+  }
+  if (u.protocol !== "https:") throw Error("Preview URL must use HTTPS.");
+  if (u.username || u.password || u.port || u.hash) throw Error("Preview URL cannot include credentials, custom ports or fragments.");
+  const host = u.hostname.toLowerCase();
+  if (!ALLOWED_PREVIEW_SUFFIXES.some((s) => host.endsWith(s) && host.length > s.length)) {
+    if (anyHost === true) return validateAnyHostUrl(value);
+    throw Error("Preview URL must be hosted on *.vercel.app.");
+  }
+  return u.href;
+}
+
+// forge/src/shared/runner-health.mjs
+var RUNNER_RECENT_MS = 2 * 60 * 1e3;
+var ageText = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1e3));
+  return s < 60 ? s + " s" : s < 3600 ? Math.floor(s / 60) + " min" : s < 172800 ? Math.floor(s / 3600) + " h" : Math.floor(s / 86400) + " d";
+};
+function runnerHealth({ paired = false, lastSeen = null, now = Date.now() } = {}) {
+  if (!paired) return { state: "NOT_PAIRED", online: false, label: "Not paired", ago: "" };
+  const seen = Date.parse(lastSeen);
+  if (!Number.isFinite(seen) || !Number.isFinite(now)) return { state: "NOT_SEEN", online: false, label: "Paired \xB7 not seen yet", ago: "" };
+  const age = Math.max(0, now - seen), ago = ageText(age) + " ago";
+  return age <= RUNNER_RECENT_MS ? { state: "ONLINE", online: true, label: "Paired \xB7 online", age, ago } : { state: "OFFLINE", online: false, label: `Paired \xB7 offline \xB7 last seen ${ago}`, age, ago };
+}
+
 // forge/src/dashboard/setup-steps.mjs
 var originOf = (raw) => {
   try {
@@ -6557,14 +6594,14 @@ function setupSteps(board2, now = Date.now()) {
     else steps2.push(step("preview", siteTitle, "attention", `${host} \xB7 not verified`, "Add the token to the marker file, then check the site", { focus: "site-token-block" }));
   } else steps2.push(address ? step("preview", siteTitle, "done", hostOf(address)) : step("preview", siteTitle, "todo", "Not saved", "Enter the address of the site to check.", { focus: own ? "own-target" : "cfg-preview" }));
   const account = b.testAccount, link = b.config?.signInPath;
-  if (own) steps2.push(step("signin", "Sign-in", "done", "Handled by your runner"));
+  if (own) steps2.push(step("signin", "Sign-in", "optional", "Not verified by Jira. If sign-in is required, validate a local session and run a signed-in assertion.", "Read session setup", { focus: "rc-location" }));
   else if (account) steps2.push(step("signin", "Sign-in", "done", `Test account ${account.usernameMasked} \xB7 password \xB7 ${account.hasTotp ? "authenticator key" : "no authenticator key"}${lastTest(b.signInTest?.last, now)}`));
   else if (link) steps2.push(step("signin", "Sign-in", "done", `Sign-in link ${link}`));
   else steps2.push(b.config?.defaultPreviewUrl ? step("signin", "Sign-in", "optional", "Not set. Only needed if the site asks visitors to sign in.", "Add a test account", { focus: "ta-login" }) : step("signin", "Sign-in", "optional", "Not set. Only needed if the site asks visitors to sign in."));
   if (own) {
     const h = runnerHealth({ paired: runner?.state === "PAIRED", lastSeen: runner?.lastSeen, now });
     if (h.online) steps2.push(step("location", "Where checks run", "done", `Runner connected${runner.version ? " \xB7 v" + String(runner.version).replace(/^v/, "") : ""}`));
-    else if (h.state === "OFFLINE") steps2.push(step("location", "Where checks run", "done", "Runner paired \xB7 currently offline"));
+    else if (h.state === "OFFLINE") steps2.push(step("location", "Where checks run", "attention", "Runner paired \xB7 currently offline", "Start the runner, then test connection", { focus: "test-own-runner" }));
     else if (h.state !== "NOT_PAIRED") steps2.push(step("location", "Where checks run", "attention", h.state === "OFFLINE" ? `Runner paired but not seen for ${Math.floor(h.age / 6e4)} min.` : "Runner paired but not seen yet.", "Start it."));
     else steps2.push(step("location", "Where checks run", "todo", "Runner not paired", "Pair a runner", { focus: "pair-own-runner" }));
   } else {
@@ -6576,7 +6613,7 @@ function setupSteps(board2, now = Date.now()) {
   const qa = qaStatusOf(b);
   if (statusMatch(b.statuses, qa) === false) steps2.push(step("status", "Ticket status", "attention", `This project has no status called "${qa}".`, "Choose a status", { focus: "cfg-qa" }));
   else steps2.push(step("status", "Ticket status", "done", `Runs start from tickets in "${qa}".`));
-  const withResult = rows.filter(hasResult).length;
+  const withResult = rows.filter((r) => !r.approvalMoved && hasResult(r)).length;
   if (withResult) steps2.push(step("ticket", "First check", "done", `${withResult} ${withResult === 1 ? "ticket has a result" : "tickets have results"}`));
   else {
     const ready = rows.find((r) => (r.bucket === "APPROVED_PENDING_CHECK" || r.bucket === "NEEDS_BROWSER") && r.awaitingNewBuild !== true && r.approvalLapsed !== true && r.latestVerdict !== "INCONCLUSIVE");
@@ -6655,14 +6692,14 @@ var INTRO = '<p class="rc-lead">Write what a ticket should do as checks, approve
 var COMPAT_STRIP = `<div class="rc-compat-box" id="rc-compat-profile" aria-label="Supported app types">
  <p class="rc-compat-head"><strong>Before you set up: check which runner your app needs</strong></p>
  <div class="rc-compat-grid">
-  <div class="rc-compat-item"><strong>ReadyCheck\u2019s browser (zero infra \xB7 6 free runs)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
+  <div class="rc-compat-item"><strong>ReadyCheck\u2019s browser (zero infra \xB7 site allowance applies)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
   <div class="rc-compat-item"><strong>Your own runner (customer-managed Docker \xB7 200 runs/project/day)</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Runs inside your network (outbound HTTPS only) with no model key for structured checks and your own sign-in.</span></div>
  </div>
 </div>`;
 var PROOF_STRIP = `<div class="rc-proof-strip" aria-label="How ReadyCheck works">
  <div class="rc-proof-item"><strong>Plain-English checks</strong><span>Describe visible text, clicks, and expected outcomes.</span></div>
  <div class="rc-proof-item"><strong>Stale detection built in</strong><span>If a Jira ticket changes, old approvals and results flag automatically.</span></div>
- <div class="rc-proof-item"><strong>Visual proof in Jira</strong><span>Click-by-click replay and per-check evidence stay right on the ticket.</span></div>
+ <div class="rc-proof-item"><strong>Visual proof in Jira</strong><span>Per-check evidence stays on the ticket. Public hosted runs also include replay; own-runner results are text or verdicts.</span></div>
 </div>`;
 var reviewButton = (s) => s.firstIssue ? `<button data-issue="${esc(s.firstIssue)}">Review ${esc(s.firstIssue)}</button>` : "<span>Create a ticket in this project, then open its ReadyCheck panel.</span>";
 function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
@@ -6700,9 +6737,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.43.0";
+var UI_VERSION = "9.44.0";
 function uiBuildId() {
-  const hash = "dfd467c7" ? "dfd467c7" : "dev";
+  const hash = "0044b997" ? "0044b997" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -6917,7 +6954,7 @@ var hostOf2 = (raw) => {
 function tabForFocus(id) {
   if (["ta-login", "ta-user", "cfg-signin", "rc-account"].includes(id)) return "signin";
   if (["cfg-qa", "rc-status", "cfg-approval-expiry", "rc-expiry", "cfg-repo", "cfg-vproj", "cfg-vteam"].includes(id)) return "workflow";
-  if (["cfg-preview", "site-token-block", "connect-hosted", "own-target", "pair-own-runner", "rc-location"].includes(id)) return "runner";
+  if (["cfg-preview", "site-token-block", "connect-hosted", "own-target", "pair-own-runner", "test-own-runner", "rc-location"].includes(id)) return "runner";
   return "checklist";
 }
 var BUCKET_META = {
@@ -6978,15 +7015,15 @@ function confidenceOf(c) {
 }
 function headline(board2, r = board2.counts, total = board2.counts.total, confidence = board2.shipConfidence) {
   const partial = r.partialPassed ?? 0, unreviewed = r.unreviewedPassed ?? 0, bothBlock = r.newBuildAndApprove ?? 0, lapsed = r.lapsedPassed ?? 0, err = r.loadError ?? 0;
-  const passed = r.total ? `Checks passed on ${r.verifiedPassed} of ${plural(r.total, "open ticket")}` : "No open tickets to check";
+  const passed = r.total ? `${r.verifiedPassed} of ${plural(r.total, "open ticket")} ${r.total === 1 ? "has" : "have"} a current reviewed pass` : "No open tickets to check";
   const partialPill = r.verifiedPassed === 0 && partial > 0 && unreviewed === 0 ? ["Coverage gaps", "warn"] : r.verifiedPassed === 0 && unreviewed > 0 && partial === 0 ? ["Coverage unreviewed", "warn"] : r.verifiedPassed === 0 && (partial > 0 || unreviewed > 0) ? ["Coverage incomplete", "warn"] : err > 0 ? ["Incomplete data", "warn"] : ["In progress", "info"];
   const unverifiedPill = err > 0 ? ["Incomplete data", "warn"] : bothBlock > 0 ? ["New build + approve", "warn"] : partial > 0 ? ["Coverage gaps", "warn"] : lapsed > 0 ? ["Approval expired", "warn"] : ["0 ready", "neutral"];
   return {
-    HIGH: { pill: ["All passed", "pass"], title: total === 1 ? "The 1 ticket passed" : `All ${total} tickets passed` },
+    HIGH: { pill: ["Reviewed passes", "pass"], title: passed },
     PARTIAL: { pill: partialPill, title: passed },
     BLOCKED: { pill: ["Needs attention", "warn"], title: passed },
-    UNVERIFIED: { pill: unverifiedPill, title: total ? "No tickets currently ready" : "No tickets to show yet" }
-  }[confidence] ?? { pill: ["0 ready", "neutral"], title: "No tickets currently ready" };
+    UNVERIFIED: { pill: unverifiedPill, title: total ? "No open tickets have a current reviewed pass" : "No tickets to show yet" }
+  }[confidence] ?? { pill: ["0 ready", "neutral"], title: "No open tickets have a current reviewed pass" };
 }
 function heroNote(c, hidingDone = false) {
   const err = c.loadError ?? 0;
@@ -7205,7 +7242,7 @@ function render({ preserveSearch = false } = {}) {
      ${!canConfigure || setup.hostedState === "UNAVAILABLE" ? "" : setup.hostedState === "CONNECTED_PAUSED" ? `<div class="actions"><button id="disconnect-hosted" ${busy ? "disabled" : ""}>Disconnect ReadyCheck\u2019s browser</button></div>` : savedMode === "OWN_RUNNER" ? "" : !hasPreview ? '<p class="muted">Save a preview site first, then connect.</p>' : `<div class="actions"><button class="primary" id="connect-hosted" ${busy ? "disabled" : ""}>${setup.hostedState === "NOT_CONNECTED" ? "Connect ReadyCheck\u2019s browser" : "Connect ReadyCheck\u2019s browser again"}</button></div>`}
     </div>`;
   const FIT_CHOICES = [
-    { id: "static", label: "Static HTML / Demo shop", mode: "HOSTED", note: "Fits ReadyCheck\u2019s hosted browser \u2014 zero infrastructure to operate, 6 free runs. Static public HTTPS sites with no external script files." },
+    { id: "static", label: "Static HTML / Demo shop", mode: "HOSTED", note: "Fits ReadyCheck\u2019s hosted browser \u2014 zero infrastructure to operate, site allowance shown above. Static public HTTPS sites with no external script files." },
     { id: "spa", label: "React / Next.js / Vue / SPA", mode: "OWN_RUNNER", note: "Requires Your own runner (customer-managed Docker container, outbound HTTPS only) \u2014 hosted browser blocks external script files." },
     { id: "private", label: "Private / VPN / Staging", mode: "OWN_RUNNER", note: "Requires Your own runner (customer-managed Docker container) \u2014 keeps private URLs and credentials inside your network." }
   ];
@@ -7225,13 +7262,13 @@ function render({ preserveSearch = false } = {}) {
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
       <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker and allowed origins; saved session if needed. No model key for structured checks</td></tr>
       <tr><th>Evidence in Jira</th><td>Text observations and replay on new public runs. Signed-in runs omit pictures.</td><td>Verdicts or text lines. No screenshots or replay uploaded.</td></tr>
-      <tr><th>Costs and limits</th><td>6 free hosted runs per site during judging; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
+      <tr><th>Costs and limits</th><td>${esc2(left ? `${left.remaining} of ${left.limit} hosted runs remaining on this site` : "Check your site allowance before running")}; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
      </tbody></table>
     </details>
     ${own ? `<div class="rc-mode-cards" role="group" aria-label="Where checks run">
      <button type="button" class="rc-mode-card" data-own-mode="HOSTED" aria-pressed="${ownMode === "HOSTED"}" ${busy || !canConfigure ? "disabled" : ""}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">ReadyCheck\u2019s browser</span>${savedMode === "HOSTED" ? pill2("Currently saved", "neutral") : ""}${ownMode === "HOSTED" && ownMode !== savedMode ? pill2("Selected change", "info") : ""}</span>
-      <span class="rc-mode-card-desc">Zero infra \xB7 6 free runs. Static public HTTPS sites only (no external script files).</span>
+      <span class="rc-mode-card-desc">Zero infra \xB7 site allowance shown above. Static public HTTPS sites only (no external script files).</span>
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode === "OWN_RUNNER"}" ${busy || !canConfigure ? "disabled" : ""}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode === "OWN_RUNNER" ? pill2("Currently saved", "neutral") : ""}${ownMode === "OWN_RUNNER" && ownMode !== savedMode ? pill2("Selected change", "info") : ""}</span>
@@ -7240,10 +7277,17 @@ function render({ preserveSearch = false } = {}) {
     </div>` : ""}
     ${ownMode === "OWN_RUNNER" ? `
     <p class="muted">The browser runs inside your network and signs in your way. ReadyCheck never receives a password or contacts your site. Works with React, Next.js, Vue, SPAs, and private staging environments.</p>
-    <details class="rc-fold rc-fold-box" open><summary>Runner installation instructions</summary>
-    <p class="muted"><strong>Before pairing:</strong> ask an engineer to install Docker, clone <code>https://github.com/simandebvu/readycheck</code>, and build the image. No model key is needed for structured checks. Prepare a test session if sign-in is required. Pair only once these are ready; the code lasts 10 minutes.</p>
-    <p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p>
-    <ol class="rc-runner-guide"><li><strong>Prepare:</strong> build Docker and prepare a test session; keep credentials in your network.</li><li><strong>Connect:</strong> save the target, pair, start Docker, then use Test connection until Online appears.</li><li><strong>Verify:</strong> approve one visible-text check in a QA ticket, run it, and inspect the result. Then test an action and its outcome.</li></ol><p class="muted">Your runner returns text or verdicts, not screenshot replay. Start with the authenticated dynamic-app rehearsal in <code>runner/own/demo/README.md</code>.</p><p class="muted"><strong>3-step setup:</strong> 1. Save your site URL below \xB7 2. Click <strong>Pair runner</strong> to generate a 10-minute pairing code \xB7 3. Run the Docker container using the generated deterministic configuration. Model-assisted execution is an optional advanced configuration.</p></details>
+    <section class="rc-box" aria-label="Guided runner setup">
+     <h3>Connect your app in four steps</h3>
+     <ol class="rc-runner-guide">
+      <li><strong>Prepare locally.</strong> An engineer needs Docker and access to the test app. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/README.md" target="_blank" rel="noopener noreferrer">Open the runner quickstart</a>. Build the image before requesting a pairing code.</li>
+      <li><strong>Prepare sign-in if needed.</strong> Save a test-account Playwright session on the runner machine. Keep it out of Jira and source control. Set a signed-in text assertion and signed-out path. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Session configuration and local preflight</a>.</li>
+      <li><strong>Connect.</strong> Save the target below, pair once, start the container, then Test connection. Online proves connectivity, not valid sign-in or working application behavior.</li>
+      <li><strong>Verify in Jira.</strong> Open a ticket in \u201C${esc2(qaStatusOf(board))}\u201D, approve one signed-in assertion (or one visible fact for a public app), run it, then inspect its evidence. Add an action and outcome only after that first result.</li>
+     </ol>
+     <p class="muted">Your runner uploads text or verdicts, not replay images. If sign-in expires, refresh the local session and retry; pairing again is unnecessary.</p>
+     <details class="rc-fold"><summary>Build command</summary><p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p></details>
+    </section>
     <div class="form-grid">
      <div><label for="own-target">Site to check</label><input id="own-target" type="url" maxlength="300" placeholder="https://staging.example.internal/" value="${esc2(ownCfg.targetUrl ?? "")}"></div>
      <div><label for="own-evidence">What the result shows in Jira</label><select id="own-evidence">
@@ -7273,7 +7317,8 @@ function render({ preserveSearch = false } = {}) {
     </div>` : ""}
     <details class="rc-fold" id="own-runner-recovery" ${own.runner?.state === "PAIRED" && !runnerHealth({ paired: true, lastSeen: own.runner?.lastSeen, now: serverNow }).online ? "open" : ""}><summary>Troubleshooting &amp; recovery</summary>
      <ul class="rc-plain muted">
-      <li><strong>Runner offline or not seen:</strong> confirm the Docker container is running and can reach Jira over HTTPS, then press <strong>Test connection</strong>.</li>
+      <li><strong>Sign-in expired:</strong> refresh the local storage-state file or sign-in script, then rerun the approved signed-in assertion. Keep the existing pairing.</li>
+      <li><strong>Runner offline or not seen:</strong> confirm the Docker container is running and can reach Jira over HTTPS, then press <strong>Test connection</strong>. This reads the last check-in; it does not open your app or validate a session.</li>
       <li><strong>Origin refused:</strong> verify <code>READYCHECK_ALLOWED_ORIGINS</code> in <code>runner.env</code> matches <code>${esc2(originOf2(ownCfg.targetUrl) || "your saved Site to check origin")}</code>.</li>
       <li><strong>Restarting after first pair:</strong> remove <code>READYCHECK_PAIRING_CODE</code> from <code>runner.env</code> once paired; keep the <code>readycheck-state</code> volume mounted.</li>
       <li><strong>Lost state or moving hosts:</strong> press <strong>Pair a new runner</strong> above to rotate credentials immediately and start a fresh container.</li>
@@ -7441,7 +7486,7 @@ function render({ preserveSearch = false } = {}) {
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
      <div class="rc-brand">${pill2(head.pill[0], head.pill[1])}${scopeSummary ? pill2(scopeSummary, "info") : ""}<span class="muted">${countLine} \xB7 Updates automatically \xB7 Updated ${esc2(when(board.generatedAt))}</span></div>
-     <h1>${esc2(head.title)}</h1>
+     <h1>${esc2(head.title)}</h1><p class="muted">A current reviewed pass requires passed checks, confirmed requirement coverage and valid approval. Historical passes remain in each ticket.</p>
      ${heroNote(rc, openOnly) ? `<p class="rc-sub">${esc2(heroNote(rc, openOnly))}</p>` : ""}
     </div>
     <div class="rc-hero-right">
@@ -7449,6 +7494,7 @@ function render({ preserveSearch = false } = {}) {
       ${primaryAction}
       ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
       ${!showSettings ? `<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
+      <button id="workflow-example">See workflow example</button>
       <button id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
      </div>
 
@@ -7496,7 +7542,7 @@ function render({ preserveSearch = false } = {}) {
     <option value="ALL" ${exportScope === "ALL" ? "selected" : ""}>All tickets in the selected release or sprint</option>
     <option value="APPROVED" ${exportScope === "APPROVED" ? "selected" : ""}>Currently approved with confirmed coverage, in current filters</option>
    </select>
-   <p>${suiteExport.count} tickets included \xB7 ${suiteExport.omitted} excluded \xB7 ${suiteExport.reviewNeeded} included tickets need approval or coverage review.</p>
+   <p>${plural(suiteExport.count, "ticket")} included \xB7 ${suiteExport.omitted} excluded \xB7 ${plural(suiteExport.reviewNeeded, "included ticket")} ${suiteExport.reviewNeeded === 1 ? "needs" : "need"} approval or coverage review.</p>
    <p class="muted">Drafts and unavailable versions are omitted. Exported versions may have expired approval or coverage gaps. Review each test and configure authentication before CI. Exporting does not approve checks or certify a release.</p>
    <label for="export-code">${esc2(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc2(suiteExport.text)}</textarea>
    <div class="actions"><button id="copy-export" class="primary">Copy test suite</button><span id="export-feedback" role="status"></span></div>
@@ -7548,6 +7594,8 @@ function render({ preserveSearch = false } = {}) {
     bindTableRegion();
   };
   bindTableRegion();
+  const example = document.getElementById("workflow-example");
+  if (example) example.onclick = openWorkflowExample;
   document.getElementById("finish-setup")?.addEventListener("click", () => {
     showSettings = true;
     if (nextStep?.go?.focus) {

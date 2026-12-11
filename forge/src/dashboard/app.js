@@ -1,3 +1,4 @@
+import {openWorkflowExample} from '../shared/review-dialogs.mjs';
 import {mountPrivacyControls} from '../privacy/ui.js';
 import {onboardingHtml,onboardingState,connectionText} from '../review/onboarding.mjs';
 import {resultSummary,boardState,boardCounts,orderedRunBlockers,friendlyLoadError,nextActionForRow,rowNextAction,APPROVAL_EXPIRY_CHOICES,approvalExpiryHoursOf,approvalExpiryLabel} from '../execution/presentation.mjs';
@@ -39,7 +40,7 @@ const hostOf=raw=>{try{return new URL(String(raw??'')).host;}catch{return '';}};
 function tabForFocus(id){
  if(['ta-login','ta-user','cfg-signin','rc-account'].includes(id))return 'signin';
  if(['cfg-qa','rc-status','cfg-approval-expiry','rc-expiry','cfg-repo','cfg-vproj','cfg-vteam'].includes(id))return 'workflow';
- if(['cfg-preview','site-token-block','connect-hosted','own-target','pair-own-runner','rc-location'].includes(id))return 'runner';
+ if(['cfg-preview','site-token-block','connect-hosted','own-target','pair-own-runner','test-own-runner','rc-location'].includes(id))return 'runner';
  return 'checklist';
 }
 
@@ -111,15 +112,15 @@ function confidenceOf(c){
 // Distinguishes current readiness, historical passes whose approval lapsed, and coverage so the headline never contradicts rows.
 function headline(board,r=board.counts,total=board.counts.total,confidence=board.shipConfidence){
  const partial=r.partialPassed??0,unreviewed=r.unreviewedPassed??0,bothBlock=r.newBuildAndApprove??0,lapsed=r.lapsedPassed??0,err=r.loadError??0;
- const passed=r.total?`Checks passed on ${r.verifiedPassed} of ${plural(r.total,'open ticket')}`:'No open tickets to check';
+ const passed=r.total?`${r.verifiedPassed} of ${plural(r.total,'open ticket')} ${r.total===1?'has':'have'} a current reviewed pass`:'No open tickets to check';
  const partialPill=r.verifiedPassed===0&&partial>0&&unreviewed===0?['Coverage gaps','warn']:r.verifiedPassed===0&&unreviewed>0&&partial===0?['Coverage unreviewed','warn']:r.verifiedPassed===0&&(partial>0||unreviewed>0)?['Coverage incomplete','warn']:err>0?['Incomplete data','warn']:['In progress','info'];
  const unverifiedPill=err>0?['Incomplete data','warn']:bothBlock>0?['New build + approve','warn']:partial>0?['Coverage gaps','warn']:lapsed>0?['Approval expired','warn']:['0 ready','neutral'];
  return ({
-  HIGH:{pill:['All passed','pass'],title:total===1?'The 1 ticket passed':`All ${total} tickets passed`},
+  HIGH:{pill:['Reviewed passes','pass'],title:passed},
   PARTIAL:{pill:partialPill,title:passed},
   BLOCKED:{pill:['Needs attention','warn'],title:passed},
-  UNVERIFIED:{pill:unverifiedPill,title:total?'No tickets currently ready':'No tickets to show yet'}
- })[confidence]??{pill:['0 ready','neutral'],title:'No tickets currently ready'};
+  UNVERIFIED:{pill:unverifiedPill,title:total?'No open tickets have a current reviewed pass':'No tickets to show yet'}
+ })[confidence]??{pill:['0 ready','neutral'],title:'No open tickets have a current reviewed pass'};
 }
 // Concise hero note for exclusions not visible in the readiness ratio (done tickets or failed reads).
 function heroNote(c,hidingDone=false){
@@ -354,7 +355,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
      ${!canConfigure||setup.hostedState==='UNAVAILABLE'?'':setup.hostedState==='CONNECTED_PAUSED'?`<div class="actions"><button id="disconnect-hosted" ${busy?'disabled':''}>Disconnect ReadyCheck’s browser</button></div>`:savedMode==='OWN_RUNNER'?'':!hasPreview?'<p class="muted">Save a preview site first, then connect.</p>':`<div class="actions"><button class="primary" id="connect-hosted" ${busy?'disabled':''}>${setup.hostedState==='NOT_CONNECTED'?'Connect ReadyCheck’s browser':'Connect ReadyCheck’s browser again'}</button></div>`}
     </div>`;
  const FIT_CHOICES=[
-  {id:'static',label:'Static HTML / Demo shop',mode:'HOSTED',note:'Fits ReadyCheck’s hosted browser — zero infrastructure to operate, 6 free runs. Static public HTTPS sites with no external script files.'},
+  {id:'static',label:'Static HTML / Demo shop',mode:'HOSTED',note:'Fits ReadyCheck’s hosted browser — zero infrastructure to operate, site allowance shown above. Static public HTTPS sites with no external script files.'},
   {id:'spa',label:'React / Next.js / Vue / SPA',mode:'OWN_RUNNER',note:'Requires Your own runner (customer-managed Docker container, outbound HTTPS only) — hosted browser blocks external script files.'},
   {id:'private',label:'Private / VPN / Staging',mode:'OWN_RUNNER',note:'Requires Your own runner (customer-managed Docker container) — keeps private URLs and credentials inside your network.'}
  ];
@@ -375,13 +376,13 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
       <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker and allowed origins; saved session if needed. No model key for structured checks</td></tr>
       <tr><th>Evidence in Jira</th><td>Text observations and replay on new public runs. Signed-in runs omit pictures.</td><td>Verdicts or text lines. No screenshots or replay uploaded.</td></tr>
-      <tr><th>Costs and limits</th><td>6 free hosted runs per site during judging; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
+      <tr><th>Costs and limits</th><td>${esc(left?`${left.remaining} of ${left.limit} hosted runs remaining on this site`:'Check your site allowance before running')}; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
      </tbody></table>
     </details>
     ${own?`<div class="rc-mode-cards" role="group" aria-label="Where checks run">
      <button type="button" class="rc-mode-card" data-own-mode="HOSTED" aria-pressed="${ownMode==='HOSTED'}" ${busy||!canConfigure?'disabled':''}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">ReadyCheck’s browser</span>${savedMode==='HOSTED'?pill('Currently saved','neutral'):''}${ownMode==='HOSTED'&&ownMode!==savedMode?pill('Selected change','info'):''}</span>
-      <span class="rc-mode-card-desc">Zero infra · 6 free runs. Static public HTTPS sites only (no external script files).</span>
+      <span class="rc-mode-card-desc">Zero infra · site allowance shown above. Static public HTTPS sites only (no external script files).</span>
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode==='OWN_RUNNER'}" ${busy||!canConfigure?'disabled':''}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode==='OWN_RUNNER'?pill('Currently saved','neutral'):''}${ownMode==='OWN_RUNNER'&&ownMode!==savedMode?pill('Selected change','info'):''}</span>
@@ -390,10 +391,17 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     </div>`:''}
     ${ownMode==='OWN_RUNNER'?`
     <p class="muted">The browser runs inside your network and signs in your way. ReadyCheck never receives a password or contacts your site. Works with React, Next.js, Vue, SPAs, and private staging environments.</p>
-    <details class="rc-fold rc-fold-box" open><summary>Runner installation instructions</summary>
-    <p class="muted"><strong>Before pairing:</strong> ask an engineer to install Docker, clone <code>https://github.com/simandebvu/readycheck</code>, and build the image. No model key is needed for structured checks. Prepare a test session if sign-in is required. Pair only once these are ready; the code lasts 10 minutes.</p>
-    <p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p>
-    <ol class="rc-runner-guide"><li><strong>Prepare:</strong> build Docker and prepare a test session; keep credentials in your network.</li><li><strong>Connect:</strong> save the target, pair, start Docker, then use Test connection until Online appears.</li><li><strong>Verify:</strong> approve one visible-text check in a QA ticket, run it, and inspect the result. Then test an action and its outcome.</li></ol><p class="muted">Your runner returns text or verdicts, not screenshot replay. Start with the authenticated dynamic-app rehearsal in <code>runner/own/demo/README.md</code>.</p><p class="muted"><strong>3-step setup:</strong> 1. Save your site URL below · 2. Click <strong>Pair runner</strong> to generate a 10-minute pairing code · 3. Run the Docker container using the generated deterministic configuration. Model-assisted execution is an optional advanced configuration.</p></details>
+    <section class="rc-box" aria-label="Guided runner setup">
+     <h3>Connect your app in four steps</h3>
+     <ol class="rc-runner-guide">
+      <li><strong>Prepare locally.</strong> An engineer needs Docker and access to the test app. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/README.md" target="_blank" rel="noopener noreferrer">Open the runner quickstart</a>. Build the image before requesting a pairing code.</li>
+      <li><strong>Prepare sign-in if needed.</strong> Save a test-account Playwright session on the runner machine. Keep it out of Jira and source control. Set a signed-in text assertion and signed-out path. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Session configuration and local preflight</a>.</li>
+      <li><strong>Connect.</strong> Save the target below, pair once, start the container, then Test connection. Online proves connectivity, not valid sign-in or working application behavior.</li>
+      <li><strong>Verify in Jira.</strong> Open a ticket in “${esc(qaStatusOf(board))}”, approve one signed-in assertion (or one visible fact for a public app), run it, then inspect its evidence. Add an action and outcome only after that first result.</li>
+     </ol>
+     <p class="muted">Your runner uploads text or verdicts, not replay images. If sign-in expires, refresh the local session and retry; pairing again is unnecessary.</p>
+     <details class="rc-fold"><summary>Build command</summary><p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p></details>
+    </section>
     <div class="form-grid">
      <div><label for="own-target">Site to check</label><input id="own-target" type="url" maxlength="300" placeholder="https://staging.example.internal/" value="${esc(ownCfg.targetUrl??'')}"></div>
      <div><label for="own-evidence">What the result shows in Jira</label><select id="own-evidence">
@@ -423,7 +431,8 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     </div>`:''}
     <details class="rc-fold" id="own-runner-recovery" ${own.runner?.state==='PAIRED'&&!runnerHealth({paired:true,lastSeen:own.runner?.lastSeen,now:serverNow}).online?'open':''}><summary>Troubleshooting &amp; recovery</summary>
      <ul class="rc-plain muted">
-      <li><strong>Runner offline or not seen:</strong> confirm the Docker container is running and can reach Jira over HTTPS, then press <strong>Test connection</strong>.</li>
+      <li><strong>Sign-in expired:</strong> refresh the local storage-state file or sign-in script, then rerun the approved signed-in assertion. Keep the existing pairing.</li>
+      <li><strong>Runner offline or not seen:</strong> confirm the Docker container is running and can reach Jira over HTTPS, then press <strong>Test connection</strong>. This reads the last check-in; it does not open your app or validate a session.</li>
       <li><strong>Origin refused:</strong> verify <code>READYCHECK_ALLOWED_ORIGINS</code> in <code>runner.env</code> matches <code>${esc(originOf(ownCfg.targetUrl)||'your saved Site to check origin')}</code>.</li>
       <li><strong>Restarting after first pair:</strong> remove <code>READYCHECK_PAIRING_CODE</code> from <code>runner.env</code> once paired; keep the <code>readycheck-state</code> volume mounted.</li>
       <li><strong>Lost state or moving hosts:</strong> press <strong>Pair a new runner</strong> above to rotate credentials immediately and start a fresh container.</li>
@@ -614,7 +623,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
      <div class="rc-brand">${pill(head.pill[0],head.pill[1])}${scopeSummary?pill(scopeSummary,'info'):''}<span class="muted">${countLine} · Updates automatically · Updated ${esc(when(board.generatedAt))}</span></div>
-     <h1>${esc(head.title)}</h1>
+     <h1>${esc(head.title)}</h1><p class="muted">A current reviewed pass requires passed checks, confirmed requirement coverage and valid approval. Historical passes remain in each ticket.</p>
      ${heroNote(rc,openOnly)?`<p class="rc-sub">${esc(heroNote(rc,openOnly))}</p>`:''}
     </div>
     <div class="rc-hero-right">
@@ -622,6 +631,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       ${primaryAction}
       ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
+      <button id="workflow-example">See workflow example</button>
       <button id="refresh" ${busy?'disabled':''}>Refresh</button>
      </div>
 
@@ -669,7 +679,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <option value="ALL" ${exportScope==='ALL'?'selected':''}>All tickets in the selected release or sprint</option>
     <option value="APPROVED" ${exportScope==='APPROVED'?'selected':''}>Currently approved with confirmed coverage, in current filters</option>
    </select>
-   <p>${suiteExport.count} tickets included · ${suiteExport.omitted} excluded · ${suiteExport.reviewNeeded} included tickets need approval or coverage review.</p>
+   <p>${plural(suiteExport.count,'ticket')} included · ${suiteExport.omitted} excluded · ${plural(suiteExport.reviewNeeded,'included ticket')} ${suiteExport.reviewNeeded===1?'needs':'need'} approval or coverage review.</p>
    <p class="muted">Drafts and unavailable versions are omitted. Exported versions may have expired approval or coverage gaps. Review each test and configure authentication before CI. Exporting does not approve checks or certify a release.</p>
    <label for="export-code">${esc(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc(suiteExport.text)}</textarea>
    <div class="actions"><button id="copy-export" class="primary">Copy test suite</button><span id="export-feedback" role="status"></span></div>
@@ -698,6 +708,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  bindTableRegion();
 
  // ---- Event Wiring ----
+ const example=document.getElementById('workflow-example');if(example)example.onclick=openWorkflowExample;
  document.getElementById('finish-setup')?.addEventListener('click',()=>{
   showSettings=true;
   if(nextStep?.go?.focus){setupTab=tabForFocus(nextStep.go.focus);pendingFocus=nextStep.go.focus;}

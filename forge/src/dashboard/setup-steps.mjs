@@ -51,7 +51,7 @@ export function setupSteps(board,now=Date.now()){
  }else steps.push(address?step('preview',siteTitle,'done',hostOf(address)):step('preview',siteTitle,'todo','Not saved','Enter the address of the site to check.',{focus:own?'own-target':'cfg-preview'}));
 
  const account=b.testAccount,link=b.config?.signInPath;
- if(own)steps.push(step('signin','Sign-in','done','Handled by your runner'));
+ if(own)steps.push(step('signin','Sign-in','optional','Not verified by Jira. If sign-in is required, validate a local session and run a signed-in assertion.','Read session setup',{focus:'rc-location'}));
  else if(account)steps.push(step('signin','Sign-in','done',`Test account ${account.usernameMasked} · password · ${account.hasTotp?'authenticator key':'no authenticator key'}${lastTest(b.signInTest?.last,now)}`));
  else if(link)steps.push(step('signin','Sign-in','done',`Sign-in link ${link}`));
  // A test account belongs to a saved preview, so the action is only offered once there is one.
@@ -60,7 +60,7 @@ export function setupSteps(board,now=Date.now()){
  if(own){
   const h=runnerHealth({paired:runner?.state==='PAIRED',lastSeen:runner?.lastSeen,now});
   if(h.online)steps.push(step('location','Where checks run','done',`Runner connected${runner.version?' · v'+String(runner.version).replace(/^v/,''):''}`));
-  else if(h.state==='OFFLINE')steps.push(step('location','Where checks run','done','Runner paired · currently offline'));
+  else if(h.state==='OFFLINE')steps.push(step('location','Where checks run','attention','Runner paired · currently offline','Start the runner, then test connection',{focus:'test-own-runner'}));
   else if(h.state!=='NOT_PAIRED')steps.push(step('location','Where checks run','attention',h.state==='OFFLINE'?`Runner paired but not seen for ${Math.floor(h.age/60000)} min.`:'Runner paired but not seen yet.','Start it.'));
   else steps.push(step('location','Where checks run','todo','Runner not paired','Pair a runner',{focus:'pair-own-runner'}));
  }else{
@@ -75,7 +75,7 @@ export function setupSteps(board,now=Date.now()){
  if(statusMatch(b.statuses,qa)===false)steps.push(step('status','Ticket status','attention',`This project has no status called "${qa}".`,'Choose a status',{focus:'cfg-qa'}));
  else steps.push(step('status','Ticket status','done',`Runs start from tickets in "${qa}".`));
 
- const withResult=rows.filter(hasResult).length;
+ const withResult=rows.filter(r=>!r.approvalMoved&&hasResult(r)).length;
  if(withResult)steps.push(step('ticket','First check','done',`${withResult} ${withResult===1?'ticket has a result':'tickets have results'}`));
  else{
   // Only point at a ticket as ready to run when no build or approval blocker stands in the way.

@@ -168,9 +168,9 @@ test('stop reasons written by a program become one plain sentence, with the save
 test('earlier runs and the current result use the plain lines and fold the raw words away',async()=>{
  const main=await source('../src/main.js');
  assert.match(main,/<summary>Technical details<\/summary>/);
- assert.match(main,/const shownEvidence=ev=>\(Array\.isArray\(ev\)\?ev:\[\]\)\.filter\(v=>!isStopLine\(v\)\)\.map\(v=>plainLine\(evidenceLine\(v\)\)\);/);
- assert.match(main,/\$\{reason\?`<p>\$\{esc\(plainReason\(reason\)\)\}<\/p>`:''\}/);
- assert.match(main,/<p class="rc-hint">\$\{esc\(plainReason\(reason\)\)\}<\/p>/);
+ assert.match(main,/const shownEvidence=ev=>\(Array\.isArray\(ev\)\?ev:\[\]\)\.filter\(v=>!isStopLine\(v\)\)\.map\(v=>readableEvidence\(plainLine\(evidenceLine\(v\)\)\)\);/);
+ assert.match(main,/\$\{reason\?`<p>\$\{esc\(resultSummary\(plainReason\(reason\)\)\)\}<\/p>`:''\}/);
+ assert.match(main,/<p class="rc-hint">\$\{esc\(resultSummary\(plainReason\(reason\)\)\)\}<\/p>/);
  assert.match(main,/\$\{technicalHtml\(reason,ev\)\}/);assert.match(main,/\$\{technicalHtml\(reason,ev,'rc-tech'\)\}/);
  assert.doesNotMatch(main,/ev\.map\(v=>`<li>\$\{esc\(plainLine\(v\)\)\}<\/li>`\)/,'raw evidence lines are no longer listed');
 });

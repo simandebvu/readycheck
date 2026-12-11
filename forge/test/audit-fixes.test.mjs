@@ -227,13 +227,13 @@ test('UI clears builderError on load-sample, aligns Board visuals with coverage/
  assert.doesNotMatch(main,/Mark all covered/,'no manual Mark all covered bookkeeping required for concrete suggestions');
  assert.doesNotMatch(main,/No typing needed\./,'never overstates partial ticket draft completeness');
  assert.match(main,/id="rc-evidence-profile"/);
- assert.ok(main.indexOf('rc-demo-strip')<main.indexOf('${pickerHtml()}'),'demo quick start precedes manual builder on cold tickets');
+ assert.ok(main.indexOf('rc-demo-strip')<main.indexOf("${fromCriterion?'':pickerHtml()}"),'demo quick start precedes manual builder on cold tickets');
  assert.match(app,/label:'Coverage gaps'/);
  assert.match(app,/label:'Coverage unreviewed'/);
  assert.match(app,/coverage gaps/);
  assert.doesNotMatch(app,/plural\([^)]*'criterion'/);
  assert.doesNotMatch(app,/No ticket has passed yet/,'Board headline never contradicts historical passes');
- assert.match(app,/No tickets currently ready/);
+ assert.match(app,/No open tickets have a current reviewed pass/);
  assert.match(app,/orderedRunBlockers\(/);
  assert.match(app,/New build needed/);
  assert.match(app,/own-runner-recovery/);

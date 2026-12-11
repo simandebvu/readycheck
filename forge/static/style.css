@@ -1125,7 +1125,7 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .rc-example-invite { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 12px 0; margin-bottom: 10px; border-bottom: 1px solid var(--rc-line); }
 
 /* Keep primary editing actions reachable in Jira's narrow issue panel. */
-#editor-actions { position: sticky; bottom: 0; z-index: 5; background: var(--ds-surface, var(--fb-surface)); padding: 12px; border-top: 1px solid var(--ds-border, var(--fb-line)); box-shadow: 0 -4px 12px #091e4210; }
+#editor-actions { position: sticky; top: 0; z-index: 5; background: var(--ds-surface, var(--fb-surface)); padding: 12px; border-top: 1px solid var(--ds-border, var(--fb-line)); box-shadow: 0 -4px 12px #091e4210; }
 .rc-review-dialog { max-width: min(900px, calc(100vw - 40px)); width: 100%; max-height: 85vh; overflow: auto; border: 1px solid var(--ds-border, var(--fb-line)); border-radius: 10px; padding: 24px; color: var(--ds-text, var(--fb-text)); background: var(--ds-surface, var(--fb-surface)); }
 .rc-review-dialog::backdrop { background: var(--ds-blanket, var(--fb-blanket)); }
 .rc-review-dialog img { width: 100%; height: auto; border: 1px solid var(--ds-border, var(--fb-line)); }
@@ -1135,3 +1135,8 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .rc-review-dialog figcaption { font-weight: 600; margin-bottom: 8px; }
 .rc-runner-guide { padding-left: 22px; }
 .rc-runner-guide li { margin: 8px 0; }
+
+/* Keep editor actions within the actual scrollport, including auto-sized Jira iframes. */
+.rc-editor-workspace { max-height: 640px; max-height: min(640px, 72vh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--ds-border, var(--fb-line)); border-radius: 8px; padding: 0 12px 12px; scroll-padding-top: 76px; }
+.rc-editor-workspace #editor-actions { margin: 0 -12px 16px; border-top: 0; border-bottom: 1px solid var(--ds-border, var(--fb-line)); }
+.rc-editor-workspace:focus-visible { outline: 2px solid var(--ds-border-focused, #0c66e4); }

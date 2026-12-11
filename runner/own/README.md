@@ -1,5 +1,7 @@
 # ReadyCheck runner for your own network
 
+Start with the [guided first-result quickstart](QUICKSTART.md). Measure adoption with the [pilot worksheet](PILOT.md); no customer time savings are assumed.
+
 Run ReadyCheck's browser checks inside your network, against sites only you can reach, signed in your way.
 
 - The runner connects **out** to Jira. Nothing connects in to you.

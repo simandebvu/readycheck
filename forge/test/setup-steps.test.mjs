@@ -20,7 +20,7 @@ test('preview step',()=>{
  assert.equal(by(own(null,{ownRunner:{available:true,config:{executionMode:'OWN_RUNNER',targetUrl:''},runner:null}}),'preview').state,'todo');
 });
 test('sign-in step',()=>{
- assert.deepEqual([by(own(null),'signin').state,by(own(null),'signin').status],['done','Handled by your runner']);
+ assert.deepEqual([by(own(null),'signin').state,by(own(null),'signin').status],['optional','Not verified by Jira. If sign-in is required, validate a local session and run a signed-in assertion.']);
  assert.equal(by(hosted({testAccount:{usernameMasked:'q•••@x',hasTotp:true}}),'signin').status,'Test account q•••@x · password · authenticator key');
  assert.equal(by(hosted({testAccount:{usernameMasked:'q•••@x',hasTotp:false}}),'signin').status,'Test account q•••@x · password · no authenticator key');
  const link=by(hosted({config:{defaultPreviewUrl:'https://a.vercel.app',signInPath:'/login'}}),'signin');
@@ -40,7 +40,7 @@ test('where checks run, own runner',()=>{
  assert.deepEqual([ok.state,ok.status],['done','Runner connected · v0.1.0']);
  assert.equal(by(own({state:'PAIRED',lastSeen:recent,version:'v0.1.0'}),'location').status,'Runner connected · v0.1.0');
  const old=by(own({state:'PAIRED',lastSeen:new Date(NOW-7*60000).toISOString()}),'location');
- assert.equal(old.state,'done');assert.equal(old.status,'Runner paired · currently offline');
+ assert.equal(old.state,'attention');assert.equal(old.status,'Runner paired · currently offline');
  assert.equal(by(own({state:'PAIRED',lastSeen:null}),'location').state,'attention');
  for(const runner of [null,{state:'NOT_PAIRED'},{state:'CODE_PENDING'}]){const s=by(own(runner),'location');assert.equal(s.state,'todo');assert.equal(s.action,'Pair a runner');}
 });
@@ -65,7 +65,7 @@ test('an own-runner project with a saved site and no preview is set up',()=>{
  assert.equal(b.config.defaultPreviewUrl,undefined);
  assert.equal(ownRunnerSaved(b),true);assert.equal(isSetUp(b),true);
  // The checklist shows, with the site and sign-in done and pairing as the step left.
- assert.deepEqual(setupSteps(b,NOW).map(s=>[s.key,s.state]),[['preview','done'],['signin','done'],['location','todo'],['status','done'],['ticket','todo']]);
+ assert.deepEqual(setupSteps(b,NOW).map(s=>[s.key,s.state]),[['preview','done'],['signin','optional'],['location','todo'],['status','done'],['ticket','todo']]);
  assert.deepEqual(by(b,'location').go,{focus:'pair-own-runner'});
  assert.deepEqual(setupSummary(setupSteps(b,NOW)),{done:3,total:5,complete:false});
  // Not set up: nothing saved, own runner chosen without an address, own runner switched off, or hosted mode without a preview.

@@ -50,7 +50,7 @@ test('review fixes: board counts unchecked tickets and distinguishes saved mode 
   const at=new Date().toISOString(),board={projectKey:'KAN',config:{qaStatus:'To Do',defaultPreviewUrl:'https://example.vercel.app/'},permissions:{canConfigure:true},hostedSetup:{state:'CONNECTED',executionEnabled:true},ownRunner:{available:true,config:{executionMode:'HOSTED'},runner:{state:'NOT_PAIRED'}},counts:{total:4,verifiedPassed:1,partialPassed:1,awaitingApproval:1,notStarted:1},rows:[{id:'1',key:'KAN-1',title:'Passed',bucket:'VERIFIED_PASSED',jiraStatus:'To Do'},{id:'2',key:'KAN-2',title:'Partial',bucket:'PARTIAL_PASSED',jiraStatus:'To Do'},{id:'3',key:'KAN-3',title:'Waiting',bucket:'DRAFT',jiraStatus:'To Do'},{id:'4',key:'KAN-4',title:'No checks',bucket:'NOT_STARTED',jiraStatus:'To Do'}],blockers:[],shipConfidence:'PARTIAL',generatedAt:at};
   await page.exposeFunction('testInvoke',async name=>{assert.equal(name,'dashboard.load');return {ok:true,data:board};});
   await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:boardScript});
-  await page.getByRole('heading',{name:'Checks passed on 1 of 4 open tickets',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'1 of 4 open tickets have a current reviewed pass',exact:true}).waitFor();
   await page.locator('#toggle-settings').click();
   await page.getByRole('button',{name:'React / Next.js / Vue / SPA',exact:true}).click();
   const saved=page.locator('[data-own-mode=HOSTED]'),pending=page.locator('[data-own-mode=OWN_RUNNER]');

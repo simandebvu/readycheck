@@ -204,7 +204,7 @@ export function resultDetail(row){
   :shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”.`
   :goneKind(shape.kind)?`Expected “${shape.see}” to go away after ${actionWords(shape)}.`
   :keptKind(shape.kind)?`Expected “${shape.see}” to still show after ${actionWords(shape)}.`:'';
- const seen=typeof row?.seen==='string'&&row.seen?`Saw “${row.seen}”.`:typeof row?.seen==='string'?'No matching text was found.':String(row?.observation??'');
+ const seen=typeof row?.seen==='string'&&row.seen?`Saw “${row.seen.replace(/\[+hidden\]+/g,'[private text omitted]')}”.`:typeof row?.seen==='string'?'No matching text was found.':String(row?.observation??'');
  return [expected,seen,row?.why??''].filter(Boolean).join(' ');
 }
 // What the browser actually did, from the run's own record (never rebuilt from the checks).
@@ -257,9 +257,14 @@ export function stageProgressSummary(result,criteria=[]){
 }
 // The one fact that matters on a row that did not pass: what was expected and what the browser read.
 export function resultLine(row){
+ if(row?.status==='FAILED' && /not shown/.test(row?.seen??'')){
+  const p=parseCheck(row?.criterion);
+  if(p.kind==='CLICK_THEN_SEE')return `Clicked “${p.click}”, but “${p.see}” did not appear.`;
+ }
+
  const shape=parseCheck(row?.criterion);
  const expected=shape.kind==='NOT_SEE'?`Expected not to see “${shape.see}”`:goneKind(shape.kind)?`Expected “${shape.see}” to go away`:keptKind(shape.kind)?`Expected “${shape.see}” to stay`:shape.see?`Expected “${shape.see}”`:'';
- const seen=typeof row?.seen==='string'&&row.seen?`Saw “${row.seen}”`:typeof row?.seen==='string'?'No matching text found':'';
+ const seen=typeof row?.seen==='string'&&row.seen?`Saw “${row.seen.replace(/\[+hidden\]+/g,'[private text omitted]')}”`:typeof row?.seen==='string'?'No matching text found':'';
  if(!expected&&!seen)return String(row?.observation??'');
  return [[expected,seen].filter(Boolean).join(' · '),row?.why??''].filter(Boolean).join('. ');
 }
@@ -333,7 +338,7 @@ export function checksVersion(history=[],revision=0){
 // Shown to people as "6 of 6 checks passed". Anything else is shown exactly as saved.
 export function resultSummary(reason){
  const text=typeof reason==='string'?reason:'';
- const m=/^(?:PASSED|FAILED|BLOCKED|INCONCLUSIVE): (\d+)\/(\d+) criteria verified; (\d+) failed, (\d+) blocked, (\d+) inconclusive\.$/.exec(text.trim());
+ const m=/^(?:PASSED|FAILED|BLOCKED|INCONCLUSIVE): (\d+)\/(\d+) criteria verified(?: \([^)]*\))?; (\d+) failed, (\d+) blocked, (\d+) inconclusive\.$/.exec(text.trim());
  if(!m)return text;
  const [passed,total,failed,blocked,inconclusive]=m.slice(1).map(Number);
  const rest=[failed?`${failed} failed`:'',blocked?`${blocked} blocked`:'',inconclusive?`${inconclusive} could not be confirmed`:''].filter(Boolean);

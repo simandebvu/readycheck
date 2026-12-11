@@ -95,7 +95,7 @@ export function decisionSummary({
  else if(status==='MODE_CHANGED')approval={value:'Needs approval (run mode changed)',tone:'warn'};
  else if(status==='NEEDS_CLARIFICATION')approval={value:'Waiting on open questions',tone:'warn'};
  else if(status==='APPROVED'){
-  if(moved)approval={value:'Expired (run target changed)',tone:'warn'};
+  if(moved)approval={value:'Invalidated (run settings changed)',tone:'warn'};
   else if(expired)approval={value:`Expired (${expLabel} limit)`,tone:'warn'};
   else approval={value:expH===0?'Valid (no time limit)':`Valid (${expLabel} window)`,tone:'pass'};
  }

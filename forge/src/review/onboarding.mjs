@@ -62,14 +62,14 @@ const INTRO='<p class="rc-lead">Write what a ticket should do as checks, approve
 const COMPAT_STRIP=`<div class="rc-compat-box" id="rc-compat-profile" aria-label="Supported app types">
  <p class="rc-compat-head"><strong>Before you set up: check which runner your app needs</strong></p>
  <div class="rc-compat-grid">
-  <div class="rc-compat-item"><strong>ReadyCheck’s browser (zero infra · 6 free runs)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
+  <div class="rc-compat-item"><strong>ReadyCheck’s browser (zero infra · site allowance applies)</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
   <div class="rc-compat-item"><strong>Your own runner (customer-managed Docker · 200 runs/project/day)</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Runs inside your network (outbound HTTPS only) with no model key for structured checks and your own sign-in.</span></div>
  </div>
 </div>`;
 const PROOF_STRIP=`<div class="rc-proof-strip" aria-label="How ReadyCheck works">
  <div class="rc-proof-item"><strong>Plain-English checks</strong><span>Describe visible text, clicks, and expected outcomes.</span></div>
  <div class="rc-proof-item"><strong>Stale detection built in</strong><span>If a Jira ticket changes, old approvals and results flag automatically.</span></div>
- <div class="rc-proof-item"><strong>Visual proof in Jira</strong><span>Click-by-click replay and per-check evidence stay right on the ticket.</span></div>
+ <div class="rc-proof-item"><strong>Visual proof in Jira</strong><span>Per-check evidence stays on the ticket. Public hosted runs also include replay; own-runner results are text or verdicts.</span></div>
 </div>`;
 const reviewButton=s=>s.firstIssue?`<button data-issue="${esc(s.firstIssue)}">Review ${esc(s.firstIssue)}</button>`:'<span>Create a ticket in this project, then open its ReadyCheck panel.</span>';
 // `form` is the "Where checks run" choice, the preview field and its one "Save preview" button, built by the release board.

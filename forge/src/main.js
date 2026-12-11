@@ -1,3 +1,4 @@
+import {readableEvidence,earlierFailure} from './shared/evidence-language.mjs';
 import {confirmDraft,openEvidenceDialog} from './shared/review-dialogs.mjs';
 import {previewPlan} from './review/preview-plan.mjs';
 import {resultReason,executionLabel,resultLabel,resultTone,startingTextCandidates,builderProblem,canonicalCheck,friendlyCheck,suggestionSentence,quotedCandidates,perCheckResults,durationText,checksVersion,resultSummary,ownWords,OWN_WORDS_TAG,hasRunnerReady,agentPrompt,resultDetail,orderResults,resultCounts,checkedByText,APPROVAL_HOURS,approvalExpiryHoursOf,approvalExpiryLabel,approvalTooOld,approvalLapse,agentTag,mergeAgentRows,runBlock,allowanceLine as allowanceLineOf,nothingWasStarted,isDuplicateRun,shortCheck,resultLine,browserSteps,checksFromExamples,EXAMPLES_BUTTON,EXAMPLES_NOTE,ticketStep,checkSideOnly,checkSideAdvice,evidenceLine,isStopLine,criteriaIntro,CRITERION_BUTTON,CRITERION_DONE,CRITERION_FROM,openCriteriaNote,openCriteriaHead,CRITERIA_CUT,NOT_COVERED_TITLE,NOT_COVERED_NOTE,notCheckedLine,notCoveredOf,checksFromAi,isAiDraft,AI_BUTTON,AI_NOTE,aiLeftLine,AI_PENDING,AI_TIMED_OUT,AI_FAILED_LEAD,AI_TAG,AI_UNSURE_TITLE,AI_UNSURE_NOTE,AI_STALE,aiSourceLine,questionPrefill,criterionPrefill,CRITERION_EXACT_HINT,needsPerson,NEEDS_PERSON_TAG,NEEDS_PERSON_NOTE,coverageNote,previewMismatch,RUNNING_NOTE,draftOrigin,browserRead,orderedRunBlockers,partialDraftLines,addCheckToPartialItem,isPartialItemDone,evidenceProfile,friendlyLoadError,stageProgressSummary,telemetryLines} from './execution/presentation.mjs';
@@ -307,7 +308,7 @@ function technicalHtml(reason,ev=[],id=''){
  return list.length?`<details class="rc-fold rc-tech"${id?` id="${esc(id)}"`:''}><summary>Technical details</summary><ul class="rc-plain">${list.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>`:'';
 }
 // Saved evidence lines in plain words, without the runner's "Execution stopped" lines (those go under "Technical details").
-const shownEvidence=ev=>(Array.isArray(ev)?ev:[]).filter(v=>!isStopLine(v)).map(v=>plainLine(evidenceLine(v)));
+const shownEvidence=ev=>(Array.isArray(ev)?ev:[]).filter(v=>!isStopLine(v)).map(v=>readableEvidence(plainLine(evidenceLine(v))));
 const runReason=j=>resultReason(j.result)!=null?resultSummary(resultReason(j.result)):(j.status==='INCONCLUSIVE'?(j.stopped==='RUNNER_REVOKED'?'The runner was disconnected or replaced before it reported back. Pair a runner, then run again.':j.location==='OWN_RUNNER'?'Your runner did not report back within 30 minutes. It was not retried.':'The run did not report back within 15 minutes. It was not retried.'):j.status==='RUNNING'?'The run has started. The result has not arrived yet.':'');
 // The run for the approved checks as they are now, if it has not finished.
 function runningJob(s){
@@ -337,7 +338,7 @@ function runCard(j,versionOf,isCurrent){
  if(j.jobKind==='CUSTOMER'&&!j.evidenceLoaded&&!cardHasReplay&&!cardHasShot)cardEv.badge='Evidence available on demand';
  return `<article class="rc-run">
   <div class="rc-run-head">${resultPill(verdictOf(j))}<strong>Version ${esc(versionOf(j.approvalRevision))}</strong>${cardEv.badge?pill(cardEv.badge,'neutral'):''}<span class="muted">${esc([when(ts),dur?'took '+dur:'',checkedByText(j)].filter(Boolean).join(' · '))}</span></div>
-  ${reason?`<p>${esc(plainReason(reason))}</p>`:''}${reason||ev.length?adviceHtml(reason,ev):''}
+  ${reason?`<p>${esc(resultSummary(plainReason(reason)))}</p>`:''}${reason||ev.length?adviceHtml(reason,ev):''}
   ${(lines=>lines.length?`<ul class="rc-plain">${lines.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:'')(shownEvidence(ev))}
   ${technicalHtml(reason,ev)}
   ${j.jobKind==='CUSTOMER'?`<button data-run-evidence="${esc(j.slot)}">Open full evidence for run ${esc(j.slot)}</button>`:''}
@@ -664,17 +665,20 @@ function render(){
  // On a prose ticket with nothing suggested the picker comes first; the list appears once it has a row.
  // Secondary authoring methods sit behind progressive disclosure so editing existing checks stays focused.
  const editorHtml=()=>`
-  ${cold?criteriaHtml()+aiHtml()+(shown.length?listHtml():ed.agentNote?`<p class="muted">${esc(ed.agentNote)}</p>`:''):listHtml()+missingSuggestionsHtml()+partialDraftHtml()+criteriaHtml()+aiHtml()}
-  ${unsureHtml()}
-  ${cold&&!shown.length?`<div class="rc-demo-strip"><div class="actions">${sampleButton(false)}${sampleNote}</div></div>`:''}
-  ${pickerHtml()}
-
-  <p class="muted" id="open-criteria-note" ${openCount&&!saveHidden()?'':'hidden'}>${esc(openCriteriaNote(openCount))}</p>
+  <section class="rc-editor-workspace" aria-label="Check editor" tabindex="0">
   <div class="actions" id="editor-actions" ${saveHidden()?'hidden':''}>
    <button type="button" class="primary" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
    ${m?`<button type="button" id="cancel" ${busy?'disabled':''}>Cancel</button>`:''}
    <span class="muted" id="dirty">${dirty?'Unsaved changes':''}</span>
   </div>
+  ${fromCriterion?pickerHtml():''}
+  ${cold?criteriaHtml()+aiHtml()+(shown.length?listHtml():ed.agentNote?`<p class="muted">${esc(ed.agentNote)}</p>`:''):listHtml()+missingSuggestionsHtml()+partialDraftHtml()+criteriaHtml()+(aiVisible?`<details class="rc-fold" id="rc-ai-options" ${aiPending?'open':''}><summary>Draft checks with AI (optional)</summary>${aiHtml()}</details>`:'')}
+  ${unsureHtml()}
+  ${cold&&!shown.length?`<div class="rc-demo-strip"><div class="actions">${sampleButton(false)}${sampleNote}</div></div>`:''}
+  ${fromCriterion?'':pickerHtml()}
+
+  <p class="muted" id="open-criteria-note" ${openCount&&!saveHidden()?'':'hidden'}>${esc(openCriteriaNote(openCount))}</p>
+
   <p class="muted" id="save-hint" ${saveHidden()?'hidden':''}>${esc(problem)}</p>
 
   <details class="rc-fold rc-fold-box" id="rc-other-methods" ${lines(ed.questions).length?'open':''}>
@@ -691,7 +695,7 @@ function render(){
      <textarea id="assumptions" rows="2" maxlength="24000" ${busy?'disabled':''}>${esc(ed.assumptions)}</textarea>
     </details>
    </div>
-  </details>`;
+  </details></section>`;
 
  // Lines of the ticket's current text with no exact check drawn from them, for the coverage note on a pass.
  const ticketCriteriaTotal=(()=>{try{const d=draftChecksFromTicket(String(s.issue?.description??''));return d.ticketCriteria?.length??0;}catch{return 0;}})();
@@ -769,7 +773,7 @@ function render(){
   if(expired&&!reapproving){
    return `<section class="rc-box rc-action" aria-label="Next action">
     ${mismatchHtml}
-    ${gapTotal?`<p class="rc-lead">${gapTotal===1?'1 requirement gap is':`${gapTotal} requirement gaps are`} open, and approval has expired (${esc(expLabel)} limit).</p>`:`<p class="rc-lead">${esc(moved?MOVED_TEXT:expiredText(expiryHours))}</p>`}
+    ${gapTotal?`<p class="rc-lead">${gapTotal===1?'1 requirement gap is':`${gapTotal} requirement gaps are`} open. ${moved?'Run settings changed; approve again.':`Approval expired (${esc(expLabel)} limit).`}</p>`:`<p class="rc-lead">${esc(moved?MOVED_TEXT:expiredText(expiryHours))}</p>`}
     <div class="actions">
      ${gapTotal&&s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
      <button type="button" class="${gapTotal?'':'primary'}" id="reapprove" ${busy||!s.canEdit?'disabled':''}>${gapTotal?'Approve partial coverage':'Approve again'}</button>
@@ -789,7 +793,7 @@ function render(){
   <section class="rc-again" id="rc-run-again" aria-label="Run again">
    ${customerConfirmation?'':mismatchHtml}
    ${checkSide&&!own&&!customerConfirmation?`<p>${esc(checkSideAdvice(perCheck))}</p><div class="actions"><button type="button" class="primary" id="edit-from-advice" ${busy||!s.canEdit?'disabled':''}>Edit checks</button></div>`:''}
-   ${expired?'<p class="muted">Approval expired — use the action card above to review gaps or renew approval before running again.</p>':`${runControls(false,true,sameBuildRepeat)}`}
+   ${expired?`<p class="muted">${esc(moved?'Run settings changed — review the new target and approve again.':'Approval expired — review gaps or renew approval before running again.')}</p>`:`${runControls(false,true,sameBuildRepeat)}`}
   </section>`;
  const viewChecks=()=>`
   <details class="rc-fold rc-fold-box" id="rc-view-checks">
@@ -830,7 +834,7 @@ function render(){
      ${s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
      ${expired?`<button type="button" id="reapprove" ${busy||!s.canEdit?'disabled':''}>Approve partial coverage</button>`:''}
     </div>
-    ${expired&&s.canEdit?`<p class="muted">Approval expired (${esc(expLabel)} limit). Add missing checks first, or explicitly approve partial coverage to re-run as-is.</p>`:''}
+    ${expired&&s.canEdit?`<p class="muted">${moved?'Run settings changed; approval is no longer valid.':`Approval expired (${esc(expLabel)} limit).`} Add missing checks first, or explicitly approve partial coverage to re-run as-is.</p>`:''}
    </section>`;
   }
   if(expired){
@@ -884,15 +888,17 @@ function render(){
   const evProfile=evidenceProfile(currentRun,perCheck??[],{hasReplay,hasScreenshot:hasShot});
   const stageProg=stageProgressSummary(currentRun.result,m.criteria);
   const diagLines=telemetryLines(ev);
+  const comparison=earlierFailure(currentRun,jobs);
   return `
   ${attentionCardHtml()}
+  ${comparison?`<section class="rc-box" aria-label="Failure and repair comparison"><h3>Earlier failure → current pass</h3><p>The same saved checks on the same target failed in run ${esc(comparison.slot)} and passed in run ${esc(currentRun.slot)}. This verifies the checked outcomes; it does not establish why the application changed.</p><p>Earlier: ${esc(resultSummary(comparison.result.reason))}<br>Now: ${esc(resultSummary(currentRun.result.reason))}</p><button data-run-evidence="${esc(comparison.slot)}">Open full evidence for run ${esc(comparison.slot)}</button></section>`:''}
   <section aria-labelledby="rc-saw-h">
    <div class="rc-head"><h2 id="rc-saw-h" tabindex="-1">What the browser saw</h2>${preview?`<button type="button" class="link" data-open="${esc(preview)}">Open the tested preview</button>`:''}</div>
    <div class="rc-result-strip">
     <div class="rc-result-strip-meta">
      <strong>${esc(checkedByText(currentRun))}</strong>
-     ${stageProg?`<span class="pill ${stageProg.failed?'pill-fail':stageProg.inconclusive?'pill-warn':'pill-pass'}" id="rc-stage-progress">${stageProg.passed}/${stageProg.total} milestones · ${stageProg.percent}%</span>`:''}
-     ${currentRun.build?`<span class="rc-meta-item">Build <code>${esc(buildOf(currentRun))}</code></span>`:''}
+     ${stageProg?`<span class="pill ${stageProg.failed?'pill-fail':stageProg.inconclusive||gapTotal||s.current?.coverageReviewed!==true?'pill-warn':'pill-pass'}" id="rc-stage-progress">${stageProg.passed} of ${stageProg.total} checks passed${gapTotal?`; ${gapTotal} requirement ${gapTotal===1?'gap remains':'gaps remain'}`:s.current?.coverageReviewed!==true?'; requirement coverage unconfirmed':''}</span>`:''}
+     ${currentRun.build?`<span class="rc-meta-item">Tested app build <code>${esc(buildOf(currentRun))}</code></span>`:''}
      ${dur?`<span class="rc-meta-item">${esc(dur)}</span>`:''}
      ${currentRun.sameBuildRerun?'<span class="pill pill-info">Controlled rerun</span>':''}
     </div>
@@ -900,16 +906,16 @@ function render(){
     ${evProfile.note?`<p class="muted rc-ev-note" id="rc-evidence-note">${esc(evProfile.note)}</p>`:''}
    </div>
    ${diagLines.length?`<section class="rc-box rc-warn" id="rc-telemetry-diag" aria-label="Browser diagnostics"><strong>Browser diagnostics captured</strong><ul class="rc-plain">${diagLines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></section>`:''}
-   ${reason&&(!perCheck||!['PASSED','FAILED'].includes(verdict))?`<p class="rc-hint">${esc(plainReason(reason))}</p>`:''}${verdict!=='PASSED'&&verdict!=='FAILED'?adviceHtml(reason,ev):''}
+   ${reason&&(!perCheck||!['PASSED','FAILED'].includes(verdict))?`<p class="rc-hint">${esc(resultSummary(plainReason(reason)))}</p>`:''}${verdict!=='PASSED'&&verdict!=='FAILED'?adviceHtml(reason,ev):''}
    ${perCheck?(()=>{
-     const row=r=>`<li tabindex="-1" data-result-status="${esc(r.status)}">${resultPill(r.status)}<span class="rc-grow"><span title="${esc(friendlyCheck(r.criterion))}">${esc(shortCheck(r.criterion))}</span>${r.status==='PASSED'?(read=>read?`<span class="rc-obs muted">${esc(read)}</span>`:'')(browserRead(r.criterion,currentRun.result)):`<span class="rc-obs">${esc(resultLine(r))}</span>`}</span></li>`;
+     const row=r=>`<li tabindex="-1" data-result-status="${esc(r.status)}">${resultPill(r.status)}<span class="rc-grow"><span title="${esc(friendlyCheck(r.criterion))}">${esc(shortCheck(r.criterion))}</span>${r.status==='PASSED'?(read=>read?`<details class="rc-observation"><summary>Observed text changes</summary><span class="rc-obs muted">${esc(read)}</span></details>`:'')(browserRead(r.criterion,currentRun.result)):`<span class="rc-obs">${esc(resultLine(r))}</span>`}</span></li>`;
      const ordered=orderResults(perCheck),open=ordered.filter(r=>r.status!=='PASSED'),passed=ordered.filter(r=>r.status==='PASSED');
      if(!open.length)return `<ol class="rc-list rc-results">${passed.map(row).join('')}</ol>`;
      return `<ol class="rc-list rc-results">${open.map(row).join('')}</ol>${passed.length?`<details class="rc-fold rc-fold-box" id="rc-passed"><summary>${passed.length===1?'1 passed check':`${passed.length} passed checks`}</summary><ol class="rc-list rc-results">${passed.map(row).join('')}</ol></details>`:''}`;
     })()
     :shownEvidence(ev).length?`${ev.some(line=>typeof line==='string'&&line.includes('[hidden]'))?'<p class="muted">Some evidence was hidden for privacy. <button type="button" class="link" id="view-approved-checks">View approved checks</button> to compare the expected behavior.</p>':''}<ol class="rc-list">${shownEvidence(ev).map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol>`
     :'<p class="muted">No observations were saved for this run.</p>'}
-   ${currentRun.jobKind==='CUSTOMER'?`<details class="rc-fold"><summary>Run identity, allowance and full evidence</summary><p>Run ${esc(currentRun.slot)} · requested ${esc(when(currentRun.startedAt))} · ${currentRun.requestedBy?esc(currentRun.requestedBy===s.viewer?'you':currentRun.requestedBy):'Requester not recorded for this older run'} · ${own?'No hosted allowance used':`${currentRun.allowanceCost??1} hosted run reserved`}${currentRun.previousRun?` · Follows run ${esc(currentRun.previousRun)}`:''}</p><button data-run-evidence="${esc(currentRun.slot)}">Open full evidence for run ${esc(currentRun.slot)}</button></details>`:''}
+   ${currentRun.jobKind==='CUSTOMER'?`<details class="rc-fold"><summary>Run identity, target, allowance and full evidence</summary><p>Tested target: ${esc(currentRun.previewUrl??'Not recorded')}${moved?` · Current configured target: ${esc(targetUrl)}`:''}</p><p>Run ${esc(currentRun.slot)} · requested ${esc(when(currentRun.startedAt))} · ${currentRun.requestedBy?esc(currentRun.requestedBy===s.viewer?'you':currentRun.requestedBy):'Requester not recorded for this older run'} · ${own?'No hosted allowance used':`${currentRun.allowanceCost??1} hosted run reserved`}${currentRun.previousRun?` · Follows run ${esc(currentRun.previousRun)}`:''}</p><button data-run-evidence="${esc(currentRun.slot)}">Open full evidence for run ${esc(currentRun.slot)}</button></details>`:''}
    ${coverageMapHtml()}
    ${technicalHtml(reason,ev,'rc-tech')}
    ${replayFrames(currentRun).length?replayHtml(currentRun,esc):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}

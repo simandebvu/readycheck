@@ -25,7 +25,7 @@ test('setup steps, Test connection and the board pill agree on one runner record
  const board=lastSeen=>({config:{},hostedSetup:{state:'NOT_CONNECTED'},ownRunner:{available:true,config:{executionMode:'OWN_RUNNER',targetUrl:'https://staging.example.internal/'},runner:{state:'PAIRED',lastSeen},checkedAt:new Date(now).toISOString()},rows:[]});
  for(const [seen,online] of [[at(30000),true],[at(25*3600000),false],[null,false]]){
   const b=board(seen);
-  assert.equal(setupSteps(b,now).find(s=>s.key==='location').state==='done',Boolean(seen));
+  assert.equal(setupSteps(b,now).find(s=>s.key==='location').state==='done',online);
   assert.equal(runnerConnection(b.ownRunner.runner,now).ok,online);
   assert.equal(onboardingState(b).connection[0],online?'Runner online':'Runner offline');
  }
