@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.50.1 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.51.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
@@ -37,11 +37,11 @@ From "3 products", click "Available only", then no longer see "Camp Mug".
 From "2 products", click "Clear filter", then see "3 products".
 ```
 
-Save, review all four checks, confirm coverage if accurate, approve and start the browser. Inspect Replay. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
+Save, review all four checks, confirm coverage if accurate, approve and start the browser. Match the tested build to the release candidate. Select **View full evidence** for the recorded checks or **View replay** for the screenshots. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
 
 ## Change the requirement without spending another run
 
-Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Inspect the earlier result. A person must review the updated checks before another run.
+Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Choose **View previous evidence** to see why the earlier result no longer applies. A person must review the updated checks before another run.
 
 Review the gap. Add `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
 

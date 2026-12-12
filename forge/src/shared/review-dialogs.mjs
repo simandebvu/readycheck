@@ -37,14 +37,14 @@ export function confirmDraft(message,action='Discard draft'){
  });
 }
 
-export function openEvidenceDialog(run,esc,when){
+export function openEvidenceDialog(run,esc,when,context=''){
  const dialog=dialogShell(`Evidence for run ${run.slot}`);
  const content=document.createElement('div'),frames=replayFrames(run);
- content.innerHTML=`<p>Requested ${esc(when(run.startedAt))} · ${esc(run.requestedBy??'Requester not recorded')} · ${run.location==='OWN_RUNNER'?'No hosted allowance used':`${run.allowanceCost??1} hosted run reserved`}</p>
+ content.innerHTML=`${context?`<p class="rc-warnbox">${esc(context)}</p>`: ''}<p>Requested ${esc(when(run.startedAt))} · ${esc(run.requestedBy??'Requester not recorded')} · ${run.location==='OWN_RUNNER'?'No hosted allowance used':`${run.allowanceCost??1} hosted run reserved`}</p>
   <p>Tested target: ${esc(run.previewUrl??'Not recorded')}</p><p>Result: <strong>${esc(run.result?.verdict??run.status)}</strong> · Tested app build ${esc(run.build??'not recorded')}${run.previousRun?` · Follows run ${esc(run.previousRun)}`:''}</p>
   <p>${esc(resultSummary(run.result?.reason??''))}</p>
   <ul>${(run.result?.evidence??[]).map(line=>`<li>${esc(readableEvidence(line))}</li>`).join('')}</ul>
-  ${frames.length?'<p>Images show the page before each action and the final outcome.</p>'+frames.map(f=>`<figure><figcaption>${esc(f.caption)}</figcaption><img loading="lazy" src="${f.src}" alt="${esc(f.caption)}"></figure>`).join(''):run.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(run.screenshot.data??'')?`<figure><figcaption>Final page</figcaption><img src="data:image/jpeg;base64,${run.screenshot.data}" alt="Final page"></figure>`:'<p>No replay images were recorded for this run. Signed-in and own-runner checks return text or verdicts only.</p>'}`;
+  ${frames.length?'<p>Images show the page before each action and the final outcome.</p>'+frames.map(f=>`<figure><figcaption>${esc(f.caption)}</figcaption><img loading="eager" src="${f.src}" alt="${esc(f.caption)}"></figure>`).join(''):run.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(run.screenshot.data??'')?`<figure><figcaption>Final page</figcaption><img src="data:image/jpeg;base64,${run.screenshot.data}" alt="Final page"></figure>`:'<p>No replay images were recorded for this run. Signed-in and own-runner checks return text or verdicts only.</p>'}`;
  const actions=document.createElement('div');actions.className='actions';
  const download=document.createElement('button');download.textContent='Download evidence JSON';
  download.onclick=()=>{

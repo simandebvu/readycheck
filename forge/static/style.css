@@ -1258,3 +1258,21 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
  .rc-readiness-facts dt { color:var(--rc-muted); font-size:12px; }
  .rc-readiness-facts .rc-version { display:block; margin:1px 0 0; }
 }
+
+/* Keep the decision and the exact build together, including in a narrow Jira panel. */
+.rc-scope { margin: 12px 0 16px; padding: 12px 16px; border-radius: 8px; line-height: 1.45; overflow-wrap: anywhere; }
+.rc-scope.is-pass { color: var(--rc-pass-fg); background: var(--rc-pass-bg); }
+.rc-scope.is-warn { color: var(--rc-warn-fg); background: var(--rc-warn-bg); }
+.rc-scope.is-fail { color: var(--rc-fail-fg); background: var(--rc-fail-bg); }
+.rc-scope strong { font-size: 15px; }
+.rc-scope p { margin: 3px 0 0; }
+.rc-proof { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 6px; font-size: 13px; }
+.rc-proof button.link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.rc-review-dialog img { display: block; min-height: 80px; object-fit: contain; }
+.rc-verified { margin: 8px 0; padding-left: 18px; }
+.rc-verified li { margin: 2px 0; }
+.rc-scope.is-compact { padding: 8px 12px; }
+.rc-scope.is-compact .rc-proof { margin-top: 0; }
+.rc-missing { margin: 8px 0; padding-left: 12px; border-left: 2px solid currentColor; }
+.rc-missing strong { font-size: 13px; }
+.rc-missing .rc-plain { margin: 3px 0; }

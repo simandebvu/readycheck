@@ -86,6 +86,7 @@ export function decisionSummary({
  let coverage={value:'Not confirmed',tone:'warn'};
  if(examplesOnly)coverage={value:'Demo store checks only (not this ticket)',tone:'warn'};
  else if(totalGaps>0)coverage={value:`${totalGaps} requirement ${totalGaps===1?'gap':'gaps'}`,tone:'warn'};
+ else if(status==='STALE')coverage={value:'Review against the changed ticket',tone:'warn'};
  else if(coverageReviewed)coverage={value:'Confirmed by reviewer',tone:'pass'};
  else coverage={value:'Not yet confirmed against ticket',tone:'warn'};
 

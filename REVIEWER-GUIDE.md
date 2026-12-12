@@ -1,8 +1,8 @@
 # ReadyCheck reviewer guide
 
-12 December 2026 · UI 9.50.1 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
+12 December 2026 · UI 9.51.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
 
-**Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. You can still inspect the old result.
+**Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. Read the missing requirement beside the previous build and select **View previous evidence** to inspect the historical run. For a current pass, compare the build with your release candidate before making a decision.
 
 ## What to try first
 

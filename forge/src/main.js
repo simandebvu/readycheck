@@ -569,6 +569,39 @@ function render(){
  const keptCount=editor?keptChecks().length:0;
 
  // Compact 4-row Decision Summary (Finding #4): Browser result · Coverage · Approval · Next step.
+ // A verdict applies only to the recorded build and approval. Availability for another
+ // run is a separate question, and a passing demo never establishes ticket coverage.
+ const stale=s.status==='STALE';
+ const evidenceRun=stale?ordered[0]:currentRun;
+ const resultScope=()=>{
+  if(stale)return ['warn',jobs.length?'Previous evidence no longer applies':'The saved checks need a new review',s.canEdit?'Review the changed ticket, approve the revised checks and run them.':'Ask the ticket owner to review the changes and run newly approved checks.'];
+  if(!hasResult)return null;
+  if(checksFromExamples(s.current))return ['warn','Demo checks only','Replace the examples with checks for this ticket.'];
+  if(verdict==='FAILED')return ['fail','',''];
+  if(verdict!=='PASSED')return ['warn','Result unconfirmed','Check where the run stopped before relying on this result.'];
+  if(gapTotal)return ['warn','',''];
+  if(expired)return ['warn','',''];
+  if(s.current?.coverageReviewed!==true)return ['warn','Coverage still needs review','Compare the approved checks with the ticket requirements.'];
+  if(!currentRun.build)return ['warn','Build not recorded','Verify which build was tested before relying on this pass.'];
+  return ['pass','Approval current · Coverage confirmed','Use this pass only if the tested build matches your release candidate.'];
+ };
+ const scope=editor?null:resultScope();
+ const decisionBanner=()=>{
+  const [tone,title,next]=scope;
+  const run=evidenceRun;
+  const meta=run?[(stale?'Previous run ':'Run ')+(run.slot??''),stale?resultLabel(verdictOf(run)):'',run.build?'Build '+buildOf(run):''].filter(Boolean).join(' · '):'';
+  const full=run?.jobKind==='CUSTOMER'&&run.result&&Number.isInteger(run.slot);
+  const status=[moved?'Settings changed':expired?'Approval expired':'',gapTotal?plural(gapTotal,'coverage gap'):s.current?.coverageReviewed!==true?'Coverage unconfirmed':''].filter(Boolean).join(' · ');
+  return `<section id="rc-scope" class="rc-scope is-${tone}${title?'':' is-compact'}" aria-label="Release review">
+   ${title?`<strong>${esc(title)}</strong>`:''}
+  ${stale&&coverageGaps.length?`<div class="rc-missing"><strong>${esc(plural(coverageGaps.length,'requirement gap'))}</strong>
+   <ul class="rc-plain">${coverageGaps.map(g=>`<li>${esc(g.text)}${g.missingObligations.length?`<br><strong>${esc('Still to check · '+g.missingObligations.join(', '))}</strong>`:''}</li>`).join('')}</ul>
+  </div>`:''}
+   ${next?`<p>${esc(next)}</p>`:''}
+   ${tone==='pass'&&n<=4?`<ul class="rc-verified">${m.criteria.map(c=>`<li>${esc(shortCheck(c))}</li>`).join('')}</ul>`:''}
+   ${meta?`<div class="rc-proof"><span>${esc([meta,!title?status:''].filter(Boolean).join(' · '))}</span>${full?`<button type="button" class="link" data-run-evidence="${esc(run.slot)}">${stale?'View previous evidence':'View full evidence'}</button>`:''}</div>`:''}
+  </section>`;
+ };
  const decisionSummaryHtml=(compact=false)=>{
   if(editor||!m)return '';
   const ds=decisionSummary({
@@ -592,6 +625,7 @@ function render(){
    executionPhase:currentRun?.executionPhase,
    running:Boolean(currentRun)&&!hasResult
   });
+  if(compact&&scope)return decisionBanner();
   if(compact)return `<dl class="rc-review-facts" aria-label="Review status"><div><dt>Checks</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div><div><dt>Coverage</dt><dd class="is-${ds.coverage.tone}">${esc(ds.coverage.tone==='pass'?'Confirmed':ds.coverage.value)}</dd></div><div><dt>Approval</dt><dd class="is-${ds.approval.tone}">${esc(moved?'Settings changed':lapse.expired?'Expired':ds.approval.tone==='pass'?'Current':ds.approval.value)}</dd></div></dl>`;
   return `<details class="rc-fold rc-summary-details" id="rc-decision-details"><summary>Coverage, approval and result details</summary><dl class="rc-decision" id="rc-decision-summary" aria-label="Readiness summary">
    <div class="rc-decision-row"><dt>Checks</dt><dd class="is-${ds.browser.tone}">${esc(ds.browser.value)}</dd></div>
@@ -886,7 +920,7 @@ function render(){
   }
   const hasCoverageGap=gapTotal>0;
   const needsCoverageReview=verdict==='PASSED'&&!checksFromExamples(s.current)&&s.current?.coverageReviewed!==true;
-  if(!expired&&verdict==='PASSED'&&!hasCoverageGap&&!needsCoverageReview&&!setupBlocksRun)return '';
+  if(!expired&&verdict==='PASSED'&&!hasCoverageGap&&!needsCoverageReview)return '';
   const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(g.reviewMatches?.length?'Previously marked uncovered · '+g.text:gapLine(g.text,g.missingObligations))}</span>${s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>${g.reviewMatches?.length?'Review match':'Add check'}</button>`:''}</li>`).join('');
   if(verdict!=='PASSED'){
    const failure=perCheck?.find(r=>r.status==='FAILED');
@@ -970,6 +1004,7 @@ function render(){
   return `
   ${attentionCardHtml()}
   ${comparison?`<section class="rc-box" aria-label="Failure and repair comparison"><h3>Earlier failure → current pass</h3><p>The same saved checks on the same target failed in run ${esc(comparison.slot)} and passed in run ${esc(currentRun.slot)}. This verifies the checked outcomes; it does not establish why the application changed.</p><p>Earlier: ${esc(resultSummary(comparison.result.reason))}<br>Now: ${esc(resultSummary(currentRun.result.reason))}</p><button data-run-evidence="${esc(comparison.slot)}">Open full evidence for run ${esc(comparison.slot)}</button></section>`:''}
+  ${scope[0]==='pass'?'<details class="rc-fold rc-fold-box" id="rc-run-detail"><summary>Inspect checks and browser evidence</summary>':''}
   <section aria-labelledby="rc-saw-h">
    <div class="rc-head"><h2 id="rc-saw-h" tabindex="-1">What the browser saw</h2>${preview?`<button type="button" class="link" data-open="${esc(preview)}">Open the tested preview</button>`:''}</div>
    <div class="rc-result-strip">
@@ -1001,6 +1036,7 @@ function render(){
    ${replayFrames(currentRun).length?replayHtml(currentRun,esc,m.criteria,firstFailure?failureTitle:'',browserSteps(currentRun.result).length):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
    ${(st=>st.length?`<details class="rc-fold rc-fold-box" id="rc-steps-done"><summary>What the browser did (${st.length} steps)</summary><ol class="rc-list">${st.map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol><p class="muted">${currentRun.result?.attestation==='OWN_RUNNER'?'Reported by your runner.':'Recorded by the browser during this run.'}</p></details>`:'')(browserSteps(currentRun.result))}
   </section>
+  ${scope[0]==='pass'?'</details>':''}
   ${viewChecks()}
   ${runAgain()}`;
  };
@@ -1014,15 +1050,12 @@ function render(){
    <ul class="rc-plain">${m.questions.map(q=>'<li>'+esc(q)+'</li>').join('')}</ul>
    <div class="actions"><button class="primary" id="edit" ${busy||!s.canEdit?'disabled':''}>Edit checks</button><span class="muted">Answer each question in the checks, or remove it, then save.</span></div>
   </section>`+checksSection(false)+agentHint;
- else if(s.status==='STALE')body=`
-  <div class="rc-changes"><strong>Review required after a ticket change</strong>
-   <p>${jobs.length?'Previous results are historical. ':''}Review the current requirements before approving a new version.</p>
-   ${coverageGaps.length?`<ul class="rc-plain">${coverageGaps.map(g=>`<li>${esc(g.text)}<br><strong>${esc(g.missingObligations.length?'Still to check · '+g.missingObligations.join(', '):'Review required')}</strong></li>`).join('')}</ul>`:''}
-  </div>
+ else if(stale)body=`
   <div class="actions">
-   <button class="primary" id="edit" ${busy||!s.canEdit?'disabled':''}>Review the checks</button>
-   ${jobs.length?`<button id="see-last">See the last result</button>`:''}
-  </div>`+checksSection(false)+agentHint;
+   ${s.canEdit?`<button class="primary" id="edit" ${busy?'disabled':''}>Review the checks</button>`:''}
+   ${jobs.length&&!(evidenceRun?.jobKind==='CUSTOMER'&&evidenceRun.result&&Number.isInteger(evidenceRun.slot))?`<button id="see-last">See the last result</button>`:''}
+  </div>
+  <details class="rc-fold" id="rc-stale-plan"><summary>Previous checks · Version ${esc(V)} (${n})</summary>${checksSection(false)}</details>`+agentHint;
  else if(!currentRun)body=runBox()+agentHint+uncoveredHtml()+viewChecks();
  else if(!hasResult)body=`
   <section class="rc-box rc-action" aria-label="Browser check in progress">
@@ -1174,10 +1207,10 @@ function render(){
  bindReplay(currentRun&&hasResult?currentRun:null,m?.criteria);
  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
  for(const button of app.querySelectorAll('[data-run-evidence]'))button.onclick=async()=>{
-  button.disabled=true;button.textContent='Loading evidence…';
-  try{const run=await call('customerEvidence',{slot:Number(button.dataset.runEvidence)});openEvidenceDialog(run,esc,when);}
+  const label=button.textContent;button.disabled=true;button.textContent='Loading evidence…';
+  try{const run=await call('customerEvidence',{slot:Number(button.dataset.runEvidence)});openEvidenceDialog(run,esc,when,stale?'The ticket changed. This run only covers the previous requirements.':Number(button.dataset.runEvidence)!==currentRun?.slot?'Earlier run. Compare it with the current plan and build.':'');}
   catch(e){say(e.message,true);render();}
-  finally{button.disabled=false;button.textContent='Open full evidence for run '+button.dataset.runEvidence;}
+  finally{button.disabled=false;button.textContent=label;}
  };
  const urlEl=document.getElementById('preview-url');
  if(urlEl)urlEl.oninput=()=>{previewInput=urlEl.value;};

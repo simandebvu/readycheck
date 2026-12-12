@@ -95,6 +95,8 @@ export function bindReplay(run,criteria){
   e.currentTarget.textContent=zoom?'Fit image':'Zoom in';
  });
  for(const b of document.querySelectorAll('[data-jump-frame]'))b.onclick=()=>{
+  const detail=document.getElementById('rc-run-detail');
+  if(detail)detail.open=true;
   stop();show(Number(b.dataset.jumpFrame));
   const player=document.getElementById('rc-replay');
   player.tabIndex=-1;player.focus({preventScroll:true});player.scrollIntoView({block:'start'});

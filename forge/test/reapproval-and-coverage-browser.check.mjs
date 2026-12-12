@@ -428,3 +428,63 @@ test('run readiness, export and plan history distinguish approval from execution
   }
  }finally{await browser.close();}
 });
+
+test('release review shows the evidence boundary and opens the right run in one action',async()=>{
+ const browser=await chromium.launch();
+ try{
+  for(const mode of ['current','stale','expired','unknown','unreviewed','partial','inconclusive','settings']){
+   const page=await browser.newPage({viewport:{width:390,height:740}});
+   page.setDefaultTimeout(4000);
+   const state=makeKan2State(),job=state.execution.jobs[0],calls=[];
+   state.issue.description='The page shows "3 products".';
+   state.current.mission.criteria=['See "3 products".'];
+   state.current.coverageReviewed=mode!=='unreviewed';
+   if(mode!=='expired')state.current.at='2026-12-10T11:00:00.000Z';
+   job.startedAt='2026-12-10T11:02:00.000Z';
+   job.result.completedAt='2026-12-10T11:03:00.000Z';
+   job.result.evidence=job.result.evidence.slice(0,1);
+   job.frames=[{mime:'image/jpeg',action:'click',label:'Available only',data:'AAAA'}];
+   if(mode==='unknown')delete job.build;
+   if(mode==='inconclusive')job.result.verdict='INCONCLUSIVE';
+   if(mode==='settings')state.runTargetChangedAt='2026-12-10T11:20:00.000Z';
+   if(mode==='partial'||mode==='stale')state.issue.description+=' Clicking "All products" shows "Camp Mug".';
+   if(mode==='stale'){state.status='STALE';state.canEdit=false;}
+   await page.exposeFunction('testInvoke',(name,payload)=>{
+    if(name==='review.customerEvidence'){calls.push(payload.slot);return {ok:true,data:job};}
+    assert.equal(name,'review.load');return {ok:true,data:state};
+   });
+   await page.setContent('<main id="app"></main>');
+   await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+   const scope=page.locator('#rc-scope');
+   const text=await scope.innerText();
+   assert.equal(await scope.evaluate(e=>e.classList.contains('is-pass')),mode==='current',mode);
+   assert.ok((await scope.boundingBox()).y<300);
+   assert.equal(await scope.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+   if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/'+mode+'.png'});
+   if(mode==='current'||mode==='stale'){
+    assert.match(text,/808d3eaeff/);
+    if(mode==='current'){
+     assert.match(text,/Coverage confirmed/);
+     assert.match(text,/3 products/);
+     assert.equal(await page.locator('#rc-run-detail').evaluate(d=>d.open),false);
+    }else{
+     assert.match(text,/Previous evidence no longer applies/);
+     assert.equal(await page.getByText(/Camp Mug/).first().isVisible(),true);
+     assert.equal(await page.locator('#rc-stale-plan').evaluate(d=>d.open),false);
+    }
+    await scope.locator('button').click();
+    await page.getByRole('dialog',{name:'Evidence for run 1'}).waitFor();
+    if(mode==='stale')assert.match(await page.locator('dialog').innerText(),/only covers the previous requirements/);
+    assert.deepEqual(calls,[1]);
+    await page.getByRole('button',{name:'Close evidence'}).click();
+    assert.equal(await scope.innerText(),text);
+    if(mode==='current'){
+     await page.getByRole('button',{name:'View replay'}).click();
+     assert.equal(await page.locator('#rc-replay').isVisible(),true);
+    }
+   }
+   await page.close();
+  }
+ }finally{await browser.close();}
+});
