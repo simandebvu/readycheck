@@ -1,12 +1,12 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.54.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.55.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-In **ReadyCheck Board → See workflow example**, compare the original and repaired catalogues. The original build returned three items, but Hiking Flask replaced Camp Mug. Expand **Compare the same four checks on both builds**. The extra check is the only change to the plan. This recorded example uses no allowance.
+Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example**.
 
 To reproduce the substitution independently with Node 22 or newer, run these commands from the repository root.
 
@@ -20,7 +20,7 @@ The local browser first passes three checks, then fails on the missing mug on th
 
 ## Get ready
 
-1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For a recorded example without consuming a run, select **See workflow example**.
+1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For guided setup in a new project, select **Run a live browser check**.
 2. Select **Use the ReadyCheck demo shop**, save an existing QA status and connect ReadyCheck’s browser. Check the allowance before starting. Use synthetic data throughout.
 3. Create two test issues in that status. Open the ReadyCheck panel on each. Use the text below to make the results reproducible. Review any drafted checks before saving.
 

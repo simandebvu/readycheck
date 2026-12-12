@@ -4,7 +4,9 @@ import {mkdir,copyFile,readFile} from 'node:fs/promises';
 const root=new URL('../',import.meta.url);
 // Deterministic content hash of UI sources so the live UI can expose its exact bundle build
 // while repeated builds remain byte-identical for CI diff checks.
+const demoAssets=['Before','Available','Swapped','Repaired'].map(name=>'example/field'+name+'.jpg');
 const uiHashFiles=[
+ 'src/dashboard/demo.mjs',...demoAssets.map(file=>'static/'+file),
  'src/shared/review-dialogs.mjs','src/shared/workflow-recording.mjs','src/execution/replay.mjs','src/main.js','src/dashboard/app.js','src/execution/presentation.mjs',
  'src/review/requirement-notes.mjs','src/review/panel-status.mjs','src/review/requirement-coverage.mjs',
  'src/review/onboarding.mjs','src/dashboard/setup-steps.mjs',
@@ -21,6 +23,8 @@ for(const file of ['index.html','style.css','icon.svg'])await copyFile(new URL('
 await build({entryPoints:[new URL('src/dashboard/app.js',root).pathname],outfile:new URL('dist-dashboard/dashboard.js',root).pathname,bundle:true,format:'esm',platform:'browser',target:'es2022',define:uiDefine});
 await copyFile(new URL('static/dashboard.html',root),new URL('dist-dashboard/index.html',root));
 for(const file of ['style.css','icon.svg'])await copyFile(new URL('static/'+file,root),new URL('dist-dashboard/'+file,root));
+await mkdir(new URL('dist-dashboard/example/',root),{recursive:true});
+for(const file of demoAssets)await copyFile(new URL('static/'+file,root),new URL('dist-dashboard/'+file,root));
 const ext=['@forge/api','@forge/kvs','@forge/resolver'];
 for(const [entry,out] of [
  ['src/privacy/report-backend.js','src/privacy-report.js'],

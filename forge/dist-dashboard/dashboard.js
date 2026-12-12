@@ -6132,6 +6132,92 @@ var require_out3 = __commonJS({
   }
 });
 
+// forge/src/dashboard/demo.mjs
+var examples = [
+  ["Failed", "Clear filter returned the wrong item", "fail", "3 of 4 checks passed", "Clearing the filter restored three items, but Hiking Flask replaced Camp Mug. Checking the count alone missed the defect.", "Original build d6a1e531eb \xB7 Local Chromium"],
+  ["Passed", "Camp Mug returned after the fix", "pass", "4 of 4 checks passed", "The same four checks passed on the repaired build. The count returned to three and Camp Mug was visible again.", "Repaired build 58ab1a8684 \xB7 Local Chromium"],
+  ["Out of date", "The requirement changed", "warn", "Review the earlier checks", "The saved checks covered three products, two available, then three again. The new requirement also names Camp Mug. Review the saved version before approving it.", "Recorded Jira example \xB7 Three saved checks"],
+  ["Coverage gap", "A count cannot prove identity", "warn", "One requirement needs a check", "The ticket says clearing the filter must restore Camp Mug. The existing check only looks for \u201C3 products\u201D. Add the missing outcome below.", "Recorded Jira example \xB7 Same changed ticket"],
+  ["MCP suggestions", "Two checks await review", "info", "Two suggestions, no approval", "An Atlassian MCP client proposed the two checks below. A reviewer can edit or discard them. Only a person in Jira can save, approve and run a version.", "Recorded Jira example \xB7 Atlassian MCP"],
+  ["Untested", "Juniper delivery threshold", "neutral", "No browser evidence yet", "One Field Backpack costs $80. Increasing the quantity to two should show $160 and unlock free standard delivery. Write checks for both outcomes before counting this ticket as ready.", "Sample Jira requirement \xB7 No saved checks"]
+];
+var frames = [
+  ["Before", "Three products including Camp Mug"],
+  ["Available", "Two products after selecting Available only"],
+  ["Swapped", "Original build after Clear filter \xB7 Hiking Flask replaced Camp Mug"],
+  ["Repaired", "Repaired build after Clear filter \xB7 Camp Mug restored"]
+];
+function firstSteps(canConfigure, available) {
+  return `<section class="rc-first" aria-label="Start with ReadyCheck">
+  <h2>Three checks passed. Where\u2019s the mug?</h2>
+  <p>See how a product went missing, then try a browser check on your own Jira ticket.</p>
+  <div class="rc-paths">
+   <button type="button" data-explore>Explore a working demo</button>
+   <button type="button" id="rc-live" ${!canConfigure || !available ? "disabled" : ""}>Run a live browser check</button>
+   <button type="button" id="rc-own" ${canConfigure ? "" : "disabled"}>Test your own application</button>
+  </div>
+  <p class="muted">The demo uses recorded evidence. No setup, Jira changes or runs. ${!canConfigure ? "Ask a project administrator to configure live checks." : !available ? "Hosted checks are unavailable on this site." : "Live setup starts with a sample ticket and requires approval before execution."}</p>
+ </section>`;
+}
+function openDemo() {
+  const trigger = document.activeElement;
+  const dialog = document.createElement("dialog");
+  dialog.className = "rc-review-dialog rc-workflow-demo rc-tour";
+  dialog.setAttribute("aria-labelledby", "rc-tour-title");
+  dialog.style.top = Math.max(12, (trigger?.getBoundingClientRect().top ?? 12) + window.scrollY - 70) + "px";
+  dialog.innerHTML = `<div class="rc-dialog-head"><h2 id="rc-tour-title">Demo board</h2><button type="button" data-return>Back to project</button></div>
+  <p class="rc-demo-label">Recorded examples \xB7 Synthetic data \xB7 No Jira changes or runs</p>
+  <div class="rc-tour-grid"><div class="rc-scenarios" role="group" aria-label="Six scenarios">
+  ${examples.map(([label, title, tone], i) => `<button type="button" data-case="${i}"><span class="pill pill-${tone}">${label}</span><span>${title}</span></button>`).join("")}
+  </div><section aria-label="Scenario details" aria-live="polite"></section></div>`;
+  const detail = dialog.querySelector("section"), choices = [...dialog.querySelectorAll("[data-case]")];
+  function select(i) {
+    choices.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    const [, title, , result, explanation, source] = examples[i];
+    detail.innerHTML = `<p class="muted">${source}</p><h3>${title}</h3><strong>${result}</strong><p>${explanation}</p>`;
+    if (i < 2) {
+      const order = [0, 1, i === 0 ? 2 : 3];
+      detail.insertAdjacentHTML("beforeend", '<div class="rc-frame-nav"><button type="button">Previous</button><strong></strong><button type="button">Next</button></div><figure><img><figcaption></figcaption></figure>');
+      const [back, next] = detail.querySelectorAll("button");
+      const show = (n) => {
+        const [suffix, description] = frames[order[n]];
+        const img = detail.querySelector("img");
+        img.alt = description;
+        img.src = "./example/field" + suffix + ".jpg";
+        detail.querySelector("figcaption").textContent = description;
+        detail.querySelector(".rc-frame-nav strong").textContent = "Replay " + (n + 1) + " of 3";
+        back.disabled = n === 0;
+        next.disabled = n === 2;
+        back.onclick = () => show(n - 1);
+        next.onclick = () => show(n + 1);
+      };
+      show(2);
+    } else if (i === 3) detail.insertAdjacentHTML("beforeend", "<blockquote>From \u201C2 products\u201D, click \u201CClear filter\u201D, then see \u201CCamp Mug\u201D.</blockquote>");
+    else if (i === 4) detail.insertAdjacentHTML("beforeend", "<ol><li>The page shows \u201C3 products\u201D.</li><li>Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D.</li></ol>");
+  }
+  choices.forEach((b, i) => b.onclick = () => select(i));
+  dialog.querySelector("[data-return]").onclick = () => dialog.close();
+  dialog.addEventListener("close", () => {
+    dialog.remove();
+    if (trigger?.isConnected) trigger.focus();
+  }, { once: true });
+  document.body.append(dialog);
+  select(0);
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+var guide = `<section class="card rc-guide" aria-label="Live check guide">
+ <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
+ <ol><li>Save the prefilled preview below. Connect ReadyCheck\u2019s browser and choose an existing QA status in Setup \u2192 Workflow &amp; More.</li>
+ <li>Create a test ticket in that status. Use this description:<blockquote>The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D and hides \u201CCamp Mug\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.</blockquote></li>
+ <li>Open ReadyCheck on that issue. Select <b>Or write checks in your own words</b> and paste these four lines.</li></ol>
+ <textarea readonly rows="4" aria-label="Four sample checks">See "3 products".
+From "3 products", click "Available only", then see "2 products".
+From "3 products", click "Available only", then no longer see "Camp Mug".
+From "2 products", click "Clear filter", then see "3 products".</textarea>
+ <p>Save and review the checks. Approve the version, then select <b>Run browser check</b> and confirm. Starting a hosted run uses one run from the site allowance.</p>
+</section>`;
+
 // forge/src/shared/workflow-recording.mjs
 var workflowRecording = [
   {
@@ -6960,9 +7046,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.54.0";
+var UI_VERSION = "9.55.0";
 function uiBuildId() {
-  const hash = "3156d6e4" ? "3156d6e4" : "dev";
+  const hash = "22fe46ae" ? "22fe46ae" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7188,6 +7274,7 @@ function healthBarHtml(c) {
 
  </div>`;
 }
+var liveGuide = false;
 var ownDraftMode = null;
 var ownPairing = null;
 var appFitChoice = null;
@@ -7650,7 +7737,9 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
   </section>` : "";
   app.innerHTML = `
 
-  ${!ready ? '<aside class="rc-example-invite"><strong>Three checks passed. The wrong products came back.</strong> <button id="workflow-example">See workflow example</button> No setup or run required.</aside>' : ""}
+  ${!ready ? firstSteps(canConfigure, setup.hostedState !== "UNAVAILABLE") : ""}
+  ${liveGuide ? guide : ""}
+  ${!ready ? '<div class="rc-example-link"><button class="link" id="workflow-example">See workflow example</button> \xB7 Compare both builds and the support desk.</div>' : ""}
   ${ready ? `<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
@@ -7662,6 +7751,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
       ${primaryAction}
       ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
       ${!showSettings ? `<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
+      <button data-explore>Explore a working demo</button>
       <button id="workflow-example">See workflow example</button>
       <button id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
      </div>
@@ -7760,6 +7850,32 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     bindTableRegion();
   };
   bindTableRegion();
+  for (const trigger of app.querySelectorAll("[data-explore]")) trigger.onclick = openDemo;
+  document.getElementById("rc-live")?.addEventListener("click", () => {
+    if (!canConfigure || busy) return;
+    liveGuide = true;
+    ownDraftMode = "HOSTED";
+    appFitChoice = "static";
+    render();
+    const input = document.getElementById("cfg-preview");
+    if (input && !input.value) input.value = DEMO_PREVIEWS[0].url;
+    const start = app.querySelector(".rc-guide");
+    start.scrollIntoView({ block: "start" });
+    start.querySelector("button").focus({ preventScroll: true });
+  });
+  document.getElementById("rc-own")?.addEventListener("click", () => {
+    if (!canConfigure || busy) return;
+    liveGuide = false;
+    ownDraftMode = null;
+    appFitChoice = null;
+    pendingFocus = own ? "rc-location" : "cfg-preview";
+    render();
+  });
+  document.getElementById("rc-end-guide")?.addEventListener("click", (e) => {
+    liveGuide = false;
+    e.target.closest(".rc-guide").remove();
+    (document.getElementById("rc-live") ?? app.querySelector("[data-explore]"))?.focus();
+  });
   const example = document.getElementById("workflow-example");
   if (example) example.onclick = () => openWorkflowExample();
   document.getElementById("finish-setup")?.addEventListener("click", () => {
@@ -8435,8 +8551,12 @@ window.addEventListener("keydown", (e) => {
     render();
   }
 });
+function deferBackgroundLoad() {
+  const field = document.getElementById("cfg-preview");
+  return busy || showSettings || document.hidden || document.querySelector(".rc-tour[open]") || field && field.value !== field.defaultValue || Boolean(document.activeElement?.closest('[aria-label="ReadyCheck setup"]'));
+}
 async function load({ background = false } = {}) {
-  if (loading || refreshFrozen || background && (busy || showSettings || document.hidden)) return;
+  if (loading || refreshFrozen || background && deferBackgroundLoad()) return;
   loading = true;
   const previous = board;
   if (!background) {
@@ -8447,7 +8567,7 @@ async function load({ background = false } = {}) {
   }
   try {
     const next = await call("load");
-    if (refreshFrozen || background && (busy || showSettings || document.hidden)) return;
+    if (refreshFrozen || background && deferBackgroundLoad()) return;
     if (previous && Array.isArray(previous.rows) && Array.isArray(next?.rows)) {
       const prevById = new Map(previous.rows.filter((r) => !r.loadError).map((r) => [String(r.id), r]));
       next.rows = next.rows.map((r) => {
@@ -8459,7 +8579,7 @@ async function load({ background = false } = {}) {
     board = next;
     loadFailure = null;
   } catch (e) {
-    if (refreshFrozen || background && (busy || showSettings || document.hidden)) return;
+    if (refreshFrozen || background && deferBackgroundLoad()) return;
     const err = friendlyLoadError(e?.message);
     if (previous) {
       board = previous;

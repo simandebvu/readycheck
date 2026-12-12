@@ -12,7 +12,7 @@
 
 ReadyCheck flags outdated evidence when a ticket changes. Review the checks, approve a version and inspect the browser result alongside the requirement. [Try the two-run walkthrough](JUDGE-CHECKLIST.md).
 
-**Three checks passed. The wrong products came back.** A count check missed a flask replacing a mug. In Jira, open **ReadyCheck Board → See workflow example**. You can also [reproduce the substitution in local Chromium](JUDGE-CHECKLIST.md) without a hosted run.
+**Three checks passed. The wrong products came back.** A count check missed a flask replacing a mug. In Jira, open **ReadyCheck Board → Explore a working demo**. You can also [reproduce the substitution in local Chromium](JUDGE-CHECKLIST.md) without a hosted run.
 
 ![ReadyCheck walkthrough: a Jira ticket's three approved checks run in a browser on the Field Supply demo shop and all pass](docs/images/readycheck-walkthrough.png)
 

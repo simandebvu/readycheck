@@ -1,3 +1,4 @@
+import {firstSteps,openDemo,guide} from './demo.mjs';
 import {openWorkflowExample} from '../shared/review-dialogs.mjs';
 import {mountPrivacyControls} from '../privacy/ui.js';
 import {onboardingHtml,onboardingState,connectionText} from '../review/onboarding.mjs';
@@ -168,6 +169,7 @@ function healthBarHtml(c){
 }
 
 // Own-runner Setup: the mode being edited, app-fit choice, and a pairing code that is held in memory only until dismissed.
+let liveGuide=false;
 let ownDraftMode=null,ownPairing=null,appFitChoice=null;
 // Site token (sites outside *.vercel.app): the status line beside its button.
 let tokenNote=null;
@@ -665,7 +667,9 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
 
  app.innerHTML=`
 
-  ${!ready?'<aside class="rc-example-invite"><strong>Three checks passed. The wrong products came back.</strong> <button id="workflow-example">See workflow example</button> No setup or run required.</aside>':''}
+  ${!ready?firstSteps(canConfigure,setup.hostedState!=='UNAVAILABLE'):''}
+  ${liveGuide?guide:''}
+  ${!ready?'<div class="rc-example-link"><button class="link" id="workflow-example">See workflow example</button> · Compare both builds and the support desk.</div>':''}
   ${ready?`<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
@@ -677,6 +681,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       ${primaryAction}
       ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
+      <button data-explore>Explore a working demo</button>
       <button id="workflow-example">See workflow example</button>
       <button id="refresh" ${busy?'disabled':''}>Refresh</button>
      </div>
@@ -752,6 +757,23 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  bindTableRegion();
 
  // ---- Event Wiring ----
+ for(const trigger of app.querySelectorAll('[data-explore]'))trigger.onclick=openDemo;
+ document.getElementById('rc-live')?.addEventListener('click',()=>{
+  if(!canConfigure||busy)return;
+  liveGuide=true;ownDraftMode='HOSTED';appFitChoice='static';render();
+  const input=document.getElementById('cfg-preview');
+  if(input&&!input.value)input.value=DEMO_PREVIEWS[0].url;
+  const start=app.querySelector('.rc-guide');
+  start.scrollIntoView({block:'start'});start.querySelector('button').focus({preventScroll:true});
+ });
+ document.getElementById('rc-own')?.addEventListener('click',()=>{
+  if(!canConfigure||busy)return;
+  liveGuide=false;ownDraftMode=null;appFitChoice=null;pendingFocus=own?'rc-location':'cfg-preview';render();
+ });
+ document.getElementById('rc-end-guide')?.addEventListener('click',e=>{
+  liveGuide=false;e.target.closest('.rc-guide').remove();
+  (document.getElementById('rc-live')??app.querySelector('[data-explore]'))?.focus();
+ });
  const example=document.getElementById('workflow-example');if(example)example.onclick=()=>openWorkflowExample();
  document.getElementById('finish-setup')?.addEventListener('click',()=>{
   showSettings=true;
@@ -1009,14 +1031,19 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
 }
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&showSettings){showSettings=false;render();}});
 // Quiet refreshes retain filters and search; do not redraw a settings form or overlap a mutation.
+function deferBackgroundLoad(){
+ const field=document.getElementById('cfg-preview');
+ return busy||showSettings||document.hidden||document.querySelector('.rc-tour[open]')||
+  (field&&field.value!==field.defaultValue)||Boolean(document.activeElement?.closest('[aria-label="ReadyCheck setup"]'));
+}
 async function load({background=false}={}){
- if(loading||refreshFrozen||background&&(busy||showSettings||document.hidden))return;
+ if(loading||refreshFrozen||background&&deferBackgroundLoad())return;
  loading=true;
  const previous=board;
  if(!background){busy=true;notice='';loadFailure=null;render();}
  try{
   const next=await call('load');
-  if(refreshFrozen||background&&(busy||showSettings||document.hidden))return;
+  if(refreshFrozen||background&&deferBackgroundLoad())return;
   if(previous&&Array.isArray(previous.rows)&&Array.isArray(next?.rows)){
    const prevById=new Map(previous.rows.filter(r=>!r.loadError).map(r=>[String(r.id),r]));
    next.rows=next.rows.map(r=>{
@@ -1027,7 +1054,7 @@ async function load({background=false}={}){
   }
   board=next;loadFailure=null;
  }catch(e){
-  if(refreshFrozen||background&&(busy||showSettings||document.hidden))return;
+  if(refreshFrozen||background&&deferBackgroundLoad())return;
   const err=friendlyLoadError(e?.message);
   if(previous){board=previous;loadFailure=err;}
   else{

@@ -14,6 +14,12 @@ ReadyCheck connects a Jira ticket's approved acceptance checks to real browser e
 2. Open the link, choose your site, and review the requested permissions (`read:jira-work`, `write:jira-work`, `storage:app`, `report:personal-data`).
 3. Open **ReadyCheck** from the issue’s **View app actions** menu. Open **ReadyCheck Board** from project navigation. If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
+## Explore without setup
+
+Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance.
+
+On a new project, **Run a live browser check** opens a guide with a sample ticket and four checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
+
 ## 2. Five-minute walkthrough (demo store)
 
 Before starting, confirm which runner fits your app: **ReadyCheck's hosted browser** (zero setup, 6 free runs) is for static public HTTPS previews with `/readycheck-fixture.json` and no external `<script src>` files—plus the 1-click Demo Shop below. **React, Next.js, Vue, SPAs, and private networks** require **Your own runner** (GitHub Actions or Docker, no model key for structured checks).

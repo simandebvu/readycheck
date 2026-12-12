@@ -142,3 +142,67 @@ test('one open ticket can appear under failure, gaps and expiry without double-c
   assert.equal(await page.locator('.rc-hero-actions [data-issue]').isVisible(),false);
  }finally{await browser.close();}
 });
+
+test('empty project: demo replay and setup paths stay isolated from Jira',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:980,height:810}});
+  page.setDefaultTimeout(5000);
+  const calls=[],external=[],errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin==='https://local.invalid'&&/^\/example\/field(Before|Available|Swapped|Repaired)\.jpg$/.test(url.pathname)){
+    return route.fulfill({contentType:'image/jpeg',body:await readFile(new URL('../static'+url.pathname,import.meta.url))});
+   }
+   external.push(url.href);return route.abort();
+  });
+  await page.exposeFunction('testInvoke',name=>{
+   calls.push(name);
+   if(name!=='dashboard.load')throw Error('Unexpected '+name);
+   return {ok:true,data:{projectKey:'EMPTY',hostedSetup:{state:'NOT_CONNECTED'},config:{defaultPreviewUrl:''},permissions:{canConfigure:true},counts:{...counts,total:0,notStarted:0},rows:[],blockers:[],shipConfidence:'UNVERIFIED',generatedAt:new Date().toISOString()}};
+  });
+  await page.setContent('<base href="https://local.invalid/"><main id="app" class="dashboard-main"></main>');
+  await page.addStyleTag({content:css});
+  await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const explore=button('Explore a working demo');
+  await explore.waitFor();
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'start.png'});
+  await explore.click();
+  const dialog=page.getByRole('dialog',{name:'Demo board'});
+  const photo=dialog.locator('img');
+  const checkFrame=async name=>{
+   await photo.evaluate(img=>img.decode());
+   assert.match(await photo.getAttribute('src'),new RegExp(name+'.jpg$'));
+  };
+  await checkFrame('Swapped');
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'demo.png'});
+  await button('Previous').click();await checkFrame('Available');
+  await button('Previous').click();await checkFrame('Before');
+  await button('Next').click();await checkFrame('Available');
+  const options=dialog.locator('[data-case]');
+  assert.equal(await options.count(),6);
+  for(let i=1;i<6;i++){
+   await options.nth(i).click();
+   assert.equal(await options.nth(i).getAttribute('aria-pressed'),'true');
+   if(i===1)await checkFrame('Repaired');
+   if(i===4)assert.equal(await dialog.locator('li').count(),2);
+  }
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'detached'});
+  assert.ok(await explore.evaluate(el=>el===document.activeElement));
+  await page.setViewportSize({width:390,height:844});
+  await explore.click();await checkFrame('Swapped');
+  assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
+  await button('Back to project').click();
+  await button('Run a live browser check').click();
+  assert.equal(await page.locator('#cfg-preview').inputValue(),DEMO_PREVIEWS[0].url);
+  assert.equal((await page.getByLabel('Four sample checks').inputValue()).split('\n').length,4);
+  await button('Test your own application').click();
+  assert.equal(await page.locator('#cfg-preview').inputValue(),'');
+  assert.equal(await page.getByLabel('Live check guide').count(),0);
+  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+  assert.ok(calls.length>0&&calls.every(n=>n==='dashboard.load'));
+ }finally{await browser.close();}
+});
