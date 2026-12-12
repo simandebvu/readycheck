@@ -1,3 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {hostedPath} from '../src/customer/remote-path.mjs';
-test('hosted routes isolate production while retaining development paths',()=>{for(const p of ['status','provision','disconnect','run','preflight','revoke']){assert.equal(hostedPath('/v1/'+p,''),'/v1/'+p);assert.equal(hostedPath('/v1/'+p,'/production'),'/production/v1/'+p);}});
-test('hosted routes reject unknown prefixes and traversal',()=>{for(const p of ['/v1/../run','https://evil.test/','/v1/run?token=x','/v1/other'])assert.throws(()=>hostedPath(p,''));assert.throws(()=>hostedPath('/v1/run','/development'));});

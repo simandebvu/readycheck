@@ -1,7 +1,1 @@
-{
-  "framework": null,
-  "installCommand": "echo 'Static site: nothing to install'",
-  "buildCommand": "echo 'Static site: nothing to build'",
-  "outputDirectory": ".",
-  "ignoreCommand": "git log -1 --pretty=%s | grep -Eq '^(Install disabled ReadyCheck judge workflow|Enable one approved ReadyCheck development test|Disable ReadyCheck judge execution after test)$'"
-}
+{"framework":null,"installCommand":"","buildCommand":"","outputDirectory":"."}
