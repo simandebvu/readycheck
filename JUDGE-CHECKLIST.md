@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.51.1 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.52.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
@@ -43,7 +43,7 @@ Save, review all four checks, confirm coverage if accurate, approve and start th
 
 Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Choose **View previous evidence** to see why the earlier result no longer applies. A person must review the updated checks before another run.
 
-Review the gap. Add `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
+Select **Compare with previous checks** to see each current requirement beside its earlier check. Review the gap. Add `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
 
 ## Ticket B · Deliberate failure
 

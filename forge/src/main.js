@@ -589,6 +589,29 @@ function render(){
   return ['pass','Approval current · Coverage confirmed','Use this pass only if the tested build matches your release candidate.'];
  };
  const scope=editor?null:resultScope();
+ // Match the current wording to the actual saved checks, including their starting state.
+ // A textual match is not proof of execution or a renewed approval.
+ const comparisonTable=(items,includeOther=false)=>{
+  if(!items?.length)return '';
+  const seen=new Set(),rows=items.map(item=>{
+   const related=[...item.matchedChecks,...item.reviewMatches];
+   const note=item.recordedNotCovered?'Marked uncovered · review required'
+    :item.status==='needs_person'?'Manual review required'
+    :item.status==='partial'?'Missing · '+item.missingObligations.join(', ')
+    :item.status==='unchecked'?'No matching check':'';
+   const checks=related.map(c=>{
+    seen.add(c.num);
+    return `<div title="${esc(c.check)}">#${c.num} · ${esc(friendlyCheck(c.check))} ${ownTag(c.check)}</div>`;
+   }).join('');
+   return `<tr${note?' class="rc-diff-gap"':''}><td>${esc(item.text)}</td><td>${checks}${note?`<strong>${esc(note)}</strong>`:''}</td></tr>`;
+  });
+  if(includeOther)m.criteria.forEach((check,i)=>{
+   if(!seen.has(i+1))rows.push(`<tr><td>No automatic match</td><td title="${esc(check)}">#${i+1} · ${esc(friendlyCheck(check))} ${ownTag(check)}</td></tr>`);
+  });
+  return `<table class="rc-check-diff" aria-label="Ticket and check comparison"><thead><tr><th scope="col">Current requirement</th><th scope="col">${stale?'Previous':approved?'Approved':'Saved'} checks · v${esc(V)}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+ };
+ const comparePlan=()=>reqCoverage?.total?`${comparisonTable(reqCoverage.items,true)}
+  <p class="muted">Check numbers show run order. Review automatic matches.${reqCoverage.cut?' Only part of the ticket was mapped. Review the full description.':''}</p>`:checkList(m.criteria);
  const decisionBanner=()=>{
   const [tone,title,next]=scope;
   const run=evidenceRun;
@@ -598,7 +621,7 @@ function render(){
   return `<section id="rc-scope" class="rc-scope is-${tone}${title?'':' is-compact'}" aria-label="Release review">
    ${title?`<strong>${esc(title)}</strong>`:''}
   ${stale&&coverageGaps.length?`<div class="rc-missing"><strong>${esc(plural(coverageGaps.length,'requirement gap'))}</strong>
-   <ul class="rc-plain">${coverageGaps.map(g=>`<li>${esc(g.text)}${g.missingObligations.length?`<br><strong>${esc('Still to check · '+g.missingObligations.join(', '))}</strong>`:''}</li>`).join('')}</ul>
+   ${comparisonTable(coverageGaps)}
   </div>`:''}
    ${next?`<p>${esc(next)}</p>`:''}
    ${tone==='pass'&&n<=4?`<ul class="rc-verified">${m.criteria.map(c=>`<li>${esc(shortCheck(c))}</li>`).join('')}</ul>`:''}
@@ -876,6 +899,7 @@ function render(){
  const mismatchHtml=mismatch?`<p class="rc-hint" id="rc-preview-mismatch">${esc(mismatch.text)}</p>`:'';
  // Concise evidence note when checks already ran on the latest known build (no forced deploy message).
  const duplicateNote=sameChecksRun&&!provedNothing(sameChecksRun,verdictOf(sameChecksRun))?`<p class="muted" id="rc-same-build-note">Last run on build <code>${esc(buildOf(sameChecksRun))}</code> (${esc(resultLabel(verdictOf(sameChecksRun)).toLowerCase())}, ${esc(day(sameChecksRun.result?.completedAt??sameChecksRun.startedAt))}). You can test a new build or confirm a rerun on the same build.</p>`:'';
+ const prioritizeSetup=approved&&!editor&&!currentRun&&!expired&&!customerConfirmation&&Boolean(block?.kind==='setup'||ownOffline);
  const runBox=()=>{
   if(expired&&!reapproving){
    return `<section class="rc-box rc-action" aria-label="Next action">
@@ -890,10 +914,11 @@ function render(){
   }
   return `
   <section class="rc-box rc-action" aria-label="Run in a browser">
-   ${expired?'':own?`<p class="rc-lead">Your own runner opens ${esc(targetHost)} and runs ${n===1?'1 check':`${n} checks`}.</p>`:`<p class="rc-lead">ReadyCheck’s browser opens ${esc(targetHost||'your preview')} and runs ${n===1?'1 check':`${n} checks`}.</p>`}
+   ${expired||prioritizeSetup?'':own?`<p class="rc-lead">Your own runner opens ${esc(targetHost)} and runs ${n===1?'1 check':`${n} checks`}.</p>`:`<p class="rc-lead">ReadyCheck’s browser opens ${esc(targetHost||'your preview')} and runs ${n===1?'1 check':`${n} checks`}.</p>`}
    ${customerConfirmation?'':mismatchHtml}
    ${customerConfirmation?'':duplicateNote}
    ${runControls(true,false,Boolean(duplicateNote))}
+   ${prioritizeSetup?`<p class="muted">${esc(plural(n,'check'))} · ${esc(targetHost||'Project preview')} · ${own?'Your runner':'Hosted browser'}</p>`:''}
   </section>`;
  };
  const runAgain=()=>`
@@ -905,8 +930,8 @@ function render(){
  const viewChecks=()=>`
   <div class="actions"><button type="button" id="preview-playwright" ${busy?'disabled':''}>Export Playwright test</button><span class="muted">Version ${esc(V)} · Download or copy the saved checks</span></div>
   <details class="rc-fold rc-fold-box" id="rc-view-checks">
-   <summary>The ${n===1?'1 approved check':`${n} approved checks`}</summary>
-   ${checkList(m.criteria)}
+   <summary>The ${n===1?'1 approved check':`${n} approved checks`}${reqCoverage?.total?' · Compare with ticket':''}</summary>
+   ${comparePlan()}
    ${m.assumptions.length?`<p class="muted">Assumptions: ${esc(m.assumptions.join('; '))}</p>`:''}
    <div class="actions"><button type="button" id="edit" ${busy||!s.canEdit?'disabled':''}>Edit checks</button><button type="button" id="copy-playwright" ${busy?'disabled':''}>Copy Playwright test</button><span class="muted">Editing needs a new approval before anything runs.</span></div>
   </details>
@@ -1058,7 +1083,9 @@ function render(){
    ${s.canEdit?`<button class="primary" id="edit" ${busy?'disabled':''}>Review the checks</button>`:''}
    ${jobs.length&&!(evidenceRun?.jobKind==='CUSTOMER'&&evidenceRun.result&&Number.isInteger(evidenceRun.slot))?`<button id="see-last">See the last result</button>`:''}
   </div>
-  <details class="rc-fold" id="rc-stale-plan"><summary>Previous checks · Version ${esc(V)} (${n})</summary>${checksSection(false)}</details>`+agentHint;
+  <details class="rc-fold" id="rc-stale-plan"><summary>Compare with previous checks · Version ${esc(V)} (${n})</summary>
+   ${comparePlan()}${m.assumptions.length?`<p class="muted">Assumptions · ${esc(m.assumptions.join('; '))}</p>`:''}${uncoveredHtml()}</details>`+agentHint;
+ else if(prioritizeSetup)body=agentHint+uncoveredHtml()+viewChecks();
  else if(!currentRun)body=runBox()+agentHint+uncoveredHtml()+viewChecks();
  else if(!hasResult)body=`
   <section class="rc-box rc-action" aria-label="Browser check in progress">
@@ -1120,10 +1147,10 @@ function render(){
    <div class="section-head"><h1 id="rc-title">${esc(head.title)}</h1>${!editor&&hasResult&&replayFrames(currentRun).length?`<button type="button" class="primary" data-jump-frame="${replayTarget()}">View replay</button>`:''}</div>
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
   </header>
-    ${hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
+    ${prioritizeSetup?runBox():hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
   ${editor&&!jobs.length?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See workflow example</button><span class="muted">Three checks passed on the wrong products. No run used.</span></aside>`:''}
   ${notice?`<p role="status" class="rc-notice ${noticeIsError?'is-error':''}">${esc(shownReason(notice))}</p>${noticeIsError?adviceHtml(notice):''}`:''}
-  ${decisionSummaryHtml(true)}
+  ${prioritizeSetup?'':decisionSummaryHtml(true)}
   ${!editor&&s.status!=='STALE'&&!hasResult&&versions.some(c=>c.v===V)?planChanges(versions.find(c=>c.v===V)):''}
   ${body}
   ${scope?.[0]==='pass'||(!editor&&stale)?'':decisionSummaryHtml()}

@@ -1288,3 +1288,13 @@ dialog.rc-evidence-viewer { position: absolute; margin: 0 auto; bottom: auto; wi
 .rc-frame-nav { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; }
 .rc-recheck { margin-top: 10px; }
 @media(max-width:420px){.rc-evidence-viewer .rc-dialog-head h2 { font-size: 15px; } .rc-frame-nav { font-size: 12px; gap: 4px; } .rc-frame-nav button { padding: 4px 8px; }}
+
+/* Keep each requirement next to its corresponding check at Jira panel widths. */
+.rc-check-diff { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 8px 0; font-size: 13px; line-height: 1.45; }
+.rc-check-diff th, .rc-check-diff td { text-align: left; vertical-align: top; padding: 8px; border: 1px solid var(--rc-line); overflow-wrap: anywhere; }
+.rc-check-diff th { font-size: 12px; font-weight: 600; }
+.rc-check-diff td div + div, .rc-check-diff td div + strong { display: block; margin-top: 6px; }
+.rc-check-diff .rc-diff-gap { background: var(--rc-warn-bg); color: var(--rc-warn-fg); }
+.rc-missing:has(.rc-check-diff) { padding-left: 0; border: 0; }
+.rc-missing .rc-check-diff { margin: 4px 0; }
+@media(max-width:420px){.rc-check-diff th,.rc-check-diff td { padding: 5px; }}

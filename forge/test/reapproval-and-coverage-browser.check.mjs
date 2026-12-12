@@ -423,6 +423,7 @@ test('run readiness, export and plan history distinguish approval from execution
    assert.equal(await page.locator('#refresh-readiness').count(),offline||blocked?1:0);
    if(offline||blocked){
     if(blocked)assert.match(await page.locator('#run-reason').innerText(),/Ticket owner/);
+    assert.equal(await page.locator('#refresh-readiness').evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.rc-changes'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
     state.readiness.rows=[];
     await page.locator('#refresh-readiness').click();
     await page.getByText('Approved — ready to run',{exact:true}).waitFor();
@@ -482,6 +483,12 @@ test('release review shows the evidence boundary and opens the right run in one 
      assert.match(text,/Previous evidence no longer applies/);
      assert.equal(await page.getByText(/Camp Mug/).first().isVisible(),true);
      assert.equal(await page.locator('#rc-stale-plan').evaluate(d=>d.open),false);
+     const gap=scope.locator('table tbody tr').first();
+     assert.match(await gap.locator('td').first().innerText(),/Camp Mug/);
+     assert.match(await gap.locator('td').last().innerText(),/No matching check/);
+     await page.locator('#rc-stale-plan summary').click();
+     assert.match(await page.locator('#rc-stale-plan table').innerText(),/#1.*3 products/);
+     await page.locator('#rc-stale-plan summary').click();
     }
     await scope.locator('button').click();
     await page.getByRole('dialog',{name:'Evidence for run 1'}).waitFor();
