@@ -118,3 +118,43 @@ test('HIGH requires every included ticket to have a current browser pass',()=>{
 });
 
 
+
+test('changed ticket → MCP gap → suggested extra outcome → human review, with no new version or approval',async()=>{
+ const {fieldTicket,fieldChecks}=await import('../src/shared/demos.mjs');
+ const {exportPlaywrightSpec}=await import('../src/review/playwright-export.mjs');
+ const env=makeEnv(),issue=env.issues.get('1'),payload={issueKey:issue.key};
+ issue.description=fieldTicket;
+ const s=await env.review.load('1');
+ await env.review.save('1',{revision:s.revision,sourceHash:s.sourceHash,draft:{criteria:fieldChecks,assumptions:[],questions:[]}},'u1');
+ const requirement='Clearing the filter also restores Camp Mug.';
+ issue.description+=' '+requirement;
+ const row=(await env.dashboard.loadBoard('APP')).rows.find(r=>r.key===issue.key);
+ assert.equal(row.firstGap,requirement);
+ const before=await env.mcp.context(payload),explanation=await env.mcp.explain(payload);
+ assert.equal(explanation.status,'STALE');
+ assert.equal(explanation.gaps.length,1);
+ const gap=explanation.gaps[0];
+ assert.equal(gap.requirement,requirement);
+ assert.deepEqual(gap.proposedOutcome,{number:4,before:'2 products',control:'Clear filter',after:'Camp Mug'});
+ const check='From "2 products", click "Clear filter", then see "Camp Mug".';
+ await env.mcp.suggestChecks({...payload,agent:'Reviewer',checks:check},{accountId:'acct-1'});
+ const after=await env.mcp.context(payload);
+ assert.equal(after.pendingSuggestion.checks[0].text,check);
+ assert.equal(after.approved,false);
+ assert.equal(after.reviewRevision,before.reviewRevision);
+ assert.deepEqual(after.currentCriteria,fieldChecks);
+ const spec=exportPlaywrightSpec({criteria:[...fieldChecks,check]});
+ assert.equal(spec.split('.click();').length-1,2);
+ assert.ok(spec.includes('Camp Mug'));
+});
+
+test('action suggestions support non-shop outcomes and decline ambiguous or repeated clicks',async()=>{
+ const {relatedClick}=await import('../src/review/behavior-intent.mjs');
+ const action={from:'Draft',click:'Publish'};
+ const text='Clicking “Publish” also shows “Sent”.';
+ assert.deepEqual(relatedClick(text,[action]),{number:1,before:'Draft',control:'Publish',after:'Sent'});
+ assert.equal(relatedClick(text,[action,{click:'Edit'},action]),null);
+ assert.equal(relatedClick(text,[action,{...action,from:'Edited'}]),null);
+ assert.equal(relatedClick('Clicking Publish again shows Sent.',[action]),null);
+ assert.equal(relatedClick('Clicking Archive shows Sent.',[action]),null);
+});

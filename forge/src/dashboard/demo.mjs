@@ -1,3 +1,4 @@
+import {fieldTicket,fieldChecks} from '../shared/demos.mjs';
 // Public synthetic examples only. No Forge bridge, project identifiers or saved state.
 const examples=[
  ['Failed','Clear filter returned the wrong item','fail','3 of 4 checks passed','Clearing the filter restored three items, but Hiking Flask replaced Camp Mug. Checking the count alone missed the defect.','Original build d6a1e531eb · Local Chromium'],
@@ -16,7 +17,7 @@ const frames=[
 export function firstSteps(canConfigure,available){
  return `<section class="rc-first" aria-label="Start with ReadyCheck">
   <h2>Three checks passed. Where’s the mug?</h2>
-  <p>See how a product went missing, then try a browser check on your own Jira ticket.</p>
+  <p>The recorded demo catches a missing item. The live shop is fixed. Use it to see why a Jira edit invalidates a passing result.</p>
   <div class="rc-paths">
    <button type="button" data-explore>Explore a working demo</button>
    <button type="button" id="rc-live" ${!canConfigure||!available?'disabled':''}>Run a live browser check</button>
@@ -33,6 +34,11 @@ export function openDemo(){
  dialog.style.top=Math.max(12,(trigger?.getBoundingClientRect().top??12)+window.scrollY-70)+'px';
  dialog.innerHTML=`<div class="rc-dialog-head"><h2 id="rc-tour-title">Demo board</h2><button type="button" data-return>Back to project</button></div>
   <p class="rc-demo-label">Recorded examples · Synthetic data · No Jira changes or runs</p>
+  <div class="rc-story" aria-label="How the bug was caught">
+   <span>Count alone <b>3/3 passed</b></span>
+   <span>Check the mug <b>3/4 passed</b></span>
+   <span>Same checks after repair <b>4/4 passed</b></span>
+  </div>
   <div class="rc-tour-grid"><div class="rc-scenarios" role="group" aria-label="Six scenarios">
   ${examples.map(([label,title,tone],i)=>`<button type="button" data-case="${i}"><span class="pill pill-${tone}">${label}</span><span>${title}</span></button>`).join('')}
   </div><section aria-label="Scenario details" aria-live="polite"></section></div>`;
@@ -56,7 +62,23 @@ export function openDemo(){
    };
    show(2);
   }else if(i===3)detail.insertAdjacentHTML('beforeend','<blockquote>From “2 products”, click “Clear filter”, then see “Camp Mug”.</blockquote>');
-  else if(i===4)detail.insertAdjacentHTML('beforeend','<ol><li>The page shows “3 products”.</li><li>Clicking “Available only” shows “2 products”.</li></ol>');
+  else if(i===4){
+   const stages=[
+    ['1 · Read Jira context','The assistant reads the ticket and its existing checks with rc-mcp-context.','Explain results'],
+    ['2 · Check the evidence','rc-mcp-explain reports the available evidence. This sample has no approved browser result.','Show suggestions'],
+    ['3 · Suggest checks','rc-mcp-suggest-checks leaves a proposal in Jira. The saved version stays unchanged.','Review in Jira'],
+    ['4 · Human review','Review each suggestion below. Only a reviewer can save, approve and start a run in Jira.','Start again']
+   ];
+   detail.insertAdjacentHTML('beforeend','<div class="rc-reuse"><strong></strong><p></p><button type="button"></button></div><ol><li>The page shows “3 products”.</li><li>Clicking “Available only” shows “2 products”.</li></ol><p class="muted">Illustrated handoff · No MCP calls or approvals in this demo.</p>');
+   const card=detail.querySelector('.rc-reuse');
+   const stage=n=>{
+    const [title,copy,next]=stages[n];
+    card.querySelector('strong').textContent=title;card.querySelector('p').textContent=copy;
+    const button=card.querySelector('button');button.textContent=next;
+    button.onclick=()=>stage((n+1)%stages.length);
+   };
+   stage(0);
+  }
  }
  choices.forEach((b,i)=>b.onclick=()=>select(i));
  dialog.querySelector('[data-return]').onclick=()=>dialog.close();
@@ -66,11 +88,9 @@ export function openDemo(){
 export const guide=`<section class="card rc-guide" aria-label="Live check guide">
  <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
  <ol><li>Save the prefilled preview below. Connect ReadyCheck’s browser and choose an existing QA status in Setup → Workflow &amp; More.</li>
- <li>Create a test ticket in that status. Use this description:<blockquote>The page shows “3 products”. Clicking “Available only” shows “2 products” and hides “Camp Mug”. Clicking “Clear filter” shows “3 products” again.</blockquote></li>
- <li>Open ReadyCheck on that issue. Select <b>Or write checks in your own words</b> and paste these four lines.</li></ol>
- <textarea readonly rows="4" aria-label="Four sample checks">See "3 products".
-From "3 products", click "Available only", then see "2 products".
-From "3 products", click "Available only", then no longer see "Camp Mug".
-From "2 products", click "Clear filter", then see "3 products".</textarea>
+ <li>Create a test ticket in that status. Use this description:<blockquote>${fieldTicket}</blockquote></li>
+ <li>Open ReadyCheck on that issue. Choose <b>Review four sample checks</b>. If you prefer to enter them manually, choose <b>Or write checks in your own words</b> and paste these lines.</li></ol>
+ <textarea readonly rows="4" aria-label="Four sample checks">${fieldChecks.join('\n')}</textarea>
  <p>Save and review the checks. Approve the version, then select <b>Run browser check</b> and confirm. Starting a hosted run uses one run from the site allowance.</p>
+ <p>After it passes, add “Clearing the filter also restores Camp Mug.” to the ticket and refresh. Review the gap and compare the previous evidence. The hosted shop already has the fix.</p>
 </section>`;

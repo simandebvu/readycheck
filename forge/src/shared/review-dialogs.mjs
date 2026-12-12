@@ -53,8 +53,14 @@ export function openEvidenceDialog(run,esc,when,context=''){
     ${frames.length>1?'<button type="button">Previous</button>':''}
     <strong role="status"></strong>
     ${frames.length>1?'<button type="button">Next</button>':''}
+    <button type="button" class="rc-frame-zoom" aria-pressed="false">Zoom in</button>
    </div>`+frames.map((f,i)=>`<figure ${i?'hidden':''}><figcaption>${esc(f.caption)}</figcaption><img loading="eager" src="${f.src}" alt="${esc(f.caption)}"></figure>`).join('');
-  const figures=[...gallery.querySelectorAll('figure')],buttons=gallery.querySelectorAll('button');
+  const figures=[...gallery.querySelectorAll('figure')],buttons=gallery.querySelectorAll('button:not(.rc-frame-zoom)');
+  const zoom=gallery.querySelector('.rc-frame-zoom');
+  zoom.onclick=()=>{
+   const active=gallery.classList.toggle('is-zoomed');
+   zoom.setAttribute('aria-pressed',String(active));zoom.textContent=active?'Zoom out':'Zoom in';
+  };
   let index=0;
   const show=i=>{
    index=Math.max(0,Math.min(i,frames.length-1));
@@ -69,10 +75,19 @@ export function openEvidenceDialog(run,esc,when,context=''){
    buttons[1].onclick=()=>show(index+1);
   }
   show(0);content.append(gallery);
+  content.insertAdjacentHTML('beforeend','<p class="muted">A screenshot shows the page. Only the checks below were verified.</p>');
  }else if(run.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(run.screenshot.data??'')){
   content.insertAdjacentHTML('beforeend',`<figure><figcaption>Final page</figcaption><img src="data:image/jpeg;base64,${run.screenshot.data}" alt="Final page"></figure>`);
  }else content.insertAdjacentHTML('beforeend','<p>No replay images were recorded for this run. Signed-in and own-runner checks return text or verdicts only.</p>');
- content.insertAdjacentHTML('beforeend',`<ul>${(result.evidence??[]).map(line=>`<li>${esc(readableEvidence(line))}</li>`).join('')}</ul>
+ // A truncated replay can skip observations. Only number frames if the whole journey is present.
+ const observations=run.result?.observations;
+ const complete=frames.length>0&&Array.isArray(observations)&&observations.length===frames.length&&observations.every((o,i)=>o.id===i);
+ const describe=line=>readableEvidence(line).replace(/\[observation (\d+)\]/g,(_,id)=>{
+  const index=Number(id);
+  if(complete&&frames[index])return '[Frame '+(index+1)+' · '+frames[index].caption+']';
+  return index===0?'[Initial page]':'[After action '+index+']';
+ });
+ content.insertAdjacentHTML('beforeend',`<ul>${(result.evidence??[]).map(line=>`<li>${esc(describe(line))}</li>`).join('')}</ul>
   <p class="muted">Requested by ${esc(run.requestedBy??'unknown reviewer')} · ${run.location==='OWN_RUNNER'?'No hosted allowance used':`${run.allowanceCost??1} hosted run reserved`}</p>
   <p class="muted">Tested target · ${esc(run.previewUrl??'Not recorded')}<br>Build · ${esc(build||'Not recorded')}${run.previousRun?` · Follows run ${esc(run.previousRun)}`:''}</p>`);
  const actions=document.createElement('div');actions.className='actions';
@@ -101,15 +116,17 @@ export function openWorkflowExample(returnLabel='Back to project'){
  const content=document.createElement('div');
  content.innerHTML=`<p class="rc-demo-label">Recorded catalogue example · Local Chromium · No run starts here</p>
  <p class="rc-demo-intro">A shopper selects <strong>Available only</strong>, then <strong>Clear filter</strong>. The count returns to three. Is the catalogue correct?</p>
- <div class="rc-demo-comparison">
- <section class="rc-demo-evidence is-fail"><p class="rc-demo-label">Original plan · 3 of 3 passed</p><h3>Three products returned</h3><div class="rc-products">Trail Backpack <strong>Hiking Flask</strong> Rain Jacket</div><p>The count passed even though a flask replaced the sold-out mug.</p></section>
- <section class="rc-demo-evidence is-pass"><p class="rc-demo-label">Repaired build · 4 of 4 passed</p><h3>Camp Mug returned</h3><div class="rc-products">Trail Backpack <strong>Camp Mug</strong> Rain Jacket</div><p>One click now verifies both the count and the product name.</p></section>
+ <div class="rc-demo-comparison rc-three-stages">
+ <section class="rc-demo-evidence is-missed"><p class="rc-demo-label">Original plan · 3 of 3 passed</p><h3>The count passed</h3><div class="rc-products">3 products</div><p>The old checks never asked which products returned.</p></section>
+ <section class="rc-demo-evidence is-fail"><p class="rc-demo-label">Original build · 3 of 4 passed</p><h3>The new check failed</h3><div class="rc-products"><strong>Hiking Flask</strong></div><p>The fourth check expected Camp Mug. The flask took its place.</p></section>
+ <section class="rc-demo-evidence is-pass"><p class="rc-demo-label">Repaired build · 4 of 4 passed</p><h3>Camp Mug returned</h3><div class="rc-products"><strong>Camp Mug</strong></div><p>The same four checks now confirm the count and the product.</p></section>
  </div>
+ <p class="muted">The hosted demo shop shows the correct catalogue. The substitution was tested locally.</p>
  <div class="rc-changes"><strong>What changed in Jira?</strong><p>The ticket now requires Camp Mug to return. ReadyCheck flags the previous approval as out of date. A reviewer adds one check and approves version 2.</p>
  <details><summary>Compare the same four checks on both builds</summary>
  <p>Original build <code>d6a1e531eb</code> · 3 of 4 passed. Camp Mug was missing after Clear filter.</p>
  <p>Repaired build <code>58ab1a8684</code> · 4 of 4 passed. The same exported Playwright test also failed on the original and passed on the repair.</p>
- <p>The hosted demo shop shows the correct catalogue. The substitution was tested locally.</p>
+
  <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md" target="_blank" rel="noopener noreferrer">Try the catalogue workflow</a></details></div>
  <details class="rc-demo-secondary"><summary>Another example · A signed-in support desk</summary>
  <p class="rc-demo-label">Recorded synthetic pilot · 11 December 2026 · No run starts here</p>

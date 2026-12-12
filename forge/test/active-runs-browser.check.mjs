@@ -95,7 +95,9 @@ test('readiness separates pass, gaps and expiry; completed setup tickets stay ou
   const board={projectKey:'QA',config:{qaStatus:'In Review',defaultPreviewUrl:'https://example.vercel.app/'},permissions:{canConfigure:true},hostedSetup:{state:'CONNECTED',executionEnabled:true},counts:{total:2,verifiedPassed:0,awaitingApproval:2},readiness:{total:1,verifiedPassed:0,awaitingApproval:1},rows:[row,{...row,id:'2',key:'QA-2',title:'Installation test',done:true,jiraStatus:'Done'}],blockers:[],generatedAt:new Date().toISOString()};
   await page.exposeFunction('testInvoke',()=>({ok:true,data:board}));await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:boardScript});
   await page.getByRole('button',{name:'QA-1',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'QA-2',exact:true}).count(),0);
-  const facts=page.locator('.rc-readiness-facts');assert.match(await facts.innerText(),/Checks\s+3 of 3 checks passed\s+Coverage\s+2 gaps\s+Approval\s+Expired/);
+  const facts=page.locator('.rc-past');
+  assert.match(await facts.innerText(),/Approval expired · 2 coverage gaps[\s\S]*Previous result · 3 of 3 checks passed/);
+  assert.equal(await facts.locator('.is-pass').count(),0);
   await page.locator('#toggle-open-only').click();assert.equal(await page.getByRole('button',{name:'QA-2',exact:true}).count(),1,'history stays available');
  }finally{await browser.close();}
 });

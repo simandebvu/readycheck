@@ -60,10 +60,10 @@ const steps=board=>`<ol class="rc-checklist rc-onboard-steps">${setupSteps(board
 const FIRST_CHECK='<div class="rc-first-check" aria-label="Your first browser check"><strong>Your first result, step by step</strong><ol><li><strong>Connect a test site.</strong> Use the Demo Shop below or choose the runner for your app.</li><li><strong>Open a Jira ticket.</strong> Add one visible outcome, such as the page showing “3 products” on the Demo Shop.</li><li><strong>Save, review, and approve.</strong> Confirm that the checks reflect the ticket, then start the browser check.</li><li><strong>Read the evidence.</strong> Compare each outcome with its observation and review any uncovered requirements.</li></ol><p class="muted">Saving and approving do not start a run. You confirm before the browser starts.</p></div>';
 const INTRO='<p class="rc-lead">Test what the ticket promises. If the description changes, ReadyCheck flags the old evidence for review.</p>';
 const COMPAT_STRIP=`<div class="rc-compat-box" id="rc-compat-profile" aria-label="Supported app types">
- <p class="rc-compat-head"><strong>Before you set up: check which runner your app needs</strong></p>
+ <p class="rc-compat-head"><strong>Who sets up your first run?</strong></p>
  <div class="rc-compat-grid">
-  <div class="rc-compat-item"><strong>Demo Shop or static preview</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
-  <div class="rc-compat-item"><strong>GitHub Actions or Docker</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Use GitHub Actions after deployment or a Docker runner on your network. Up to 200 runs per project per day.</span></div>
+  <div class="rc-compat-item"><strong>Demo shop or static preview</strong><span>A project admin connects ReadyCheck’s browser. Public HTTPS sites need <code>/readycheck-fixture.json</code> and no external scripts. The demo shop is ready.</span></div>
+  <div class="rc-compat-item"><strong>React, Next.js, Vue or private staging</strong><span>An engineer connects GitHub Actions or Docker. Your team runs the browser. Jira receives results without screenshots.</span></div>
  </div>
 </div>`;
 const PROOF_STRIP=`<div class="rc-proof-strip" aria-label="How ReadyCheck works">

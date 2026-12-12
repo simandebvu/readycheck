@@ -1,12 +1,12 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.55.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.56.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example**.
+Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards).
 
 To reproduce the substitution independently with Node 22 or newer, run these commands from the repository root.
 
@@ -21,7 +21,7 @@ The local browser first passes three checks, then fails on the missing mug on th
 ## Get ready
 
 1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For guided setup in a new project, select **Run a live browser check**.
-2. Select **Use the ReadyCheck demo shop**, save an existing QA status and connect ReadyCheck’s browser. Check the allowance before starting. Use synthetic data throughout.
+2. Save the prefilled preview, or select **Use the ReadyCheck demo shop** in manual setup. Connect ReadyCheck’s browser and save an existing QA status. Check the allowance before starting. Use synthetic data throughout.
 3. Create two test issues in that status. Open the ReadyCheck panel on each. Use the text below to make the results reproducible. Review any drafted checks before saving.
 
 ## Ticket A · Verify a pass with Replay
@@ -30,7 +30,7 @@ Give the first ticket this description.
 
 > The page shows “3 products”. Clicking “Available only” shows “2 products” and hides “Camp Mug”. Clicking “Clear filter” shows “3 products” again.
 
-Use these checks in order.
+Choose **Review four sample checks**. Compare each line with the ticket before saving. If the starter is unavailable, choose **Or write checks in your own words** and paste these lines.
 
 ```text
 See "3 products".
@@ -45,7 +45,7 @@ Save, review all four checks, confirm coverage if accurate, approve and start th
 
 Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Choose **View previous evidence** to see why the earlier result no longer applies. A person must review the updated checks before another run.
 
-Select **Compare with previous checks** to see each current requirement beside its earlier check. Review the gap. Add `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
+Select **Compare with previous checks** to see each current requirement beside its earlier check. Select **Review the checks**, then **Build a check** for the missing requirement. Confirm the shared click and choose **Add verification**. The new check should read `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
 
 ## Ticket B · Deliberate failure
 

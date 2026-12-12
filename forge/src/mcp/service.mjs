@@ -1,3 +1,6 @@
+import {mapRequirementsToChecks} from '../review/requirement-coverage.mjs';
+import {relatedClick} from '../review/behavior-intent.mjs';
+import {parseCheck} from '../review/check-shapes.mjs';
 import {issueKey} from '../../../rovo/src/domain.mjs';
 import {extractPreviewContext} from '../review/project-config.mjs';
 import {explainExecution} from '../execution/explain.mjs';
@@ -72,9 +75,18 @@ export function createMcpService({review,instantChecks,executionStatus,dashboard
   const latestInstant=instant.slice().reverse().find(r=>r.missionVersion===currentVersion&&r.approvalRevision===state.revision)??null;
   const hosted=explainExecution(state,exec);
   if(state.status==='STALE'){
+   // Expose the same coverage gaps as the Jira review without writing a suggestion.
+   const checks=state.current?.mission?.criteria??[];
+   const actions=checks.map(check=>parseCheck(check));
+   const coverage=mapRequirementsToChecks(state.issue.description??'',checks,state.current?.notCovered??[]);
+   const gaps=coverage.items.filter(c=>c.status==='unchecked'||c.status==='partial').map(c=>{
+    const action=relatedClick(c.text,actions);
+    return {requirement:c.text,missing:c.missingObligations,...(action?{proposedOutcome:action}:{})};
+   });
    return {
     issueKey:state.issue.key,
     status:'STALE',
+    gaps,
     summary:'These checks are out of date: the ticket changed after the last saved version. Earlier results no longer cover this ticket.',
     hosted,
     latestInstantCheck:latestInstant,
@@ -109,7 +121,7 @@ export function createMcpService({review,instantChecks,executionStatus,dashboard
    shipConfidence:board.shipConfidence,
    counts:board.counts,
    blockers:board.blockers,
-   tickets:board.rows.slice(0,15).map(r=>({key:r.key,title:r.title,jiraStatus:r.jiraStatus,readyCheckStatus:r.bucket,coverage:r.coverage,notCoveredCount:r.notCoveredCount,awaitingNewBuild:r.awaitingNewBuild,latestVerdict:r.latestVerdict,latestSummary:r.latestSummary}))
+   tickets:board.rows.slice(0,15).map(r=>({key:r.key,title:r.title,jiraStatus:r.jiraStatus,readyCheckStatus:r.bucket,coverage:r.coverage,notCoveredCount:r.notCoveredCount,detectedGapCount:r.detectedGapCount,awaitingNewBuild:r.awaitingNewBuild,latestVerdict:r.latestVerdict,latestSummary:r.latestSummary}))
   };
  }
  // Write-like, but only into the suggestion slot. There is deliberately no path

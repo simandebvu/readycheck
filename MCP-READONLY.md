@@ -55,6 +55,14 @@ codex mcp login readycheck-judge \
 
 The override is per command; login alone does not create a permanent server configuration. Reuse the endpoint/alias and four-tool allowlist in your chosen client. Do not start an agent conversation merely to test connectivity.
 
+## Review a changed requirement in 9.56
+
+Use a synthetic issue with the four saved Field Supply checks. Append “Clearing the filter also restores Camp Mug.” to the Jira description. Ask your connected assistant to use `rc-mcp-context` and `rc-mcp-explain` for the issue. Look for `STALE`, the uncovered sentence in `gaps` and a proposed outcome for check 4. The proposal is a hint for human review. Ambiguous actions may have no proposal.
+
+To try the handoff on a test issue, open **Review the checks → Suggest checks with Atlassian MCP**. The prompt asks the assistant to explain the gap and suggest a check. A suggestion replaces any earlier pending proposal. Use **Check for suggestions** and inspect the proposed check in Jira before saving. The intended line is `From "2 products", click "Clear filter", then see "Camp Mug".` The assistant cannot approve or execute it.
+
+The board’s recorded MCP scenario illustrates the steps without contacting an assistant. The live tool verification below covers the earlier installation. The new gap response has separate local regression coverage.
+
 ## Reproduce the four-tool verification
 
 Use a new synthetic Jira task with this description.

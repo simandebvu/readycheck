@@ -103,7 +103,7 @@ export function hasRunnerReady(criteria){
 // (rc-mcp-suggest-checks); the three sentence forms are the ones the picker writes.
 export function agentPrompt(issueKey,max=12){
  const key=/^[A-Za-z][A-Za-z0-9_]*-\d+$/.test(String(issueKey??'').trim())?String(issueKey).trim():'this ticket';
- return `Read Jira ticket ${key} with the ReadyCheck MCP tools, then use "Suggest ReadyCheck checks" to propose up to ${max} checks for it. Use only text that is actually visible on the preview page: See "exact text". or From "text before", click "control", then see "text after". For typing into a field: From "text before", fill "field name" with "text to type", then see "text after". Do not approve or run anything.`;
+ return `Read Jira ticket ${key} with rc-mcp-context and rc-mcp-explain. Explain gaps in the last run. Use "Suggest ReadyCheck checks" for up to ${max} checks. Reuse one click for multiple outcomes. Use visible text only. See "exact text". From "text before", click "control", then see "text after". From "text before", fill "field name" with "text to type", then see "text after". Do not approve or run anything.`;
 }
 // The backend sends each suggested check as a finished sentence, ready to save.
 export function suggestionSentence(check){

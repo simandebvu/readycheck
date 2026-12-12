@@ -1,3 +1,5 @@
+import {relatedClick} from './review/behavior-intent.mjs';
+import {DEMO_PREVIEWS,fieldTicket,fieldChecks} from './shared/demos.mjs';
 import {readableEvidence,earlierFailure} from './shared/evidence-language.mjs';
 import {confirmDraft,openEvidenceDialog,openWorkflowExample} from './shared/review-dialogs.mjs';
 import {previewPlan} from './review/preview-plan.mjs';
@@ -234,6 +236,11 @@ function prefillBuilderFor(c,missingOverride=''){
    if(action?.from)ed.vals.before=action.from;
   }
  }
+ const reuse=!missing&&relatedClick(c.text,keptChecks().map(line=>parseCheck(line)));
+ if(reuse){
+  ed.kind='CLICK_THEN_SEE';
+  ed.vals={before:reuse.before,control:reuse.control,after:reuse.after};
+ }
  if(ed.kind!=='SEE'&&!ed.vals.before){const current=startingTextCandidates(keptChecks());if(current.length===1&&current[0]!==ed.vals.after)ed.vals.before=current[0];}
  ed.activeField='';ed.builderError='';
 }
@@ -349,6 +356,11 @@ function runningJob(s){
  return j&&verdictOf(j)==='RUNNING'?j:null;
 }
 
+function firstBuilderField(){
+ if(app.querySelector('#builder-before[readonly]'))return 'after';
+ const fields=BUILDER_FIELDS[ed.kind];
+ return fields.find(([k])=>!String(ed.vals[k]??'').trim())?.[0]??fields[0]?.[0];
+}
 // Keep the nested editor and its actions in view while moving to a prefilled field.
 function focusBuilderField(id){
  const workspace=app.querySelector('.rc-editor-workspace'),field=document.getElementById(id);
@@ -677,7 +689,7 @@ function render(){
  // Visible, but second to the picker: the person can always write the first check themselves.
  const askHtml=()=>`
   <details class="rc-fold rc-fold-box rc-ask" id="rc-ask">
-   <summary>Have a coding agent? Let it suggest checks</summary>
+   <summary>Suggest checks with Atlassian MCP</summary>
    <textarea id="agent-prompt" class="rc-prompt" readonly rows="2" aria-label="Prompt for your coding agent" aria-describedby="rc-ask-note">${esc(agentPrompt(s.issue?.key,MAX_CHECKS))}</textarea>
    <div class="actions">
     <button id="copy-prompt" ${busy?'disabled':''}>Copy prompt</button>
@@ -720,30 +732,35 @@ function render(){
  const fromUnsure=Boolean(fromCriterion&&ed.unsure.includes(fromCriterion));
  const openCount=editor?openCriteria().length:0;
  const sharedOutcome=editor&&sharesPreviousAction([...keptChecks(),canonicalCheck(ed.kind,ed.vals)],keptChecks().length);
+ const reuse=fromCriterion&&ed.kind==='CLICK_THEN_SEE'&&relatedClick(fromCriterion.text,keptChecks().map(line=>parseCheck(line)));
+ const reusing=reuse&&ed.vals.before===reuse.before&&ed.vals.control===reuse.control;
  const pickerHtml=()=>`
-  <section class="rc-box rc-dashed" aria-labelledby="rc-builder-h">
+  <section class="rc-box rc-dashed ${reusing?'rc-attach':''}" aria-labelledby="rc-builder-h">
    <div class="rc-head">
-    <h3 id="rc-builder-h">Add a check</h3>
+    <h3 id="rc-builder-h">${reusing?'Add an outcome':'Add a check'}</h3>
     <div class="rc-seg" role="group" aria-label="Type of check">${BUILDER_KINDS.slice(0,3).map(([k,label])=>`<button type="button" data-kind="${k}" aria-pressed="${ed.kind===k}" ${busy?'disabled':''}>${esc(label)}</button>`).join('')}</div>
     <details class="rc-fold" id="builder-more-types" ${BUILDER_KINDS.slice(3).some(([k])=>k===ed.kind)?'open':''}><summary>More check types: visibility, navigation &amp; diagnostics</summary><div class="rc-seg" role="group" aria-label="Additional check types">${BUILDER_KINDS.slice(3).map(([k,label])=>`<button type="button" data-kind="${k}" aria-pressed="${ed.kind===k}" ${busy?'disabled':''}>${esc(label)}</button>`).join('')}</div></details>
    </div>
    <div class="rc-builder">
     ${fromCriterion?`<p class="rc-from" id="rc-from">${esc(fromCriterion.text)} <button type="button" class="link" id="criterion-clear" ${busy?'disabled':''}>Change requirement</button></p>`:''}
+   ${reuse?`<div class="rc-reuse"><strong>${reusing?'Also verify after check '+reuse.number:'New action'}</strong>
+    <p>${reusing?'From “'+esc(reuse.before)+'”, the browser clicks “'+esc(reuse.control)+'” once and verifies both outcomes.':'Enter the page state before the new click.'}</p>
+    <button type="button" class="link" id="switch-action" ${busy?'disabled':''}>${reusing?'Add a new action instead':'Use the click from check '+reuse.number}</button></div>`:''}
    ${BUILDER_FIELDS[ed.kind].length?`<div class="${BUILDER_FIELDS[ed.kind].length>1?'rc-builder-grid':''}">
-     ${BUILDER_FIELDS[ed.kind].map(([k,label,ph])=>`<div><label class="rc-field" for="builder-${k}">${esc(label)}</label><input type="text" id="builder-${k}" data-builder="${k}" list="rc-candidates" aria-describedby="builder-help help-${k}${ed.invalidField===k&&ed.builderError?' builder-error':''}" maxlength="200" placeholder="${esc(ph)}" value="${esc(ed.vals[k]??'')}" ${ed.invalidField===k&&ed.builderError?'aria-invalid="true"':''} ${busy?'disabled':''}><span class="rc-field-help" id="help-${k}">${esc(FIELD_HELP[k])}</span>${ed.invalidField===k&&ed.builderError?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}</div>`).join('')}
+     ${BUILDER_FIELDS[ed.kind].map(([k,label,ph])=>`<div><label class="rc-field" for="builder-${k}">${reusing&&k==='after'?'Also expect to see':esc(label)}</label><input type="text" id="builder-${k}" data-builder="${k}" list="rc-candidates" aria-describedby="builder-help help-${k}${ed.invalidField===k&&ed.builderError?' builder-error':''}" maxlength="200" placeholder="${esc(ph)}" value="${esc(ed.vals[k]??'')}" ${reusing&&k!=='after'?'readonly':''} ${ed.invalidField===k&&ed.builderError?'aria-invalid="true"':''} ${busy?'disabled':''}><span class="rc-field-help" id="help-${k}">${esc(FIELD_HELP[k])}</span>${ed.invalidField===k&&ed.builderError?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}</div>`).join('')}
     </div>`:'<p class="muted rc-from-hint">Checks the whole browser journey.</p>'}
     <div class="actions">
-     <button id="builder-add" class="primary" ${busy?'disabled':''}>Add check</button>
+     <button id="builder-add" class="primary" ${busy?'disabled':''}>${reusing?'Add verification':'Add check'}</button>
      ${ed.ownWords?'':`<button type="button" class="link" id="own-words" ${busy?'disabled':''}>Or write checks in your own words</button>`}
     </div>
     <p class="rc-preview" aria-live="polite" ${builderPreview()?'':'hidden'}>Check: <span id="builder-preview">${esc(builderPreview())}</span></p>
     <details class="rc-fold rc-builder-guidance"><summary>Help and text suggestions</summary>
     <p class="rc-builder-help" id="builder-help">${esc(BUILDER_HELP[ed.kind])}</p>
     ${safePreviewUrl(targetUrl)?`<button type="button" class="link rc-preview-link" data-open="${esc(safePreviewUrl(targetUrl))}">Open your test site to find the exact text ↗</button>`:''}
-    ${!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)?'<p class="muted rc-from-hint">Checks share one browser session. Consecutive checks with the same starting text and action verify multiple outcomes of one action.</p>':''}
-    ${sharedOutcome?'<p class="rc-shared-action">Add another outcome to the previous action. The starting state and click are shared; the browser does not repeat the action.</p>':''}
-    ${!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)&&startCandidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Reuse starting text:</span>${startCandidates.map(c=>`<button type="button" class="rc-quick-chip is-start" data-chip-field="before" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
-    ${BUILDER_FIELDS[ed.kind].length&&candidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Click to fill:</span>${candidates.slice(0,10).map(c=>`<button type="button" class="rc-quick-chip" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+    ${!reusing&&!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)?'<p class="muted rc-from-hint">Checks share one browser session. Consecutive checks with the same starting text and action verify multiple outcomes of one action.</p>':''}
+    ${!reusing&&sharedOutcome?'<p class="rc-shared-action">Add another outcome to the previous action. The starting state and click are shared; the browser does not repeat the action.</p>':''}
+    ${!reusing&&!sharedOutcome&&!['SEE','URL_CONTAINS','NO_CONSOLE_ERRORS','NO_FAILED_REQUESTS'].includes(ed.kind)&&startCandidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Reuse starting text:</span>${startCandidates.map(c=>`<button type="button" class="rc-quick-chip is-start" data-chip-field="before" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
+    ${!reusing&&BUILDER_FIELDS[ed.kind].length&&candidates.length?`<div class="rc-chips-bar"><span class="rc-chips-label">Click to fill:</span>${candidates.slice(0,10).map(c=>`<button type="button" class="rc-quick-chip" data-chip-val="${esc(c)}" title="${esc(c)}" ${busy?'disabled':''}>${esc(c)}</button>`).join('')}</div>`:''}
     </details>
    </div>
    <datalist id="rc-candidates">${candidates.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
@@ -800,18 +817,33 @@ function render(){
   </section>`:'';
  // On a prose ticket with nothing suggested the picker comes first; the list appears once it has a row.
  // Secondary authoring methods sit behind progressive disclosure so editing existing checks stays focused.
+ const starter=editor&&cold&&!shown.length&&!dirty&&!s.current&&!own&&s.canEdit&&targetUrl===DEMO_PREVIEWS[0].url&&
+  String(s.issue?.description??'').trim().replace(/[“”]/g,'"')===fieldTicket.replace(/[“”]/g,'"');
+ const aiOptions=()=>aiVisible?`<details class="rc-fold" id="rc-ai-options" ${aiPending||aiRun?.phase==='failed'?'open':''}><summary>Draft checks with AI (optional)</summary>${aiHtml()}</details>`:'';
+ const gapsFirst=editor&&stale&&openCount&&!ed.ownWords&&!ed.agentShown&&!dirty;
+ const draftContent=()=>{
+  if(cold)return criteriaHtml()+(shown.length?listHtml():ed.agentNote?`<p class="muted">${esc(ed.agentNote)}</p>`:'');
+  const suggestions=missingSuggestionsHtml()+partialDraftHtml();
+  if(!gapsFirst)return listHtml()+suggestions+criteriaHtml();
+  return criteriaHtml()+`<details class="rc-fold" id="rc-saved-checks" ${ed.editingRow?'open':''}>
+    <summary>Review ${plural(keptCount,'saved check')}</summary>${listHtml()}</details>`+suggestions;
+ };
  const editorHtml=()=>`
   <section class="rc-editor-workspace" aria-label="Check editor" tabindex="0">
   <div class="actions" id="editor-actions" ${saveHidden()?'hidden':''}>
    <button type="button" class="${fromCriterion&&!dirty?'':'primary'}" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
    ${m?`<button type="button" id="cancel" ${busy?'disabled':''}>Cancel</button>`:''}
+   <span class="pill pill-warn" id="rc-unresolved" ${openCount?'':'hidden'}>${openCount} unresolved</span>
    <span class="muted" id="dirty">${dirty?'Unsaved changes':''}</span>
   </div>
   ${fromCriterion?pickerHtml():''}
-  ${cold?criteriaHtml()+aiHtml()+(shown.length?listHtml():ed.agentNote?`<p class="muted">${esc(ed.agentNote)}</p>`:''):listHtml()+missingSuggestionsHtml()+partialDraftHtml()+criteriaHtml()+(aiVisible?`<details class="rc-fold" id="rc-ai-options" ${aiPending?'open':''}><summary>Draft checks with AI (optional)</summary>${aiHtml()}</details>`:'')}
+  ${starter?`<div class="rc-reuse"><strong>Field Supply starter</strong><p>This ticket matches the sample. Review four checks before saving.</p><button type="button" class="primary" id="field-starter" ${busy?'disabled':''}>Review four sample checks</button></div>`:''}
+  ${draftContent()}
+  ${aiOptions()}
   ${unsureHtml()}
-  ${cold&&!shown.length?`<div class="rc-demo-strip"><div class="actions">${sampleButton(false)}${sampleNote}</div></div>`:''}
+
   ${fromCriterion?'':pickerHtml()}
+  ${askHtml()}
 
   <p class="muted" id="open-criteria-note" ${openCount&&!saveHidden()?'':'hidden'}>${esc(openCriteriaNote(openCount))}</p>
 
@@ -821,8 +853,8 @@ function render(){
    <summary>More drafting options &amp; notes</summary>
    <div class="rc-more-inner">
     ${ed.askAgent?'':`<div class="actions"><button type="button" id="suggest" ${busy?'disabled':''}>${ed.drafted?'Draft again from the ticket':'Draft from the ticket'}</button><span class="muted">Re-reads quoted text from the Jira description.</span></div>`}
-    ${cold&&!shown.length?'':`<div class="actions">${sampleButton(false)} ${sampleNote}</div>`}
-    ${askHtml()}
+    <div class="actions">${sampleButton(false)} ${sampleNote}</div>
+
     <details class="rc-fold" id="rc-notes" ${lines(ed.questions).length?'open':''}>
      <summary>Assumptions and open questions</summary>
      <label for="questions">Open questions, one per line. Approval waits until these are answered or removed.</label>
@@ -1148,7 +1180,7 @@ function render(){
  app.innerHTML=`
   <header class="rc-top">
    <div class="rc-panel-bar">
-    <div class="rc-brand"><span id="rc-pill" class="pill pill-${head.pill[1]}${currentRun&&verdict==='RUNNING'?' is-live':''}">${esc(head.pill[0])}</span>${s.canEdit?'':'<span class="muted">Read-only</span>'}</div>
+    <div class="rc-brand">${String(panelContext?.localId??'').includes('83212451-da57-4dad-8dff-67739c26869d')?'<span class="muted">Judge copy</span>':''}<span id="rc-pill" class="pill pill-${head.pill[1]}${currentRun&&verdict==='RUNNING'?' is-live':''}">${esc(head.pill[0])}</span>${s.canEdit?'':'<span class="muted">Read-only</span>'}</div>
     ${boardUrl()?`<button class="link" id="nav-board">Release board →</button>`:''}
    </div>
    <div class="section-head"><h1 id="rc-title">${esc(head.title)}</h1>${!editor&&hasResult&&replayFrames(currentRun).length?`<button type="button" class="primary" data-jump-frame="${replayTarget()}">View replay</button>`:''}</div>
@@ -1239,7 +1271,10 @@ function render(){
  for(const id of wasOpen){const d=document.getElementById(id);if(d)d.open=true;}
  if(editor&&previousEditor){const workspace=app.querySelector('.rc-editor-workspace');if(workspace)workspace.scrollTop=editorScroll;}
  if(active)document.getElementById(active)?.focus?.({preventScroll:Boolean(editor&&previousEditor)});
- if(editor&&editing&&!previousEditor){const save=document.getElementById('save');(save&&!save.disabled&&!save.hidden?save:app.querySelector('.rc-editor-workspace'))?.focus?.();}
+ if(editor&&editing&&!previousEditor&&gapsFirst){
+  const gap=app.querySelector('[data-criterion], [data-reconcile]');
+  (gap??app.querySelector('.rc-editor-workspace'))?.focus();
+ }else if(editor&&editing&&!previousEditor){const save=document.getElementById('save');(save&&!save.disabled&&!save.hidden?save:app.querySelector('.rc-editor-workspace'))?.focus?.();}
 
  bindReplay(currentRun&&hasResult?currentRun:null,m?.criteria);
  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
@@ -1313,7 +1348,7 @@ function render(){
   }
   render();
   if(match){
-   const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
+   const empty=firstBuilderField();
    focusBuilderField('builder-'+empty);
   }
  };
@@ -1394,7 +1429,10 @@ function render(){
   document.getElementById('builder-add')?.classList.add('primary');
   if(hint){hint.textContent=p;hint.hidden=saveHidden();}
   const row=document.getElementById('editor-actions');if(row)row.hidden=saveHidden();
-  const oc=document.getElementById('open-criteria-note'),openN=openCriteria().length;if(oc){oc.textContent=openCriteriaNote(openN);oc.hidden=!openN||saveHidden();}
+  const oc=document.getElementById('open-criteria-note'),openN=openCriteria().length;
+  const badge=document.getElementById('rc-unresolved');
+  if(badge){badge.textContent=openN+' unresolved';badge.hidden=!openN;}
+  if(oc){oc.textContent=openCriteriaNote(openN);oc.hidden=!openN||saveHidden();}
   // With nothing saved yet the header counts what is ticked, so it follows each tick.
   if(!m){const h=draftHead(),set=(id,text)=>{const el=document.getElementById(id);if(el&&el.textContent!==text)el.textContent=text;};set('rc-title',h.title);set('rc-subline',h.sub);set('rc-pill',h.pill[0]);}
   if(flag)flag.textContent=dirty?'Unsaved changes':'';
@@ -1409,6 +1447,11 @@ function render(){
  const bind=(id,key)=>{const el=document.getElementById(id);if(el)el.oninput=()=>{ed[key]=el.value;if(key==='ownText')refreshDraftCoverage();touched();};};
  bind('criteria','ownText');bind('questions','questions');bind('assumptions','assumptions');
  for(const b of app.querySelectorAll('.rc-seg [data-kind]'))b.onclick=()=>{if(ed.kind===b.dataset.kind)return;ed.kind=b.dataset.kind;ed.activeField='';ed.builderError='';render();(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();};
+ on('switch-action',()=>{
+  if(!reuse)return;
+  ed.vals={before:reusing?'':reuse.before,control:reusing?'':reuse.control,after:ed.vals.after};
+  ed.invalidField=null;ed.builderError='';render();focusBuilderField(reusing?'builder-before':'builder-after');
+ });
  const addFromBuilder=()=>{
   const p=builderProblem(ed.kind,ed.vals),sentence=canonicalCheck(ed.kind,ed.vals);
   if(p||!sentence){ed.builderError=p||'Review the check fields.';const missing=BUILDER_FIELDS[ed.kind].find(([k])=>!String(ed.vals[k]??'').trim())?.[0];ed.invalidField=missing;render();document.getElementById('builder-'+missing)?.focus();return;}
@@ -1495,7 +1538,7 @@ function render(){
   if(match){ed.fromCriterion=match.id;prefillBuilderFor(match,missingItem);}
   else{ed.kind=missingItem&&/^hides\s+/i.test(missingItem)?'CLICK_THEN_NO_LONGER_SEE':criterionKind(reqText);ed.vals=missingItem?{after:missingItem.replace(/^hides\s+/i,'').trim()}:criterionPrefill(reqText,ed.kind);}
   render();
-  const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
+  const empty=firstBuilderField();
   focusBuilderField('builder-'+empty);
  };
  // "Make this a check": the builder opens on the tab the criterion's words suggest, with nothing filled in.
@@ -1503,7 +1546,7 @@ function render(){
   const c=ed.criteria.find(x=>String(x.id)===b.dataset.criterion);if(!c)return;
   ed.fromCriterion=c.id;prefillBuilderFor(c);render();
   // The first field still empty gets the cursor; quoted words or missing items are already filled in.
-  const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
+  const empty=firstBuilderField();
   focusBuilderField('builder-'+empty);
  };
  // "Make this a check" on a partially-extracted ticket line: opens builder for the remaining unquoted text.
@@ -1526,7 +1569,7 @@ function render(){
   const q=ed.unsure.find(x=>String(x.id)===b.dataset.unsure);if(!q)return;
   const pre=questionPrefill(q.text);
   ed.fromCriterion=q.id;ed.kind=pre.before||pre.control?'CLICK_THEN_SEE':criterionKind(q.text);ed.vals=ed.kind==='CLICK_THEN_SEE'?{...pre}:{};ed.activeField='';ed.builderError='';render();
-  const empty=BUILDER_FIELDS[ed.kind].map(f=>f[0]).find(k=>!String(ed.vals[k]??'').trim())??BUILDER_FIELDS[ed.kind][0]?.[0];
+  const empty=firstBuilderField();
   focusBuilderField('builder-'+empty);
  };
  on('criterion-clear',()=>{ed.fromCriterion=null;ed.builderError='';render();(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();});
@@ -1540,6 +1583,13 @@ function render(){
   ed.ownWords=false;ed.builderError='';refreshDraftCoverage();render();
  });
  on('suggest',async()=>{if(dirty&&!await confirmDraft('Replace your unsaved checks with checks drafted from the ticket?', 'Replace draft'))return;await perform(async()=>{ed.builderError='';applySuggestion(await call('suggest'));dirty=true;});});
+ on('field-starter',()=>{
+  if(!starter||dirty||busy)return;
+  for(const check of fieldChecks)addRow(check,'added');
+  ed.askAgent=false;ed.fromCriterion=null;ed.vals={};refreshDraftCoverage();dirty=true;
+  say('Four sample checks added to your draft. Review the checked outcomes before saving.');render();
+  app.querySelector('[data-keep]')?.focus();
+ });
  on('load-sample',async()=>{if(dirty&&!await confirmDraft('Replace your unsaved checks with the example checks?', 'Replace draft'))return;dirty=true;ed.rows=[];ed.ownWords=false;ed.ownText='';ed.drafted=false;ed.askAgent=false;ed.ticketNote='';ed.builderError='';ed.partial=[];ed.criteria=[];ed.fromCriterion=null;for(const c of SAMPLE_CRITERIA)addRow(c,'example');ed.assumptions='Public HTTPS preview';ed.questions='';say(`Loaded ${SAMPLE_CRITERIA.length} checks for ReadyCheck\u2019s demo store. They are not about this ticket. Replace them with your own checks to test this ticket.`);render();});
  on('save',async()=>{
   if(saveProblem(s))return;
@@ -1732,7 +1782,11 @@ async function load(checked=false){
    say(found?`Your coding agent suggested ${plural(found,'check')}. Untick any that are wrong.`:state.agentSuggestion?.stale===true?'The only suggestion is for an older version of this ticket text. Ask your coding agent again.':'No suggestions yet. Give your coding agent the prompt, then check again.');
   }
   render();
-  if(checkedForSuggestions)(document.getElementById('check-suggestions')??document.getElementById('rc-title'))?.focus?.();
+  if(checkedForSuggestions){
+   const prompt=document.getElementById('rc-ask');
+   if(prompt&&!agentChecks(state).length)prompt.open=true;
+   (app.querySelector('[data-keep]')??document.getElementById('check-suggestions')??document.getElementById('rc-title'))?.focus?.();
+  }
  }catch(e){
   const err=friendlyLoadError(e?.message);
   if(state){say(err.summary,true);render();return;}

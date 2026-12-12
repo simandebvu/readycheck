@@ -509,3 +509,37 @@ test('release review shows the evidence boundary and opens the right run in one 
   }
  }finally{await browser.close();}
 });
+
+test('a changed requirement adds an outcome to the original click and leaves approval untouched',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const {fieldTicket,fieldChecks}=await import('../src/shared/demos.mjs');
+  const page=await browser.newPage({viewport:{width:620,height:800}});page.setDefaultTimeout(4000);
+  const state=makeKan2State();state.status='STALE';
+  state.issue.description=fieldTicket+' Clearing the filter also restores Camp Mug.';
+  state.current.mission.criteria=fieldChecks;
+  const calls=[];
+  await page.exposeFunction('testInvoke',async n=>{calls.push(n);return {ok:true,data:state};});
+  await page.setContent('<main id="app"></main>');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.locator('#edit').click();
+  const gap=page.locator('[data-criterion]').filter({hasText:'Build a check'});
+  assert.equal(await gap.count(),1);
+  assert.ok(await gap.evaluate(e=>e===document.activeElement));
+  await gap.click();
+  assert.equal(await page.locator('#builder-before').inputValue(),'2 products');
+  assert.equal(await page.locator('#builder-control').inputValue(),'Clear filter');
+  assert.equal(await page.locator('#builder-after').inputValue(),'Camp Mug');
+  assert.ok(await page.locator('#builder-add').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('.rc-editor-workspace').getBoundingClientRect().bottom));
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'builder.png'});
+  await page.locator('#switch-action').click();
+  assert.equal(await page.locator('#builder-before').inputValue(),'');
+  await page.locator('#switch-action').click();
+  await page.locator('#builder-add').click();
+  assert.equal(await page.locator('#save').innerText(),'Save 5 checks');
+  assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
+  assert.equal(await page.getByText(/browser does not click twice/).count(),2);
+  assert.ok(calls.every(n=>n==='review.load'));
+ }finally{await browser.close();}
+});

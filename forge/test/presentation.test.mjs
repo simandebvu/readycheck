@@ -44,7 +44,7 @@ test('a draft counts as runner-ready only when a line is in a form the browser r
 });
 test('the prompt for a coding agent names the ticket, the tool and only forms the tool accepts',()=>{
  const p=agentPrompt('KAN-12');
- assert.equal(p,'Read Jira ticket KAN-12 with the ReadyCheck MCP tools, then use "Suggest ReadyCheck checks" to propose up to 12 checks for it. Use only text that is actually visible on the preview page: See "exact text". or From "text before", click "control", then see "text after". For typing into a field: From "text before", fill "field name" with "text to type", then see "text after". Do not approve or run anything.');
+ assert.equal(p,'Read Jira ticket KAN-12 with rc-mcp-context and rc-mcp-explain. Explain gaps in the last run. Use "Suggest ReadyCheck checks" for up to 12 checks. Reuse one click for multiple outcomes. Use visible text only. See "exact text". From "text before", click "control", then see "text after". From "text before", fill "field name" with "text to type", then see "text after". Do not approve or run anything.');
  assert.deepEqual(parseSuggestedChecks('See "exact text".\nFrom "text before", click "control", then see "text after".\nFrom "text before", fill "field name" with "text to type", then see "text after".').map(c=>c.kind),['SEE','CLICK_THEN_SEE','FILL_THEN_SEE']);
  assert.ok(p.length<=420,'the prompt stays short enough to read in the panel');
  assert.match(agentPrompt('<img src=x>'),/^Read Jira ticket this ticket with/);assert.match(agentPrompt(undefined),/ticket this ticket /);

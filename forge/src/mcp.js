@@ -618,6 +618,19 @@ function hasBehavior(text) {
   const t = norm(text);
   return EXPLICIT.test(t.replace(/"[^"\n]*"/g, '""').replace(/\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi, "")) || Boolean(impliedControl(t));
 }
+function relatedClick(text, actions) {
+  const sentence = norm(text).trim();
+  const outcome = /\b(?:also\s+)?(?:restores?|shows?|reveals?|displays?|brings? back)\s+"?([^".!?;]+?)"?[.!?]?$/i.exec(sentence);
+  if (!outcome || /\b(?:again|twice|second time|then click|do not|never)\b/i.test(sentence)) return null;
+  const lead = sentence.slice(0, outcome.index).trim().replace(/^(?:after )?(?:click(?:ing)?|press(?:ing)?|select(?:ing)?)\s+(?:on )?/i, "").replace(/^(clear|open|send|apply)ing\s+/i, "$1 ").replace(/^resetting\s+/i, "reset ").replace(/^submitting\s+/i, "submit ").replace(/^saving\s+/i, "save ").replace(/^closing\s+/i, "close ").replace(/\bthe\s+/gi, "").replace(/"/g, "").trim().toLowerCase();
+  const matches = actions.flatMap((p, i) => p.click && p.click.toLowerCase() === lead ? [i] : []);
+  if (!matches.length || matches.at(-1) - matches[0] + 1 !== matches.length) return null;
+  const last = actions[matches.at(-1)];
+  if (matches.some((i) => actions[i].from !== last.from || actions[i].click !== last.click)) return null;
+  const after = outcome[1].trim();
+  if (!after || after.length > 200 || /\b(?:and|or|then)\b/i.test(after)) return null;
+  return { number: matches[0] + 1, before: last.from, control: last.click, after };
+}
 var norm, EXPLICIT;
 var init_behavior_intent = __esm({
   "forge/src/review/behavior-intent.mjs"() {
@@ -4623,10 +4636,12 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
   const recordedNotCovered = recordedNotCoveredList.length;
   const examplesOnly = current?.checksFrom === "EXAMPLES";
   const coverageReviewed = !examplesOnly && recordedNotCovered === 0 && current?.coverageReviewed === true;
-  let detectedGapCount = recordedNotCovered;
+  let detectedGapCount = recordedNotCovered, firstGap = "";
   if (current && !examplesOnly && issue?.description) {
     try {
       const cov = mapRequirementsToChecks(String(issue.description), current.mission?.criteria ?? [], recordedNotCoveredList);
+      const gap = cov.items.find((item) => item.status === "unchecked" || item.status === "partial");
+      if (gap) firstGap = gap.text.length > 144 ? gap.text.slice(0, 143) + "\u2026" : gap.text;
       detectedGapCount = Math.max(recordedNotCovered, cov.uncheckedCount + cov.partialCount);
     } catch {
     }
@@ -4698,6 +4713,7 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
     coverageReviewed,
     notCoveredCount,
     detectedGapCount,
+    ...firstGap ? { firstGap } : {},
     examplesOnly,
     // Controlled same-build reruns are allowed when explicitly confirmed; never force a deploy hold.
     awaitingNewBuild: false,
@@ -5128,6 +5144,8 @@ for (const action of ["connect", "disconnect"]) resolver2.define("dashboard." + 
 var handler4 = resolver2.getDefinitions();
 
 // forge/src/mcp/service.mjs
+init_behavior_intent();
+init_check_shapes();
 init_domain();
 init_project_config();
 
@@ -5301,9 +5319,17 @@ function createMcpService({ review: review3, instantChecks: instantChecks4, exec
     const latestInstant = instant.slice().reverse().find((r) => r.missionVersion === currentVersion && r.approvalRevision === state.revision) ?? null;
     const hosted = explainExecution(state, exec);
     if (state.status === "STALE") {
+      const checks = state.current?.mission?.criteria ?? [];
+      const actions = checks.map((check) => parseCheck(check));
+      const coverage = mapRequirementsToChecks(state.issue.description ?? "", checks, state.current?.notCovered ?? []);
+      const gaps = coverage.items.filter((c) => c.status === "unchecked" || c.status === "partial").map((c) => {
+        const action = relatedClick(c.text, actions);
+        return { requirement: c.text, missing: c.missingObligations, ...action ? { proposedOutcome: action } : {} };
+      });
       return {
         issueKey: state.issue.key,
         status: "STALE",
+        gaps,
         summary: "These checks are out of date: the ticket changed after the last saved version. Earlier results no longer cover this ticket.",
         hosted,
         latestInstantCheck: latestInstant,
@@ -5334,7 +5360,7 @@ function createMcpService({ review: review3, instantChecks: instantChecks4, exec
       shipConfidence: board.shipConfidence,
       counts: board.counts,
       blockers: board.blockers,
-      tickets: board.rows.slice(0, 15).map((r) => ({ key: r.key, title: r.title, jiraStatus: r.jiraStatus, readyCheckStatus: r.bucket, coverage: r.coverage, notCoveredCount: r.notCoveredCount, awaitingNewBuild: r.awaitingNewBuild, latestVerdict: r.latestVerdict, latestSummary: r.latestSummary }))
+      tickets: board.rows.slice(0, 15).map((r) => ({ key: r.key, title: r.title, jiraStatus: r.jiraStatus, readyCheckStatus: r.bucket, coverage: r.coverage, notCoveredCount: r.notCoveredCount, detectedGapCount: r.detectedGapCount, awaitingNewBuild: r.awaitingNewBuild, latestVerdict: r.latestVerdict, latestSummary: r.latestSummary }))
     };
   }
   async function suggestChecks2(payload, invocation) {

@@ -123,3 +123,47 @@ test('opening an existing check editor brings its action bar into the parent vie
   const box=await frame.locator('#save').boundingBox();assert.ok(box.y>=0&&box.y+box.height<900,'Save is in the parent viewport when editing begins');
  }finally{await browser.close();}
 });
+
+test('Field Supply starter requires matching ticket and target, then creates only a reviewable draft',async()=>{
+ const {fieldTicket,fieldChecks,DEMO_PREVIEWS}=await import('../src/shared/demos.mjs');
+ const {draftChecksFromTicket}=await import('../src/review/ticket-draft.mjs');
+ const browser=await chromium.launch({headless:true});
+ try{
+  for(const [description,url,show] of [[fieldTicket,DEMO_PREVIEWS[0].url,true],[fieldTicket,'https://other.test/',false],[fieldTicket+' Check shipping.',DEMO_PREVIEWS[0].url,false]]){
+   const page=await browser.newPage({viewport:{width:460,height:810}});page.setDefaultTimeout(5000);
+   const state=base(),calls=[];
+   state.projectConfig.defaultPreviewUrl=url;state.issue.description=description;
+   await page.exposeFunction('testInvoke',async n=>{calls.push(n);return {ok:true,data:n==='review.load'?state:draftChecksFromTicket(description)};});
+   await page.setContent('<main id="app"></main>');await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+   await page.locator('#builder-add').waitFor();
+   assert.equal(await page.locator('#field-starter').isVisible(),show);
+   if(show){
+    await page.locator('#field-starter').click();
+    assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
+    assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
+    await page.locator('#own-words').click();
+    assert.equal(await page.locator('#criteria').inputValue(),fieldChecks.join('\n'));
+   }
+   assert.deepEqual(calls,['review.load','review.suggest']);await page.close();
+  }
+ }finally{await browser.close();}
+});
+
+test('MCP suggestion refresh exposes a pending proposal with no automatic save, approval or run',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const state=base(),calls=[];
+  const page=await browser.newPage({viewport:{width:660,height:810}});page.setDefaultTimeout(5000);
+  await page.exposeFunction('testInvoke',async n=>{calls.push(n);return {ok:true,data:n==='review.load'?state:{criteria:[],ticketCriteria:[]}};});
+  await page.setContent('<main id="app"></main>');await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  await page.locator('#rc-ask summary').click();
+  assert.match(await page.locator('#agent-prompt').inputValue(),/rc-mcp-explain/);
+  state.agentSuggestion={agent:'Test assistant',at:testTime,stale:false,checks:[{kind:'SEE',text:'See "3 products".'}]};
+  await page.locator('#check-suggestions').click();
+  await page.locator('[data-keep]').waitFor();
+  assert.match(await page.locator('#app').innerText(),/Test assistant/);
+  assert.equal(await page.locator('#save').innerText(),'Save 1 check');
+  assert.deepEqual(calls,['review.load','review.suggest','review.load','review.suggest']);
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'suggestion.png'});
+ }finally{await browser.close();}
+});

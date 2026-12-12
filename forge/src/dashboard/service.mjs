@@ -49,10 +49,12 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
  const examplesOnly=current?.checksFrom==='EXAMPLES';
  const coverageReviewed=!examplesOnly&&recordedNotCovered===0&&current?.coverageReviewed===true;
  // Detect uncovered/partial ticket requirements from the description even when an earlier matcher was approved. Preserve the original human decision.
- let detectedGapCount=recordedNotCovered;
+ let detectedGapCount=recordedNotCovered,firstGap='';
  if(current&&!examplesOnly&&issue?.description){
   try{
    const cov=mapRequirementsToChecks(String(issue.description),current.mission?.criteria??[],recordedNotCoveredList);
+   const gap=cov.items.find(item=>item.status==='unchecked'||item.status==='partial');
+   if(gap)firstGap=gap.text.length>144?gap.text.slice(0,143)+'…':gap.text;
    detectedGapCount=Math.max(recordedNotCovered,cov.uncheckedCount+cov.partialCount);
   }catch{}
  }
@@ -131,6 +133,7 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
   coverageReviewed,
   notCoveredCount,
   detectedGapCount,
+  ...(firstGap?{firstGap}:{}),
   examplesOnly,
   // Controlled same-build reruns are allowed when explicitly confirmed; never force a deploy hold.
   awaitingNewBuild:false,

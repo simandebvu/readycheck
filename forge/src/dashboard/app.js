@@ -367,16 +367,16 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
      ${!canConfigure||setup.hostedState==='UNAVAILABLE'?'':setup.hostedState==='CONNECTED_PAUSED'?`<div class="actions"><button id="disconnect-hosted" ${busy?'disabled':''}>Disconnect ReadyCheck’s browser</button></div>`:savedMode==='OWN_RUNNER'?'':!hasPreview?'<p class="muted">Save a preview site first, then connect.</p>':`<div class="actions"><button class="primary" id="connect-hosted" ${busy?'disabled':''}>${setup.hostedState==='NOT_CONNECTED'?'Connect ReadyCheck’s browser':'Connect ReadyCheck’s browser again'}</button></div>`}
     </div>`;
  const FIT_CHOICES=[
-  {id:'static',label:'Static HTML / Demo shop',mode:'HOSTED',note:'Instant hosted browser — zero infrastructure, included site allowance. Best for static public HTTPS previews and trying the Demo Shop.'},
-  {id:'spa',label:'React / Next.js / Vue / SPA',mode:'OWN_RUNNER',note:'Recommended: Your own runner (GitHub Actions one-shot CI or Docker) — full Playwright SPA support, 0 LLM keys needed, up to 200 runs/project/day.'},
-  {id:'private',label:'Private / VPN / Staging',mode:'OWN_RUNNER',note:'Recommended: Your own runner (GitHub Actions or Docker inside your network) — keep session files and screenshots on the runner.'}
+  {id:'static',label:'Static HTML / Demo shop',mode:'HOSTED',note:'A project admin saves the demo shop or compatible public HTTPS preview and connects ReadyCheck’s browser. Hosted runs use the site allowance and can return images to Jira.'},
+  {id:'spa',label:'React / Next.js / Vue / SPA',mode:'OWN_RUNNER',note:'Ask an engineer to connect GitHub Actions or Docker to your preview. Your runner sends results to Jira without screenshots. Up to 200 runs per project per day.'},
+  {id:'private',label:'Private / VPN / Staging',mode:'OWN_RUNNER',note:'Ask an engineer to pair a runner inside your network and allow the staging origin. Session files and screenshots stay on the runner. Jira receives results.'}
  ];
  const activeFit=FIT_CHOICES.find(f=>f.id===appFitChoice)??null;
  const fitSelectorHtml=(inChecklist=false)=>`
    <div class="rc-fit-box" id="${inChecklist?'rc-checklist-fit':'rc-app-fit'}">
-    <span class="rc-fit-label">Choose the runner that fits your app</span>
+    <span class="rc-fit-label">What do you test?</span>
     <div class="rc-fit-chips" role="group" aria-label="App compatibility selector">${FIT_CHOICES.map(f=>`<button type="button" class="rc-quick-chip" data-app-fit="${f.id}" ${inChecklist?'data-fit-jump="runner"':''} aria-pressed="${appFitChoice===f.id}" ${busy||!canConfigure?'disabled':''}>${esc(f.label)}</button>`).join('')}</div>
-    ${activeFit?`<p class="muted rc-fit-note" role="status">${esc(activeFit.note)}</p>`:'<p class="muted rc-fit-note"><strong>React, Next.js, Vue, SPAs &amp; private staging:</strong> run on-demand in GitHub Actions or Docker with <strong>Your own runner</strong> (0 LLM keys). <strong>Static public previews &amp; Demo Shop:</strong> use <strong>ReadyCheck’s browser</strong> with the site allowance.</p>'}
+    ${activeFit?`<p class="muted rc-fit-note" role="status">${esc(activeFit.note)}</p>`:'<p class="muted rc-fit-note">Choose a site type to see who sets it up and what comes back to Jira.</p>'}
    </div>`;
  // `first` is the first-time card: the choice and, for your own runner, its fields. Connecting comes after a preview is saved.
  const locationHtml=first=>first&&!own?'':`
@@ -394,11 +394,11 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     ${own?`<div class="rc-mode-cards" role="group" aria-label="Where checks run">
      <button type="button" class="rc-mode-card" data-own-mode="HOSTED" aria-pressed="${ownMode==='HOSTED'}" ${busy||!canConfigure?'disabled':''}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">ReadyCheck’s browser</span>${savedMode==='HOSTED'?pill('Currently saved','neutral'):''}${ownMode==='HOSTED'&&ownMode!==savedMode?pill('Selected change','info'):''}</span>
-      <span class="rc-mode-card-desc">Zero setup · included site allowance. Public static HTTPS previews and the Demo Shop (no external script files).</span>
+      <span class="rc-mode-card-desc">Uses your site allowance. Public static HTTPS previews and the Demo Shop (no external script files).</span>
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode==='OWN_RUNNER'}" ${busy||!canConfigure?'disabled':''}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode==='OWN_RUNNER'?pill('Currently saved','neutral'):''}${ownMode==='OWN_RUNNER'&&ownMode!==savedMode?pill('Selected change','info'):''}</span>
-      <span class="rc-mode-card-desc">GitHub Actions CI (one-shot) or Docker · 0 LLM keys for structured checks · SPAs &amp; private staging · up to 200 runs/day.</span>
+      <span class="rc-mode-card-desc">GitHub Actions or Docker for SPAs and private staging. Your team operates the runner.</span>
      </button>
     </div>`:''}
     ${ownMode==='OWN_RUNNER'?`
@@ -527,7 +527,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <fieldset ${busy||!canConfigure?'disabled':''}>
    <div class="${primary?'':'rc-drawer-panel rc-drawer-card'}" ${primary?'':`role="tabpanel" data-panel="runner" ${setupTab==='runner'?'':'hidden'}`}>
     ${primary?'':'<h3>Preview site</h3>'}
-    ${showDemoPreviews?`<div class="rc-demo-strip"><div class="actions"><strong>Try a live browser run in 2 minutes:</strong> <button type="button" id="use-demo-preview" ${busy?'disabled':''}>Use the ReadyCheck demo shop</button>
+    ${showDemoPreviews&&(!primary||!liveGuide)?`<div class="rc-demo-strip"><div class="actions"><strong>Choose a sample preview</strong> <button type="button" id="use-demo-preview" ${busy?'disabled':''}>Use the ReadyCheck demo shop</button>
     ${DEMO_PREVIEWS.slice(1).map(d=>`<button type="button" id="use-${d.id}" title="${esc(d.description)}" ${busy?'disabled':''}>${esc(d.label)}</button>`).join('')}</div><p class="muted">Choose the demo shop for the sample catalogue checks. All three sites use fictional data. Press <strong>Save preview</strong> and connect ReadyCheck’s browser.</p></div>`:''}
     <div><label for="cfg-preview">Preview site</label>
      <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost?'https://test.my-site.com/':'https://my-app.vercel.app/'}" value="${esc(board.config?.defaultPreviewUrl??'')}"><button class="${primary?'primary':''}" id="save-config" ${busy||!canConfigure?'disabled':''}>Save preview</button>${checkVercel?`<button id="check-site" ${busy?'disabled':''}>Check site</button>`:''}</div>
@@ -610,11 +610,11 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   if(!list.length)return `<div class="rc-empty-board"><p class="muted">No tickets match this filter.</p>${filter!=='ALL'||qaOnly||openOnly||scoped||searchQuery?'<button id="reset-filters">Reset filters</button>':''}</div>`;
   const pager=totalPages>1?`<div class="rc-pager" role="navigation" aria-label="Ticket pages"><span class="muted">Showing ${start+1}\u2013${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}</span><div class="actions"><button type="button" id="page-prev" ${pageNum<=1?'disabled':''}>Previous</button><span class="muted">Page ${pageNum} of ${totalPages}</span><button type="button" id="page-next" ${pageNum>=totalPages?'disabled':''}>Next</button></div></div>`:'';
   return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Review status</th><th scope="col">Next action</th></tr></thead><tbody>
-   ${visible.map(r=>{const bm=rowBadge(r),version=r.checksVersion??r.revision,inQa=!qaMissing&&r.jiraStatus===savedQa,act=rowNextAction(r,{qaStatus:savedQa,qaMissing}),nextAct=nextActionForRow(r,{qaStatus:savedQa,qaMissing});
+   ${visible.map(r=>{const version=r.checksVersion??r.revision,inQa=!qaMissing&&r.jiraStatus===savedQa,act=rowNextAction(r,{qaStatus:savedQa,qaMissing}),nextAct=nextActionForRow(r,{qaStatus:savedQa,qaMissing});
     const gaps=Number(r.detectedGapCount??0)||Number(r.notCoveredCount??0)||0;
     const subParts=r.loadError
      ?[r.assignee&&r.assignee!=='Unassigned'?r.assignee:'Unassigned',r.criteriaCount?`${plural(r.criteriaCount,'check')}${version?` · v${version}`:''}`:r.lastKnownCriteriaCount?`Last loaded: ${plural(r.lastKnownCriteriaCount,'check')}`:'Saved data could not be read','Checks were not deleted',r.sprint||'',...(Array.isArray(r.fixVersions)?r.fixVersions.map(v=>`Release ${v}`):[])].filter(Boolean)
-     :[r.assignee&&r.assignee!=='Unassigned'?r.assignee:'Unassigned',r.done?'Done in Jira':'',r.criteriaCount?`${plural(r.criteriaCount,'check')}${version?` · v${version}`:''}`:'No checks yet',gaps>0?(gaps===1?'1 coverage gap':`${gaps} coverage gaps`):r.examplesOnly?'Demo store checks only':r.coverage==='UNKNOWN'?'Coverage not confirmed':'',r.sprint||'',...(Array.isArray(r.fixVersions)?r.fixVersions.map(v=>`Release ${v}`):[])].filter(Boolean);
+     :[r.assignee&&r.assignee!=='Unassigned'?r.assignee:'Unassigned',r.done?'Done in Jira':'',r.criteriaCount?`${plural(r.criteriaCount,'check')}${version?` · v${version}`:''}`:'No checks yet',gaps>0&&!r.approvalLapsed&&r.reviewStatus!=='STALE'?(gaps===1?'1 coverage gap':`${gaps} coverage gaps`):r.examplesOnly?'Demo store checks only':r.coverage==='UNKNOWN'?'Coverage not confirmed':'',r.sprint||'',...(Array.isArray(r.fixVersions)?r.fixVersions.map(v=>`Release ${v}`):[])].filter(Boolean);
     const statusTip=inQa?'Matches QA status: eligible for browser runs':qaMissing?'No QA status is set for this project. Choose an existing status in Setup.':'Move to '+savedQa+' to run checks';
     const runBlocker=r.awaitingNewBuild||(!r.latestSummary&&r.approvalLapsed)?orderedRunBlockers({awaitingNewBuild:r.awaitingNewBuild===true,repeatBuild:r.repeatBuild||'',expired:r.approvalLapsed===true,moved:r.approvalMoved===true,expiryHours:savedExpiry}):null;
     const latestHtml=r.loadError
@@ -624,23 +624,31 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     const nextActionCell=act.kind==='in_app'
      ?(act.action==='refresh'
       ?`<button type="button" class="rc-row-action" data-row-refresh="true" title="${esc(act.title)}">${esc(nextAct)} ↻</button>`
-      :`<button type="button" class="rc-row-action" data-issue="${esc(r.key)}" title="${esc(act.title)}">${esc(nextAct)} →</button>`)
+      :`<button type="button" class="rc-row-action" data-issue="${esc(r.key)}" title="${esc(act.title)}">${esc(r.reviewStatus==='STALE'&&gaps?'Review gap'+(gaps===1?'':'s'):nextAct)} →</button>`)
      :act.kind==='external'
       ?`<div class="rc-ext-act" title="${esc(act.title)}"><span class="rc-dep-tag">${esc(act.dependency)}</span><span class="rc-next-act">${esc(nextAct)}</span></div>`
       :`<span class="rc-next-done">${esc(nextAct)}</span>`;
-    const checksTone=r.loadError?'warn':r.bucket==='FAILED'?'fail':r.bucket==='RUNNING'?'info':r.latestVerdict==='PASSED'?'pass':r.latestVerdict==='FAILED'||r.latestVerdict==='BLOCKED'?'fail':r.latestSummary?'warn':'neutral';
+    const outdated=r.reviewStatus==='STALE'||r.bucket==='STALE'||r.approvalLapsed||r.approvalMoved;
+    const reviewed=!outdated&&!gaps&&!r.examplesOnly&&r.bucket==='VERIFIED_PASSED'&&r.reviewStatus==='APPROVED'&&r.coverage==='REVIEWED';
+    const checksTone=r.loadError?'warn':r.bucket==='FAILED'?'fail':r.bucket==='RUNNING'?'info':r.latestVerdict==='PASSED'?(reviewed?'pass':'neutral'):r.latestVerdict==='FAILED'||r.latestVerdict==='BLOCKED'?'fail':r.latestSummary?'warn':'neutral';
     const covText=r.loadError?'Unavailable':gaps?plural(gaps,'gap'):r.examplesOnly?'Demo only':r.coverage==='REVIEWED'?'Confirmed':r.criteriaCount?'Not confirmed':'No checks';
-    const covTone=r.loadError||gaps||r.examplesOnly?'warn':r.coverage==='REVIEWED'?'pass':r.criteriaCount?'warn':'neutral';
-    const appText=r.loadError?'Unavailable':r.approvalMoved?'Settings changed':r.approvalLapsed?'Expired':r.reviewStatus==='STALE'?'Out of date':r.reviewStatus==='APPROVED'?'Current':r.criteriaCount?'Needed':'Not started';
-    const appTone=r.loadError||r.approvalMoved||r.approvalLapsed||r.reviewStatus==='STALE'?'warn':r.reviewStatus==='APPROVED'?'pass':r.criteriaCount?'warn':'neutral';
+    const covTone=r.loadError||gaps||r.examplesOnly?'warn':r.coverage==='REVIEWED'?(reviewed?'pass':'neutral'):r.criteriaCount?'warn':'neutral';
+    const appText=r.loadError?'Unavailable':r.approvalMoved?'Settings changed':r.reviewStatus==='STALE'||r.bucket==='STALE'?'Out of date':r.approvalLapsed?'Approval expired':r.reviewStatus==='APPROVED'?'Current':r.criteriaCount?'Needed':'Not started';
+    const appTone=r.loadError||r.approvalMoved||r.approvalLapsed||r.reviewStatus==='STALE'?'warn':r.reviewStatus==='APPROVED'?(reviewed?'pass':'neutral'):r.criteriaCount?'warn':'neutral';
+    const historical=outdated&&!r.loadError&&r.bucket!=='RUNNING'&&r.bucket!=='FAILED';
+    const past=historical?`<div class="rc-past">
+      <strong>${esc(appText)}${gaps?' · '+esc(plural(gaps,'coverage gap')):''}</strong>
+      ${r.firstGap?`<span>${esc(r.firstGap)}</span>`:''}
+      <span class="muted">${r.latestSummary?`Previous result · ${esc(resultSummary(r.latestSummary))}${r.latestAt?' · '+esc(shortWhen(r.latestAt)):''}`:'Review required before running'}</span>
+     </div>`:'';
     return `<tr class="rc-row-clickable" data-row-issue="${esc(r.key)}">
      <td><div class="rc-ticket"><button class="link issue-link" data-issue="${esc(r.key)}">${esc(r.key)}</button><div class="rc-ticket-body"><span class="rc-ticket-title" title="${esc(r.title)}">${esc(r.title)}</span><span class="rc-row-sub">${esc(subParts.join(' · '))}</span></div></div></td>
      <td data-label="Jira status"><span class="pill ${inQa?'pill-qa':'pill-neutral'}" title="${esc(statusTip)}">${inQa?'<span class="rc-qa-dot" aria-hidden="true"></span>':''}${esc(r.jiraStatus)}</span></td>
-     <td data-label="Review status"><dl class="rc-readiness-facts" aria-label="${esc(r.key)} review status">
+     <td data-label="Review status">${historical?past:`<dl class="rc-readiness-facts" aria-label="${esc(r.key)} review status">
       <div><dt>Checks</dt><dd class="is-${checksTone}">${latestHtml}</dd></div>
       <div><dt>Coverage</dt><dd class="is-${covTone}"><span class="rc-fact-badge is-${covTone}">${esc(covText)}</span></dd></div>
       <div><dt>Approval</dt><dd class="is-${appTone}"><span class="rc-fact-badge is-${appTone}">${esc(appText)}</span></dd></div>
-     </dl></td>
+     </dl>`}</td>
      <td data-label="Next action">${nextActionCell}</td>
     </tr>`;}).join('')}
   </tbody></table></div>${pager}`;
@@ -669,7 +677,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
 
   ${!ready?firstSteps(canConfigure,setup.hostedState!=='UNAVAILABLE'):''}
   ${liveGuide?guide:''}
-  ${!ready?'<div class="rc-example-link"><button class="link" id="workflow-example">See workflow example</button> · Compare both builds and the support desk.</div>':''}
+
   ${ready?`<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
@@ -682,16 +690,17 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
       <button data-explore>Explore a working demo</button>
-      <button id="workflow-example">See workflow example</button>
+
       <button id="refresh" ${busy?'disabled':''}>Refresh</button>
      </div>
 
     </div>
    </div>
-   <div class="rc-distribution"><span>Main status per ticket</span>${healthBarHtml(activeScopeCounts)}<span>Filters can overlap</span></div>
    <div class="rc-board-context">
     <details id="rc-scope-info"><summary>What counts as ready?</summary>
+     <button class="link" id="workflow-example">See workflow example</button>
      <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Earlier evidence remains available after expiry.</p>
+   <div class="rc-distribution"><span>Main status per ticket</span>${healthBarHtml(activeScopeCounts)}<span>Filters can overlap</span></div>
      <p>Each bar segment counts one primary status per ticket. Filters include overlapping issues. ${countLine} · Updates automatically</p>
      ${heroNote(rc,openOnly)?`<p>${esc(heroNote(rc,openOnly))}</p>`:''}
     </details>
@@ -703,6 +712,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   ${notice&&!showSettings?`<p role="status" class="rc-notice">${esc(notice)}</p>`:''}
 
   ${setupCalloutHtml}
+  ${!ready?'<div class="rc-example-link"><button class="link" id="workflow-example">See workflow example</button> · Compare both builds and the support desk.</div>':''}
   ${exportPanelHtml}
   ${!showSettings&&board.ownRunner?.config?.executionMode==='OWN_RUNNER'&&board.ownRunner?.runner?.state==='PAIRED'&&!runnerConnection(board.ownRunner.runner,serverNow).ok?`<div class="rc-runtime-note"><span><strong>Runner offline.</strong> Your setup is saved. Start your workflow or container to process checks.</span><button type="button" data-open-tab="runner" data-open-focus="test-own-runner">Connection details</button></div>`:''}
 
@@ -771,7 +781,9 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   liveGuide=false;ownDraftMode=null;appFitChoice=null;pendingFocus=own?'rc-location':'cfg-preview';render();
  });
  document.getElementById('rc-end-guide')?.addEventListener('click',e=>{
-  liveGuide=false;e.target.closest('.rc-guide').remove();
+  const preview=document.getElementById('cfg-preview')?.value;
+  liveGuide=false;render();
+  const input=document.getElementById('cfg-preview');if(input&&preview)input.value=preview;
   (document.getElementById('rc-live')??app.querySelector('[data-explore]'))?.focus();
  });
  const example=document.getElementById('workflow-example');if(example)example.onclick=()=>openWorkflowExample();

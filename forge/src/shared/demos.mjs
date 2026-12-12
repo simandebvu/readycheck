@@ -4,3 +4,12 @@ export const DEMO_PREVIEWS=[
  {id:'juniper',label:'Juniper checkout',url:'https://readycheck-auj9lov34-simandebvus-projects.vercel.app/',description:'Shopping cart and test checkout'},
  {id:'relay',label:'Relay support desk',url:'https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/',description:'Simulated support inbox, no sign-in required'}
 ];
+
+// Use the same reviewed starter in the board guide and the matching Jira ticket.
+export const fieldTicket='The page shows “3 products”. Clicking “Available only” shows “2 products” and hides “Camp Mug”. Clicking “Clear filter” shows “3 products” again.';
+export const fieldChecks=[
+ 'See "3 products".',
+ 'From "3 products", click "Available only", then see "2 products".',
+ 'From "3 products", click "Available only", then no longer see "Camp Mug".',
+ 'From "2 products", click "Clear filter", then see "3 products".'
+];

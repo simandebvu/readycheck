@@ -1330,3 +1330,30 @@ dialog.rc-evidence-viewer { position: absolute; margin: 0 auto; bottom: auto; wi
  .rc-scenarios button span+span { display:none }
  .rc-paths button { width:100%; white-space:normal; height:auto }
 }
+
+/* Separate historical evidence from current readiness. */
+.rc-past { display:grid; gap:4px; overflow-wrap:anywhere; line-height:1.4; }
+.rc-past strong { color:var(--rc-warn-fg); }
+.rc-past .muted { font-size:12px; }
+.rc-reuse { margin:12px 0; background:var(--ds-background-information,#e9f2ff); color:var(--ds-text,#172b4d); border-radius:6px; padding:12px; }
+.rc-reuse p { margin:4px 0 8px; }
+/* The shared action is described once above the editable outcome. */
+.rc-attach .rc-head, .rc-attach .rc-builder-grid > div:has(input[readonly]), .rc-attach .rc-builder-guidance { display:none; }
+.rc-attach .rc-builder-grid { grid-template-columns:1fr; }
+.rc-attach .rc-builder { gap:8px; }
+.rc-attach .rc-reuse, .rc-attach .rc-from { margin:0; }
+.rc-attach .rc-builder .actions { margin:4px 0; }
+#rc-unresolved[hidden] { display:none; }
+.rc-editor-workspace [data-criterion] { scroll-margin-top:72px; }
+.rc-story { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.rc-story span { flex:1 1 155px; padding:8px 12px; border-radius:6px; background:var(--rc-ground); }
+.rc-story b { display:block; }
+.rc-story span:nth-child(2) { background:var(--rc-fail-bg); color:var(--rc-fail-fg); }
+.rc-story span:last-child { background:var(--rc-pass-bg); color:var(--rc-pass-fg); }
+.rc-three-stages { grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr)); gap:10px; margin:12px 0; }
+.rc-three-stages h3 { font-size:17px; }
+.rc-three-stages .is-missed { border-top-color:var(--rc-muted); }
+.rc-three-stages .rc-products { min-height:30px; }
+.rc-evidence-viewer .rc-frame-nav { flex-wrap:wrap; }
+.rc-evidence-frames.is-zoomed figure { overflow:auto; max-height:340px; }
+.rc-evidence-frames.is-zoomed img { width:200%; max-width:none; max-height:none; }

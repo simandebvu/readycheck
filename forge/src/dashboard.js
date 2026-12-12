@@ -4513,10 +4513,12 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = 
   const recordedNotCovered = recordedNotCoveredList.length;
   const examplesOnly = current?.checksFrom === "EXAMPLES";
   const coverageReviewed = !examplesOnly && recordedNotCovered === 0 && current?.coverageReviewed === true;
-  let detectedGapCount = recordedNotCovered;
+  let detectedGapCount = recordedNotCovered, firstGap = "";
   if (current && !examplesOnly && issue?.description) {
     try {
       const cov = mapRequirementsToChecks(String(issue.description), current.mission?.criteria ?? [], recordedNotCoveredList);
+      const gap = cov.items.find((item) => item.status === "unchecked" || item.status === "partial");
+      if (gap) firstGap = gap.text.length > 144 ? gap.text.slice(0, 143) + "\u2026" : gap.text;
       detectedGapCount = Math.max(recordedNotCovered, cov.uncheckedCount + cov.partialCount);
     } catch {
     }
@@ -4588,6 +4590,7 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = 
     coverageReviewed,
     notCoveredCount,
     detectedGapCount,
+    ...firstGap ? { firstGap } : {},
     examplesOnly,
     // Controlled same-build reruns are allowed when explicitly confirmed; never force a deploy hold.
     awaitingNewBuild: false,

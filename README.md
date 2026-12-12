@@ -47,7 +47,7 @@ This exercise checks that Camp Mug disappears when filtering. The separate subst
 3. Under **Ticket status for QA**, pick the status that means ready for QA. Click **Save status**.
 4. Click **Connect ReadyCheck's browser**.
 5. Create the synthetic Ticket A in [the judge checklist](JUDGE-CHECKLIST.md). Copy its description and open ReadyCheck.
-6. Compare the draft with the four checks listed there. Add any missing checks, including the disappearance of Camp Mug and the return to three products after clearing the filter.
+6. Choose **Review four sample checks** if offered. Compare the draft with the four checks listed there. Add any missing checks, including the disappearance of Camp Mug and the return to three products after clearing the filter.
 7. Save all four checks. Read them and confirm coverage only if they cover the ticket. Approve the saved version in Jira.
 8. Move the ticket to the QA status you picked in step 3. Click **Run browser check**, then **Start the check**.
 9. Inspect the four outcomes and Replay. The two assertions on Available only share one click.

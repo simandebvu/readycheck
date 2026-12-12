@@ -6132,6 +6132,20 @@ var require_out3 = __commonJS({
   }
 });
 
+// forge/src/shared/demos.mjs
+var DEMO_PREVIEWS = [
+  { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/", description: "Product filters and availability" },
+  { id: "juniper", label: "Juniper checkout", url: "https://readycheck-auj9lov34-simandebvus-projects.vercel.app/", description: "Shopping cart and test checkout" },
+  { id: "relay", label: "Relay support desk", url: "https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/", description: "Simulated support inbox, no sign-in required" }
+];
+var fieldTicket = "The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D and hides \u201CCamp Mug\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.";
+var fieldChecks = [
+  'See "3 products".',
+  'From "3 products", click "Available only", then see "2 products".',
+  'From "3 products", click "Available only", then no longer see "Camp Mug".',
+  'From "2 products", click "Clear filter", then see "3 products".'
+];
+
 // forge/src/dashboard/demo.mjs
 var examples = [
   ["Failed", "Clear filter returned the wrong item", "fail", "3 of 4 checks passed", "Clearing the filter restored three items, but Hiking Flask replaced Camp Mug. Checking the count alone missed the defect.", "Original build d6a1e531eb \xB7 Local Chromium"],
@@ -6150,7 +6164,7 @@ var frames = [
 function firstSteps(canConfigure, available) {
   return `<section class="rc-first" aria-label="Start with ReadyCheck">
   <h2>Three checks passed. Where\u2019s the mug?</h2>
-  <p>See how a product went missing, then try a browser check on your own Jira ticket.</p>
+  <p>The recorded demo catches a missing item. The live shop is fixed. Use it to see why a Jira edit invalidates a passing result.</p>
   <div class="rc-paths">
    <button type="button" data-explore>Explore a working demo</button>
    <button type="button" id="rc-live" ${!canConfigure || !available ? "disabled" : ""}>Run a live browser check</button>
@@ -6167,6 +6181,11 @@ function openDemo() {
   dialog.style.top = Math.max(12, (trigger?.getBoundingClientRect().top ?? 12) + window.scrollY - 70) + "px";
   dialog.innerHTML = `<div class="rc-dialog-head"><h2 id="rc-tour-title">Demo board</h2><button type="button" data-return>Back to project</button></div>
   <p class="rc-demo-label">Recorded examples \xB7 Synthetic data \xB7 No Jira changes or runs</p>
+  <div class="rc-story" aria-label="How the bug was caught">
+   <span>Count alone <b>3/3 passed</b></span>
+   <span>Check the mug <b>3/4 passed</b></span>
+   <span>Same checks after repair <b>4/4 passed</b></span>
+  </div>
   <div class="rc-tour-grid"><div class="rc-scenarios" role="group" aria-label="Six scenarios">
   ${examples.map(([label, title, tone], i) => `<button type="button" data-case="${i}"><span class="pill pill-${tone}">${label}</span><span>${title}</span></button>`).join("")}
   </div><section aria-label="Scenario details" aria-live="polite"></section></div>`;
@@ -6193,7 +6212,25 @@ function openDemo() {
       };
       show(2);
     } else if (i === 3) detail.insertAdjacentHTML("beforeend", "<blockquote>From \u201C2 products\u201D, click \u201CClear filter\u201D, then see \u201CCamp Mug\u201D.</blockquote>");
-    else if (i === 4) detail.insertAdjacentHTML("beforeend", "<ol><li>The page shows \u201C3 products\u201D.</li><li>Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D.</li></ol>");
+    else if (i === 4) {
+      const stages = [
+        ["1 \xB7 Read Jira context", "The assistant reads the ticket and its existing checks with rc-mcp-context.", "Explain results"],
+        ["2 \xB7 Check the evidence", "rc-mcp-explain reports the available evidence. This sample has no approved browser result.", "Show suggestions"],
+        ["3 \xB7 Suggest checks", "rc-mcp-suggest-checks leaves a proposal in Jira. The saved version stays unchanged.", "Review in Jira"],
+        ["4 \xB7 Human review", "Review each suggestion below. Only a reviewer can save, approve and start a run in Jira.", "Start again"]
+      ];
+      detail.insertAdjacentHTML("beforeend", '<div class="rc-reuse"><strong></strong><p></p><button type="button"></button></div><ol><li>The page shows \u201C3 products\u201D.</li><li>Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D.</li></ol><p class="muted">Illustrated handoff \xB7 No MCP calls or approvals in this demo.</p>');
+      const card = detail.querySelector(".rc-reuse");
+      const stage = (n) => {
+        const [title2, copy, next] = stages[n];
+        card.querySelector("strong").textContent = title2;
+        card.querySelector("p").textContent = copy;
+        const button = card.querySelector("button");
+        button.textContent = next;
+        button.onclick = () => stage((n + 1) % stages.length);
+      };
+      stage(0);
+    }
   }
   choices.forEach((b, i) => b.onclick = () => select(i));
   dialog.querySelector("[data-return]").onclick = () => dialog.close();
@@ -6209,13 +6246,11 @@ function openDemo() {
 var guide = `<section class="card rc-guide" aria-label="Live check guide">
  <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
  <ol><li>Save the prefilled preview below. Connect ReadyCheck\u2019s browser and choose an existing QA status in Setup \u2192 Workflow &amp; More.</li>
- <li>Create a test ticket in that status. Use this description:<blockquote>The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D and hides \u201CCamp Mug\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.</blockquote></li>
- <li>Open ReadyCheck on that issue. Select <b>Or write checks in your own words</b> and paste these four lines.</li></ol>
- <textarea readonly rows="4" aria-label="Four sample checks">See "3 products".
-From "3 products", click "Available only", then see "2 products".
-From "3 products", click "Available only", then no longer see "Camp Mug".
-From "2 products", click "Clear filter", then see "3 products".</textarea>
+ <li>Create a test ticket in that status. Use this description:<blockquote>${fieldTicket}</blockquote></li>
+ <li>Open ReadyCheck on that issue. Choose <b>Review four sample checks</b>. If you prefer to enter them manually, choose <b>Or write checks in your own words</b> and paste these lines.</li></ol>
+ <textarea readonly rows="4" aria-label="Four sample checks">${fieldChecks.join("\n")}</textarea>
  <p>Save and review the checks. Approve the version, then select <b>Run browser check</b> and confirm. Starting a hosted run uses one run from the site allowance.</p>
+ <p>After it passes, add \u201CClearing the filter also restores Camp Mug.\u201D to the ticket and refresh. Review the gap and compare the previous evidence. The hosted shop already has the fix.</p>
 </section>`;
 
 // forge/src/shared/workflow-recording.mjs
@@ -6670,15 +6705,17 @@ function openWorkflowExample(returnLabel = "Back to project") {
   const content = document.createElement("div");
   content.innerHTML = `<p class="rc-demo-label">Recorded catalogue example \xB7 Local Chromium \xB7 No run starts here</p>
  <p class="rc-demo-intro">A shopper selects <strong>Available only</strong>, then <strong>Clear filter</strong>. The count returns to three. Is the catalogue correct?</p>
- <div class="rc-demo-comparison">
- <section class="rc-demo-evidence is-fail"><p class="rc-demo-label">Original plan \xB7 3 of 3 passed</p><h3>Three products returned</h3><div class="rc-products">Trail Backpack <strong>Hiking Flask</strong> Rain Jacket</div><p>The count passed even though a flask replaced the sold-out mug.</p></section>
- <section class="rc-demo-evidence is-pass"><p class="rc-demo-label">Repaired build \xB7 4 of 4 passed</p><h3>Camp Mug returned</h3><div class="rc-products">Trail Backpack <strong>Camp Mug</strong> Rain Jacket</div><p>One click now verifies both the count and the product name.</p></section>
+ <div class="rc-demo-comparison rc-three-stages">
+ <section class="rc-demo-evidence is-missed"><p class="rc-demo-label">Original plan \xB7 3 of 3 passed</p><h3>The count passed</h3><div class="rc-products">3 products</div><p>The old checks never asked which products returned.</p></section>
+ <section class="rc-demo-evidence is-fail"><p class="rc-demo-label">Original build \xB7 3 of 4 passed</p><h3>The new check failed</h3><div class="rc-products"><strong>Hiking Flask</strong></div><p>The fourth check expected Camp Mug. The flask took its place.</p></section>
+ <section class="rc-demo-evidence is-pass"><p class="rc-demo-label">Repaired build \xB7 4 of 4 passed</p><h3>Camp Mug returned</h3><div class="rc-products"><strong>Camp Mug</strong></div><p>The same four checks now confirm the count and the product.</p></section>
  </div>
+ <p class="muted">The hosted demo shop shows the correct catalogue. The substitution was tested locally.</p>
  <div class="rc-changes"><strong>What changed in Jira?</strong><p>The ticket now requires Camp Mug to return. ReadyCheck flags the previous approval as out of date. A reviewer adds one check and approves version 2.</p>
  <details><summary>Compare the same four checks on both builds</summary>
  <p>Original build <code>d6a1e531eb</code> \xB7 3 of 4 passed. Camp Mug was missing after Clear filter.</p>
  <p>Repaired build <code>58ab1a8684</code> \xB7 4 of 4 passed. The same exported Playwright test also failed on the original and passed on the repair.</p>
- <p>The hosted demo shop shows the correct catalogue. The substitution was tested locally.</p>
+
  <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md" target="_blank" rel="noopener noreferrer">Try the catalogue workflow</a></details></div>
  <details class="rc-demo-secondary"><summary>Another example \xB7 A signed-in support desk</summary>
  <p class="rc-demo-label">Recorded synthetic pilot \xB7 11 December 2026 \xB7 No run starts here</p>
@@ -6773,13 +6810,6 @@ function mountPrivacyControls({ parent, call: call2, onFreeze = () => {
   }
   render2();
 }
-
-// forge/src/shared/demos.mjs
-var DEMO_PREVIEWS = [
-  { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/", description: "Product filters and availability" },
-  { id: "juniper", label: "Juniper checkout", url: "https://readycheck-auj9lov34-simandebvus-projects.vercel.app/", description: "Shopping cart and test checkout" },
-  { id: "relay", label: "Relay support desk", url: "https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/", description: "Simulated support inbox, no sign-in required" }
-];
 
 // forge/src/review/project-config.mjs
 var ALLOWED_PREVIEW_SUFFIXES = [".vercel.app"];
@@ -6999,10 +7029,10 @@ var steps = (board2) => `<ol class="rc-checklist rc-onboard-steps">${setupSteps(
 var FIRST_CHECK = '<div class="rc-first-check" aria-label="Your first browser check"><strong>Your first result, step by step</strong><ol><li><strong>Connect a test site.</strong> Use the Demo Shop below or choose the runner for your app.</li><li><strong>Open a Jira ticket.</strong> Add one visible outcome, such as the page showing \u201C3 products\u201D on the Demo Shop.</li><li><strong>Save, review, and approve.</strong> Confirm that the checks reflect the ticket, then start the browser check.</li><li><strong>Read the evidence.</strong> Compare each outcome with its observation and review any uncovered requirements.</li></ol><p class="muted">Saving and approving do not start a run. You confirm before the browser starts.</p></div>';
 var INTRO = '<p class="rc-lead">Test what the ticket promises. If the description changes, ReadyCheck flags the old evidence for review.</p>';
 var COMPAT_STRIP = `<div class="rc-compat-box" id="rc-compat-profile" aria-label="Supported app types">
- <p class="rc-compat-head"><strong>Before you set up: check which runner your app needs</strong></p>
+ <p class="rc-compat-head"><strong>Who sets up your first run?</strong></p>
  <div class="rc-compat-grid">
-  <div class="rc-compat-item"><strong>Demo Shop or static preview</strong><span><strong>Static public HTTPS sites only.</strong> Must include <code>/readycheck-fixture.json</code> and load <strong>no external <code>&lt;script src&gt;</code> files</strong>. Use the Demo Shop below to try the complete workflow.</span></div>
-  <div class="rc-compat-item"><strong>GitHub Actions or Docker</strong><span><strong>Required for React, Next.js, Vue, SPAs</strong> with external script bundles, or <strong>private/VPN staging apps</strong>. Use GitHub Actions after deployment or a Docker runner on your network. Up to 200 runs per project per day.</span></div>
+  <div class="rc-compat-item"><strong>Demo shop or static preview</strong><span>A project admin connects ReadyCheck\u2019s browser. Public HTTPS sites need <code>/readycheck-fixture.json</code> and no external scripts. The demo shop is ready.</span></div>
+  <div class="rc-compat-item"><strong>React, Next.js, Vue or private staging</strong><span>An engineer connects GitHub Actions or Docker. Your team runs the browser. Jira receives results without screenshots.</span></div>
  </div>
 </div>`;
 var PROOF_STRIP = `<div class="rc-proof-strip" aria-label="How ReadyCheck works">
@@ -7046,9 +7076,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.55.0";
+var UI_VERSION = "9.56.0";
 function uiBuildId() {
-  const hash = "22fe46ae" ? "22fe46ae" : "dev";
+  const hash = "ec0d8349" ? "ec0d8349" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7459,16 +7489,16 @@ function render({ preserveSearch = false } = {}) {
      ${!canConfigure || setup.hostedState === "UNAVAILABLE" ? "" : setup.hostedState === "CONNECTED_PAUSED" ? `<div class="actions"><button id="disconnect-hosted" ${busy ? "disabled" : ""}>Disconnect ReadyCheck\u2019s browser</button></div>` : savedMode === "OWN_RUNNER" ? "" : !hasPreview ? '<p class="muted">Save a preview site first, then connect.</p>' : `<div class="actions"><button class="primary" id="connect-hosted" ${busy ? "disabled" : ""}>${setup.hostedState === "NOT_CONNECTED" ? "Connect ReadyCheck\u2019s browser" : "Connect ReadyCheck\u2019s browser again"}</button></div>`}
     </div>`;
   const FIT_CHOICES = [
-    { id: "static", label: "Static HTML / Demo shop", mode: "HOSTED", note: "Instant hosted browser \u2014 zero infrastructure, included site allowance. Best for static public HTTPS previews and trying the Demo Shop." },
-    { id: "spa", label: "React / Next.js / Vue / SPA", mode: "OWN_RUNNER", note: "Recommended: Your own runner (GitHub Actions one-shot CI or Docker) \u2014 full Playwright SPA support, 0 LLM keys needed, up to 200 runs/project/day." },
-    { id: "private", label: "Private / VPN / Staging", mode: "OWN_RUNNER", note: "Recommended: Your own runner (GitHub Actions or Docker inside your network) \u2014 keep session files and screenshots on the runner." }
+    { id: "static", label: "Static HTML / Demo shop", mode: "HOSTED", note: "A project admin saves the demo shop or compatible public HTTPS preview and connects ReadyCheck\u2019s browser. Hosted runs use the site allowance and can return images to Jira." },
+    { id: "spa", label: "React / Next.js / Vue / SPA", mode: "OWN_RUNNER", note: "Ask an engineer to connect GitHub Actions or Docker to your preview. Your runner sends results to Jira without screenshots. Up to 200 runs per project per day." },
+    { id: "private", label: "Private / VPN / Staging", mode: "OWN_RUNNER", note: "Ask an engineer to pair a runner inside your network and allow the staging origin. Session files and screenshots stay on the runner. Jira receives results." }
   ];
   const activeFit = FIT_CHOICES.find((f) => f.id === appFitChoice) ?? null;
   const fitSelectorHtml = (inChecklist = false) => `
    <div class="rc-fit-box" id="${inChecklist ? "rc-checklist-fit" : "rc-app-fit"}">
-    <span class="rc-fit-label">Choose the runner that fits your app</span>
+    <span class="rc-fit-label">What do you test?</span>
     <div class="rc-fit-chips" role="group" aria-label="App compatibility selector">${FIT_CHOICES.map((f) => `<button type="button" class="rc-quick-chip" data-app-fit="${f.id}" ${inChecklist ? 'data-fit-jump="runner"' : ""} aria-pressed="${appFitChoice === f.id}" ${busy || !canConfigure ? "disabled" : ""}>${esc2(f.label)}</button>`).join("")}</div>
-    ${activeFit ? `<p class="muted rc-fit-note" role="status">${esc2(activeFit.note)}</p>` : '<p class="muted rc-fit-note"><strong>React, Next.js, Vue, SPAs &amp; private staging:</strong> run on-demand in GitHub Actions or Docker with <strong>Your own runner</strong> (0 LLM keys). <strong>Static public previews &amp; Demo Shop:</strong> use <strong>ReadyCheck\u2019s browser</strong> with the site allowance.</p>'}
+    ${activeFit ? `<p class="muted rc-fit-note" role="status">${esc2(activeFit.note)}</p>` : '<p class="muted rc-fit-note">Choose a site type to see who sets it up and what comes back to Jira.</p>'}
    </div>`;
   const locationHtml = (first2) => first2 && !own ? "" : `
    <section class="rc-own ${first2 ? "" : "rc-drawer-card"}" id="rc-location" tabindex="-1" aria-labelledby="rc-own-h">
@@ -7485,11 +7515,11 @@ function render({ preserveSearch = false } = {}) {
     ${own ? `<div class="rc-mode-cards" role="group" aria-label="Where checks run">
      <button type="button" class="rc-mode-card" data-own-mode="HOSTED" aria-pressed="${ownMode === "HOSTED"}" ${busy || !canConfigure ? "disabled" : ""}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">ReadyCheck\u2019s browser</span>${savedMode === "HOSTED" ? pill2("Currently saved", "neutral") : ""}${ownMode === "HOSTED" && ownMode !== savedMode ? pill2("Selected change", "info") : ""}</span>
-      <span class="rc-mode-card-desc">Zero setup \xB7 included site allowance. Public static HTTPS previews and the Demo Shop (no external script files).</span>
+      <span class="rc-mode-card-desc">Uses your site allowance. Public static HTTPS previews and the Demo Shop (no external script files).</span>
      </button>
      <button type="button" class="rc-mode-card" data-own-mode="OWN_RUNNER" aria-pressed="${ownMode === "OWN_RUNNER"}" ${busy || !canConfigure ? "disabled" : ""}>
       <span class="rc-mode-card-head"><span class="rc-mode-card-title">Your own runner</span>${savedMode === "OWN_RUNNER" ? pill2("Currently saved", "neutral") : ""}${ownMode === "OWN_RUNNER" && ownMode !== savedMode ? pill2("Selected change", "info") : ""}</span>
-      <span class="rc-mode-card-desc">GitHub Actions CI (one-shot) or Docker \xB7 0 LLM keys for structured checks \xB7 SPAs &amp; private staging \xB7 up to 200 runs/day.</span>
+      <span class="rc-mode-card-desc">GitHub Actions or Docker for SPAs and private staging. Your team operates the runner.</span>
      </button>
     </div>` : ""}
     ${ownMode === "OWN_RUNNER" ? `
@@ -7618,7 +7648,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
    <fieldset ${busy || !canConfigure ? "disabled" : ""}>
    <div class="${primary ? "" : "rc-drawer-panel rc-drawer-card"}" ${primary ? "" : `role="tabpanel" data-panel="runner" ${setupTab === "runner" ? "" : "hidden"}`}>
     ${primary ? "" : "<h3>Preview site</h3>"}
-    ${showDemoPreviews ? `<div class="rc-demo-strip"><div class="actions"><strong>Try a live browser run in 2 minutes:</strong> <button type="button" id="use-demo-preview" ${busy ? "disabled" : ""}>Use the ReadyCheck demo shop</button>
+    ${showDemoPreviews && (!primary || !liveGuide) ? `<div class="rc-demo-strip"><div class="actions"><strong>Choose a sample preview</strong> <button type="button" id="use-demo-preview" ${busy ? "disabled" : ""}>Use the ReadyCheck demo shop</button>
     ${DEMO_PREVIEWS.slice(1).map((d) => `<button type="button" id="use-${d.id}" title="${esc2(d.description)}" ${busy ? "disabled" : ""}>${esc2(d.label)}</button>`).join("")}</div><p class="muted">Choose the demo shop for the sample catalogue checks. All three sites use fictional data. Press <strong>Save preview</strong> and connect ReadyCheck\u2019s browser.</p></div>` : ""}
     <div><label for="cfg-preview">Preview site</label>
      <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost ? "https://test.my-site.com/" : "https://my-app.vercel.app/"}" value="${esc2(board.config?.defaultPreviewUrl ?? "")}"><button class="${primary ? "primary" : ""}" id="save-config" ${busy || !canConfigure ? "disabled" : ""}>Save preview</button>${checkVercel ? `<button id="check-site" ${busy ? "disabled" : ""}>Check site</button>` : ""}</div>
@@ -7691,26 +7721,34 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     const pager = totalPages > 1 ? `<div class="rc-pager" role="navigation" aria-label="Ticket pages"><span class="muted">Showing ${start + 1}\u2013${Math.min(start + PAGE_SIZE, list.length)} of ${list.length}</span><div class="actions"><button type="button" id="page-prev" ${pageNum <= 1 ? "disabled" : ""}>Previous</button><span class="muted">Page ${pageNum} of ${totalPages}</span><button type="button" id="page-next" ${pageNum >= totalPages ? "disabled" : ""}>Next</button></div></div>` : "";
     return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Review status</th><th scope="col">Next action</th></tr></thead><tbody>
    ${visible.map((r) => {
-      const bm = rowBadge(r), version = r.checksVersion ?? r.revision, inQa = !qaMissing && r.jiraStatus === savedQa, act = rowNextAction(r, { qaStatus: savedQa, qaMissing }), nextAct = nextActionForRow(r, { qaStatus: savedQa, qaMissing });
+      const version = r.checksVersion ?? r.revision, inQa = !qaMissing && r.jiraStatus === savedQa, act = rowNextAction(r, { qaStatus: savedQa, qaMissing }), nextAct = nextActionForRow(r, { qaStatus: savedQa, qaMissing });
       const gaps = Number(r.detectedGapCount ?? 0) || Number(r.notCoveredCount ?? 0) || 0;
-      const subParts = r.loadError ? [r.assignee && r.assignee !== "Unassigned" ? r.assignee : "Unassigned", r.criteriaCount ? `${plural(r.criteriaCount, "check")}${version ? ` \xB7 v${version}` : ""}` : r.lastKnownCriteriaCount ? `Last loaded: ${plural(r.lastKnownCriteriaCount, "check")}` : "Saved data could not be read", "Checks were not deleted", r.sprint || "", ...Array.isArray(r.fixVersions) ? r.fixVersions.map((v) => `Release ${v}`) : []].filter(Boolean) : [r.assignee && r.assignee !== "Unassigned" ? r.assignee : "Unassigned", r.done ? "Done in Jira" : "", r.criteriaCount ? `${plural(r.criteriaCount, "check")}${version ? ` \xB7 v${version}` : ""}` : "No checks yet", gaps > 0 ? gaps === 1 ? "1 coverage gap" : `${gaps} coverage gaps` : r.examplesOnly ? "Demo store checks only" : r.coverage === "UNKNOWN" ? "Coverage not confirmed" : "", r.sprint || "", ...Array.isArray(r.fixVersions) ? r.fixVersions.map((v) => `Release ${v}`) : []].filter(Boolean);
+      const subParts = r.loadError ? [r.assignee && r.assignee !== "Unassigned" ? r.assignee : "Unassigned", r.criteriaCount ? `${plural(r.criteriaCount, "check")}${version ? ` \xB7 v${version}` : ""}` : r.lastKnownCriteriaCount ? `Last loaded: ${plural(r.lastKnownCriteriaCount, "check")}` : "Saved data could not be read", "Checks were not deleted", r.sprint || "", ...Array.isArray(r.fixVersions) ? r.fixVersions.map((v) => `Release ${v}`) : []].filter(Boolean) : [r.assignee && r.assignee !== "Unassigned" ? r.assignee : "Unassigned", r.done ? "Done in Jira" : "", r.criteriaCount ? `${plural(r.criteriaCount, "check")}${version ? ` \xB7 v${version}` : ""}` : "No checks yet", gaps > 0 && !r.approvalLapsed && r.reviewStatus !== "STALE" ? gaps === 1 ? "1 coverage gap" : `${gaps} coverage gaps` : r.examplesOnly ? "Demo store checks only" : r.coverage === "UNKNOWN" ? "Coverage not confirmed" : "", r.sprint || "", ...Array.isArray(r.fixVersions) ? r.fixVersions.map((v) => `Release ${v}`) : []].filter(Boolean);
       const statusTip = inQa ? "Matches QA status: eligible for browser runs" : qaMissing ? "No QA status is set for this project. Choose an existing status in Setup." : "Move to " + savedQa + " to run checks";
       const runBlocker = r.awaitingNewBuild || !r.latestSummary && r.approvalLapsed ? orderedRunBlockers({ awaitingNewBuild: r.awaitingNewBuild === true, repeatBuild: r.repeatBuild || "", expired: r.approvalLapsed === true, moved: r.approvalMoved === true, expiryHours: savedExpiry }) : null;
       const latestHtml = r.loadError ? `<span class="rc-result-main">${esc2(r.lastKnownSummary ? `Last loaded: ${resultSummary(r.lastKnownSummary)}` : "Couldn\u2019t load saved checks or results")}</span><span class="rc-version">${esc2(r.lastKnownBadge ? `${r.lastKnownBadge} \xB7 Refresh to try again` : "Refresh to try again")}</span>` : r.bucket === "RUNNING" ? `<span class="rc-result-main">${r.executionPhase === "QUEUED" ? "Waiting for your runner" : r.executionPhase === "EXECUTING" ? "Your runner is executing the checks" : "Browser check in progress"}</span>${r.latestSummary ? `<span class="rc-version">Previous result: ${esc2(resultSummary(r.latestSummary))}</span>` : ""}` : r.latestSummary ? `<span class="rc-result-main">${esc2(resultSummary(r.latestSummary))}</span><span class="rc-version">${esc2([r.latestMode === "FORGE_INSTANT_PREVIEW" ? "Quick page check" : "", r.latestAt ? shortWhen(r.latestAt) : ""].filter(Boolean).join(" \xB7 "))}</span>` : r.sameBuildTested && r.repeatBuild ? `<span class="rc-result-main">Tested on build ${esc2(r.repeatBuild)}</span><span class="rc-version">Ready to rerun or test a new build</span>` : `<span class="muted">${r.criteriaCount ? "Not run yet" : "\u2014"}</span>`;
-      const nextActionCell = act.kind === "in_app" ? act.action === "refresh" ? `<button type="button" class="rc-row-action" data-row-refresh="true" title="${esc2(act.title)}">${esc2(nextAct)} \u21BB</button>` : `<button type="button" class="rc-row-action" data-issue="${esc2(r.key)}" title="${esc2(act.title)}">${esc2(nextAct)} \u2192</button>` : act.kind === "external" ? `<div class="rc-ext-act" title="${esc2(act.title)}"><span class="rc-dep-tag">${esc2(act.dependency)}</span><span class="rc-next-act">${esc2(nextAct)}</span></div>` : `<span class="rc-next-done">${esc2(nextAct)}</span>`;
-      const checksTone = r.loadError ? "warn" : r.bucket === "FAILED" ? "fail" : r.bucket === "RUNNING" ? "info" : r.latestVerdict === "PASSED" ? "pass" : r.latestVerdict === "FAILED" || r.latestVerdict === "BLOCKED" ? "fail" : r.latestSummary ? "warn" : "neutral";
+      const nextActionCell = act.kind === "in_app" ? act.action === "refresh" ? `<button type="button" class="rc-row-action" data-row-refresh="true" title="${esc2(act.title)}">${esc2(nextAct)} \u21BB</button>` : `<button type="button" class="rc-row-action" data-issue="${esc2(r.key)}" title="${esc2(act.title)}">${esc2(r.reviewStatus === "STALE" && gaps ? "Review gap" + (gaps === 1 ? "" : "s") : nextAct)} \u2192</button>` : act.kind === "external" ? `<div class="rc-ext-act" title="${esc2(act.title)}"><span class="rc-dep-tag">${esc2(act.dependency)}</span><span class="rc-next-act">${esc2(nextAct)}</span></div>` : `<span class="rc-next-done">${esc2(nextAct)}</span>`;
+      const outdated = r.reviewStatus === "STALE" || r.bucket === "STALE" || r.approvalLapsed || r.approvalMoved;
+      const reviewed = !outdated && !gaps && !r.examplesOnly && r.bucket === "VERIFIED_PASSED" && r.reviewStatus === "APPROVED" && r.coverage === "REVIEWED";
+      const checksTone = r.loadError ? "warn" : r.bucket === "FAILED" ? "fail" : r.bucket === "RUNNING" ? "info" : r.latestVerdict === "PASSED" ? reviewed ? "pass" : "neutral" : r.latestVerdict === "FAILED" || r.latestVerdict === "BLOCKED" ? "fail" : r.latestSummary ? "warn" : "neutral";
       const covText = r.loadError ? "Unavailable" : gaps ? plural(gaps, "gap") : r.examplesOnly ? "Demo only" : r.coverage === "REVIEWED" ? "Confirmed" : r.criteriaCount ? "Not confirmed" : "No checks";
-      const covTone = r.loadError || gaps || r.examplesOnly ? "warn" : r.coverage === "REVIEWED" ? "pass" : r.criteriaCount ? "warn" : "neutral";
-      const appText = r.loadError ? "Unavailable" : r.approvalMoved ? "Settings changed" : r.approvalLapsed ? "Expired" : r.reviewStatus === "STALE" ? "Out of date" : r.reviewStatus === "APPROVED" ? "Current" : r.criteriaCount ? "Needed" : "Not started";
-      const appTone = r.loadError || r.approvalMoved || r.approvalLapsed || r.reviewStatus === "STALE" ? "warn" : r.reviewStatus === "APPROVED" ? "pass" : r.criteriaCount ? "warn" : "neutral";
+      const covTone = r.loadError || gaps || r.examplesOnly ? "warn" : r.coverage === "REVIEWED" ? reviewed ? "pass" : "neutral" : r.criteriaCount ? "warn" : "neutral";
+      const appText = r.loadError ? "Unavailable" : r.approvalMoved ? "Settings changed" : r.reviewStatus === "STALE" || r.bucket === "STALE" ? "Out of date" : r.approvalLapsed ? "Approval expired" : r.reviewStatus === "APPROVED" ? "Current" : r.criteriaCount ? "Needed" : "Not started";
+      const appTone = r.loadError || r.approvalMoved || r.approvalLapsed || r.reviewStatus === "STALE" ? "warn" : r.reviewStatus === "APPROVED" ? reviewed ? "pass" : "neutral" : r.criteriaCount ? "warn" : "neutral";
+      const historical = outdated && !r.loadError && r.bucket !== "RUNNING" && r.bucket !== "FAILED";
+      const past = historical ? `<div class="rc-past">
+      <strong>${esc2(appText)}${gaps ? " \xB7 " + esc2(plural(gaps, "coverage gap")) : ""}</strong>
+      ${r.firstGap ? `<span>${esc2(r.firstGap)}</span>` : ""}
+      <span class="muted">${r.latestSummary ? `Previous result \xB7 ${esc2(resultSummary(r.latestSummary))}${r.latestAt ? " \xB7 " + esc2(shortWhen(r.latestAt)) : ""}` : "Review required before running"}</span>
+     </div>` : "";
       return `<tr class="rc-row-clickable" data-row-issue="${esc2(r.key)}">
      <td><div class="rc-ticket"><button class="link issue-link" data-issue="${esc2(r.key)}">${esc2(r.key)}</button><div class="rc-ticket-body"><span class="rc-ticket-title" title="${esc2(r.title)}">${esc2(r.title)}</span><span class="rc-row-sub">${esc2(subParts.join(" \xB7 "))}</span></div></div></td>
      <td data-label="Jira status"><span class="pill ${inQa ? "pill-qa" : "pill-neutral"}" title="${esc2(statusTip)}">${inQa ? '<span class="rc-qa-dot" aria-hidden="true"></span>' : ""}${esc2(r.jiraStatus)}</span></td>
-     <td data-label="Review status"><dl class="rc-readiness-facts" aria-label="${esc2(r.key)} review status">
+     <td data-label="Review status">${historical ? past : `<dl class="rc-readiness-facts" aria-label="${esc2(r.key)} review status">
       <div><dt>Checks</dt><dd class="is-${checksTone}">${latestHtml}</dd></div>
       <div><dt>Coverage</dt><dd class="is-${covTone}"><span class="rc-fact-badge is-${covTone}">${esc2(covText)}</span></dd></div>
       <div><dt>Approval</dt><dd class="is-${appTone}"><span class="rc-fact-badge is-${appTone}">${esc2(appText)}</span></dd></div>
-     </dl></td>
+     </dl>`}</td>
      <td data-label="Next action">${nextActionCell}</td>
     </tr>`;
     }).join("")}
@@ -7739,7 +7777,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
 
   ${!ready ? firstSteps(canConfigure, setup.hostedState !== "UNAVAILABLE") : ""}
   ${liveGuide ? guide : ""}
-  ${!ready ? '<div class="rc-example-link"><button class="link" id="workflow-example">See workflow example</button> \xB7 Compare both builds and the support desk.</div>' : ""}
+
   ${ready ? `<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
@@ -7752,16 +7790,17 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
       ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
       ${!showSettings ? `<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
       <button data-explore>Explore a working demo</button>
-      <button id="workflow-example">See workflow example</button>
+
       <button id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
      </div>
 
     </div>
    </div>
-   <div class="rc-distribution"><span>Main status per ticket</span>${healthBarHtml(activeScopeCounts)}<span>Filters can overlap</span></div>
    <div class="rc-board-context">
     <details id="rc-scope-info"><summary>What counts as ready?</summary>
+     <button class="link" id="workflow-example">See workflow example</button>
      <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Earlier evidence remains available after expiry.</p>
+   <div class="rc-distribution"><span>Main status per ticket</span>${healthBarHtml(activeScopeCounts)}<span>Filters can overlap</span></div>
      <p>Each bar segment counts one primary status per ticket. Filters include overlapping issues. ${countLine} \xB7 Updates automatically</p>
      ${heroNote(rc, openOnly) ? `<p>${esc2(heroNote(rc, openOnly))}</p>` : ""}
     </details>
@@ -7773,6 +7812,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
   ${notice && !showSettings ? `<p role="status" class="rc-notice">${esc2(notice)}</p>` : ""}
 
   ${setupCalloutHtml}
+  ${!ready ? '<div class="rc-example-link"><button class="link" id="workflow-example">See workflow example</button> \xB7 Compare both builds and the support desk.</div>' : ""}
   ${exportPanelHtml}
   ${!showSettings && board.ownRunner?.config?.executionMode === "OWN_RUNNER" && board.ownRunner?.runner?.state === "PAIRED" && !runnerConnection(board.ownRunner.runner, serverNow).ok ? `<div class="rc-runtime-note"><span><strong>Runner offline.</strong> Your setup is saved. Start your workflow or container to process checks.</span><button type="button" data-open-tab="runner" data-open-focus="test-own-runner">Connection details</button></div>` : ""}
 
@@ -7872,8 +7912,11 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     render();
   });
   document.getElementById("rc-end-guide")?.addEventListener("click", (e) => {
+    const preview = document.getElementById("cfg-preview")?.value;
     liveGuide = false;
-    e.target.closest(".rc-guide").remove();
+    render();
+    const input = document.getElementById("cfg-preview");
+    if (input && preview) input.value = preview;
     (document.getElementById("rc-live") ?? app.querySelector("[data-explore]"))?.focus();
   });
   const example = document.getElementById("workflow-example");

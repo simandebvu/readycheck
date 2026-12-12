@@ -187,7 +187,11 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
    await options.nth(i).click();
    assert.equal(await options.nth(i).getAttribute('aria-pressed'),'true');
    if(i===1)await checkFrame('Repaired');
-   if(i===4)assert.equal(await dialog.locator('li').count(),2);
+   if(i===4){
+    assert.equal(await dialog.locator('li').count(),2);
+    for(const name of ['Explain results','Show suggestions','Review in Jira'])await button(name).click();
+    assert.match(await dialog.innerText(),/4 · Human review/);
+   }
   }
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'detached'});
@@ -204,5 +208,25 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
   assert.equal(await page.getByLabel('Live check guide').count(),0);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
   assert.ok(calls.length>0&&calls.every(n=>n==='dashboard.load'));
+ }finally{await browser.close();}
+});
+
+test('stale evidence is historical, never a green current result',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(5000);
+  const common={jiraStatus:'QA',criteriaCount:4,latestVerdict:'PASSED',latestSummary:'4 of 4 checks passed',coverage:'REVIEWED',coverageReviewed:true,reviewStatus:'APPROVED',bucket:'VERIFIED_PASSED'};
+  const rows=[{...common,key:'RC-1',title:'Restore the catalogue',reviewStatus:'STALE',bucket:'STALE',detectedGapCount:1,firstGap:'Clearing the filter also restores Camp Mug.'},
+   {...common,key:'RC-2',title:'Product search'},
+   {...common,key:'RC-3',title:'Edited target',bucket:'AWAITING_APPROVAL',approvalMoved:true,approvalLapsed:true}];
+  const board={projectKey:'RC',hostedSetup:{state:'CONNECTED_PAUSED',executionEnabled:true,remainingRuns:4,limit:6},config:{defaultPreviewUrl:DEMO_PREVIEWS[0].url,qaStatus:'QA'},permissions:{canConfigure:true},counts:{...counts,total:3,stale:1,verifiedPassed:1,notStarted:0},rows,blockers:[],shipConfidence:'BLOCKED',generatedAt:new Date().toISOString()};
+  await page.exposeFunction('testInvoke',async()=>({ok:true,data:board}));
+  await page.setContent('<main id="app" class="dashboard-main"></main>');await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  const row=n=>page.locator('[data-row-issue="RC-'+n+'"]');
+  assert.match(await row(1).innerText(),/Out of date · 1 coverage gap[\s\S]*Camp Mug[\s\S]*Previous result/);
+  assert.match(await row(3).innerText(),/Settings changed/);
+  for(const n of [1,3])assert.equal(await row(n).locator('.is-pass').count(),0);
+  assert.equal(await row(2).locator('dd.is-pass .rc-result-main').count(),1);
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'board.png'});
  }finally{await browser.close();}
 });

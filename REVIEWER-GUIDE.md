@@ -1,6 +1,6 @@
 # ReadyCheck reviewer guide
 
-12 December 2026 · UI 9.55.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
+12 December 2026 · UI 9.56.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
 
 **Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. Read the missing requirement beside the previous build and select **View previous evidence** to inspect the historical run. For a current pass, compare the build with your release candidate before making a decision.
 
@@ -8,7 +8,7 @@
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. For a side-by-side summary, return to the project and select **See workflow example**. Select **Compare the same four checks on both builds**. Three products came back, but a flask replaced the mug. See which assertion caught the substitution. The second example shows a signed-in support desk. This example uses no run. To test the app yourself, use the [two-run checklist](JUDGE-CHECKLIST.md) with your own Jira test tickets.
+Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. For a side-by-side summary, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards). Select **Compare the same four checks on both builds**. Three products came back, but a flask replaced the mug. See which assertion caught the substitution. The second example shows a signed-in support desk. This example uses no run. To test the app yourself, use the [two-run checklist](JUDGE-CHECKLIST.md) with your own Jira test tickets.
 
 ## Technological implementation
 
@@ -19,7 +19,7 @@ Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Pa
 
 ## Design
 
-Inspect **Checks**, **Coverage** and **Approval** separately. An earlier pass can coexist with expired approval or missing coverage. The bar assigns each ticket one primary status. Filters include all applicable gaps and expirations, so their counts can overlap. Completed tickets are hidden by default.
+Inspect **Checks**, **Coverage** and **Approval** separately. An earlier pass can coexist with expired approval or missing coverage. For outdated results, the board leads with the reason and labels the old run **Previous result**. Find the status bar under **What counts as ready?**. Filters include all applicable gaps and expirations, so their counts can overlap. Completed tickets are hidden by default.
 
 In **Version history**, compare the current plan with its superseded approval. Use the arrows in the editor to move a check and verify its page state. **Export Playwright test** works before the first run.
 

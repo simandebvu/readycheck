@@ -18,6 +18,9 @@ test('historical evidence displays retained images, escapes observations, export
   assert.match(await page.getByRole('dialog').innerText(),/Before clicking “Save”/);
   const dialog=page.getByRole('dialog');
   assert.equal(await dialog.locator('figure:visible').count(),1);
+  await dialog.getByRole('button',{name:'Zoom in'}).click();
+  assert.equal(await dialog.locator('.is-zoomed').count(),1);
+  await dialog.getByRole('button',{name:'Zoom out'}).click();
   await dialog.getByRole('button',{name:'Next'}).click();
   assert.match(await dialog.innerText(),/After all actions/);
   await dialog.getByRole('button',{name:'Previous'}).click();
@@ -41,6 +44,7 @@ test('workflow demonstration shows real paired evidence and remains usable on na
   const closeX=dialog.getByRole('button',{name:'Close dialog'});
   const closeBox=await closeX.boundingBox();assert.ok(closeBox&&closeBox.y>=dialogBox.y&&closeBox.y+closeBox.height<=dialogBox.y+dialogBox.height,'top-right close button visible on opening');
   assert.match(await dialog.innerText(),/Hiking Flask/);
+  assert.match(await dialog.innerText(),/3 of 3 passed[\s\S]*3 of 4 passed[\s\S]*4 of 4 passed/);
   await dialog.getByText('Compare the same four checks on both builds').click();
   assert.match(await dialog.innerText(),/3 of 4 passed/);
   await dialog.getByText(/Another example · A signed-in support desk/).click();
