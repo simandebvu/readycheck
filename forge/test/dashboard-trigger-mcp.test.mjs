@@ -158,3 +158,20 @@ test('action suggestions support non-shop outcomes and decline ambiguous or repe
  assert.equal(relatedClick('Clicking Publish again shows Sent.',[action]),null);
  assert.equal(relatedClick('Clicking Archive shows Sent.',[action]),null);
 });
+
+test('board and MCP keep the gap when a different control restores the same item',async()=>{
+ const {fieldTicket,fieldChecks}=await import('../src/shared/demos.mjs');
+ const env=makeEnv(),issue=env.issues.get('1');
+ issue.description=fieldTicket;
+ const {revision,sourceHash}=await env.review.load('1');
+ const wrong='From "2 products", click "Reset cart", then see "Camp Mug".';
+ await env.review.save('1',{revision,sourceHash,draft:{criteria:[...fieldChecks,wrong],assumptions:[],questions:[]}},'u1');
+ const requirement='Clearing the filter also restores Camp Mug.';
+ issue.description+=' '+requirement;
+ const row=(await env.dashboard.loadBoard('APP')).rows.find(r=>r.key===issue.key);
+ assert.equal(row.firstGap,requirement);
+ const {gaps}=await env.mcp.explain({issueKey:issue.key});
+ assert.equal(gaps.length,1);
+ assert.equal(gaps[0].requirement,requirement);
+ assert.deepEqual(gaps[0].proposedOutcome,{number:3,before:'2 products',control:'Clear filter',after:'Camp Mug'});
+});

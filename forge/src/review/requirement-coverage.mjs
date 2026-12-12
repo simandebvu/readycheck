@@ -1,4 +1,4 @@
-import {hasBehavior,impliedControl} from './behavior-intent.mjs';
+import {hasBehavior,impliedControl,relatedClick} from './behavior-intent.mjs';
 import {isFixtureNote} from './requirement-notes.mjs';
 // Pure, deterministic requirement splitting and obligation-level check mapping.
 // Splits multi-sentence ticket descriptions into individual behaviors AND checks whether
@@ -89,6 +89,14 @@ export function splitTicketRequirements(description){
 
 // ---- Conservative check-to-requirement matching & obligation extraction ----
 const ACTION_REQ=/\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|toggl(?:e|es|ed|ing)|filter(?:s|ed|ing)?|clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|remov(?:e|es|ed|ing)|delet(?:e|es|ed|ing)|add(?:s|ed|ing)?|submit(?:s|ted|ting)?|typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|search(?:es|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|switch(?:es|ed|ing)?|apply|applies|applied|applying)\b/i;
+// Strip quoted UI labels before interpreting polarity. "Never" is a duration
+// claim, which a single observation after a click cannot establish.
+const NEGATED_VISIBILITY=/\b(?:not|cannot|can't|doesn't|don't|shouldn't|mustn't|won't)\s+(?:show|display|reveal|appear|be\s+(?:shown|visible|displayed|revealed))\b/i;
+function unsupportedProhibition(text){
+ const prose=normQuotes(text).replace(/"[^"]*"/g,'""');
+ return /\bnever\b/i.test(prose)||(/\b(?:not|cannot|\w+n't)\s+(?:hide|remove|exclude|disappear)\b/i.test(prose))||
+  (NEGATED_VISIBILITY.test(prose)&&!/\b(?:not|cannot|\w+n't)\s+(?:(?:show|display|reveal)\s+""|(?:appear|be\s+(?:shown|visible|displayed|revealed))\b)/i.test(prose));
+}
 const HIDE_REQ=/\b(?:hid(?:e|es|den|ing)|remov(?:e|es|ed|ing)|disappear(?:s|ed|ing)?|no\s+longer|gone|absent|not\s+shown|not\s+visible|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|without)\b/i;
 const CLEAR_REQ=/\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|all\s+products|full\s+(?:catalogue|catalog|list)|back\s+to\s+(?:all|\d+))\b/i;
 const CONSOLE_ERR_REQ=/\b(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js|page|runtime)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\b/i;
@@ -157,7 +165,9 @@ export function extractObligations(reqText){
   if(CONTROL_BEFORE_QUOTE.test(before)||m[1]===impliedControl(text))continue;
   const after=text.slice(m.index+m[0].length,m.index+m[0].length+28);
   const isNegAfter=/^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
-  add(m[1],isNegAfter?'hide':'see');
+  const negVerb=/\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s*$/i.test(before);
+  const negState=/^\s*(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|revealed)\b/i.test(after);
+  add(m[1],isNegAfter||negVerb||negState?'hide':'see');
  }
 
  // 3. Comma/and lists after presentation verbs: "lists Trail Backpack, Camp Mug, and Rain Jacket, with ..."
@@ -248,9 +258,24 @@ function interactionFor(text){
  const value=fill?.[2]??input?.[1];
  return {control,value,from,ambiguous:controls.length>1||verbs.length>1||Boolean(verbs.length&&!control),field:Boolean(input||fill||/\bfill(?:ing|s)?\s+"/i.test(t))};
 }
+// For prose such as “Clearing the filter also restores Camp Mug”, bind
+// coverage to the same unique click the builder and MCP would reuse.
+// A shared result or a different reset/clear button is insufficient.
+function coverageInteraction(text,checks){
+ const target=interactionFor(text);
+ const sentence=normQuotes(text);
+ if(target.control||target.ambiguous)return target;
+ const prose=sentence.replace(/"[^"]*"/g,'""');
+ if(!/\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|opening|closing|submitting|saving|applying|sending)\b/i.test(prose))return target;
+ const action=relatedClick(sentence,checks.map(c=>c.parsed));
+ if(!action)return {...target,ambiguous:true};
+ const outcome=action.after.replace(/^all\s+(?=\d+\s+\w+$)/i,'');
+ return {...target,control:action.control,from:action.before,outcome};
+}
 function compatibleInteraction(p,target){
  if(target.ambiguous)return false;
  if(!target.control)return true;
+ if(target.outcome&&(p.kind!=='CLICK_THEN_SEE'||normKey(p.from)!==normKey(target.from)||normKey(p.see)!==normKey(target.outcome)))return false;
  if(normKey(target.field?p.fill:p.click)!==normKey(target.control))return false;
  return !target.value||normKey(p.value)===normKey(target.value);
 }
@@ -260,7 +285,8 @@ function checkMatchesRequirement(parsed,rawCheck,reqText){
  const rawPlain=unquotedNorm(rawCheck);
  if(reqPlain===rawPlain)return true;
  const isAction=hasBehavior(reqText)||ACTION_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g,''));
- const isHide=HIDE_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g,''));
+ const prose=normQuotes(reqText).replace(/"[^"]*"/g,'""');
+ const isHide=HIDE_REQ.test(prose)||NEGATED_VISIBILITY.test(prose);
  const isClear=CLEAR_REQ.test(reqPlain);
 
  if(parsed.kind==='SEE'){
@@ -274,9 +300,8 @@ function checkMatchesRequirement(parsed,rawCheck,reqText){
  if(parsed.kind==='CLICK_THEN_SEE'){
   const hasControl=mentions(reqPlain,parsed.click);
   const hasSee=mentions(reqPlain,parsed.see);
-  const controlIsClear=CLEAR_REQ.test(unquotedNorm(parsed.click));
-  if(isClear&&!controlIsClear&&!hasControl)return false;
-  if(controlIsClear&&isClear)return hasControl||hasSee||/\b(?:products?|items?|all|list|catalogue|catalog)\b/.test(reqPlain);
+  // A generic reset/restore verb is not evidence of a particular control.
+  if(isClear&&!hasControl)return false;
   if(hasControl&&hasSee)return true;
   if(hasControl&&isAction)return true;
   if(isAction&&!isClear&&hasSee)return true;
@@ -335,14 +360,15 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
   .map((c,i)=>({num:i+1,text:String(c??'').trim(),parsed:parseCheck(c)}))
   .filter(c=>c.text);
  const reqIsAction=hasBehavior(text)||ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g,''));
- const target=interactionFor(text);
- const related=inState(checks,text).filter(c=>compatibleInteraction(c.parsed,target)&&checkMatchesRequirement(c.parsed,c.text,text));
+ const target=coverageInteraction(text,checks);
+ if(unsupportedProhibition(text))target.ambiguous=true;
+ const related=inState(checks,text).filter(c=>compatibleInteraction(c.parsed,target)&&(target.outcome||checkMatchesRequirement(c.parsed,c.text,text)));
  const sameStart=related.filter(c=>!target.from||normKey(c.parsed.from)===normKey(target.from));
  const matchedObjs=sameStart.length?sameStart:related;
 
  const obligations=extractObligations(text).filter(o=>!(target.field&&o.kind==='see'&&[target.control,target.value].some(v=>v&&normKey(v)===normKey(o.label))));
  if(target.control&&!obligations.some(o=>o.kind!=='from')){
-  const outcome=/\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
+  const outcome=target.outcome??/\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
   if(outcome)obligations.push({kind:'see',label:outcome});
  }
  // When several outcomes share a click, point to the assertion that
@@ -425,8 +451,9 @@ export function suggestedMissingChecks(description,savedChecks=[],recordedNotCov
    if(!seenDirect.has(sentence.toLowerCase())){seenDirect.add(sentence.toLowerCase());direct.push({label:`URL contains ${urlMatch[1]}`,sentence,reqText:item.text,kind:'URL_CONTAINS'});}
    continue;
   }
+  if(unsupportedProhibition(item.text))continue;
   const obs=extractObligations(item.text);
-  const target=interactionFor(item.text);
+  const target=coverageInteraction(item.text,checks);
   const related=inState(checks,item.text).filter(c=>compatibleInteraction(c.parsed,target));
   const missingObs=obs.filter(ob=>!related.some(c=>checkCoversObligation(c.parsed,c.text,ob,reqIsAction)));
   if(!reqIsAction&&missingObs.length){

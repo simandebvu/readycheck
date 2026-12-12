@@ -576,6 +576,13 @@ test('pending MCP outcomes update draft coverage immediately without changing th
   assert.equal(await page.locator('#rc-unresolved').innerText(),'1 unresolved');
   await keep.check();
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
+  for(const [control,hasGap] of [['Reset cart',true],['Clear filter',false]]){
+   await page.getByRole('button',{name:'Edit check 4',exact:true}).click();
+   await page.getByRole('textbox',{name:'When I click'}).fill(control);
+   await page.getByRole('button',{name:'Apply edit'}).click();
+   assert.equal(await page.locator('#rc-unresolved').isVisible(),hasGap,control);
+   assert.equal(await page.locator('[data-criterion]').count(),hasGap?1:0,control);
+  }
   assert.ok(calls.every(n=>n==='review.load'));
  }finally{await browser.close();}
 });

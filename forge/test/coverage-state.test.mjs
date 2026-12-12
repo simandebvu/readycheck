@@ -24,3 +24,23 @@ test('two outcomes of Clear filter point to distinct checks',()=>{
   assert.deepEqual(mapping.matchedChecks.map(c=>c.num),[num]);
  }
 });
+
+test('a paraphrased action needs the right control, transition and exact outcome',()=>{
+ const req='Clearing the filter also restores Camp Mug.';
+ const count='From "2 products", click "Clear filter", then see "3 products".';
+ const base=[start[0],filter,count];
+ const wrong=clear.replace('Clear filter','Reset cart');
+ for(const candidate of [wrong,clear.replace('Clear filter','Clear cart'),clear.replace('2 products','Cart'),clear.replace('Camp Mug','Mug'),clear.replace('then see','then no longer see'),products[0]]){
+  const result=evaluateRequirement(req,[...base,candidate]);
+  assert.notEqual(result.status,'matched',candidate);
+  assert.deepEqual(result.matchedChecks,[],candidate);
+ }
+ assert.equal(evaluateRequirement(req,[wrong]).status,'unchecked');
+ assert.equal(evaluateRequirement('When I clear the filter, Camp Mug returns.',[...base,wrong]).status,'unchecked');
+ assert.equal(evaluateRequirement('After clearing the filter, the page shows Camp Mug.',[...base,wrong]).status,'unchecked');
+ assert.equal(evaluateRequirement(req,[...base,wrong,clear]).status,'unchecked');
+ assert.deepEqual(evaluateRequirement(req,[...base,clear]).matchedChecks,[{num:4,check:clear}]);
+ assert.equal(evaluateRequirement('Clearing the filter also restores “Camp Mug”.',[...base,wrong]).status,'unchecked');
+ assert.equal(evaluateRequirement('Resetting the cart also shows Camp Mug.',[wrong]).status,'matched');
+ assert.equal(evaluateRequirement('Resetting the cart also shows Camp Mug.',[clear]).status,'unchecked');
+});

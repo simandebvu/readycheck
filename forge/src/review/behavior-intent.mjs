@@ -16,7 +16,8 @@ export function relatedClick(text,actions){
  const outcome=/\b(?:also\s+)?(?:restores?|shows?|reveals?|displays?|brings? back)\s+"?([^".!?;]+?)"?[.!?]?$/i.exec(sentence);
  if(!outcome||/\b(?:again|twice|second time|then click|do not|never)\b/i.test(sentence))return null;
  const lead=sentence.slice(0,outcome.index).trim()
-  .replace(/^(?:after )?(?:click(?:ing)?|press(?:ing)?|select(?:ing)?)\s+(?:on )?/i,'')
+  .replace(/^after\s+/i,'')
+  .replace(/^(?:click(?:ing)?|press(?:ing)?|select(?:ing)?)\s+(?:on )?/i,'')
   .replace(/^(clear|open|send|apply)ing\s+/i,'$1 ')
   .replace(/^resetting\s+/i,'reset ').replace(/^submitting\s+/i,'submit ')
   .replace(/^saving\s+/i,'save ').replace(/^closing\s+/i,'close ')
