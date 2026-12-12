@@ -455,7 +455,10 @@ function render(){
  const allowanceLine=own?'':allowanceLineOf({judge,customer,allowance,execution}); // Runs on your own runner do not use the site's run allowance.
  // An offline runner does not block the button: a run waits up to 30 minutes for it. The warning sits under the button.
  const ownOffline=own?setupRows.find(r=>r.id==='own-runner'&&r.status==='offline'):null;
- const offlineHtml=ownOffline?`<p class="rc-hint" id="run-runner-offline"><strong>Runner owner</strong> · ${esc(ownOffline.detail)} ${esc(ownOffline.next)}</p>`:'';
+ const statusBlock=setupBlockers.find(r=>r.id==='status');
+ const readinessActions=ownOffline||statusBlock?`<div class="actions rc-recheck"><button type="button" id="refresh-readiness" ${busy?'disabled':''}>Recheck status and runner</button><span class="muted">Refresh only · No run used</span></div>`:'';
+ const ownerLabel=r=>r?.id==='status'?`<strong>Ticket owner · ${esc(s.issue.status)} → ${esc(s.readiness.qaStatus||'required status')}</strong><br>`:'';
+ const offlineHtml=ownOffline?`<p class="rc-hint" id="run-runner-offline"><strong>Runner owner</strong> · ${esc(ownOffline.detail)} ${esc(ownOffline.next)}<br>Use the existing configuration on the paired machine.</p>`:'';
  // Shown with 2 or fewer free runs left, or after a refusal for lack of runs. It opens a box here; it sends nothing.
  const more=customer||!judge?askForMore({allowance,own:Boolean(own),refused:runsRefused}):null;
  const moreHtml=more?`<p class="muted" id="more-runs">Need more runs? <button class="link" id="ask-more" aria-expanded="${askMoreOpen}">Ask for more</button></p>${askMoreOpen?`
@@ -865,9 +868,9 @@ function render(){
     ${judge?`<button class="${primary&&!customer?'primary':''}" id="request-judge-check" ${busy||!approved||!m?'disabled':''}>${customer?'Run on GitHub Actions instead':'Run browser check'+(again?' again':'')}</button>`:''}
     ${block?.kind==='connect'&&boardUrl()?`<button id="open-board" class="${primary?'primary':''}">Connect on the release board</button>`:''}
    </div>
-   ${block?`<p class="rc-reason" id="run-reason">${esc(block.text)}${block.next?' '+esc(block.next):''}</p>${block.kind==='setup'?setupBlockers.slice(1).map(r=>`<p class="rc-reason">${esc(r.detail)} ${esc(r.next||'')}</p>`).join(''):''}${block.kind==='used'&&allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}`
+   ${block?`<p class="rc-reason" id="run-reason">${block.kind==='setup'?ownerLabel(setupBlockers[0]):''}${esc(block.text)}${block.next?' '+esc(block.next):''}</p>${block.kind==='setup'?setupBlockers.slice(1).map(r=>`<p class="rc-reason">${ownerLabel(r)}${esc(r.detail)} ${esc(r.next||'')}</p>`).join(''):''}${block.kind==='used'&&allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}`
     :customerAttempted?'<p class="muted" id="run-allowance" role="status">A run may have been started from this page. Refresh to see it.</p>'
-    :allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}${offlineHtml}${moreHtml}`;
+    :allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}${offlineHtml}${readinessActions}${moreHtml}`;
  // The ticket names a preview the project does not test: say which site the browser opens.
  const mismatch=own?null:previewMismatch(ctx.previews,targetUrl);
  const mismatchHtml=mismatch?`<p class="rc-hint" id="rc-preview-mismatch">${esc(mismatch.text)}</p>`:'';
@@ -1030,7 +1033,7 @@ function render(){
     })()
     :shownEvidence(ev).length?`${ev.some(line=>typeof line==='string'&&line.includes('[hidden]'))?'<p class="muted">Some evidence was hidden for privacy. <button type="button" class="link" id="view-approved-checks">View approved checks</button> to compare the expected behavior.</p>':''}<ol class="rc-list">${shownEvidence(ev).map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol>`
     :'<p class="muted">No observations were saved for this run.</p>'}
-   ${currentRun.jobKind==='CUSTOMER'?`<details class="rc-fold"><summary>Run identity, target, allowance and full evidence</summary><p>Tested target: ${esc(currentRun.previewUrl??'Not recorded')}${moved?` · Current configured target: ${esc(targetUrl)}`:''}</p><p>Run ${esc(currentRun.slot)} · requested ${esc(when(currentRun.startedAt))} · ${currentRun.requestedBy?esc(currentRun.requestedBy===s.viewer?'you':currentRun.requestedBy):'Requester not recorded for this older run'} · ${own?'No hosted allowance used':`${currentRun.allowanceCost??1} hosted run reserved`}${currentRun.previousRun?` · Follows run ${esc(currentRun.previousRun)}`:''}</p><button data-run-evidence="${esc(currentRun.slot)}">Open full evidence for run ${esc(currentRun.slot)}</button></details>`:''}
+   ${currentRun.jobKind==='CUSTOMER'&&scope[0]!=='pass'?`<details class="rc-fold"><summary>Run identity, target, allowance and full evidence</summary><p>Tested target: ${esc(currentRun.previewUrl??'Not recorded')}${moved?` · Current configured target: ${esc(targetUrl)}`:''}</p><p>Run ${esc(currentRun.slot)} · requested ${esc(when(currentRun.startedAt))} · ${currentRun.requestedBy?esc(currentRun.requestedBy===s.viewer?'you':currentRun.requestedBy):'Requester not recorded for this older run'} · ${own?'No hosted allowance used':`${currentRun.allowanceCost??1} hosted run reserved`}${currentRun.previousRun?` · Follows run ${esc(currentRun.previousRun)}`:''}</p><button data-run-evidence="${esc(currentRun.slot)}">Open full evidence for run ${esc(currentRun.slot)}</button></details>`:''}
    ${coverageMapHtml()}
    ${technicalHtml(reason,ev,'rc-tech')}
    ${replayFrames(currentRun).length?replayHtml(currentRun,esc,m.criteria,firstFailure?failureTitle:'',browserSteps(currentRun.result).length):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
@@ -1123,7 +1126,7 @@ function render(){
   ${decisionSummaryHtml(true)}
   ${!editor&&s.status!=='STALE'&&!hasResult&&versions.some(c=>c.v===V)?planChanges(versions.find(c=>c.v===V)):''}
   ${body}
-  ${decisionSummaryHtml()}
+  ${scope?.[0]==='pass'||(!editor&&stale)?'':decisionSummaryHtml()}
 
   <div class="rc-more">
    ${olderRuns.length||execution.customerHistoryCursor?`<details class="rc-fold" id="earlier-runs">
@@ -1281,8 +1284,12 @@ function render(){
   }
  };
  on('cancel',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes?')){editing=false;dirty=false;ed=null;notice='';noticeIsError=false;render();}});
- const refresh=async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and refresh?'))load();};
- on('refresh',refresh);on('refresh-run',refresh);
+ const refresh=async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and refresh?'))return load();};
+ on('refresh',refresh);on('refresh-run',refresh);on('refresh-readiness',async()=>{
+  await refresh();
+  const target=document.getElementById('refresh-readiness')??document.getElementById('request-customer-check')??document.getElementById('rc-title');
+  target?.focus({preventScroll:true});target?.scrollIntoView({block:'center'});
+ });
  on('check-suggestions',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and check for suggestions?'))load(true);});
  // The clipboard can be blocked inside the Jira frame. Then the prompt is selected, ready to copy by hand.
  const selectPrompt=()=>{const el=document.getElementById('agent-prompt');if(el){el.focus();el.select();}return el;};

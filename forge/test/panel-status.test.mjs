@@ -111,7 +111,7 @@ test('the panel headline uses one readiness answer for a passed run',async()=>{
  assert.match(main,/const stopNow=approved&&!editor\?passBlocker\(\{expired,moved,sameBuildRepeat,repeatBuild:currentRun\?\.build\?buildOf\(currentRun\):'',setupBlockers,block,qaStatus:s\.readiness\?\.qaStatus,expiryHours\}\):null;/);
  assert.match(main,/else if\(verdict==='PASSED'&&stopNow\)head=\{pill:\[stopNow\.pill,'warn'\],title:stopNow\.title,sub:meta\};/);
  // A workflow block must not conceal a second runner problem.
- assert.match(main,/\$\{offlineHtml\}\$\{moreHtml\}/);
+ assert.match(main,/\$\{offlineHtml\}\$\{readinessActions\}\$\{moreHtml\}/);
  assert.doesNotMatch(main,/\$\{block\?'':offlineHtml\}/);
 });
 

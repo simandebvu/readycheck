@@ -411,7 +411,8 @@ test('run readiness, export and plan history distinguish approval from execution
    state.checksVersion=2;state.checksVersions=[1,1,2,2];state.revision=4;
    state.current.revision=4;state.current.mission={...state.current.mission,criteria:[...KAN2_CHECKS,'From "2 products", click "Clear filter", then see "Camp Mug".']};
    state.history.push({...state.current,type:'DRAFT_SAVED',revision:3},state.current);
-   await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+   const requests=[];
+   await page.exposeFunction('testInvoke',name=>{requests.push(name);return {ok:true,data:state}});
    await page.setContent('<main id="app"></main>');
    await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
    const title=await page.locator('#rc-title').innerText();
@@ -419,6 +420,15 @@ test('run readiness, export and plan history distinguish approval from execution
    assert.equal(await page.locator('#request-customer-check').isEnabled(),!blocked);
    if(offline)assert.match(await page.locator('#run-runner-offline').innerText(),/Start your runner/);
    if(blocked)assert.match(await page.locator('#run-reason').innerText(),/Move to Pending/);
+   assert.equal(await page.locator('#refresh-readiness').count(),offline||blocked?1:0);
+   if(offline||blocked){
+    if(blocked)assert.match(await page.locator('#run-reason').innerText(),/Ticket owner/);
+    state.readiness.rows=[];
+    await page.locator('#refresh-readiness').click();
+    await page.getByText('Approved — ready to run',{exact:true}).waitFor();
+    assert.deepEqual(requests,['review.load','review.load']);
+    assert.equal(await page.locator('#refresh-readiness').count(),0);
+   }
    assert.match(await page.locator('.rc-changes').first().innerText(),/Added.*Camp Mug/);
    await page.locator('#rc-history summary').click();
    assert.match(await page.locator('#rc-history').innerText(),/Previously approved · Superseded/);

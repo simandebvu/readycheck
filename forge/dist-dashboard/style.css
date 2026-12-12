@@ -1276,3 +1276,15 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .rc-missing { margin: 8px 0; padding-left: 12px; border-left: 2px solid currentColor; }
 .rc-missing strong { font-size: 13px; }
 .rc-missing .rc-plain { margin: 3px 0; }
+
+/* Keep dismissal within reach while the evidence body scrolls. */
+dialog.rc-evidence-viewer { position: absolute; margin: 0 auto; bottom: auto; width: min(760px, 96vw); max-width: 96vw; max-height: min(540px, 82vh); box-sizing: border-box; padding: 0 16px 14px; overflow-wrap: anywhere; scroll-padding-top: 68px; }
+.rc-evidence-viewer .rc-dialog-head { position: sticky; top: 0; margin: 0 -16px 10px; padding: 10px 16px; align-items: center; }
+.rc-evidence-viewer .rc-dialog-head button { flex-shrink: 0; }
+.rc-evidence-viewer p { margin: 6px 0; }
+.rc-evidence-viewer figure { margin: 8px 0; }
+.rc-evidence-viewer figure[hidden] { display: none; }
+.rc-evidence-viewer img { max-height: 310px; object-fit: contain; }
+.rc-frame-nav { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.rc-recheck { margin-top: 10px; }
+@media(max-width:420px){.rc-evidence-viewer .rc-dialog-head h2 { font-size: 15px; } .rc-frame-nav { font-size: 12px; gap: 4px; } .rc-frame-nav button { padding: 4px 8px; }}

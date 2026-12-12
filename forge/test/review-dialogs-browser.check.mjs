@@ -6,14 +6,24 @@ const code=(await build({stdin:{contents:`import {openEvidenceDialog,openWorkflo
 test('historical evidence displays retained images, escapes observations, exports, and closes with Escape',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  const page=await browser.newPage();await page.setContent('<button id="open">Open history</button>');await page.addScriptTag({type:'module',content:code});
+  const page=await browser.newPage({viewport:{width:390,height:610}});await page.setContent('<button id="open">Open history</button>');await page.addScriptTag({type:'module',content:code});
+  const {readFile}=await import('node:fs/promises');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
   await page.locator('#open').focus();await page.evaluate(()=>{
    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   window.openRun({slot:1,startedAt:'2026-12-11',requestedBy:'reviewer',allowanceCost:1,result:{verdict:'PASSED',evidence:['<img src=x onerror="window.injected=true">']},frames:[{mime:'image/jpeg',data:'QUJD',action:'click',label:'Save',viewport:{width:800,height:600}}],screenshot:{mime:'image/jpeg',data:'QUJD'}},esc,String);
+   window.openRun({slot:1,startedAt:'2026-12-11',requestedBy:'reviewer',allowanceCost:1,result:{verdict:'PASSED',evidence:[...Array(18).fill('Browser evidence line'),'<img src=x onerror="window.injected=true">']},frames:[{mime:'image/jpeg',data:'QUJD',action:'click',label:'Save',viewport:{width:800,height:600}}],screenshot:{mime:'image/jpeg',data:'QUJD'}},esc,String);
   });
   assert.equal(await page.getByRole('dialog').locator('img').count(),2);
   assert.equal(await page.evaluate(()=>window.injected),undefined);
   assert.match(await page.getByRole('dialog').innerText(),/Before clicking “Save”/);
+  const dialog=page.getByRole('dialog');
+  assert.equal(await dialog.locator('figure:visible').count(),1);
+  await dialog.getByRole('button',{name:'Next'}).click();
+  assert.match(await dialog.innerText(),/After all actions/);
+  await dialog.getByRole('button',{name:'Previous'}).click();
+  await dialog.evaluate(d=>{d.scrollTop=d.scrollHeight});
+  assert.ok(await dialog.evaluate(d=>d.scrollTop>0&&d.scrollWidth<=d.clientWidth));
+  assert.ok(await dialog.getByRole('button',{name:'Close evidence'}).evaluate(b=>b.getBoundingClientRect().top>=b.closest('dialog').getBoundingClientRect().top&&b.getBoundingClientRect().bottom<innerHeight));
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'Download evidence JSON'}).click();assert.equal((await download).suggestedFilename(),'readycheck-run-1.json');
   await page.getByRole('dialog').press('Escape');await page.getByRole('dialog').waitFor({state:'detached'});assert.equal(await page.evaluate(()=>document.activeElement.id),'open');
  }finally{await browser.close();}

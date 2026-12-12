@@ -39,12 +39,42 @@ export function confirmDraft(message,action='Discard draft'){
 
 export function openEvidenceDialog(run,esc,when,context=''){
  const dialog=dialogShell(`Evidence for run ${run.slot}`);
+ const trigger=document.activeElement;
+ dialog.classList.add('rc-evidence-viewer');
  const content=document.createElement('div'),frames=replayFrames(run);
- content.innerHTML=`${context?`<p class="rc-warnbox">${esc(context)}</p>`: ''}<p>Requested ${esc(when(run.startedAt))} · ${esc(run.requestedBy??'Requester not recorded')} · ${run.location==='OWN_RUNNER'?'No hosted allowance used':`${run.allowanceCost??1} hosted run reserved`}</p>
-  <p>Tested target: ${esc(run.previewUrl??'Not recorded')}</p><p>Result: <strong>${esc(run.result?.verdict??run.status)}</strong> · Tested app build ${esc(run.build??'not recorded')}${run.previousRun?` · Follows run ${esc(run.previousRun)}`:''}</p>
-  <p>${esc(resultSummary(run.result?.reason??''))}</p>
-  <ul>${(run.result?.evidence??[]).map(line=>`<li>${esc(readableEvidence(line))}</li>`).join('')}</ul>
-  ${frames.length?'<p>Images show the page before each action and the final outcome.</p>'+frames.map(f=>`<figure><figcaption>${esc(f.caption)}</figcaption><img loading="eager" src="${f.src}" alt="${esc(f.caption)}"></figure>`).join(''):run.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(run.screenshot.data??'')?`<figure><figcaption>Final page</figcaption><img src="data:image/jpeg;base64,${run.screenshot.data}" alt="Final page"></figure>`:'<p>No replay images were recorded for this run. Signed-in and own-runner checks return text or verdicts only.</p>'}`;
+ const result=run.result??{},build=String(run.build??'');
+ content.innerHTML=`${context?`<p class="rc-warnbox">${esc(context)}</p>`:''}
+  <p><strong>${esc(result.verdict??run.status)}</strong> · Build ${esc(build.slice(0,10)||'not recorded')} · ${esc(when(run.startedAt))}</p>
+  <p>${esc(resultSummary(result.reason??''))}</p>`;
+ if(frames.length){
+  const gallery=document.createElement('div');
+  gallery.className='rc-evidence-frames';
+  gallery.innerHTML=`<div class="rc-frame-nav">
+    ${frames.length>1?'<button type="button">Previous</button>':''}
+    <strong role="status"></strong>
+    ${frames.length>1?'<button type="button">Next</button>':''}
+   </div>`+frames.map((f,i)=>`<figure ${i?'hidden':''}><figcaption>${esc(f.caption)}</figcaption><img loading="eager" src="${f.src}" alt="${esc(f.caption)}"></figure>`).join('');
+  const figures=[...gallery.querySelectorAll('figure')],buttons=gallery.querySelectorAll('button');
+  let index=0;
+  const show=i=>{
+   index=Math.max(0,Math.min(i,frames.length-1));
+   figures.forEach((f,n)=>{f.hidden=n!==index});
+   gallery.querySelector('strong').textContent='Frame '+(index+1)+' of '+frames.length;
+   if(buttons.length){
+    buttons[0].disabled=index===0;buttons[1].disabled=index===frames.length-1;
+   }
+  };
+  if(buttons.length){
+   buttons[0].onclick=()=>show(index-1);
+   buttons[1].onclick=()=>show(index+1);
+  }
+  show(0);content.append(gallery);
+ }else if(run.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(run.screenshot.data??'')){
+  content.insertAdjacentHTML('beforeend',`<figure><figcaption>Final page</figcaption><img src="data:image/jpeg;base64,${run.screenshot.data}" alt="Final page"></figure>`);
+ }else content.insertAdjacentHTML('beforeend','<p>No replay images were recorded for this run. Signed-in and own-runner checks return text or verdicts only.</p>');
+ content.insertAdjacentHTML('beforeend',`<ul>${(result.evidence??[]).map(line=>`<li>${esc(readableEvidence(line))}</li>`).join('')}</ul>
+  <p class="muted">Requested by ${esc(run.requestedBy??'unknown reviewer')} · ${run.location==='OWN_RUNNER'?'No hosted allowance used':`${run.allowanceCost??1} hosted run reserved`}</p>
+  <p class="muted">Tested target · ${esc(run.previewUrl??'Not recorded')}<br>Build · ${esc(build||'Not recorded')}${run.previousRun?` · Follows run ${esc(run.previousRun)}`:''}</p>`);
  const actions=document.createElement('div');actions.className='actions';
  const download=document.createElement('button');download.textContent='Download evidence JSON';
  download.onclick=()=>{
@@ -54,7 +84,12 @@ export function openEvidenceDialog(run,esc,when,context=''){
   const link=document.createElement('a');link.href=url;link.download=`readycheck-run-${run.slot}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  const close=document.createElement('button');close.textContent='Close evidence';close.onclick=()=>dialog.close();
- actions.append(download,close);dialog.append(actions,content);dialog.showModal();close.focus();
+ const head=dialog.querySelector('.rc-dialog-head');
+ head.querySelector('button').replaceWith(close);
+ actions.append(download);dialog.append(content,actions);
+ dialog.style.top=Math.max(12,Math.min((trigger?.getBoundingClientRect().top??12)+window.scrollY-60,document.documentElement.scrollHeight-550))+'px';
+ dialog.showModal();close.focus({preventScroll:true});dialog.scrollTop=0;
+ if(dialog.matches(':modal'))dialog.scrollIntoView({block:'center'});
 }
 
 export function openWorkflowExample(returnLabel='Back to project'){

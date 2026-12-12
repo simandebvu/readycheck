@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.51.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.51.1 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
@@ -37,7 +37,7 @@ From "3 products", click "Available only", then no longer see "Camp Mug".
 From "2 products", click "Clear filter", then see "3 products".
 ```
 
-Save, review all four checks, confirm coverage if accurate, approve and start the browser. Match the tested build to the release candidate. Select **View full evidence** for the recorded checks or **View replay** for the screenshots. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
+Save, review all four checks, confirm coverage if accurate, approve and start the browser. Match the tested build to the release candidate. Select **View full evidence** and use **Next** to compare frames, or select **View replay** for the screenshots. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
 
 ## Change the requirement without spending another run
 
