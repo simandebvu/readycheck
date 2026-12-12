@@ -316,6 +316,19 @@ function checkMatchesRequirement(parsed,rawCheck,reqText){
  return false;
 }
 
+// Page assertions describe the initial state. A later action may restore the
+// same text, but it cannot establish that the page started with it.
+export function isInitialRequirement(text){
+ const prose=normQuotes(text).replace(/"[^"]*"/g,'');
+ return !hasBehavior(text)&&!ACTION_REQ.test(prose)&&!interactionFor(text).control
+  &&!CONSOLE_ERR_REQ.test(prose)&&!FAILED_REQ_REQ.test(prose)&&!URL_PATH_REQ.test(text);
+}
+function inState(checks,text){
+ if(!isInitialRequirement(text))return checks;
+ const first=checks.findIndex(({parsed:p})=>p.click||p.fill);
+ return first<0?checks:checks.slice(0,first);
+}
+
 // Evaluate one requirement sentence against a live list of checks (used both for saved checks and live editor drafts).
 export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=false}={}){
  const checks=(Array.isArray(savedChecks)?savedChecks:[])
@@ -323,7 +336,7 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
   .filter(c=>c.text);
  const reqIsAction=hasBehavior(text)||ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g,''));
  const target=interactionFor(text);
- const related=checks.filter(c=>compatibleInteraction(c.parsed,target)&&checkMatchesRequirement(c.parsed,c.text,text));
+ const related=inState(checks,text).filter(c=>compatibleInteraction(c.parsed,target)&&checkMatchesRequirement(c.parsed,c.text,text));
  const sameStart=related.filter(c=>!target.from||normKey(c.parsed.from)===normKey(target.from));
  const matchedObjs=sameStart.length?sameStart:related;
  const matchedChecks=matchedObjs.map(({num,text:check})=>({num,check}));
@@ -410,7 +423,7 @@ export function suggestedMissingChecks(description,savedChecks=[],recordedNotCov
   }
   const obs=extractObligations(item.text);
   const target=interactionFor(item.text);
-  const related=checks.filter(c=>compatibleInteraction(c.parsed,target));
+  const related=inState(checks,item.text).filter(c=>compatibleInteraction(c.parsed,target));
   const missingObs=obs.filter(ob=>!related.some(c=>checkCoversObligation(c.parsed,c.text,ob,reqIsAction)));
   if(!reqIsAction&&missingObs.length){
    for(const ob of missingObs){

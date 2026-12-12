@@ -76,12 +76,12 @@ test('suite export defaults to current filters and allows an explicit approved-o
   await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
   await page.locator('#board-search').fill('APP-2');await page.locator('#copy-release-suite').click();
   assert.equal(await page.locator('#export-scope').inputValue(),'APPROVED');
-  assert.equal(await page.locator('#download-export').isDisabled(),true);
-  assert.doesNotMatch(await page.locator('#export-code').inputValue(),/test\(/);
-  await page.locator('#export-scope').selectOption('VISIBLE');
+  assert.equal(await page.locator('#download-export').count(),0);
+  assert.equal(await page.locator('#export-code').count(),0);
+  await page.getByRole('button',{name:'Inspect 1 saved plan'}).click();
   assert.equal(await page.locator('#download-export').isEnabled(),true);
   assert.match(await page.locator('#export-code').inputValue(),/APP-2/);assert.doesNotMatch(await page.locator('#export-code').inputValue(),/APP-1:/);
-  await page.locator('#export-scope').selectOption('APPROVED');assert.doesNotMatch(await page.locator('#export-code').inputValue(),/test\(/);
+  await page.locator('#export-scope').selectOption('APPROVED');assert.equal(await page.locator('#export-code').count(),0);
   await page.locator('#export-scope').selectOption('ALL');const all=await page.locator('#export-code').inputValue();
   assert.match(all,/APP-1:/);assert.match(all,/APP-2:/);assert.match(all,/Approval: expired/);assert.doesNotMatch(all,/APP-3:/);
  }finally{await browser.close();}

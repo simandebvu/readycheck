@@ -30,6 +30,10 @@ test('workflow demonstration shows real paired evidence and remains usable on na
   const titleBox=await heading.boundingBox(),dialogBox=await dialog.boundingBox();assert.ok(titleBox.y>=dialogBox.y&&titleBox.y+titleBox.height<dialogBox.y+dialogBox.height,'title visible on opening');
   const closeX=dialog.getByRole('button',{name:'Close dialog'});
   const closeBox=await closeX.boundingBox();assert.ok(closeBox&&closeBox.y>=dialogBox.y&&closeBox.y+closeBox.height<=dialogBox.y+dialogBox.height,'top-right close button visible on opening');
+  assert.match(await dialog.innerText(),/Hiking Flask/);
+  await dialog.getByText('Compare the same four checks on both builds').click();
+  assert.match(await dialog.innerText(),/3 of 4 passed/);
+  await dialog.getByText(/Another example · A signed-in support desk/).click();
   const before=page.getByRole('region',{name:'Before repair'}),after=page.getByRole('region',{name:'After repair'});
   assert.match(await before.innerText(),/5 of 6 checks passed/);assert.match(await after.innerText(),/6 of 6 checks passed/);
   const a=await before.boundingBox(),b=await after.boundingBox();assert.ok(Math.abs(a.y-b.y)<2&&b.x>a.x,'paired evidence is side by side');

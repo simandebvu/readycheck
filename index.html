@@ -3198,8 +3198,8 @@ button { font-family: inherit; cursor: pointer; }
         <span class="pulse-dot" aria-hidden="true"></span>
         Built on Atlassian Forge · Codegeist 2026 · 6 free hosted runs per site
       </div>
-      <h1>Check every Jira ticket in a <span class="gradient-text">real browser</span>, after a person approves it.</h1>
-      <p class="hero-sub">ReadyCheck turns your ticket's acceptance criteria into exact, human-approved browser checks—runs them against the ticket's preview site, and saves pass/fail proof, click-by-click visual replay, and a live trust chain directly on the Jira ticket.</p>
+      <h1>Yesterday’s test passed. <span class="gradient-text">The Jira ticket changed.</span> Can you still trust it?</h1>
+      <p class="hero-sub">ReadyCheck flags outdated approvals, shows what the browser actually tested and helps your team check what changed before shipping.</p>
       <div class="hero-cta-row">
         <a class="btn btn-primary" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">
           Install in Jira
@@ -3233,13 +3233,13 @@ button { font-family: inherit; cursor: pointer; }
       <div class="cinema-topbar">
         <div class="cinema-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="cinema-title-bar">
-          <span class="live-chip"><span class="pulse-dot" style="width:6px;height:6px"></span> Live walkthrough</span>
-          <span>Jira Ticket ⇄ Hosted Playwright Browser</span>
+          <span class="live-chip"><span class="pulse-dot" style="width:6px;height:6px"></span> Illustrated walkthrough</span>
+          <span>Jira · Local Chromium example</span>
         </div>
         <div class="cinema-controls">
           <div class="scenario-switch" role="group" aria-label="Demo scenario">
-            <button class="scenario-btn active" id="scenarioPassBtn" type="button"><span class="scenario-dot"></span>Happy path</button>
-            <button class="scenario-btn bug-mode" id="scenarioBugBtn" type="button"><span class="scenario-dot"></span>Bug caught</button>
+            <button class="scenario-btn active" id="scenarioPassBtn" type="button"><span class="scenario-dot"></span>Repaired</button>
+            <button class="scenario-btn bug-mode" id="scenarioBugBtn" type="button"><span class="scenario-dot"></span>Broken</button>
           </div>
           <button class="cinema-ctrl-btn" id="cinemaToggleBtn" type="button">Pause</button>
           <button class="cinema-ctrl-btn" id="cinemaReplayBtn" type="button">Replay</button>
@@ -3262,34 +3262,26 @@ button { font-family: inherit; cursor: pointer; }
             <span class="jira-key"><span class="jira-key-badge">✓</span> SHOP-142</span>
             <span class="jira-status-pill" id="jiraStatusPill">In QA</span>
           </div>
-          <h3 class="jira-ticket-title">Filter demo shop catalogue by availability</h3>
+          <h3 class="jira-ticket-title">Restore the catalogue after filtering</h3>
           <div class="jira-desc" id="jiraDesc">
-            Show only available products when a visitor clicks "Available only".
-            <span class="jira-desc-diff"> Also display a "Sold out" filter badge.</span>
+            Clear filter must bring back three products.
+            <span class="jira-desc-diff"> Camp Mug must return.</span>
           </div>
 
           <div class="rc-panel" id="rcPanel">
             <div class="rc-panel-head">
               <span class="rc-panel-brand">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#1D5FD1"/><path d="M6.5 12.4l3.6 3.7 7.4-7.8" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                ReadyCheck · rev v3
+                ReadyCheck · <span id="planVersion">v1</span>
               </span>
               <span class="rc-badge draft" id="rcBadge">Draft · 3 checks</span>
             </div>
 
             <div class="check-list">
-              <div class="check-row" id="chk1">
-                <span class="check-icon">✓</span>
-                <span>See "Pack for your next adventure."</span>
-              </div>
-              <div class="check-row" id="chk2">
-                <span class="check-icon">✓</span>
-                <span>See "3 products"</span>
-              </div>
-              <div class="check-row" id="chk3">
-                <span class="check-icon">✓</span>
-                <span>From "3 products", click "Available only", then see "2 products".</span>
-              </div>
+              <div class="check-row" id="chk1"><span class="check-icon">✓</span><span>Initial page · 3 products</span></div>
+              <div class="check-row" id="chk2"><span class="check-icon">✓</span><span>Available only → 2 products</span></div>
+              <div class="check-row" id="chk3"><span class="check-icon">✓</span><span>Clear filter → 3 products</span></div>
+              <div class="check-row" id="chk4"><span class="check-icon">✓</span><span>Same click → Camp Mug returns</span></div>
             </div>
 
             <div class="evidence-drawer" id="evidenceDrawer">
@@ -3327,7 +3319,7 @@ button { font-family: inherit; cursor: pointer; }
           <div class="browser-chrome">
             <div class="browser-url">
               <span class="lock">🔒</span>
-              <span>field-supply-demo.vercel.app</span>
+              <span>Field Supply · Synthetic build</span>
             </div>
             <span class="browser-status-chip" id="browserChip">Idle</span>
           </div>
@@ -3346,7 +3338,7 @@ button { font-family: inherit; cursor: pointer; }
 
             <div class="shop-controls-row">
               <div class="shop-filters">
-                <span class="shop-filter-btn active" id="btnAll">All products</span>
+                <span class="shop-filter-btn active" id="btnAll">Clear filter</span>
                 <span class="shop-filter-btn" id="btnAvail">Available only</span>
               </div>
               <span class="shop-count" id="shopCount">3 products</span>
@@ -3380,11 +3372,11 @@ button { font-family: inherit; cursor: pointer; }
 
       <div class="cinema-footer">
         <div class="stage-pills" role="tablist" aria-label="Walkthrough stages">
-          <button class="stage-pill active" data-stage="0" type="button">1. Write checks</button>
-          <button class="stage-pill" data-stage="1" type="button">2. Approve in Jira</button>
-          <button class="stage-pill" data-stage="2" type="button">3. Run in browser</button>
-          <button class="stage-pill" data-stage="3" type="button">4. Proof on ticket</button>
-          <button class="stage-pill stale-pill" data-stage="4" type="button">5. Drift detected</button>
+          <button class="stage-pill active" data-stage="0" type="button">1. Passing count</button>
+          <button class="stage-pill" data-stage="1" type="button">2. Ticket changed</button>
+          <button class="stage-pill" data-stage="2" type="button">3. Review gap</button>
+          <button class="stage-pill" data-stage="3" type="button">4. Broken build</button>
+          <button class="stage-pill stale-pill" data-stage="4" type="button">5. Repair verified</button>
         </div>
         <div class="stage-caption" id="stageCaption">Click any step to inspect how ReadyCheck ties proof to exact Jira revisions.</div>
       </div>
@@ -3622,14 +3614,14 @@ From "3 products", click "Available only", then see "2 products".</pre>
       <article class="bento-card span-5 spotlight-card reveal">
         <div class="bento-kicker">Requirement drift guard</div>
         <h3>Out-of-date detection</h3>
-        <p>If a ticket's description changes after approval, an update trigger flags it immediately—cancelling the old clearance. Approvals also expire after 24 hours and are rechecked before every run.</p>
+        <p>If a ticket's description changes after approval, ReadyCheck flags the previous approval as out of date. Refresh an open panel to see the change. Approval expires after 24 hours by default.</p>
         <div class="bento-visual drift-demo">
           <div class="drift-header">
             <span style="font-family:var(--font-mono);font-size:0.74rem;font-weight:700;color:var(--ink-muted)">SHOP-142 · Description</span>
             <button class="drift-toggle" id="driftToggleBtn" type="button">Simulate ticket edit</button>
           </div>
           <div class="drift-ticket-box" id="driftTicketBox">
-            Filter catalogue to available items only when clicked.
+            Clear filter restores three products.
           </div>
           <div class="drift-banner" id="driftBanner">
             <span id="driftBannerText">✓ Approved · rev v3 (valid 24h)</span>
@@ -4063,7 +4055,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
   const bridgeNode = document.getElementById('bridgeNode');
   const bridgePacket = document.getElementById('bridgePacket');
   const browserChip = document.getElementById('browserChip');
-  const shopHeadline = document.getElementById('shopHeadline');
+
   const btnAll = document.getElementById('btnAll');
   const btnAvail = document.getElementById('btnAvail');
   const shopCount = document.getElementById('shopCount');
@@ -4079,7 +4071,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
 
   let currentStage = 0;
   let playing = true;
-  let bugMode = false;
+
   let timers = [];
 
   function clearTimers() {
@@ -4114,264 +4106,65 @@ From "3 products", click "Available only", then see "2 products".</pre>
     cursor.classList.add('clicking');
   }
 
-  function resetVisuals() {
-    jiraDesc.classList.remove('edited');
-    rcPanel.className = 'rc-panel';
-    rcBadge.className = 'rc-badge draft';
-    [chk1, chk2, chk3].forEach(c => {
-      c.className = 'check-row';
-      c.querySelector('.check-icon').textContent = '✓';
-    });
-    fakeCheckbox.classList.remove('checked');
-    approvalText.textContent = 'I have read these 3 checks';
-    rcActionBtn.className = 'rc-mini-btn';
-    rcActionBtn.textContent = 'Approve 3 checks';
-    evidenceDrawer.classList.remove('open');
-    bridgeNode.className = 'bridge-node';
-    bridgePacket.className = 'bridge-packet';
-    browserChip.className = 'browser-status-chip';
-    browserChip.textContent = 'Idle';
-    shopViewport.classList.remove('scanning');
-    shopHeadline.classList.remove('scanned');
-    btnAll.classList.add('active');
-    btnAvail.classList.remove('active', 'targeted');
-    shopCount.classList.remove('scanned', 'scanned-fail');
-    shopCount.textContent = '3 products';
-    soldOutCard.classList.remove('filtered-out');
-    evidenceText.innerHTML = '<strong>What the browser did:</strong> clicked <code>Available only</code> → saw <code>2 products</code> · Screenshot saved';
-    obsText.textContent = 'Waiting for human approval in Jira...';
-    obsPill.textContent = 'STANDBY';
-    obsPill.style.color = '#94a3b8';
-    cursor.classList.remove('visible', 'clicking');
-  }
-
-  const stageDurations = [2400, 3100, 4400, 3200, 3800];
-
-  function setPill(idx) {
-    stagePills.forEach((p, i) => {
-      p.classList.remove('active');
-      void p.offsetWidth;
-      if (i === idx) {
-        p.style.setProperty('--stage-ms', stageDurations[idx] + 'ms');
-        p.classList.add('active');
-      }
-    });
-  }
-
+  const chk4 = document.getElementById('chk4');
+  const checks = [chk1, chk2, chk3, chk4];
+  const captions = [
+    'Three checks passed. Look at the middle product. A flask replaced the mug.',
+    'The reviewer updates the Jira ticket. After refresh, the earlier approval is out of date.',
+    'The reviewer adds an assertion to the same click and approves version 2. Approval alone starts no run.',
+    'The reviewer runs version 2 locally. Three products returned, but Camp Mug is missing.',
+    'The same four checks pass on the repaired build. The team decides what ships.'
+  ];
   function runStage(idx) {
     clearTimers();
     currentStage = idx;
-    setPill(idx);
-    resetVisuals();
-
-    if (idx === 0) {
-      // Stage 1: Write checks (with immediate animated cursor motion)
-      rcBadge.textContent = 'Draft · 3 checks';
-      stageCaption.textContent = 'Step 1: Write exact observable checks inside the Jira ticket panel.';
-      later(() => {
-        chk1.classList.add('visible');
-        moveCursorTo(chk1, 'Authoring checks', false);
-      }, 120);
-      later(() => {
-        chk2.classList.add('visible');
-        moveCursorTo(chk2, 'Authoring checks', false);
-      }, 650);
-      later(() => {
-        chk3.classList.add('visible');
-        moveCursorTo(chk3, 'Authoring checks', false);
-      }, 1200);
-      if (playing) later(() => runStage(1), stageDurations[0]);
-    } else if (idx === 1) {
-      // Stage 2: Human Approval
-      [chk1, chk2, chk3].forEach(c => c.classList.add('visible'));
-      rcBadge.textContent = 'Needs approval';
-      stageCaption.textContent = 'Step 2: A person reads every check, ticks the box, and approves rev v3.';
-      later(() => moveCursorTo(fakeCheckbox, 'Reviewer', false), 150);
-      later(() => {
-        triggerClick();
-        fakeCheckbox.classList.add('checked');
-      }, 820);
-      later(() => moveCursorTo(rcActionBtn, 'Reviewer', false), 1250);
-      later(() => {
-        triggerClick();
-        rcBadge.className = 'rc-badge approved';
-        rcBadge.textContent = 'Approved · rev v3';
-        approvalText.textContent = 'Approved by Reviewer · valid 24h';
-        rcActionBtn.textContent = 'Run browser check';
-        obsText.textContent = 'Approval locked for rev v3. Ready to run.';
-        obsPill.textContent = 'APPROVED';
-        obsPill.style.color = '#7dd3fc';
-      }, 1900);
-      if (playing) later(() => runStage(2), stageDurations[1]);
-    } else if (idx === 2) {
-      // Stage 3: Run in Browser
-      [chk1, chk2, chk3].forEach(c => c.classList.add('visible'));
-      fakeCheckbox.classList.add('checked');
-      approvalText.textContent = 'Approved by Reviewer · rev v3';
-      rcBadge.className = 'rc-badge running';
-      rcBadge.textContent = 'Running in browser…';
-      rcActionBtn.textContent = 'Running…';
-      bridgeNode.classList.add('active');
-      bridgePacket.classList.add('fly-right');
-      browserChip.className = 'browser-status-chip live';
-      browserChip.textContent = 'Playwright active';
-      shopViewport.classList.add('scanning');
-      stageCaption.textContent = 'Step 3: Hosted Playwright opens the preview, clicks controls, and verifies each check.';
-
-      // Check 1
-      chk1.classList.add('checking');
-      obsText.textContent = 'obs[0] Scanning "Pack for your next adventure."';
-      obsPill.textContent = 'CHECK 1/3';
-      obsPill.style.color = '#7dd3fc';
-      later(() => moveCursorTo(shopHeadline, 'ReadyCheck Browser', true), 180);
-      later(() => {
-        shopHeadline.classList.add('scanned');
-        chk1.classList.remove('checking');
-        chk1.classList.add('passed');
-        chk2.classList.add('checking');
-        obsText.textContent = 'obs[0] Verified "3 products" visible';
-        obsPill.textContent = 'CHECK 2/3';
-      }, 1050);
-
-      // Check 2
-      later(() => {
-        shopHeadline.classList.remove('scanned');
-        moveCursorTo(shopCount, 'ReadyCheck Browser', true);
-      }, 1200);
-      later(() => {
-        shopCount.classList.add('scanned');
-        chk2.classList.remove('checking');
-        chk2.classList.add('passed');
-        chk3.classList.add('checking');
-        obsText.textContent = 'action[c1] Clicking "Available only"…';
-        obsPill.textContent = 'CHECK 3/3';
-      }, 2000);
-
-      // Check 3: Click Available only!
-      later(() => {
-        shopCount.classList.remove('scanned');
-        btnAvail.classList.add('targeted');
-        moveCursorTo(btnAvail, 'ReadyCheck Browser', true);
-      }, 2200);
-      later(() => {
-        triggerClick();
-        btnAll.classList.remove('active');
-        btnAvail.classList.remove('targeted');
-        btnAvail.classList.add('active');
-        shopViewport.classList.remove('scanning');
-        chk3.classList.remove('checking');
-
-        if (bugMode) {
-          // Regression caught: broken filter does NOT hide Camp Mug!
-          shopCount.textContent = '3 products';
-          shopCount.classList.add('scanned-fail');
-          obsText.textContent = 'FAILED: Expected "2 products", observed "3 products"';
-          obsPill.textContent = '1 FAILED';
-          obsPill.style.color = '#f87171';
-          chk3.classList.add('failed');
-          chk3.querySelector('.check-icon').textContent = '✕';
-          bridgePacket.className = 'bridge-packet fly-fail';
-        } else {
-          soldOutCard.classList.add('filtered-out');
-          shopCount.textContent = '2 products';
-          shopCount.classList.add('scanned');
-          obsText.textContent = 'obs[1] Observed "2 products" after click';
-          obsPill.textContent = '3/3 PASSED';
-          obsPill.style.color = '#34d399';
-          chk3.classList.add('passed');
-          bridgePacket.className = 'bridge-packet fly-left';
-        }
-      }, 3050);
-
-      if (playing) later(() => runStage(3), stageDurations[2]);
-    } else if (idx === 3) {
-      // Stage 4: Result on Ticket
-      fakeCheckbox.classList.add('checked');
-      evidenceDrawer.classList.add('open');
-      btnAll.classList.remove('active');
-      btnAvail.classList.add('active');
-
-      if (bugMode) {
-        chk1.classList.add('visible', 'passed');
-        chk2.classList.add('visible', 'passed');
-        chk3.classList.add('visible', 'failed');
-        chk3.querySelector('.check-icon').textContent = '✕';
-        approvalText.textContent = 'Bug caught on rev v3';
-        rcPanel.classList.add('state-failed');
-        rcBadge.className = 'rc-badge failed';
-        rcBadge.textContent = '1 of 3 checks failed';
-        rcActionBtn.className = 'rc-mini-btn fail';
-        rcActionBtn.textContent = 'Failed · rev v3';
-        evidenceText.innerHTML = '<strong>Bug caught:</strong> clicked <code>Available only</code> → still saw <code>3 products</code> (expected <code>2 products</code>) · Screenshot saved';
-        bridgeNode.classList.add('failed');
-        browserChip.className = 'browser-status-chip failed';
-        browserChip.textContent = 'Failure screenshot';
-        shopCount.textContent = '3 products';
-        shopCount.classList.add('scanned-fail');
-        obsText.textContent = 'Failure proof & screenshot saved on SHOP-142 before release';
-        obsPill.textContent = 'FAILED';
-        obsPill.style.color = '#f87171';
-        stageCaption.textContent = 'Step 4 (Bug caught): ReadyCheck flags the broken filter with exact observed text and screenshot proof.';
-      } else {
-        [chk1, chk2, chk3].forEach(c => c.classList.add('visible', 'passed'));
-        approvalText.textContent = 'Verified for rev v3';
-        rcPanel.classList.add('state-passed');
-        rcBadge.className = 'rc-badge passed';
-        rcBadge.textContent = 'All 3 checks passed';
-        rcActionBtn.className = 'rc-mini-btn done';
-        rcActionBtn.textContent = 'Passed · rev v3';
-        bridgeNode.classList.add('passed');
-        browserChip.className = 'browser-status-chip verified';
-        browserChip.textContent = 'Screenshot saved';
-        soldOutCard.classList.add('filtered-out');
-        shopCount.textContent = '2 products';
-        obsText.textContent = 'Signed result & final screenshot saved on SHOP-142';
-        obsPill.textContent = 'VERIFIED';
-        obsPill.style.color = '#34d399';
-        stageCaption.textContent = 'Step 4: Pass/fail evidence, browser action log, and screenshot lock onto the ticket.';
-      }
-      if (playing) later(() => runStage(4), stageDurations[3]);
-    } else if (idx === 4) {
-      // Stage 5: Requirement Drift Detected
-      [chk1, chk2, chk3].forEach(c => c.classList.add('visible', 'passed'));
-      fakeCheckbox.classList.add('checked');
-      rcPanel.classList.add('state-passed');
-      rcBadge.className = 'rc-badge passed';
-      rcBadge.textContent = 'All 3 checks passed';
-      rcActionBtn.className = 'rc-mini-btn done';
-      rcActionBtn.textContent = 'Passed · rev v3';
-      evidenceDrawer.classList.add('open');
-      btnAll.classList.remove('active');
-      btnAvail.classList.add('active');
-      soldOutCard.classList.add('filtered-out');
-      shopCount.textContent = '2 products';
-      stageCaption.textContent = 'Step 5: Ticket wording changes—ReadyCheck immediately flags prior proof Out of date.';
-
-      later(() => moveCursorTo(jiraDesc, 'Ticket edited', false), 150);
-      later(() => {
-        triggerClick();
-        jiraDesc.classList.add('edited');
-        rcPanel.className = 'rc-panel state-stale';
-        rcBadge.className = 'rc-badge stale';
-        rcBadge.textContent = 'Out of date · Ticket changed';
-        [chk1, chk2, chk3].forEach(c => {
-          c.classList.remove('passed');
-          c.classList.add('stale');
-          c.querySelector('.check-icon').textContent = '!';
-        });
-        fakeCheckbox.classList.remove('checked');
-        approvalText.textContent = 'The ticket changed after approval';
-        rcActionBtn.className = 'rc-mini-btn warn';
-        rcActionBtn.textContent = 'Re-approve checks';
-        bridgeNode.className = 'bridge-node stale';
-        browserChip.className = 'browser-status-chip';
-        browserChip.textContent = 'Prior run stale';
-        obsText.textContent = 'Jira update trigger invalidated rev v3 approval';
-        obsPill.textContent = 'OUT OF DATE';
-        obsPill.style.color = '#fbbf24';
-      }, 650);
-
-      if (playing) later(() => runStage(0), stageDurations[4]);
+    const stale = idx === 1, approved = idx === 2, failed = idx === 3, repaired = idx === 4;
+    const second = idx >= 2;
+    const original = !repaired && !approved;
+    const tone = stale ? 'stale' : approved ? 'approved' : failed ? 'failed' : 'passed';
+    stagePills.forEach((p,i)=>{
+      p.classList.toggle('active',i===idx);
+      p.setAttribute('aria-selected',String(i===idx));
+      p.style.setProperty('--stage-ms','5200ms');
+    });
+    scenarioPassBtn.classList.toggle('active',repaired);
+    scenarioBugBtn.classList.toggle('active',failed);
+    scenarioPassBtn.setAttribute('aria-pressed',String(repaired));
+    scenarioBugBtn.setAttribute('aria-pressed',String(failed));
+    stageCaption.textContent = captions[idx];
+    jiraDesc.classList.toggle('edited',idx>0);
+    document.getElementById('planVersion').textContent = second?'v2':'v1';
+    rcPanel.className='rc-panel state-'+tone;
+    rcBadge.className='rc-badge '+tone;
+    rcBadge.textContent=['3 of 3 passed','Out of date','Approved · Not run','3 of 4 passed','4 of 4 passed'][idx];
+    checks.forEach((row,i)=>{
+      row.style.display=i===3&&!second?'none':'';
+      row.className='check-row visible '+(stale?'stale':approved?'':failed&&i===3?'failed':'passed');
+      row.querySelector('.check-icon').textContent=stale?'!':approved?String(i+1):failed&&i===3?'✕':'✓';
+    });
+    fakeCheckbox.classList.toggle('checked',!stale);
+    approvalText.textContent=stale?'Previous approval invalidated':second?'Approved version 2':'Approved version 1';
+    rcActionBtn.textContent=stale?'Review checks':approved?'Run browser check':'View evidence';
+    rcActionBtn.className='rc-mini-btn '+(failed?'fail':stale?'warn':'done');
+    evidenceDrawer.classList.toggle('open',!approved);
+    evidenceText.textContent=['Clear filter returned 3 products. Product names were not checked.','New requirement · No check verifies that Camp Mug returns.','','Expected Camp Mug. Observed Hiking Flask.','The count and the product name both match.'][idx];
+    soldOutCard.querySelector('.shop-card-name').textContent=original?'Hiking Flask':'Camp Mug';
+    soldOutCard.querySelector('.shop-card-art').textContent=original?'🧴':'☕';
+    soldOutCard.querySelector('.shop-card-state').textContent=original?'Substituted':'● Sold out';
+    browserChip.textContent=approved?'Before run':repaired?'Repaired build':'Original build';
+    obsText.textContent=['Count verified · Identity unchecked','Previous evidence only','Checks 3 and 4 share one click','Expected Camp Mug · Saw Hiking Flask','Verified Camp Mug after Clear filter'][idx];
+    obsPill.textContent=rcBadge.textContent;
+    obsPill.style.color=stale?'#fbbf24':failed?'#f87171':approved?'#7dd3fc':'#34d399';
+    bridgeNode.className='bridge-node '+tone;
+    bridgePacket.className='bridge-packet';
+    cursor.classList.remove('visible');
+    soldOutCard.classList.remove('filtered-out');
+    btnAll.classList.add('active');btnAvail.classList.remove('active');
+    shopCount.textContent='3 products';
+    if(playing){
+      later(()=>moveCursorTo(stale?jiraDesc:approved?chk4:soldOutCard,stale?'Edited':approved?'New check':failed?'Wrong product':repaired?'Restored':'Unchecked',!stale&&!approved),250);
+      later(()=>cursor.classList.remove('visible'),2100);
+      later(()=>runStage((idx+1)%5),5200);
     }
   }
 
@@ -4400,19 +4193,18 @@ From "3 products", click "Available only", then see "2 products".</pre>
     runStage(0);
   });
 
-  function setScenario(isBug) {
-    bugMode = isBug;
-    scenarioPassBtn.classList.toggle('active', !isBug);
-    scenarioBugBtn.classList.toggle('active', isBug);
-    playing = true;
-    cinemaShell.classList.remove('paused');
-    toggleBtn.textContent = 'Pause';
-    // Jump directly into Stage 3 (Run in browser) when switching to Bug caught so the user immediately sees it catch the bug!
-    runStage(isBug ? 2 : 0);
+  function inspectBuild(idx) {
+    playing=false;
+    cinemaShell.classList.add('paused');
+    toggleBtn.textContent='Play';
+    runStage(idx);
   }
-
-  scenarioPassBtn.addEventListener('click', () => setScenario(false));
-  scenarioBugBtn.addEventListener('click', () => setScenario(true));
+  scenarioPassBtn.addEventListener('click',()=>inspectBuild(4));
+  scenarioBugBtn.addEventListener('click',()=>inspectBuild(3));
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    playing=false;
+    toggleBtn.textContent='Play';
+  }
 
   // Start cinema loop
   runStage(0);
@@ -4584,12 +4376,12 @@ From "3 products", click "Available only", then see "2 products".</pre>
     driftTicketBox.classList.toggle('drifted', drifted);
     driftBanner.classList.toggle('drifted', drifted);
     if (drifted) {
-      driftTicketBox.innerHTML = 'Filter catalogue to available items only when clicked. <strong style="color:var(--amber)">+ Persist selection on reload.</strong>';
+      driftTicketBox.innerHTML = 'Clear filter restores three products. <strong style="color:var(--amber)">+ Camp Mug must return.</strong>';
       driftBannerText.textContent = '! Out of date · Ticket changed after approval';
       driftTag.textContent = 'RE-APPROVE';
       driftToggleBtn.textContent = 'Reset example';
     } else {
-      driftTicketBox.textContent = 'Filter catalogue to available items only when clicked.';
+      driftTicketBox.textContent = 'Clear filter restores three products.';
       driftBannerText.textContent = '✓ Approved · rev v3 (valid 24h)';
       driftTag.textContent = 'CURRENT';
       driftToggleBtn.textContent = 'Simulate ticket edit';

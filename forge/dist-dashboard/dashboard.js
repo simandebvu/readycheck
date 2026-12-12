@@ -6577,12 +6577,25 @@ function dialogShell(title) {
 }
 function openWorkflowExample() {
   const trigger = document.activeElement;
-  const dialog = dialogShell("Catch the failure. Prove the repair.");
+  const dialog = dialogShell("Three checks passed. The wrong products came back.");
   dialog.classList.add("rc-workflow-demo");
   dialog.style.top = `${Math.max(16, (trigger?.getBoundingClientRect().top ?? 16) + window.scrollY - 80)}px`;
   const esc3 = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const content = document.createElement("div");
-  content.innerHTML = `<p class="rc-demo-label">Recorded synthetic pilot \xB7 11 December 2026 \xB7 No run starts here</p>
+  content.innerHTML = `<p class="rc-demo-label">Recorded catalogue example \xB7 Local Chromium \xB7 No run starts here</p>
+ <p class="rc-demo-intro">A shopper selects <strong>Available only</strong>, then <strong>Clear filter</strong>. The count returns to three. Is the catalogue correct?</p>
+ <div class="rc-demo-comparison">
+ <section class="rc-demo-evidence is-fail"><p class="rc-demo-label">Original plan \xB7 3 of 3 passed</p><h3>Three products returned</h3><div class="rc-products">Trail Backpack <strong>Hiking Flask</strong> Rain Jacket</div><p>The count passed even though a flask replaced the sold-out mug.</p></section>
+ <section class="rc-demo-evidence is-pass"><p class="rc-demo-label">Repaired build \xB7 4 of 4 passed</p><h3>Camp Mug returned</h3><div class="rc-products">Trail Backpack <strong>Camp Mug</strong> Rain Jacket</div><p>One click now verifies both the count and the product name.</p></section>
+ </div>
+ <div class="rc-changes"><strong>What changed in Jira?</strong><p>The ticket now requires Camp Mug to return. ReadyCheck flags the previous approval as out of date. A reviewer adds one check and approves version 2.</p>
+ <details><summary>Compare the same four checks on both builds</summary>
+ <p>Original build <code>d6a1e531eb</code> \xB7 3 of 4 passed. Camp Mug was missing after Clear filter.</p>
+ <p>Repaired build <code>58ab1a8684</code> \xB7 4 of 4 passed. The same exported Playwright test also failed on the original and passed on the repair.</p>
+ <p>The hosted demo shop shows the correct catalogue. The substitution was tested locally.</p>
+ <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md" target="_blank" rel="noopener noreferrer">Try the catalogue workflow</a></details></div>
+ <details class="rc-demo-secondary"><summary>Another example \xB7 A signed-in support desk</summary>
+ <p class="rc-demo-label">Recorded synthetic pilot \xB7 11 December 2026 \xB7 No run starts here</p>
  <p class="rc-demo-intro">A support agent clicks <strong>Resolve request</strong>. The request must actually become resolved.</p>
  <div class="rc-demo-comparison">${workflowRecording.map((run, i) => `<section class="rc-demo-evidence ${i ? "is-pass" : "is-fail"}" aria-label="${i ? "After repair" : "Before repair"}">
  <p class="rc-demo-label">${i ? "2 \xB7 After repair" : "1 \xB7 Before repair"} \xB7 Run ${run.run}</p>
@@ -6594,7 +6607,7 @@ function openWorkflowExample() {
  <p class="rc-demo-proof"><strong>Same six checks. Same check-version identifier.</strong> Only the application was repaired between these recorded runs. These are recorded text observations, not screenshots or a live replay.</p>
  <details class="rc-demo-secondary"><summary>What happens when sign-in expires?</summary><p>The separate session-expiry rehearsal returned <strong>Not confirmed</strong>. Refreshing the local session restored a six-check pass without pairing again. This is a setup problem, not proof of an application defect.</p></details>
  <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
- <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div>`;
+ <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div></details>`;
   const close = document.createElement("button");
   close.textContent = "Back to project";
   close.onclick = () => dialog.close();
@@ -6940,9 +6953,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.49.2";
+var UI_VERSION = "9.50.0";
 function uiBuildId() {
-  const hash = "34f6dbe3" ? "34f6dbe3" : "dev";
+  const hash = "50585c10" ? "50585c10" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7067,9 +7080,9 @@ var BUCKET_META = {
   LAPSED_PASSED: { label: "Approval expired", tone: "warn" },
   FAILED: { label: "Failed", tone: "fail" },
   STALE: { label: "Out of date", tone: "warn" },
-  NEEDS_BROWSER: { label: "Ready to run", tone: "info" },
+  NEEDS_BROWSER: { label: "Awaiting run", tone: "info" },
   RUNNING: { label: "Running", tone: "info" },
-  APPROVED_PENDING_CHECK: { label: "Ready to run", tone: "info" },
+  APPROVED_PENDING_CHECK: { label: "Awaiting run", tone: "info" },
   WAITING_NEW_BUILD: { label: "New build needed", tone: "info" },
   AWAITING_APPROVAL: { label: "Needs approval", tone: "warn" },
   LOAD_ERROR: { label: "Couldn\u2019t load", tone: "warn" },
@@ -7117,7 +7130,7 @@ function confidenceOf(c) {
 }
 function headline(board2, r = board2.counts, total = board2.counts.total, confidence = board2.shipConfidence) {
   const partial = r.partialPassed ?? 0, unreviewed = r.unreviewedPassed ?? 0, bothBlock = r.newBuildAndApprove ?? 0, lapsed = r.lapsedPassed ?? 0, err = r.loadError ?? 0;
-  const passed = r.total ? `Reviewed pass: ${r.verifiedPassed} of ${plural(r.total, "open ticket")}` : "No open tickets to check";
+  const passed = r.total ? `${r.verifiedPassed} of ${plural(r.total, "open ticket")} ready` : "No open tickets to check";
   const partialPill = r.verifiedPassed === 0 && partial > 0 && unreviewed === 0 ? ["Coverage gaps", "warn"] : r.verifiedPassed === 0 && unreviewed > 0 && partial === 0 ? ["Coverage unreviewed", "warn"] : r.verifiedPassed === 0 && (partial > 0 || unreviewed > 0) ? ["Coverage incomplete", "warn"] : err > 0 ? ["Incomplete data", "warn"] : ["In progress", "info"];
   const unverifiedPill = err > 0 ? ["Incomplete data", "warn"] : bothBlock > 0 ? ["New build + approve", "warn"] : partial > 0 ? ["Coverage gaps", "warn"] : lapsed > 0 ? ["Approval expired", "warn"] : ["0 ready", "neutral"];
   return {
@@ -7147,7 +7160,7 @@ function healthBarHtml(c) {
     { key: "PARTIAL_PASS", n: partial, cls: "rc-seg-partial", label: "Coverage gaps" },
     { key: "UNREVIEWED_PASS", n: unreviewed, cls: "rc-seg-unreviewed", label: "Coverage unreviewed" },
     { key: "RUNNING", n: c.running ?? 0, cls: "rc-seg-info", label: "Running" },
-    { key: "APPROVED_PENDING_CHECK", n: notRun, cls: "rc-seg-info", label: "Ready to run" },
+    { key: "APPROVED_PENDING_CHECK", n: notRun, cls: "rc-seg-info", label: "Awaiting run" },
     { key: "WAITING_NEW_BUILD", n: waiting, cls: "rc-seg-wait", label: "New build needed" },
     { key: "NEW_BUILD_AND_APPROVE", n: bothBlock, cls: "rc-seg-lapsed", label: "New build + approve" },
     { key: "LAPSED_PASSED", n: lapsed, cls: "rc-seg-lapsed", label: "Approval expired" },
@@ -7224,7 +7237,7 @@ function render({ preserveSearch = false } = {}) {
      ${count("LAPSED_PASSED", activeScopeRows.filter((r) => matchesFilter(r, "LAPSED_PASSED")).length, "Approval expired", "warn")}
      ${count("AWAITING_APPROVAL", needsApproval, "Needs approval", "warn")}
      ${count("RUNNING", c.running ?? 0, "Running", "info")}
-     ${count("APPROVED_PENDING_CHECK", c.approvedPendingCheck + c.needsBrowser, "Ready to run", "info")}
+     ${count("APPROVED_PENDING_CHECK", c.approvedPendingCheck + c.needsBrowser, "Awaiting run", "info")}
      ${count("WAITING_NEW_BUILD", c.waitingNewBuild ?? 0, "New build needed", "info")}
      ${count("UNREVIEWED_PASS", c.unreviewedPassed ?? 0, "Coverage unreviewed", "warn")}
      ${count("NOT_STARTED", c.notStarted, "No checks", "")}
@@ -7276,7 +7289,7 @@ function render({ preserveSearch = false } = {}) {
     if (st === "NOT_CONFIRMED") return "highest priority \u2014 browser run was not confirmed";
     if (st === "LAPSED_PASSED" || st === "NEW_BUILD_AND_APPROVE") return gaps ? `highest open blocker \u2014 ${gaps} coverage ${gaps === 1 ? "gap" : "gaps"} & approval expired` : "highest open blocker \u2014 approval expired (passed earlier)";
     if (st === "AWAITING_APPROVAL") return gaps ? `needs coverage review (${gaps} ${gaps === 1 ? "gap" : "gaps"}) before approval` : "ready for check approval";
-    if (st === "APPROVED_PENDING_CHECK" || st === "NEEDS_BROWSER") return first.jiraStatus === savedQa ? `ready to run in \u201C${savedQa}\u201D` : `approved \u2014 move to \u201C${savedQa}\u201D to run`;
+    if (st === "APPROVED_PENDING_CHECK" || st === "NEEDS_BROWSER") return first.jiraStatus === savedQa ? `approved in \u201C${savedQa}\u201D \xB7 check run availability` : `approved \u2014 move to \u201C${savedQa}\u201D to run`;
     if (st === "PARTIAL_PASS" || st === "UNREVIEWED_PASS") return gaps ? `passed checks with ${gaps} uncovered ${gaps === 1 ? "requirement" : "requirements"}` : "passed checks awaiting coverage confirmation";
     return "next ticket without saved checks";
   })() : "";
@@ -7346,6 +7359,7 @@ function render({ preserveSearch = false } = {}) {
   const deterministicEnvLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_KIND=deterministic"].join("\n");
   const hostedHtml = () => `
     <div class="rc-conn rc-drawer-card" id="rc-conn">
+     <p class="muted">Each hosted run counts toward the site limit even if interrupted. For a private app, your team starts and maintains its own runner. Private runs use no hosted allowance.</p>
      <div class="section-head"><strong>ReadyCheck\u2019s browser</strong>${pill2(setup.hostedConnection[0], setup.hostedConnection[1])}</div>
      <p class="muted">${esc2(connectionText(board))}</p>
      <p class="muted">${HOSTED_SEES}</p>
@@ -7618,14 +7632,17 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     <option value="APPROVED" ${exportScope === "APPROVED" ? "selected" : ""}>Currently approved with confirmed coverage, in current filters</option>
    </select>
    <p>${plural(suiteExport.count, "ticket")} included \xB7 ${suiteExport.omitted} excluded \xB7 ${plural(suiteExport.reviewNeeded, "included ticket")} ${suiteExport.reviewNeeded === 1 ? "needs" : "need"} approval or coverage review.</p>
-   ${suiteExport.count ? "" : '<p role="status">No eligible tests. Change the scope to inspect other saved checks.</p>'}
+   ${suiteExport.count ? "" : `<div class="rc-changes" role="status"><strong>No eligible tests in this selection</strong>
+   <p>${suiteExport.expired ? `Approval expired on ${plural(suiteExport.expired, "saved plan")}. ` : ""}${suiteExport.plans ? "The default export requires current approval and confirmed coverage." : "Select a different scope or save checks on a ticket first."}</p>
+   ${suiteExport.plans ? `<button type="button" id="inspect-excluded">Inspect ${plural(suiteExport.plans, "saved plan")}</button>` : ""}</div>`}
    ${suiteExport.count ? `<details class="rc-fold"><summary>Review included tickets</summary><ul class="rc-plain">${suiteExport.included.map((r) => `<li><strong>${esc2(r.key)}</strong> \xB7 Approval ${r.approvalMoved ? "target changed" : r.approvalLapsed ? "expired" : r.reviewStatus === "APPROVED" ? "current" : "unconfirmed"} \xB7 Coverage ${r.detectedGapCount || r.notCoveredCount ? "incomplete" : r.coverageReviewed ? "confirmed" : "unconfirmed"} \xB7 Last result ${esc2(r.latestVerdict || "unavailable")}</li>`).join("")}</ul></details>` : ""}
    <p class="muted">Approval confirms the test plan. A test can still fail. Drafts and unavailable versions are omitted. Review each test and configure authentication before CI.</p>
-   <label for="export-code">${esc2(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc2(suiteExport.text)}</textarea>
-   <div class="actions"><button type="button" id="download-export" ${!suiteExport.count ? "disabled" : ""} class="primary">Download .spec.ts</button><button type="button" id="copy-export" ${!suiteExport.count ? "disabled" : ""}>Copy test suite</button><span id="export-feedback" role="status"></span></div>
+   ${suiteExport.count ? `<label for="export-code">${esc2(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc2(suiteExport.text)}</textarea>
+   <div class="actions"><button type="button" id="download-export" ${!suiteExport.count ? "disabled" : ""} class="primary">Download .spec.ts</button><button type="button" id="copy-export" ${!suiteExport.count ? "disabled" : ""}>Copy test suite</button><span id="export-feedback" role="status"></span></div>` : ""}
   </section>` : "";
   app.innerHTML = `
 
+  ${!ready ? '<aside class="rc-example-invite"><strong>Three checks passed. The wrong products came back.</strong> <button id="workflow-example">See workflow example</button> No setup or run required.</aside>' : ""}
   ${ready ? `<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
@@ -7643,9 +7660,9 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
 
     </div>
    </div>
-   ${healthBarHtml(activeScopeCounts)}
+   <div class="rc-distribution"><span>Main status per ticket</span>${healthBarHtml(activeScopeCounts)}<span>Filters can overlap</span></div>
    <div class="rc-board-context">
-    <details id="rc-scope-info"><summary>How readiness is counted</summary>
+    <details id="rc-scope-info"><summary>What counts as ready?</summary>
      <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Earlier evidence remains available after expiry.</p>
      <p>Each bar segment counts one primary status per ticket. Filters include overlapping issues. ${countLine} \xB7 Updates automatically</p>
      ${heroNote(rc, openOnly) ? `<p>${esc2(heroNote(rc, openOnly))}</p>` : ""}
@@ -8171,7 +8188,8 @@ jobs:
   const prepareExport = () => {
     const candidates = exportScope === "ALL" ? scopedRows : filterRows();
     const exportable = candidates.filter((r) => Array.isArray(r.criteria) && r.criteria.length && (exportScope !== "APPROVED" || approvedForExport(r)));
-    suiteExport = { included: exportable, file: releaseSuiteFilename(board.projectKey), count: exportable.length, omitted: candidates.length - exportable.length, reviewNeeded: exportable.filter((r) => !approvedForExport(r)).length, text: exportReleasePlaywrightSuite({ projectKey: board.projectKey, previewUrl: exportTargetUrl(board), tickets: exportable }) };
+    const plans = candidates.filter((r) => r.criteria?.length);
+    suiteExport = { plans: plans.length, expired: plans.filter((r) => r.approvalLapsed).length, included: exportable, file: releaseSuiteFilename(board.projectKey), count: exportable.length, omitted: candidates.length - exportable.length, reviewNeeded: exportable.filter((r) => !approvedForExport(r)).length, text: exportReleasePlaywrightSuite({ projectKey: board.projectKey, previewUrl: exportTargetUrl(board), tickets: exportable }) };
   };
   const copySuite = document.getElementById("copy-release-suite");
   if (copySuite) copySuite.onclick = () => {
@@ -8188,6 +8206,13 @@ jobs:
     prepareExport();
     render();
     document.getElementById("export-scope")?.focus({ preventScroll: true });
+  };
+  const inspect = document.getElementById("inspect-excluded");
+  if (inspect) inspect.onclick = () => {
+    scopeSelect.value = "VISIBLE";
+    scopeSelect.onchange();
+    const details = document.querySelector("#rc-export-panel details");
+    if (details) details.open = true;
   };
   const closeExport = document.getElementById("close-export");
   if (closeExport) closeExport.onclick = () => {

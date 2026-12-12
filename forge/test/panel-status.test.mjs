@@ -110,7 +110,9 @@ test('the panel headline uses one readiness answer for a passed run',async()=>{
  const main=await source('../src/main.js');
  assert.match(main,/const stopNow=approved&&!editor\?passBlocker\(\{expired,moved,sameBuildRepeat,repeatBuild:currentRun\?\.build\?buildOf\(currentRun\):'',setupBlockers,block,qaStatus:s\.readiness\?\.qaStatus,expiryHours\}\):null;/);
  assert.match(main,/else if\(verdict==='PASSED'&&stopNow\)head=\{pill:\[stopNow\.pill,'warn'\],title:stopNow\.title,sub:meta\};/);
- assert.match(main,/\$\{block\?'':offlineHtml\}/);
+ // A workflow block must not conceal a second runner problem.
+ assert.match(main,/\$\{offlineHtml\}\$\{moreHtml\}/);
+ assert.doesNotMatch(main,/\$\{block\?'':offlineHtml\}/);
 });
 
 // ---- Board: a pass on a lapsed approval is not a clean pass ----

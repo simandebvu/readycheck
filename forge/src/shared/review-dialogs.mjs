@@ -59,12 +59,25 @@ export function openEvidenceDialog(run,esc,when){
 
 export function openWorkflowExample(){
  const trigger=document.activeElement;
- const dialog=dialogShell('Catch the failure. Prove the repair.');
+ const dialog=dialogShell('Three checks passed. The wrong products came back.');
  dialog.classList.add('rc-workflow-demo');
  dialog.style.top=`${Math.max(16,(trigger?.getBoundingClientRect().top??16)+window.scrollY-80)}px`;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const content=document.createElement('div');
- content.innerHTML=`<p class="rc-demo-label">Recorded synthetic pilot · 11 December 2026 · No run starts here</p>
+ content.innerHTML=`<p class="rc-demo-label">Recorded catalogue example · Local Chromium · No run starts here</p>
+ <p class="rc-demo-intro">A shopper selects <strong>Available only</strong>, then <strong>Clear filter</strong>. The count returns to three. Is the catalogue correct?</p>
+ <div class="rc-demo-comparison">
+ <section class="rc-demo-evidence is-fail"><p class="rc-demo-label">Original plan · 3 of 3 passed</p><h3>Three products returned</h3><div class="rc-products">Trail Backpack <strong>Hiking Flask</strong> Rain Jacket</div><p>The count passed even though a flask replaced the sold-out mug.</p></section>
+ <section class="rc-demo-evidence is-pass"><p class="rc-demo-label">Repaired build · 4 of 4 passed</p><h3>Camp Mug returned</h3><div class="rc-products">Trail Backpack <strong>Camp Mug</strong> Rain Jacket</div><p>One click now verifies both the count and the product name.</p></section>
+ </div>
+ <div class="rc-changes"><strong>What changed in Jira?</strong><p>The ticket now requires Camp Mug to return. ReadyCheck flags the previous approval as out of date. A reviewer adds one check and approves version 2.</p>
+ <details><summary>Compare the same four checks on both builds</summary>
+ <p>Original build <code>d6a1e531eb</code> · 3 of 4 passed. Camp Mug was missing after Clear filter.</p>
+ <p>Repaired build <code>58ab1a8684</code> · 4 of 4 passed. The same exported Playwright test also failed on the original and passed on the repair.</p>
+ <p>The hosted demo shop shows the correct catalogue. The substitution was tested locally.</p>
+ <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md" target="_blank" rel="noopener noreferrer">Try the catalogue workflow</a></details></div>
+ <details class="rc-demo-secondary"><summary>Another example · A signed-in support desk</summary>
+ <p class="rc-demo-label">Recorded synthetic pilot · 11 December 2026 · No run starts here</p>
  <p class="rc-demo-intro">A support agent clicks <strong>Resolve request</strong>. The request must actually become resolved.</p>
  <div class="rc-demo-comparison">${workflowRecording.map((run,i)=>`<section class="rc-demo-evidence ${i?'is-pass':'is-fail'}" aria-label="${i?'After repair':'Before repair'}">
  <p class="rc-demo-label">${i?'2 · After repair':'1 · Before repair'} · Run ${run.run}</p>
@@ -76,7 +89,7 @@ export function openWorkflowExample(){
  <p class="rc-demo-proof"><strong>Same six checks. Same check-version identifier.</strong> Only the application was repaired between these recorded runs. These are recorded text observations, not screenshots or a live replay.</p>
  <details class="rc-demo-secondary"><summary>What happens when sign-in expires?</summary><p>The separate session-expiry rehearsal returned <strong>Not confirmed</strong>. Refreshing the local session restored a six-check pass without pairing again. This is a setup problem, not proof of an application defect.</p></details>
  <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
- <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div>`;
+ <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div></details>`;
  const close=document.createElement('button');close.textContent='Back to project';close.onclick=()=>dialog.close();
  dialog.append(content,close);dialog.showModal();
  // Focus the title, not the footer: a tall evidence dialog must open at its beginning.

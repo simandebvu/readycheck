@@ -4410,11 +4410,20 @@ function checkMatchesRequirement(parsed, rawCheck, reqText) {
   }
   return false;
 }
+function isInitialRequirement(text) {
+  const prose = normQuotes(text).replace(/"[^"]*"/g, "");
+  return !hasBehavior(text) && !ACTION_REQ.test(prose) && !interactionFor(text).control && !CONSOLE_ERR_REQ.test(prose) && !FAILED_REQ_REQ.test(prose) && !URL_PATH_REQ.test(text);
+}
+function inState(checks, text) {
+  if (!isInitialRequirement(text)) return checks;
+  const first = checks.findIndex(({ parsed: p }) => p.click || p.fill);
+  return first < 0 ? checks : checks.slice(0, first);
+}
 function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = false } = {}) {
   const checks = (Array.isArray(savedChecks) ? savedChecks : []).map((c, i) => ({ num: i + 1, text: String(c ?? "").trim(), parsed: parseCheck(c) })).filter((c) => c.text);
   const reqIsAction = hasBehavior(text) || ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g, ""));
   const target = interactionFor(text);
-  const related = checks.filter((c) => compatibleInteraction(c.parsed, target) && checkMatchesRequirement(c.parsed, c.text, text));
+  const related = inState(checks, text).filter((c) => compatibleInteraction(c.parsed, target) && checkMatchesRequirement(c.parsed, c.text, text));
   const sameStart = related.filter((c) => !target.from || normKey(c.parsed.from) === normKey(target.from));
   const matchedObjs = sameStart.length ? sameStart : related;
   const matchedChecks = matchedObjs.map(({ num, text: check }) => ({ num, check }));

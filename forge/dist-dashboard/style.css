@@ -1223,3 +1223,38 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .rc-zoom-window.is-zoomed { max-height:440px; }
 .rc-zoom-window.is-zoomed .rc-replay-stage { width:160%; }
 .rc-runner-choice { border-top:1px solid var(--rc-line); padding:12px 0; }
+
+/* Keep the sequence and state visible when the plan changes. */
+.rc-stage { display:block; color:var(--rc-muted); font-size:12px; font-weight:600; margin-bottom:2px; }
+.rc-reorder { display:inline-flex; gap:3px; }
+.rc-reorder button { padding:2px 6px; min-width:28px; min-height:30px; }
+.rc-changes { margin:12px 0; padding:12px 16px; border-left:3px solid var(--rc-link); background:var(--rc-ground); border-radius:4px; overflow-wrap:anywhere; }
+.rc-changes p { margin:6px 0; }
+.rc-changes summary { color:var(--rc-link); cursor:pointer; font-weight:600; }
+.rc-products { display:flex; gap:6px; align-items:center; justify-content:space-around; flex-wrap:wrap; font-size:13px; background:var(--rc-ground); border-radius:6px; padding:10px 4px; }
+.rc-products strong { background:var(--rc-fail-bg); color:var(--rc-fail-fg); padding:4px; border-radius:4px; }
+.is-pass .rc-products strong { background:var(--rc-pass-bg); color:var(--rc-pass-fg); }
+.rc-distribution { display:flex; align-items:center; gap:10px; color:var(--rc-muted); font-size:12px; flex-wrap:wrap; }
+.rc-distribution .rc-health { flex:1 1 90px; min-width:70px; }
+.rc-distribution .rc-health-svg { height:9px; }
+.rc-replay { scroll-margin-top:150px; }
+.rc-zoom-window:not(.is-zoomed) .rc-replay-stage { max-width:640px; margin:auto; }
+.rc-picklist > li { flex-wrap:wrap; }
+.rc-picklist label.rc-grow { min-width:min(180px,70%); }
+@media(min-width:641px) {
+ .board-table th:first-child { width:39%; }
+ .board-table th:nth-child(2) { width:13%; }
+ .board-table th:nth-child(3) { width:32%; }
+ .board-table th:nth-child(4) { width:16%; }
+ .board-table td, .board-table th { padding:9px 12px; vertical-align:middle; }
+ .rc-readiness-facts { gap:3px; font-size:13px; line-height:18px; }
+ .rc-readiness-facts .rc-version { display:inline; margin-left:6px; }
+ .rc-row-sub { margin-top:3px; }
+ .rc-toolbar { padding:8px 12px; gap:6px; }
+}
+@media(min-width:1060px) {
+ .rc-readiness-facts { grid-template-columns:minmax(0,1fr) auto auto; gap:12px; }
+ .rc-readiness-facts > div { display:flex; flex-direction:column; gap:3px; }
+ .rc-readiness-facts dt { color:var(--rc-muted); font-size:12px; }
+ .rc-readiness-facts .rc-version { display:block; margin:1px 0 0; }
+}

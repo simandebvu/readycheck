@@ -1,6 +1,20 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.49.2 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.50.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+
+## Start here · Three checks passed on the wrong products
+
+In **ReadyCheck Board → See workflow example**, compare the original and repaired catalogues. The original build returned three items, but Hiking Flask replaced Camp Mug. Expand **Compare the same four checks on both builds**. The extra check is the only change to the plan. This recorded example uses no allowance.
+
+To reproduce the substitution independently with Node 22 or newer, run these commands from the repository root.
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+node runner/search-fixture/wrong-three.mjs
+```
+
+The local browser first passes three checks, then fails on the missing mug on the same build. On the repaired build all four pass. The hosted shop below has the correct products. It lets you test the Jira approval and change history yourself.
 
 ## Get ready
 
@@ -25,6 +39,12 @@ From "2 products", click "Clear filter", then see "3 products".
 
 Save, review all four checks, confirm coverage if accurate, approve and start the browser. Inspect Replay. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
 
+## Change the requirement without spending another run
+
+Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Inspect the earlier result. A person must review the updated checks before another run.
+
+Review the gap. Add `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
+
 ## Ticket B · Deliberate failure
 
 Give the second ticket this deliberately incorrect requirement.
@@ -37,10 +57,6 @@ Use the following check.
 From "3 products", click "Available only", then see "1 product".
 ```
 
-Review, save, approve and run. Compare **1 product** with the newly visible **2 products**. Open the frame and advance to the result. Confirm that the board directs you to the failure.
-
-## Change the requirement without spending another run
-
-Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Inspect the earlier result. A person must review the updated checks before another run.
+Review, save, approve and run. Compare **1 product** with the newly visible **2 products**. Select **View replay** to see the outcome, then **Back** to inspect the action. Confirm that the board directs you to the failure.
 
 For your own React, Vue or private staging app, use GitHub Actions or Docker. The hosted Demo Shop path is for compatible static previews. During the judging window each eligible installation starts with 6 free hosted runs, subject to shared capacity, through 5 February 2027 at 01:00 UTC.

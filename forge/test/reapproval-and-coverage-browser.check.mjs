@@ -181,17 +181,21 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
 
   // Click "+ Camp Mug" -> Rain Jacket stays suggested and open count stays 3!
   await page.locator('[data-add-suggested=\'See "Camp Mug".\']').click();
-  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Partly matched \(#1, #2, #4\) · Not checked: Rain Jacket/);
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Partly matched \(#1, #2, #3\) · Not checked: Rain Jacket/);
   assert.match(await page.locator('#open-criteria-note').innerText(),/^3 criteria are not checks yet/);
 
   // Click "+ Rain Jacket" -> catalogue requirement completes and open count drops from 3 to 2!
   await page.locator('[data-add-suggested=\'See "Rain Jacket".\']').click();
-  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Related \(#1, #2, #4, #5\)/);
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Related \(#1, #2, #3, #4\)/);
   assert.match(await page.locator('#open-criteria-note').innerText(),/^2 criteria are not checks yet/);
 
   // Unticking "Rain Jacket" immediately reopens the Rain Jacket suggestion and restores open count to 3!
-  await page.locator('.rc-picklist input[type="checkbox"]').last().uncheck();
-  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Partly matched \(#1, #2, #4\) · Not checked: Rain Jacket/);
+  assert.deepEqual(await page.locator('.rc-picklist label').evaluateAll(nodes=>nodes.map(n=>n.title)),[...KAN2_CHECKS.slice(0,2),'See "Camp Mug".','See "Rain Jacket".',KAN2_CHECKS[2]]);
+  await page.getByRole('button',{name:'Move check 4 down'}).click();
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Not checked: Rain Jacket/);
+  await page.getByRole('button',{name:'Move check 5 up'}).click();
+  await page.locator('.rc-picklist input[type="checkbox"]').nth(3).uncheck();
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Partly matched \(#1, #2, #3\) · Not checked: Rain Jacket/);
   assert.match(await page.locator('#open-criteria-note').innerText(),/^3 criteria are not checks yet/);
 
   // 5. KAN-3 first-use experience (Finding #3): no extraction jargon, direct "Also verify Trail Backpack, Camp Mug, and Rain Jacket" with "Add all 3".
@@ -301,6 +305,9 @@ test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved
   if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/failure.png'});
   assert.deepEqual(await page.locator('.rc-compare dd').allTextContents(),['1 product','2 products']);
   await page.getByRole('button',{name:'View replay'}).click();
+  assert.match(await page.locator('#rc-title').innerText(),/Available only showed 2 products · expected 1 product/);
+  assert.match(await page.locator('#rc-replay-cap').innerText(),/final page/);
+  await page.locator('#rc-replay-prev').click();
   assert.match(await page.locator('#rc-replay-cap').innerText(),/#1/);
   await page.locator('#rc-replay-zoom').click();
   assert.equal(await page.locator('#rc-replay-zoom').getAttribute('aria-pressed'),'true');
@@ -347,6 +354,76 @@ test('approved checks export before the first run, including when no preview is 
    assert.equal(await page.locator('#download-playwright').count(),1);
    await page.locator('#close-test-export').click();
    assert.equal(await page.locator('#test-export-code').count(),0);
+   await page.close();
+  }
+ }finally{await browser.close();}
+});
+
+test('guided gap repair runs on a working catalogue and catches a missing initial product',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:410,height:800}});
+  page.setDefaultTimeout(4000);
+  const state=makeKan2State();
+  state.issue.description='The catalogue page lists Trail Backpack, Camp Mug and Rain Jacket and shows "3 products". Clicking "Available only" shows "2 products". Clicking "Clear filter" shows "3 products" again.';
+  let saved;
+  await page.exposeFunction('testInvoke',(name,payload)=>{
+   if(name==='review.save'){saved=payload;return {ok:false,error:'Draft captured'};}
+   return {ok:true,data:state};
+  });
+  await page.setContent('<main id="app"></main>');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.locator('#rc-attention [data-fix-gap]').first().click();
+  for(const text of ['Camp Mug','Rain Jacket']){
+   assert.equal(await page.locator('#builder-text').inputValue(),text);
+   await page.locator('#builder-add').click();
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('#save').click();
+  await page.getByText('Draft captured',{exact:false}).waitFor();
+  assert.deepEqual(saved.draft.criteria,[...KAN2_CHECKS.slice(0,2),'See "Camp Mug".','See "Rain Jacket".',KAN2_CHECKS[2]]);
+  const {exportPlaywrightSpec}=await import('../src/review/playwright-export.mjs');
+  const {expect}=await import('playwright/test');
+  const spec=exportPlaywrightSpec({criteria:saved.draft.criteria,previewUrl:'https://fixture.test/'});
+  let run;
+  new Function('test','expect','process',spec.replace("import { test, expect } from '@playwright/test';",''))((_,fn)=>{run=fn;},expect.configure({timeout:1000}),{env:{}});
+  let html=await readFile(new URL('../../runner/search-fixture/index.html',import.meta.url),'utf8');
+  const shop=await browser.newPage();
+  await shop.route('https://fixture.test/',route=>route.fulfill({contentType:'text/html',body:html}));
+  await run({page:shop});
+  html=html.replace('Camp Mug','Hiking Flask');
+  await assert.rejects(run({page:shop}),/Camp Mug/);
+ }finally{await browser.close();}
+});
+
+test('run readiness, export and plan history distinguish approval from execution',async()=>{
+ const browser=await chromium.launch();
+ try{
+  for(const offline of [true,false])for(const blocked of [true,false]){
+   const page=await browser.newPage();page.setDefaultTimeout(3500);
+   const state=makeKan2State();
+   state.execution.jobs=[];state.current.at=state.readiness.checkedAt;
+   state.ownRunner={executionMode:'OWN_RUNNER',targetUrl:'https://fixture.test/'};
+   state.readiness.location='OWN_RUNNER';
+   if(offline)state.readiness.rows.push({id:'own-runner',status:'offline',label:'Runner',detail:'Last seen 13 h ago.',next:'Start your runner.'});
+   if(blocked)state.readiness.rows.push({id:'status',status:'blocked',label:'Status',detail:'Wrong status.',next:'Move to Pending.'});
+   state.checksVersion=2;state.checksVersions=[1,1,2,2];state.revision=4;
+   state.current.revision=4;state.current.mission={...state.current.mission,criteria:[...KAN2_CHECKS,'From "2 products", click "Clear filter", then see "Camp Mug".']};
+   state.history.push({...state.current,type:'DRAFT_SAVED',revision:3},state.current);
+   await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+   await page.setContent('<main id="app"></main>');
+   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+   const title=await page.locator('#rc-title').innerText();
+   assert.match(title,blocked?/Run blocked/:offline?/Runner offline/:/ready to run/);
+   assert.equal(await page.locator('#request-customer-check').isEnabled(),!blocked);
+   if(offline)assert.match(await page.locator('#run-runner-offline').innerText(),/Start your runner/);
+   if(blocked)assert.match(await page.locator('#run-reason').innerText(),/Move to Pending/);
+   assert.match(await page.locator('.rc-changes').first().innerText(),/Added.*Camp Mug/);
+   await page.locator('#rc-history summary').click();
+   assert.match(await page.locator('#rc-history').innerText(),/Previously approved · Superseded/);
+   await page.locator('#preview-playwright').click();
+   assert.match(await page.locator('#test-export-code').inputValue(),/Camp Mug/);
    await page.close();
   }
  }finally{await browser.close();}

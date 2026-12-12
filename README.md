@@ -12,9 +12,11 @@
 
 ReadyCheck flags outdated evidence when a ticket changes. Review the checks, approve a version and inspect the browser result alongside the requirement. [Try the two-run walkthrough](JUDGE-CHECKLIST.md).
 
+**Three checks passed. The wrong products came back.** A count check missed a flask replacing a mug. In Jira, open **ReadyCheck Board → See workflow example**. You can also [reproduce the substitution in local Chromium](JUDGE-CHECKLIST.md) without a hosted run.
+
 ![ReadyCheck walkthrough: a Jira ticket's three approved checks run in a browser on the Field Supply demo shop and all pass](docs/images/readycheck-walkthrough.png)
 
-<sub>The walkthrough from the [landing page](https://readycheck-two.vercel.app/): approved checks on a ticket, run in the browser on the demo shop.</sub>
+<sub>The hosted shop exercise shows the correct catalogue. The [illustrated walkthrough](https://readycheck-two.vercel.app/) compares the broken and repaired builds.</sub>
 
 ReadyCheck is a Jira Cloud app built on Atlassian Forge. It is a Codegeist 2026 entry.
 
@@ -23,9 +25,9 @@ It does one job cleanly:
 1. **Draft checks once:** Ticket acceptance criteria are auto-drafted deterministically into structured checks (with optional AI drafting or coding-agent suggestions via MCP).
 2. **Approve in Jira:** A person reviews obligation-level coverage gaps and approves that exact version (approvals without explicit coverage confirmation remain labeled **Coverage unreviewed** rather than green **Passed**). Agents can never approve or start a run.
 3. **Score deterministically in Playwright (0 AI calls per run):** ReadyCheck opens the preview in a real Chromium browser and executes every approved check directly against privileged browser state—visible text, clicks, typed inputs, anchored hide/keep assertions, URL navigation (`URL contains`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`)—with continuous milestone progress (`e.g. 8/8 · 100%`) and automatic failure diagnostics.
-4. **Review evidence and export checks.** Hosted runs without sign-in can include Replay screenshots. Signed-in and own-runner runs keep screenshots out of Jira. Refresh an open panel after editing the ticket to see **Out of date** while keeping earlier evidence. Expand the approved checks and select **Copy Playwright test** to copy or download the saved checks as a Playwright spec, even before the first run.
+4. **Review evidence and export checks.** Hosted runs without sign-in can include Replay screenshots. Signed-in and own-runner runs keep screenshots out of Jira. Refresh an open panel after editing the ticket to see **Out of date** while keeping earlier evidence. Select **Export Playwright test** to copy or download the saved checks as a Playwright spec, even before the first run.
 
-Facts on this page are as of 11 December 2026.
+Facts on this page are as of 12 December 2026.
 
 ## What a judge gets
 

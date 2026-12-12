@@ -4,7 +4,7 @@ import {previewPlan} from './review/preview-plan.mjs';
 import {resultReason,executionLabel,resultLabel,resultTone,startingTextCandidates,builderProblem,canonicalCheck,friendlyCheck,suggestionSentence,quotedCandidates,perCheckResults,durationText,checksVersion,resultSummary,ownWords,OWN_WORDS_TAG,hasRunnerReady,agentPrompt,resultDetail,orderResults,resultCounts,checkedByText,APPROVAL_HOURS,approvalExpiryHoursOf,approvalExpiryLabel,approvalTooOld,approvalLapse,agentTag,mergeAgentRows,runBlock,allowanceLine as allowanceLineOf,nothingWasStarted,isDuplicateRun,shortCheck,resultLine,browserSteps,checksFromExamples,EXAMPLES_BUTTON,EXAMPLES_NOTE,ticketStep,checkSideOnly,checkSideAdvice,evidenceLine,isStopLine,criteriaIntro,CRITERION_BUTTON,CRITERION_DONE,CRITERION_FROM,openCriteriaNote,openCriteriaHead,CRITERIA_CUT,NOT_COVERED_TITLE,NOT_COVERED_NOTE,notCheckedLine,notCoveredOf,checksFromAi,isAiDraft,AI_BUTTON,AI_NOTE,aiLeftLine,AI_PENDING,AI_TIMED_OUT,AI_FAILED_LEAD,AI_TAG,AI_UNSURE_TITLE,AI_UNSURE_NOTE,AI_STALE,aiSourceLine,questionPrefill,criterionPrefill,CRITERION_EXACT_HINT,needsPerson,NEEDS_PERSON_TAG,NEEDS_PERSON_NOTE,coverageNote,previewMismatch,RUNNING_NOTE,draftOrigin,browserRead,orderedRunBlockers,partialDraftLines,addCheckToPartialItem,isPartialItemDone,evidenceProfile,friendlyLoadError,stageProgressSummary,telemetryLines} from './execution/presentation.mjs';
 import {exportPlaywrightSpec,playwrightSpecFilename,sharesPreviousAction} from './review/playwright-export.mjs';
 import {criterionKind,draftChecksFromTicket} from './review/ticket-draft.mjs';
-import {splitParagraphIntoBehaviors,evaluateRequirement,mapRequirementsToChecks,gapLine,suggestedMissingChecks} from './review/requirement-coverage.mjs';
+import {isInitialRequirement,splitParagraphIntoBehaviors,evaluateRequirement,mapRequirementsToChecks,gapLine,suggestedMissingChecks} from './review/requirement-coverage.mjs';
 import {uiBuildId} from './shared/build-info.mjs';
 import {EXAMPLE_CHECKS,onlyExampleChecks,parseCheck} from './review/check-shapes.mjs';
 import {adviceFor,isRawBrowserError,RAW_ERROR_SENTENCE,plainLine,plainReason,technicalDetail,isTechnicalReason} from './execution/advice.mjs';
@@ -76,6 +76,30 @@ let clockSkew=0;const serverNow=()=>Date.now()+clockSkew;
 async function call(name,payload={}){const r=await invoke('review.'+name,payload);if(!r.ok)throw Error(r.error);const at=Date.parse(r.data?.readiness?.checkedAt??r.data?.state?.readiness?.checkedAt);if(Number.isFinite(at))clockSkew=at-Date.now();return r.data;}
 
 // ---- Editor state ----
+// Insert only the new assertion. Never reorder unrelated saved actions.
+function placeAssertion(list,sentence,requirement){
+ const text=x=>typeof x==='string'?x:x.text;
+ const i=list.findIndex(x=>text(x)===sentence);
+ if(i<0||!requirement)return;
+ const shape=parseCheck(sentence);
+ if(shape.kind==='SEE'&&isInitialRequirement(requirement)){
+  const first=list.findIndex(x=>{const p=parseCheck(text(x));return p.click||p.fill;});
+  if(first>=0&&i>first)list.splice(first,0,...list.splice(i,1));
+ }else if(shape.click||shape.fill){
+  const matches=list.flatMap((x,j)=>j!==i&&sharesPreviousAction([text(x),sentence],1)?[j]:[]);
+  // Keep outcomes of one transition together. Repeated journeys need explicit positioning.
+  if(matches.length&&matches.at(-1)<i&&matches.at(-1)-matches[0]+1===matches.length)
+   list.splice(matches.at(-1)+1,0,...list.splice(i,1));
+ }
+}
+function stageLabel(rows,index){
+ for(let i=index;i>=0;i--){
+  if(!rows[i].keep)continue;
+  const p=parseCheck(rows[i].text);
+  if(p.click||p.fill)return 'After '+(p.click?'clicking ':'filling ')+'“'+(p.click||p.fill)+'”';
+ }
+ return 'Initial page';
+}
 function addRow(text,source,agent='',from=''){
  const t=String(text??'').trim();
  if(!t||ed.rows.some(r=>r.text===t))return false;
@@ -431,7 +455,7 @@ function render(){
  const allowanceLine=own?'':allowanceLineOf({judge,customer,allowance,execution}); // Runs on your own runner do not use the site's run allowance.
  // An offline runner does not block the button: a run waits up to 30 minutes for it. The warning sits under the button.
  const ownOffline=own?setupRows.find(r=>r.id==='own-runner'&&r.status==='offline'):null;
- const offlineHtml=ownOffline?`<p class="rc-hint" id="run-runner-offline">${esc(ownOffline.detail)} ${esc(ownOffline.next)}</p>`:'';
+ const offlineHtml=ownOffline?`<p class="rc-hint" id="run-runner-offline"><strong>Runner owner</strong> · ${esc(ownOffline.detail)} ${esc(ownOffline.next)}</p>`:'';
  // Shown with 2 or fewer free runs left, or after a refusal for lack of runs. It opens a box here; it sends nothing.
  const more=customer||!judge?askForMore({allowance,own:Boolean(own),refused:runsRefused}):null;
  const moreHtml=more?`<p class="muted" id="more-runs">Need more runs? <button class="link" id="ask-more" aria-expanded="${askMoreOpen}">Ask for more</button></p>${askMoreOpen?`
@@ -453,6 +477,18 @@ function render(){
  const staleAgent=!editor&&s.agentSuggestion?.stale===true;
 
  // Ticket criteria saved without a check & requirement coverage breakdown (computed early for header, decision summary, and actions).
+ const firstFailure=perCheck?.find(r=>r.status==='FAILED');
+ const failureShape=firstFailure&&parseCheck(firstFailure.criterion);
+ const newlyShown=firstFailure&&browserRead(firstFailure.criterion,currentRun.result)?.split('newly shown: ')[1];
+ const failureTitle=failureShape?.kind==='CLICK_THEN_SEE'&&newlyShown&&newlyShown.length<80
+  ?`${failureShape.click} showed ${newlyShown} · expected ${failureShape.see}`
+  :firstFailure?`Failed · ${shortCheck(firstFailure.criterion)}`:'Browser check failed';
+ const replayTarget=()=>{
+  if(!firstFailure)return 0;
+  const frames=replayFrames(currentRun,m.criteria);
+  const i=frames.findIndex(f=>f.checks?.includes(m.criteria.indexOf(firstFailure.criterion)+1));
+  return i<0?0:Math.min(i+1,frames.length-1);
+ };
  const notCovered=notCoveredOf(s.current);
  const reqCoverage=!editor&&m&&!checksFromExamples(s.current)?mapRequirementsToChecks(String(s.issue?.description??''),m.criteria,notCovered):null;
  const coverageGaps=reqCoverage?reqCoverage.items.filter(it=>it.status==='unchecked'||it.status==='partial'):[];
@@ -475,7 +511,7 @@ function render(){
  }else if(!currentRun){
   const runBlocker=orderedRunBlockers({awaitingNewBuild:Boolean(repeatJob),repeatBuild:repeatJob?buildOf(repeatJob):'',expired,moved,expiryHours});
   head=runBlocker?{pill:runBlocker.pill,title:runBlocker.title,sub:`Version ${V} · approved by ${approver} on ${day(s.current.at)}.`}
-   :{pill:['Approved','info'],title:'Approved — ready to run',sub:`Version ${V} · approved by ${approver} on ${day(s.current.at)}.`};
+   :{pill:['Approved','info'],title:block||customerAttempted?'Plan approved · Run blocked':ownOffline?'Plan approved · Runner offline':'Approved — ready to run',sub:`Version ${V} · approved by ${approver} on ${day(s.current.at)}.`};
  }
  else if(!hasResult)head={pill:[currentRun.executionPhase==='QUEUED'?'Queued':currentRun.executionPhase==='EXECUTING'?'Executing':'Running','info'],title:currentRun.executionPhase==='QUEUED'?'Browser check is queued':currentRun.executionPhase==='EXECUTING'?'Your runner is executing the checks':'Browser check is running',sub:RUNNING_NOTE};
  else{
@@ -485,7 +521,7 @@ function render(){
   const durLabel=dur?(currentRun.location==='OWN_RUNNER'?`took ${dur}`:`turnaround ${dur}`):'';
   const meta=[`Version ${V}`,`run ${when(ts)}`,durLabel].filter(Boolean).join(' · ');
   const title=verdict==='PASSED'?(gapTotal?`${plural(n,'check')} passed · ${plural(gapTotal,'coverage gap')}`:coverageUnreviewed?`${plural(n,'check')} passed · coverage unconfirmed`:`All ${plural(n,'check')} passed`.replace('All 1 check','The 1 check'))
-   :verdict==='FAILED'&&perCheck?.length===1?'The result differed from the check'
+   :verdict==='FAILED'&&firstFailure?failureTitle
    :counted?counted.charAt(0).toUpperCase()+counted.slice(1)
    :verdict==='FAILED'?'Browser check failed'
    :verdict==='BLOCKED'?'Browser check was blocked'
@@ -509,7 +545,7 @@ function render(){
    :approved?{state:'done',title:'Approve',sub:`By ${approver}, ${day(s.current.at)}`}
    :{state:'current',title:'Approve',sub:'You are here'},
   !approved||editor||(expired&&!currentRun)?{state:'',title:'Run in a browser',sub:'After approval'}
-   :!currentRun?{state:'current',title:'Run in a browser',sub:'You are here'}
+   :!currentRun?{state:'current',title:'Run in a browser',sub:block?'Run blocked':ownOffline?'Runner offline':'You are here'}
    :!hasResult?{state:'current',title:'Run in a browser',sub:currentRun?.executionPhase==='QUEUED'?'Waiting for runner':'Running now'}
    :verdict==='PASSED'?{state:'done',title:'Run in a browser',sub:`Passed ${day(currentRun.result?.completedAt??currentRun.startedAt)}`}
    :{state:'current',title:'Run in a browser',sub:resultLabel(verdict)}
@@ -595,8 +631,9 @@ function render(){
     <p><button class="link" id="use-list" ${busy?'disabled':''}>Back to the tick list</button></p>`
    :shown.length?`<ol class="rc-list rc-picklist">${shown.map((r,i)=>`<li class="${r.keep?'':'is-off'}${r.optional?' is-optional':''}">
      <input type="checkbox" id="keep-${r.id}" data-keep="${r.id}" ${r.keep?'checked':''} ${busy?'disabled':''} aria-label="Keep check ${i+1}">
-     <label class="rc-grow" for="keep-${r.id}" title="${esc(r.text)}">${esc(friendlyCheck(r.text))}${r.keep&&sharesPreviousAction(keptChecks(),keptChecks().indexOf(r.text))?'<span class="rc-obs rc-shared-action">Additional outcome of the previous action — the browser does not click twice.</span>':''}${r.ai&&r.criterion?`<span class="rc-obs">${esc(aiSourceLine(r.criterion))}</span>`:''}</label>
+     <label class="rc-grow" for="keep-${r.id}" title="${esc(r.text)}">${r.keep?'<span class="rc-stage">'+esc(stageLabel(shown,i))+'</span>':''}${esc(friendlyCheck(r.text))}${r.keep&&sharesPreviousAction(keptChecks(),keptChecks().indexOf(r.text))?'<span class="rc-obs rc-shared-action">Additional outcome of the previous action — the browser does not click twice.</span>':''}${r.ai&&r.criterion?`<span class="rc-obs">${esc(aiSourceLine(r.criterion))}</span>`:''}</label>
      ${BUILDER_FIELDS[parseCheck(r.text).kind]?.length?`<button type="button" class="link" data-edit-row="${r.id}" aria-label="Edit check ${i+1}" ${busy||ed.editingRow?'disabled':''}>Edit</button>`:''}
+     ${shown.length>1?`<span class="rc-reorder"><button type="button" data-move="-1" data-row="${r.id}" aria-label="Move check ${i+1} up" ${!i||busy||ed.editingRow?'disabled':''}>↑</button><button type="button" data-move="1" data-row="${r.id}" aria-label="Move check ${i+1} down" ${i===shown.length-1||busy||ed.editingRow?'disabled':''}>↓</button></span>`:''}
      <span class="rc-tags">${tagFor(r)}${ownTag(r.text)}</span>
     </li>${ed.editingRow===r.id?editFields(r):''}`).join('')}</ol>`
    :`<p class="rc-empty">No checks in the list yet. Pick text from the ticket or add the first check below.</p>`}
@@ -790,13 +827,13 @@ function render(){
     <span class="muted">${s.canEdit?'Opens confirmation right here. Nothing runs until you start it.':'Approving needs Edit Issues permission.'}</span>
    </div>${moreHtml}`:`
    <div class="actions">
-    ${customer||!judge?`<button class="${primary&&!block?'primary':''}" id="request-customer-check" ${block?'aria-describedby="run-reason"':allowanceLine?'aria-describedby="run-allowance"':''} ${busy||customerAttempted||!customer||!approved||block?'disabled':''}>${ownOffline?'Queue check — runner offline':again||duplicate?'Run browser check again':'Run browser check'}</button>`:''}
+    ${customer||!judge?`<button class="${primary&&!block?'primary':''}" id="request-customer-check" ${block?`aria-describedby="run-reason${ownOffline?' run-runner-offline':''}"`:allowanceLine?'aria-describedby="run-allowance"':''} ${busy||customerAttempted||!customer||!approved||block?'disabled':''}>${ownOffline&&!block?'Queue check — runner offline':again||duplicate?'Run browser check again':'Run browser check'}</button>`:''}
     ${judge?`<button class="${primary&&!customer?'primary':''}" id="request-judge-check" ${busy||!approved||!m?'disabled':''}>${customer?'Run on GitHub Actions instead':'Run browser check'+(again?' again':'')}</button>`:''}
     ${block?.kind==='connect'&&boardUrl()?`<button id="open-board" class="${primary?'primary':''}">Connect on the release board</button>`:''}
    </div>
-   ${block?`<p class="rc-reason" id="run-reason">${esc(block.text)}${block.next?' '+esc(block.next):''}</p>${block.kind==='used'&&allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}`
+   ${block?`<p class="rc-reason" id="run-reason">${esc(block.text)}${block.next?' '+esc(block.next):''}</p>${block.kind==='setup'?setupBlockers.slice(1).map(r=>`<p class="rc-reason">${esc(r.detail)} ${esc(r.next||'')}</p>`).join(''):''}${block.kind==='used'&&allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}`
     :customerAttempted?'<p class="muted" id="run-allowance" role="status">A run may have been started from this page. Refresh to see it.</p>'
-    :allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}${block?'':offlineHtml}${moreHtml}`;
+    :allowanceLine?`<p class="muted" id="run-allowance">${esc(allowanceLine)}</p>`:''}${offlineHtml}${moreHtml}`;
  // The ticket names a preview the project does not test: say which site the browser opens.
  const mismatch=own?null:previewMismatch(ctx.previews,targetUrl);
  const mismatchHtml=mismatch?`<p class="rc-hint" id="rc-preview-mismatch">${esc(mismatch.text)}</p>`:'';
@@ -806,7 +843,7 @@ function render(){
   if(expired&&!reapproving){
    return `<section class="rc-box rc-action" aria-label="Next action">
     ${mismatchHtml}
-    ${gapTotal?`<p class="rc-lead">${gapTotal===1?'1 requirement gap is':`${gapTotal} requirement gaps are`} open. ${moved?'Run settings changed; approve again.':`Approval expired (${esc(expLabel)} limit).`}</p>`:`<p class="rc-lead">${esc(moved?MOVED_TEXT:expiredText(expiryHours))}</p>`}
+    ${gapTotal?`<p class="rc-lead">${gapTotal===1?'1 requirement gap is':`${gapTotal} requirement gaps are`} open. ${moved?'Run settings changed. Approve again.':`Approval expired (${esc(expLabel)} limit).`}</p>`:`<p class="rc-lead">${esc(moved?MOVED_TEXT:expiredText(expiryHours))}</p>`}
     <div class="actions">
      ${gapTotal&&s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
      <button type="button" class="${gapTotal?'':'primary'}" id="reapprove" ${busy||!s.canEdit?'disabled':''}>${gapTotal?'Approve partial coverage':'Approve again'}</button>
@@ -816,7 +853,7 @@ function render(){
   }
   return `
   <section class="rc-box rc-action" aria-label="Run in a browser">
-   ${expired?'':own?`<p class="rc-lead">Your own runner opens ${esc(targetHost)} and checks ${n===1?'1 check':`${n} checks`}.</p>`:`<p class="rc-lead">ReadyCheck’s browser opens ${esc(targetHost||'your preview')} and checks ${n===1?'1 check':`${n} checks`}.</p>`}
+   ${expired?'':own?`<p class="rc-lead">Your own runner opens ${esc(targetHost)} and runs ${n===1?'1 check':`${n} checks`}.</p>`:`<p class="rc-lead">ReadyCheck’s browser opens ${esc(targetHost||'your preview')} and runs ${n===1?'1 check':`${n} checks`}.</p>`}
    ${customerConfirmation?'':mismatchHtml}
    ${customerConfirmation?'':duplicateNote}
    ${runControls(true,false,Boolean(duplicateNote))}
@@ -829,6 +866,7 @@ function render(){
    ${expired?`<p class="muted">${esc(moved?'Run settings changed — review the new target and approve again.':gapTotal?'Approval expired — review coverage gaps or renew approval before running again.':'Approval expired — renew approval before running again.')}</p>`:`${runControls(false,true,sameBuildRepeat)}`}
   </section>`;
  const viewChecks=()=>`
+  <div class="actions"><button type="button" id="preview-playwright" ${busy?'disabled':''}>Export Playwright test</button><span class="muted">Version ${esc(V)} · Download or copy the saved checks</span></div>
   <details class="rc-fold rc-fold-box" id="rc-view-checks">
    <summary>The ${n===1?'1 approved check':`${n} approved checks`}</summary>
    ${checkList(m.criteria)}
@@ -863,6 +901,7 @@ function render(){
      <button type="button" class="${replayFrames(currentRun).length?'':'primary'}" id="inspect-result">${perCheck?.some(r=>r.status!=='PASSED')?'Inspect evidence':'Review browser evidence'}</button>
      ${s.canEdit?`<button type="button" id="edit-coverage-top" ${busy?'disabled':''}>Edit checks</button>`:''}<button type="button" id="jump-run-again">Rerun options</button>
     </div>
+    ${s.canEdit?coverageGaps.filter(g=>g.reviewMatches?.length).map(g=>`<p class="rc-hint">Previously marked uncovered · <button class="link" data-fix-gap="${esc(g.text)}">Review saved check #${g.reviewMatches[0].num}</button></p>`).join(''):''}
    </section>`;
   }
   if(hasCoverageGap){
@@ -959,7 +998,7 @@ function render(){
    ${currentRun.jobKind==='CUSTOMER'?`<details class="rc-fold"><summary>Run identity, target, allowance and full evidence</summary><p>Tested target: ${esc(currentRun.previewUrl??'Not recorded')}${moved?` · Current configured target: ${esc(targetUrl)}`:''}</p><p>Run ${esc(currentRun.slot)} · requested ${esc(when(currentRun.startedAt))} · ${currentRun.requestedBy?esc(currentRun.requestedBy===s.viewer?'you':currentRun.requestedBy):'Requester not recorded for this older run'} · ${own?'No hosted allowance used':`${currentRun.allowanceCost??1} hosted run reserved`}${currentRun.previousRun?` · Follows run ${esc(currentRun.previousRun)}`:''}</p><button data-run-evidence="${esc(currentRun.slot)}">Open full evidence for run ${esc(currentRun.slot)}</button></details>`:''}
    ${coverageMapHtml()}
    ${technicalHtml(reason,ev,'rc-tech')}
-   ${replayFrames(currentRun).length?replayHtml(currentRun,esc,m.criteria):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
+   ${replayFrames(currentRun).length?replayHtml(currentRun,esc,m.criteria,firstFailure?failureTitle:'',browserSteps(currentRun.result).length):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
    ${(st=>st.length?`<details class="rc-fold rc-fold-box" id="rc-steps-done"><summary>What the browser did (${st.length} steps)</summary><ol class="rc-list">${st.map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol><p class="muted">${currentRun.result?.attestation==='OWN_RUNNER'?'Reported by your runner.':'Recorded by the browser during this run.'}</p></details>`:'')(browserSteps(currentRun.result))}
   </section>
   ${viewChecks()}
@@ -976,6 +1015,10 @@ function render(){
    <div class="actions"><button class="primary" id="edit" ${busy||!s.canEdit?'disabled':''}>Edit checks</button><span class="muted">Answer each question in the checks, or remove it, then save.</span></div>
   </section>`+checksSection(false)+agentHint;
  else if(s.status==='STALE')body=`
+  <div class="rc-changes"><strong>Review required after a ticket change</strong>
+   <p>${jobs.length?'Previous results are historical. ':''}Review the current requirements before approving a new version.</p>
+   ${coverageGaps.length?`<ul class="rc-plain">${coverageGaps.map(g=>`<li>${esc(g.text)}<br><strong>${esc(g.missingObligations.length?'Still to check · '+g.missingObligations.join(', '):'Review required')}</strong></li>`).join('')}</ul>`:''}
+  </div>
   <div class="actions">
    <button class="primary" id="edit" ${busy||!s.canEdit?'disabled':''}>Review the checks</button>
    ${jobs.length?`<button id="see-last">See the last result</button>`:''}
@@ -998,8 +1041,21 @@ function render(){
   if(e.type==='APPROVED')card.approvals.push(e);else{card.saved=e;card.mission=e.mission;}
  }
  const who=e=>e.actor===s.viewer?'you':'a Jira reviewer';
+ const planChanges=c=>{
+  const prev=versions.find(x=>x.v===c.v-1);
+  if(!prev)return '';
+  const before=prev.mission.criteria,after=c.mission.criteria;
+  const changes=(label,a,b)=>a.filter(x=>!b.includes(x)).map(x=>`<li><strong>${label}</strong> · ${esc(friendlyCheck(x))}</li>`).join('');
+  const diff=changes('Added',after,before)+changes('Removed',before,after);
+  return `<div class="rc-changes"><strong>Version ${esc(prev.v)} → ${esc(c.v)}</strong><ul class="rc-plain">${diff||(before.join('|')===after.join('|')?'<li>Check text unchanged</li>':'<li>Check order changed</li>')}</ul>${prev.approvals.length?'<p>Earlier approval and evidence apply only to the previous plan.</p>':''}</div>`;
+ };
+ const historyStatus=c=>c.v!==V?pill(c.approvals.length?'Previously approved · Superseded':'Superseded','neutral')
+  :s.status==='STALE'?pill('Out of date · Ticket changed','warn')
+  :expired?pill(moved?'Settings changed':'Approval expired','warn')
+  :approved?pill(currentRun?'Current plan':'Current plan · Not run','info'):pill('Needs approval','neutral');
  const versionCard=c=>`<div class="rc-run">
-   <div class="rc-run-head"><strong>Version ${esc(c.v)}</strong>${c.approvals.length?pill('Approved','pass'):pill('Not approved','neutral')}<span class="muted">${esc(plural(c.mission.criteria.length,'check'))}</span></div>
+   <div class="rc-run-head"><strong>Version ${esc(c.v)}</strong>${historyStatus(c)}<span class="muted">${esc(plural(c.mission.criteria.length,'check'))}</span></div>
+   ${planChanges(c)}
    <ul class="rc-events">
     ${c.saved?`<li>Saved ${esc(when(c.saved.at))} by ${esc(who(c.saved))}, ${esc(c.saved.source==='ROVO'?'through a Rovo agent':'in this panel')}</li>`:''}
     ${c.approvals.map(a=>`<li>Approved ${esc(when(a.at))} by ${esc(who(a))}</li>`).join('')}
@@ -1008,8 +1064,8 @@ function render(){
    ${c.mission.questions.length?'<p class="muted">Open questions: '+esc(c.mission.questions.join('; '))+'</p>':''}
   </div>`;
 
- const setupHtml=()=>`<details class="rc-fold" id="rc-setup" ${block?.kind==='connect'||block?.kind==='setup'?'open':''}>
-    <summary>Setup (${esc(setupCountText(setupRows))})</summary>
+ const setupHtml=()=>`<details class="rc-fold" id="rc-setup" ${block?.kind==='connect'?'open':''}>
+    <summary>Setup (${esc(setupCountText(setupRows))})${ownOffline?' · Runner offline':''}</summary>
     <p class="muted">Checked ${esc(when(s.readiness.checkedAt))}.${whereLine?' '+esc(whereLine):''}</p>
     <ul class="rc-setup">${setupRows.map(r=>`<li><div class="rc-run-head"><strong>${esc(r.label)}</strong>${pill(...setupPill(r))}</div><p>${esc(r.detail)}</p>${r.status!=='ready'&&r.next?`<p class="muted">${esc(r.next)}</p>`:''}</li>`).join('')}</ul>
     ${s.readiness.path!=='CUSTOMER'?`<div class="actions"><button id="check-external" ${busy?'disabled':''}>Check GitHub and the preview</button>${external?`<span class="muted">Checked ${esc(when(external.checkedAt))} · ${esc(external.requests)} read-only requests</span>`:''}</div>`:''}
@@ -1025,13 +1081,14 @@ function render(){
     <div class="rc-brand"><span id="rc-pill" class="pill pill-${head.pill[1]}${currentRun&&verdict==='RUNNING'?' is-live':''}">${esc(head.pill[0])}</span>${s.canEdit?'':'<span class="muted">Read-only</span>'}</div>
     ${boardUrl()?`<button class="link" id="nav-board">Release board →</button>`:''}
    </div>
-   <div class="section-head"><h1 id="rc-title">${esc(head.title)}</h1>${!editor&&hasResult&&replayFrames(currentRun).length?'<button type="button" class="primary" data-jump-frame="0">View replay</button>':''}</div>
+   <div class="section-head"><h1 id="rc-title">${esc(head.title)}</h1>${!editor&&hasResult&&replayFrames(currentRun).length?`<button type="button" class="primary" data-jump-frame="${replayTarget()}">View replay</button>`:''}</div>
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
   </header>
     ${hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
   ${editor&&!jobs.length?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See a worked example</button><span class="muted">Recorded bug → fix evidence. No run used.</span></aside>`:''}
   ${notice?`<p role="status" class="rc-notice ${noticeIsError?'is-error':''}">${esc(shownReason(notice))}</p>${noticeIsError?adviceHtml(notice):''}`:''}
   ${decisionSummaryHtml(true)}
+  ${!editor&&s.status!=='STALE'&&!hasResult&&versions.some(c=>c.v===V)?planChanges(versions.find(c=>c.v===V)):''}
   ${body}
   ${decisionSummaryHtml()}
 
@@ -1218,7 +1275,7 @@ function render(){
   if(copied)document.getElementById('copy-ask-more')?.focus();else selectRequest();
  });
  on('email-ask-more',()=>{if(more)router.open(more.mailto);});
- on('close-test-export',()=>{testExport=null;render();document.getElementById('copy-playwright')?.focus();});
+ on('close-test-export',()=>{testExport=null;render();document.getElementById('preview-playwright')?.focus();});
  const copySpecToClipboard=async(file,spec)=>{
   testExport={file,spec,ok:false,status:''};
   render();
@@ -1232,12 +1289,15 @@ function render(){
   el?.scrollIntoView?.({block:'nearest'});
   if(!copied&&el){el.focus();el.select();}
  };
- on('copy-playwright',async()=>{
+ const showSpec=async(copy)=>{
   if(!m?.criteria?.length)return;
   const spec=exportPlaywrightSpec({issueKey:s.issue?.key||'TICKET',title:s.issue?.title||'',version:versionOf(s.revision),previewUrl:targetUrl||safePreviewUrl(currentRun?.previewUrl)||'',criteria:m.criteria});
   const file=playwrightSpecFilename(s.issue?.key||'TICKET');
-  await copySpecToClipboard(file,spec);
- });
+  if(copy)return copySpecToClipboard(file,spec);
+  testExport={file,spec,status:''};render();document.getElementById('download-playwright')?.focus();
+ };
+ on('preview-playwright',()=>showSpec(false));
+ on('copy-playwright',()=>showSpec(true));
  on('copy-playwright-again',async()=>{if(testExport)await copySpecToClipboard(testExport.file,testExport.spec);});
  on('download-playwright',()=>{
   if(!testExport)return;
@@ -1282,6 +1342,11 @@ function render(){
   const crit=openItem(ed.fromCriterion);
   if(ed.ownWords){if(lines(ed.ownText).includes(sentence)){if(!crit){ed.builderError='That check is already in the list.';render();return;}}else ed.ownText=[...lines(ed.ownText),sentence].join('\n');}
   else if(!addRow(sentence,'added')){const twin=ed.rows.find(r=>r.text===sentence);if(twin&&!twin.keep){twin.keep=true;twin.hidden=false;}else if(!crit){ed.builderError='That check is already in the list.';render();return;}}
+  if(crit){
+   const list=ed.ownWords?lines(ed.ownText):ed.rows;
+   placeAssertion(list,sentence,crit.text);
+   if(ed.ownWords)ed.ownText=list.join('\n');
+  }
   const isPartialCrit=Boolean(crit&&ed.partial?.includes(crit));
   let stillHasMissing=false;
   if(isPartialCrit){
@@ -1325,6 +1390,14 @@ function render(){
   (nextEmpty?document.getElementById('builder-'+nextEmpty):document.getElementById('builder-add'))?.focus();
  };
  on('builder-add',addFromBuilder);
+ for(const b of app.querySelectorAll('[data-move]'))b.onclick=()=>{
+  const rows=shownRows(),i=rows.findIndex(r=>r.id===Number(b.dataset.row)),other=rows[i+Number(b.dataset.move)];
+  if(i<0||!other)return;
+  const a=ed.rows.indexOf(rows[i]),z=ed.rows.indexOf(other);
+  [ed.rows[a],ed.rows[z]]=[ed.rows[z],ed.rows[a]];
+  refreshDraftCoverage();dirty=true;say('Order changed. Review the starting state of each check.');render();
+  document.getElementById('keep-'+rows[i].id)?.focus();
+ };
  // One-click concrete missing-check suggestions (Finding #3).
  on('add-all-suggested',()=>{
   if(!missingSug.direct.length)return;
@@ -1332,12 +1405,14 @@ function render(){
   for(const d of missingSug.direct){
    if(addRow(d.sentence,'ticket'))added++;
    else{const twin=ed.rows.find(r=>r.text===d.sentence);if(twin&&!twin.keep){twin.keep=true;twin.hidden=false;added++;}}
+   placeAssertion(ed.rows,d.sentence,d.reqText);
   }
   if(added){refreshDraftCoverage();dirty=true;render();}
  });
  for(const b of app.querySelectorAll('[data-add-suggested]'))b.onclick=()=>{
   const sentence=b.dataset.addSuggested||'';if(!sentence)return;
   if(!addRow(sentence,'ticket')){const twin=ed.rows.find(r=>r.text===sentence);if(twin){twin.keep=true;twin.hidden=false;}}
+  placeAssertion(ed.rows,sentence,missingSug.direct.find(d=>d.sentence===sentence)?.reqText);
   refreshDraftCoverage();dirty=true;render();
  };
  for(const b of app.querySelectorAll('[data-guide-req]'))b.onclick=()=>{

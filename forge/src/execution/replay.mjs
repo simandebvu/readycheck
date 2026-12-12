@@ -34,14 +34,15 @@ export function replayFrames(run,criteria=[]){
 const STEP_MS=1600;
 let list=[],index=0,timer=null,runKey=null;
 
-export function replayHtml(run,esc,criteria){
+export function replayHtml(run,esc,criteria,summary='',steps=0){
  const frames=replayFrames(run,criteria);
  if(!frames.length)return '';
  return `<section class="rc-replay" id="rc-replay" aria-label="Replay of this run">
   <p class="muted">The ring marks the next action. Numbers link each action to its checks. The last image shows the result when available.</p>
-  <div class="rc-replay-head"><strong>Replay</strong><span class="muted" id="rc-replay-count"></span></div>
+  <div class="rc-replay-head"><strong>Replay · ${steps?steps+" browser steps · ":""}${frames.length} screenshots</strong><span class="muted" id="rc-replay-count"></span></div>
   <div class="rc-zoom-window"><div class="rc-replay-stage"><img id="rc-replay-img" alt=""><span class="rc-ring" id="rc-replay-ring" aria-hidden="true"></span></div></div>
   <p class="rc-replay-cap" id="rc-replay-cap" aria-live="polite"></p>
+  ${summary?`<p class="rc-hint"><strong>Run result</strong> · ${esc(summary)}</p>`:''}
   <div class="rc-replay-bar">
    <button id="rc-replay-prev" aria-label="Previous step">‹ Back</button>
    <button id="rc-replay-play" class="primary"></button>
@@ -96,7 +97,7 @@ export function bindReplay(run,criteria){
  for(const b of document.querySelectorAll('[data-jump-frame]'))b.onclick=()=>{
   stop();show(Number(b.dataset.jumpFrame));
   const player=document.getElementById('rc-replay');
-  player.tabIndex=-1;player.focus({preventScroll:true});player.scrollIntoView({block:'center'});
+  player.tabIndex=-1;player.focus({preventScroll:true});player.scrollIntoView({block:'start'});
  };
  on('rc-replay-prev',()=>{stop();show(index-1);});
  on('rc-replay-next',()=>{stop();show(index+1);});
