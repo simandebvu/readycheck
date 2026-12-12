@@ -314,8 +314,12 @@ test('the Setup card follows the flag the server sends, not the browser environm
 // ---- Source checks ----
 test('the Forge manifest is unchanged: egress is still GitHub and *.vercel.app only',async()=>{
  const manifest=await readFile(new URL('../manifest.yml',import.meta.url),'utf8');
- const block=manifest.slice(manifest.indexOf('external:'),manifest.indexOf('scopes:'));
- assert.deepEqual(block.split('\n').filter(l=>l.trim().startsWith('-')).map(l=>l.trim()),['- https://api.github.com','- https://raw.githubusercontent.com','- "https://*.vercel.app"']);
+ const {parse}=await import('yaml');
+ assert.deepEqual(parse(manifest).permissions.external,{fetch:{backend:[
+  {address:'https://api.github.com'},
+  {address:'https://raw.githubusercontent.com'},
+  {address:'https://*.vercel.app'}
+ ]}});
 });
 test('Setup and the panel say what is agreed, in classes only',async()=>{
  const [app,panel,backend]=await Promise.all(['../src/dashboard/app.js','../src/main.js','../src/dashboard/backend.js'].map(f=>readFile(new URL(f,import.meta.url),'utf8')));

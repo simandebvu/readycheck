@@ -170,9 +170,9 @@ permissions:
   external:
     fetch:
       backend:
-        - https://api.github.com
-        - https://raw.githubusercontent.com
-        - "https://*.vercel.app"
+        - address: https://api.github.com
+        - address: https://raw.githubusercontent.com
+        - address: "https://*.vercel.app"
   scopes:
     - read:jira-work
     - write:jira-work
