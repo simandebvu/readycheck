@@ -1,4 +1,5 @@
-> Updated 9 December 2026. The app has four MCP tools: read ticket and checks, explain results, project readiness, and suggest checks. The three read tools were verified directly on production on 5 December 2026 (historical record below). An assistant can never approve checks or start a run, and Jira approval by a person is mandatory before every run.
+> 12 December 2026 · All four tools verified directly on the judge copy installed on a Rovo-enabled Codegeist site. Three read Jira and ReadyCheck data. One stores a suggestion for human review.
+
 
 # ReadyCheck MCP: three read tools and one suggest-only tool
 
@@ -35,24 +36,51 @@ An assistant connected through Atlassian's MCP endpoint can read a ticket's chec
 
 `rc-mcp-context` returns `version`: the number people see in Jira. It counts how many times checks were saved, so saved, approved, saved, approved reads version 1, 1, 2, 2. `reviewRevision` is the raw position in the history, used only as a consistency token. `versionStatus` is a plain sentence such as “Version 2 is approved.”
 
-## Set up on your own Free test site
+## Connect the Codegeist judge copy
 
-1. Install ReadyCheck through INSTALL.md. In site administration → Connected apps → **ReadyCheck** (production), confirm the site and app. A site administrator must approve **Expose tools to MCP-compatible apps**. Development exposure does not enable production.
-2. Use endpoint `https://mcp.atlassian.com/forge/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947` in a free MCP client. A separately registered source app must use its own app ID.
+1. Install the [judge copy](INSTALL.md) on your Jira test site. For a Rovo-enabled development site, follow the [Codegeist setup instructions](https://codegeist2026.devpost.com/resources). In Atlassian Administration → Apps → Sites → your site → Connected apps → ReadyCheck → View app details, confirm the installation. A site administrator must approve **Expose tools to MCP-compatible apps**. Development exposure does not enable production.
+2. Use endpoint `https://mcp.atlassian.com/forge/83212451-da57-4dad-8dff-67739c26869d` in a free MCP client. A separately registered source app must use its own app ID.
 3. Authorize only your intended site. Scopes: `read:me`, `read:account`, `offline_access`, `read:jira-work`. Identity scopes identify you; offline_access permits credential refresh. The consent should show **Read and Search**, not Jira writes. Keep credentials in your client's private store.
 4. Discover tools/list. Production names have no development suffix. Expect `rc-mcp-context`, `rc-mcp-explain`, `rc-mcp-project-readiness` and `rc-mcp-suggest-checks`. Stop if approval or run tools appear.
 5. Invoke tools directly without starting a model turn. If the client requires payment, use the bundled recorded JSON instead. Jira text, criteria and evidence are returned to the client; an AI-enabled client may process them under its provider's terms. Use fictional data only.
 
-### Verified optional Codex CLI login
+### Optional Codex CLI login for the judge copy
 
 ```sh
-codex mcp login readycheck-prod \
-  -c 'mcp_servers.readycheck-prod.url="https://mcp.atlassian.com/forge/e4b6a6ad-e7b2-4eba-a31d-9c95e8f8c947"' \
+codex mcp login readycheck-judge \
+  -c 'mcp_servers.readycheck-judge.url="https://mcp.atlassian.com/forge/83212451-da57-4dad-8dff-67739c26869d"' \
   --scopes read:me,read:account,offline_access,read:jira-work \
   --oauth-client-registration dcr
 ```
 
 The override is per command; login alone does not create a permanent server configuration. Reuse the endpoint/alias and four-tool allowlist in your chosen client. Do not start an agent conversation merely to test connectivity.
+
+## Reproduce the four-tool verification
+
+Use a new synthetic Jira task with this description.
+
+> The page shows “3 products”. Clicking “Available only” shows “2 products”.
+
+Replace EX-1 and EX with your own issue and project keys. In a connected MCP client, call each tool with the corresponding JSON arguments.
+
+| Tool | Arguments | Expected on a new task in an otherwise empty project |
+| --- | --- | --- |
+| `rc-mcp-context` | `{"issueKey":"EX-1"}` | EMPTY, version 0, approved false |
+| `rc-mcp-explain` | `{"issueKey":"EX-1"}` | NOT_TESTED |
+| `rc-mcp-project-readiness` | `{"projectKey":"EX"}` | UNVERIFIED, one not started and zero verified passes |
+| `rc-mcp-suggest-checks` | Use the object below | SUGGESTED, two checks accepted |
+
+```json
+{
+  "issueKey": "EX-1",
+  "agent": "ReadyCheck verification",
+  "checks": "[{\"kind\": \"SEE\", \"text\": \"See \\\"3 products\\\".\"}, {\"kind\": \"CLICK_THEN_SEE\", \"text\": \"From \\\"3 products\\\", click \\\"Available only\\\", then see \\\"2 products\\\".\"}]"
+}
+```
+
+Call `rc-mcp-context` again. The suggestions appear under `pendingSuggestion`, while version stays 0, `approved` stays false and `currentCriteria` stays empty. If the issue was already open, reload the Jira page and open ReadyCheck from **View app actions**. Look for two **Suggested by agent** labels and **Save 2 checks**. Stop here to verify the review boundary without saving, approving or consuming a browser run.
+
+On 12 December we verified this flow through the judge endpoint using a direct MCP client and a new installation. We opened Rovo Chat to confirm availability. The calls came from the MCP client. We did not test non-admin isolation or inaccessible issues.
 
 ## Verified production results (historical)
 
@@ -75,4 +103,4 @@ Historical evidence: `evidence/mcp-production-readonly-2026-12-05.json` and `evi
 - Permission denied: use an account with access to the fictional issue; do not broaden project permissions for the demonstration.
 - To disconnect: revoke the client authorization and disable exposure using site-admin controls if no longer needed.
 
-Production verification covers the existing judge installation and saved draft/no-result case. Fresh installation, non-admin MCP isolation and inaccessible-ticket rejection were not tested in this verification.
+The 5 December record covers the older production installation. The 12 December exercise covers a fresh judge-copy installation.
