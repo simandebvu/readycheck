@@ -6962,7 +6962,7 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 // forge/src/shared/build-info.mjs
 var UI_VERSION = "9.54.0";
 function uiBuildId() {
-  const hash = "ad141b98" ? "ad141b98" : "dev";
+  const hash = "3156d6e4" ? "3156d6e4" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7523,6 +7523,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
    ${stepsHtml}
   </div>`;
   const drawerTabBtn = (id, label, badge = "") => `<button type="button" class="rc-drawer-tab" role="tab" data-setup-tab="${id}" aria-selected="${setupTab === id}">${esc2(label)}${badge ? `<span class="rc-badge-count">${esc2(badge)}</span>` : ""}</button>`;
+  const showDemoPreviews = canConfigure && (!savedPreview || savedPreview === "https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/" || DEMO_PREVIEWS.some((demo) => demo.url === savedPreview));
   const formHtml = (primary) => `
    ${canConfigure ? "" : '<p role="status">Ask a Jira administrator with project administration access to save the preview. You can still read checks and saved results.</p>'}
    ${primary ? locationHtml(true) : ""}
@@ -7530,7 +7531,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
    <fieldset ${busy || !canConfigure ? "disabled" : ""}>
    <div class="${primary ? "" : "rc-drawer-panel rc-drawer-card"}" ${primary ? "" : `role="tabpanel" data-panel="runner" ${setupTab === "runner" ? "" : "hidden"}`}>
     ${primary ? "" : "<h3>Preview site</h3>"}
-    ${canConfigure && (!board.config?.defaultPreviewUrl || board.config.defaultPreviewUrl === "https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/") ? `<div class="rc-demo-strip"><div class="actions"><strong>Try a live browser run in 2 minutes:</strong> <button type="button" id="use-demo-preview" ${busy ? "disabled" : ""}>Use the ReadyCheck demo shop</button>
+    ${showDemoPreviews ? `<div class="rc-demo-strip"><div class="actions"><strong>Try a live browser run in 2 minutes:</strong> <button type="button" id="use-demo-preview" ${busy ? "disabled" : ""}>Use the ReadyCheck demo shop</button>
     ${DEMO_PREVIEWS.slice(1).map((d) => `<button type="button" id="use-${d.id}" title="${esc2(d.description)}" ${busy ? "disabled" : ""}>${esc2(d.label)}</button>`).join("")}</div><p class="muted">Choose the demo shop for the sample catalogue checks. All three sites use fictional data. Press <strong>Save preview</strong> and connect ReadyCheck\u2019s browser.</p></div>` : ""}
     <div><label for="cfg-preview">Preview site</label>
      <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost ? "https://test.my-site.com/" : "https://my-app.vercel.app/"}" value="${esc2(board.config?.defaultPreviewUrl ?? "")}"><button class="${primary ? "primary" : ""}" id="save-config" ${busy || !canConfigure ? "disabled" : ""}>Save preview</button>${checkVercel ? `<button id="check-site" ${busy ? "disabled" : ""}>Check site</button>` : ""}</div>

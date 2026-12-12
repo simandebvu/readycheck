@@ -26,9 +26,12 @@ for(const canConfigure of [true,false])test(`onboarding browser: ${canConfigure?
    throw Error('Unexpected resolver '+name);
   });
   await page.exposeFunction('testOpen',p=>{opened=p;});
-  await page.setContent('<main id="app"></main>');
-  await page.addStyleTag({content:css});
-  await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  async function loadBoard(){
+   await page.setContent('<main id="app"></main>');
+   await page.addStyleTag({content:css});
+   await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  }
+  await loadBoard();
   await page.getByRole('heading',{name:'Get started with ReadyCheck',exact:true}).waitFor();
   assert.equal(await page.locator('#cfg-preview').isEnabled(),canConfigure);
   assert.equal(await page.locator('#save-config').isEnabled(),canConfigure);
@@ -42,10 +45,23 @@ for(const canConfigure of [true,false])test(`onboarding browser: ${canConfigure?
     assert.equal(await page.locator('#cfg-preview').inputValue(),demo.url);
     assert.equal(saves,0);
    }
+   for(const [index,demo] of DEMO_PREVIEWS.entries()){
+    await page.locator(index===0?'#use-demo-preview':'#use-'+demo.id).click({timeout:3000});
+    assert.equal(saves,index);
+    await page.locator('#save-config').click();
+    await page.getByText('Preview saved. One step left: connect ReadyCheck’s browser.').waitFor({timeout:3000});
+    assert.equal(config.defaultPreviewUrl,demo.url);
+    assert.equal(await page.locator('.rc-demo-strip button').count(),DEMO_PREVIEWS.length);
+    await loadBoard();
+    await page.locator('#toggle-settings').click({timeout:3000});
+    await page.locator('[data-setup-tab="runner"]').click({timeout:3000});
+    assert.equal(await page.locator('#cfg-preview').inputValue(),demo.url);
+   }
    await page.locator('#cfg-preview').fill('https://example.vercel.app/');
    await page.locator('#save-config').click();
    // Saving a preview opens Setup on the one step left: the Connect button, under "Where checks run".
    await page.getByText('Preview saved. One step left: connect ReadyCheck’s browser.').waitFor();
+   assert.equal(await page.locator('.rc-demo-strip').count(),0);
    await page.getByRole('button',{name:'Connect ReadyCheck’s browser',exact:true}).click();
    await page.getByText('ReadyCheck’s browser connected').first().waitFor();
    await page.getByRole('button',{name:'Disconnect ReadyCheck’s browser',exact:true}).click();
