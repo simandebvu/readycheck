@@ -242,7 +242,7 @@ test('UI clears builderError on load-sample, aligns Board visuals with coverage/
  assert.match(app,/\{key:'WAITING_NEW_BUILD',n:waiting,cls:'rc-seg-wait',label:'New build needed'\}/);
  assert.match(app,/\{key:'LAPSED_PASSED',n:lapsed,cls:'rc-seg-lapsed',label:'Approval expired'\}/);
  assert.match(app,/count\('WAITING_NEW_BUILD',c\.waitingNewBuild\?\?0,'New build needed','info'\)/);
- assert.match(app,/count\('PARTIAL_PASS',c\.partialPassed\?\?0,'Coverage gaps','warn'\)/);
+ assert.match(app,/count\('PARTIAL_PASS',activeScopeRows\.filter\(r=>matchesFilter\(r,'PARTIAL_PASS'\)\)\.length,'Coverage gaps','warn'\)/);
  assert.match(app,/count\('UNREVIEWED_PASS',c\.unreviewedPassed\?\?0,'Coverage unreviewed','warn'\)/);
  assert.match(app,/toggle-open-only/,'provides explicit Hide Done / Open only toggle while keeping bar and filters aligned');
  assert.match(app,/Set QA status in Setup/);
@@ -469,4 +469,14 @@ test('setup guidance honors combined row blockers and LOAD_ERROR, and load failu
  assert.match(app,/Showing the last loaded data/);
  assert.match(app,/Couldn’t load/);
  assert.match(main,/friendlyLoadError\(/);
+});
+
+test('failure, approval expiry and incorrect historical mapping remain independent',()=>{
+ const reviewState={status:'APPROVED',revision:2,current:{type:'APPROVED',coverageReviewed:true,at:'2026-12-09T10:00:00.000Z',mission:{version:'v2',criteria:['From "Draft", click "Delete", then no longer see "Draft".']}}};
+ for(const verdict of ['FAILED','PASSED']){
+  const row=classifyIssueRow({reviewState,issue:{id:'2',key:'QA-2',description:'Clicking "Archive" hides "Draft".'},hostedJobs:[{jobKind:'CUSTOMER',mode:'BROWSER_AGENT',missionVersion:'v2',approvalRevision:2,result:{verdict}}],now:Date.parse('2026-12-11T10:00:00.000Z')});
+  assert.equal(row.approvalLapsed,true);
+  assert.equal(row.detectedGapCount,1);
+  assert.equal(boardState(row),verdict==='FAILED'?'FAILED':'PARTIAL_PASS');
+ }
 });

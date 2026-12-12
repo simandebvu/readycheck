@@ -8,7 +8,9 @@
 [![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-6554C0)](https://readycheck-two.vercel.app/)
 [![Website](https://img.shields.io/badge/website-readycheck--two.vercel.app-16a34a)](https://readycheck-two.vercel.app/)
 
-**Check every Jira ticket in a real browser, after a person approves it.**
+**Know when a passing test stops proving what the Jira ticket asks for.**
+
+ReadyCheck flags outdated evidence when a ticket changes. Review the checks, approve a version and inspect the browser result alongside the requirement. [Try the two-run walkthrough](JUDGE-CHECKLIST.md).
 
 ![ReadyCheck walkthrough: a Jira ticket's three approved checks run in a browser on the Field Supply demo shop and all pass](docs/images/readycheck-walkthrough.png)
 

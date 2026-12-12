@@ -275,3 +275,53 @@ test('discarding a draft clears the check-added banner and Playwright copy keeps
   assert.equal(await page.locator('.rc-notice').count(),0,'discarding draft clears stale check-added notice');
  }finally{await browser.close();}
 });
+
+test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved omission without duplication',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:820,height:640}});page.setDefaultTimeout(4000);
+  await page.route('**/*',r=>r.abort());
+  const state=makeKan2State(),saved=[];
+  const req='On the Field Supply catalogue, clicking "Available only" from "3 products" shows "1 product".';
+  const check='From "3 products", click "Available only", then see "1 product".';
+  Object.assign(state.issue,{key:'KAN-5',description:req});
+  Object.assign(state.current,{notCovered:[req],at:'2026-12-10T11:15:00.000Z'});
+  state.current.mission.criteria=[check];
+  const job=state.execution.jobs[0];
+  job.frames=[{mime:'image/jpeg',action:'click',label:'Available only',data:'AAAA'}];
+  Object.assign(job.result,{verdict:'FAILED',reason:'1 failed',evidence:['FAILED: '+check+' [observation 1] After click "Available only", "1 product" was not shown'],history:[{observation:0}],observations:[{id:0,text:'3 products'},{id:1,text:'2 products'}]});
+  await page.exposeFunction('testInvoke',(name,payload)=>{
+   if(name==='review.save'){saved.push(payload);return {ok:false,error:'Stop after inspecting the draft'};}
+   assert.equal(name,'review.load');return {ok:true,data:state};
+  });
+  await page.setContent('<main id="app"></main>');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.locator('.rc-compare').waitFor();
+  if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/failure.png'});
+  assert.deepEqual(await page.locator('.rc-compare dd').allTextContents(),['1 product','2 products']);
+  await page.getByRole('button',{name:'View replay'}).click();
+  assert.match(await page.locator('#rc-replay-cap').innerText(),/#1/);
+  await page.locator('#rc-replay-zoom').click();
+  assert.equal(await page.locator('#rc-replay-zoom').getAttribute('aria-pressed'),'true');
+  await page.locator('#rc-replay-next').click();
+  assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 2 of 2');
+  await page.locator('[data-result-status] [data-jump-frame]').click();
+  assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 1 of 2');
+  await page.locator('#rc-coverage-map summary').click();
+  assert.doesNotMatch(await page.locator('#rc-coverage-map').innerText(),/No saved check matches/);
+  await page.locator('#rc-coverage-map [data-fix-gap]').click();
+  await page.locator('[data-reconcile]').click();
+  await page.locator('#save').click();
+  await page.getByText('Stop after inspecting the draft',{exact:false}).waitFor();
+  assert.deepEqual(saved[0].draft.criteria,[check]);assert.equal(saved[0].notCovered,undefined);
+  await page.locator('[data-edit-row]').click();
+  await page.locator('#edit-check-form input[name=after]').fill('2 products');
+  await page.getByRole('button',{name:'Apply edit'}).click();
+  assert.match(await page.locator('.rc-picklist').innerText(),/2 products/);
+  await page.locator('#save').click();
+  await page.waitForFunction(()=>!document.querySelector('#save').disabled);
+  assert.deepEqual(saved[1].draft.criteria,[check.replace('1 product','2 products')]);
+  assert.deepEqual(saved[1].notCovered,[req]);
+ }finally{await browser.close();}
+});

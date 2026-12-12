@@ -198,8 +198,8 @@ export async function createBrowserDriver(chromium,{origin,testAccount=false,all
     const size=page.viewportSize()??{width:1280,height:800},box=await target.handle.boundingBox();
     const at=await page.evaluate(()=>[window.scrollX,window.scrollY]),x=Number.isFinite(at?.[0])?Math.max(0,at[0]):0,y=Number.isFinite(at?.[1])?Math.max(0,at[1]):0;
     if(late)return;cdp=await context.newCDPSession(page);if(late){await cdp.detach().catch(()=>{});return;}
-    for(const quality of [50,35,20]){
-     const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality,clip:{x,y,width:size.width,height:size.height,scale:0.5}});
+    for(const [scale,quality] of [[1,70],[0.75,48],[0.5,20]]){
+     const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality,clip:{x,y,width:size.width,height:size.height,scale}});
      if(late)return;
      if(typeof data==='string'&&data.length<=FRAME_MAX_CHARS){
       const r=v=>Math.round(v*10)/10;

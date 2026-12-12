@@ -112,10 +112,10 @@ function newEditor(s){
  // Split multi-sentence requirements into individual behaviors and map each to saved checks
  // so reviewers see specific uncovered behaviors rather than one monolithic paragraph.
  const savedNotCovered=notCoveredOf(s.current);
- if(s.current&&!checksFromExamples(s.current)&&(savedNotCovered.length||s.current.coverageReviewed!==true)){
+ if(s.current&&!checksFromExamples(s.current)){
   try{
    const cov=mapRequirementsToChecks(String(s.issue?.description??''),m?.criteria??[],savedNotCovered);
-   for(const it of cov.items)ed.criteria.push({id:++ed.seq,text:it.text,check:'',matchedChecks:it.matchedChecks,missingObligations:it.missingObligations??[],partial:it.status==='partial'});
+   for(const it of cov.items)ed.criteria.push({id:++ed.seq,text:it.text,check:'',reviewMatches:it.reviewMatches,recorded:it.recordedNotCovered,matchedChecks:it.matchedChecks,missingObligations:it.missingObligations??[],partial:it.status==='partial'});
    ed.criteriaCut=cov.cut===true;
   }catch{
    for(const t of savedNotCovered)ed.criteria.push({id:++ed.seq,text:t,check:'',matchedChecks:[],missingObligations:[],partial:false});
@@ -153,7 +153,7 @@ function applySuggestion(d){
   const currentKept=ed.rows.filter(r=>r.keep&&!ownWords(r.text)).map(r=>r.text);
   const cov=!suggested&&desc?mapRequirementsToChecks(desc,currentKept):null;
   if(cov&&cov.items.length){
-   ed.criteria=cov.items.map(it=>({id:++ed.seq,text:it.text,check:'',matchedChecks:it.matchedChecks,missingObligations:it.missingObligations??[],partial:it.status==='partial'}));
+   ed.criteria=cov.items.map(it=>({id:++ed.seq,text:it.text,check:'',reviewMatches:it.reviewMatches,recorded:it.recordedNotCovered,matchedChecks:it.matchedChecks,missingObligations:it.missingObligations??[],partial:it.status==='partial'}));
    ed.criteriaCut=cov.cut===true;
    ed.partial=[];
   }else{
@@ -182,9 +182,14 @@ function refreshDraftCoverage(){
  const current=keptChecks();
  for(const c of ed.criteria){
   const ev=evaluateRequirement(c.text,current);
+  if(c.recorded){
+   c.reviewMatches=ev.status==='matched'?ev.matchedChecks:[];
+   if(c.reviewMatches.length){c.matchedChecks=[];c.check='';continue;}
+  }
   c.matchedChecks=ev.matchedChecks;
   c.missingObligations=ev.missingObligations;
   c.partial=ev.status==='partial';
+  c.unmatched=ev.status==='unchecked';
   if(c.check&&!kept(c.check))c.check='';
  }
 }
@@ -211,6 +216,7 @@ function prefillBuilderFor(c,missingOverride=''){
 // Or, for a ticket criterion, while a kept AI-drafted or fully matched (no missing obligations) saved check covers it.
 // Partially matched multi-obligation criteria NEVER count as done while any obligation remains unchecked.
 const criterionDone=c=>{
+ if(c.unmatched||c.recorded&&c.reviewMatches?.length)return false;
  if(Array.isArray(c.missingObligations)&&c.missingObligations.length>0)return false;
  return Boolean(c.check&&kept(c.check))||Boolean(!c.partial&&Array.isArray(c.matchedChecks)&&c.matchedChecks.some(mc=>kept(mc.check)))||ed.rows.some(r=>r.ai&&r.criterion&&sameLine(r.criterion,c.text)&&kept(r.text));
 };
@@ -252,6 +258,7 @@ function draft(){return {criteria:keptChecks(),assumptions:lines(ed.assumptions)
 function saveProblem(s){
  const n=keptChecks().length;
  if(!s.canEdit)return 'You need the Edit Issues permission on this ticket to save checks.';
+ if(ed?.editingRow)return 'Apply or cancel the check edit before saving.';
  if(n<1)return 'Keep or add at least one check.';
  if(n>MAX_CHECKS)return `You can save up to ${MAX_CHECKS} checks. Untick some.`;
  return '';
@@ -478,6 +485,7 @@ function render(){
   const durLabel=dur?(currentRun.location==='OWN_RUNNER'?`took ${dur}`:`turnaround ${dur}`):'';
   const meta=[`Version ${V}`,`run ${when(ts)}`,durLabel].filter(Boolean).join(' · ');
   const title=verdict==='PASSED'?(gapTotal?`${plural(n,'check')} passed · ${plural(gapTotal,'coverage gap')}`:coverageUnreviewed?`${plural(n,'check')} passed · coverage unconfirmed`:`All ${plural(n,'check')} passed`.replace('All 1 check','The 1 check'))
+   :verdict==='FAILED'&&perCheck?.length===1?'The result differed from the check'
    :counted?counted.charAt(0).toUpperCase()+counted.slice(1)
    :verdict==='FAILED'?'Browser check failed'
    :verdict==='BLOCKED'?'Browser check was blocked'
@@ -512,6 +520,15 @@ function render(){
  // Starting-state texts already seen in saved/drafted See checks so users never have to retype "Starting from".
  const startCandidates=editor?startingTextCandidates(keptChecks()):[];
  const tagFor=r=>r.ai?`<span class="pill pill-agent" title="${esc(agentTag(r.agent))}">${esc(AI_TAG)}</span>`:r.source==='agent'?pill(agentTag(r.agent),'agent'):r.source==='ticket'?`<span class="pill pill-neutral"${r.from&&r.from!==r.text?` title="${esc('Ticket line: '+r.from)}"`:''}>From the ticket</span>`:r.source==='saved'?pill('Saved','neutral'):r.source==='example'?pill('Example','neutral'):pill('Added by you','info');
+ const editFields=row=>{
+  const p=parseCheck(row.text);
+  const values={before:p.from,after:p.see??p.path,text:p.see??p.path,control:p.click,field:p.fill,value:p.value};
+  return `<li class="rc-inline-editor"><form id="edit-check-form">
+   ${BUILDER_FIELDS[p.kind].map(([key,label])=>`<label>${esc(label)}<input name="${key}" value="${esc(values[key]??'')}" required></label>`).join('')}
+   <p role="alert" id="edit-error" class="rc-error" hidden></p>
+   <div class="actions"><button class="primary" type="submit">Apply edit</button><button type="button" id="cancel-row">Cancel edit</button></div>
+  </form></li>`;
+ };
  const problem=editor?saveProblem(s):'';
  const keptCount=editor?keptChecks().length:0;
 
@@ -579,8 +596,9 @@ function render(){
    :shown.length?`<ol class="rc-list rc-picklist">${shown.map((r,i)=>`<li class="${r.keep?'':'is-off'}${r.optional?' is-optional':''}">
      <input type="checkbox" id="keep-${r.id}" data-keep="${r.id}" ${r.keep?'checked':''} ${busy?'disabled':''} aria-label="Keep check ${i+1}">
      <label class="rc-grow" for="keep-${r.id}" title="${esc(r.text)}">${esc(friendlyCheck(r.text))}${r.keep&&sharesPreviousAction(keptChecks(),keptChecks().indexOf(r.text))?'<span class="rc-obs rc-shared-action">Additional outcome of the previous action — the browser does not click twice.</span>':''}${r.ai&&r.criterion?`<span class="rc-obs">${esc(aiSourceLine(r.criterion))}</span>`:''}</label>
+     ${BUILDER_FIELDS[parseCheck(r.text).kind]?.length?`<button type="button" class="link" data-edit-row="${r.id}" aria-label="Edit check ${i+1}" ${busy||ed.editingRow?'disabled':''}>Edit</button>`:''}
      <span class="rc-tags">${tagFor(r)}${ownTag(r.text)}</span>
-    </li>`).join('')}</ol>`
+    </li>${ed.editingRow===r.id?editFields(r):''}`).join('')}</ol>`
    :`<p class="rc-empty">No checks in the list yet. Pick text from the ticket or add the first check below.</p>`}
    ${!ed.ownWords&&shown.some(r=>ownWords(r.text)&&!r.optional)?'<p class="muted" id="own-note">Checks written in your own words are kept exactly as written. A browser run confirms a check most reliably when it comes from the picker below.</p>':''}
   </section>`;
@@ -590,7 +608,7 @@ function render(){
    <h3 id="rc-crit-h">Acceptance criteria in the ticket</h3>
    <ol class="rc-list rc-crit">${ed.criteria.map((c,i)=>{const done=criterionDone(c),on=ed.fromCriterion===c.id,mapped=Array.isArray(c.matchedChecks)?c.matchedChecks.filter(mc=>kept(mc.check)):[],missing=Array.isArray(c.missingObligations)?c.missingObligations:[];return `<li class="${done?'is-done':''}${on?' is-active':''}">
      <span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(c.text)}${c.partial&&!done&&missing.length?`<span class="rc-obs">Partly matched (${mapped.map(mc=>'#'+mc.num).join(', ')}) · Not checked: ${esc(missing.join(', '))}</span>`:''}</span>
-     ${done?`<span class="pill pill-pass">${esc(mapped.length>1||(mapped.length&&!c.check)?`Related (${mapped.map(mc=>'#'+mc.num).join(', ')})`:CRITERION_DONE)}</span>`:needsPerson(c.text)?`<span class="pill pill-neutral" title="${esc(NEEDS_PERSON_NOTE)}">${esc(NEEDS_PERSON_TAG)}</span>`:`<button type="button" data-criterion="${c.id}" aria-pressed="${on}" aria-label="${esc(CRITERION_BUTTON+': '+c.text)}" ${busy?'disabled':''}>${esc(CRITERION_BUTTON)}</button>`}
+     ${c.recorded&&c.reviewMatches?.length?`<button type="button" data-reconcile="${c.id}">Use saved ${c.reviewMatches.length===1?'check':'checks'} ${c.reviewMatches.map(m=>'#'+m.num).join(', ')}</button>`:done?`<span class="pill pill-pass">${esc(mapped.length>1||(mapped.length&&!c.check)?`Related (${mapped.map(mc=>'#'+mc.num).join(', ')})`:CRITERION_DONE)}</span>`:needsPerson(c.text)?`<span class="pill pill-neutral" title="${esc(NEEDS_PERSON_NOTE)}">${esc(NEEDS_PERSON_TAG)}</span>`:`<button type="button" data-criterion="${c.id}" aria-pressed="${on}" aria-label="${esc(CRITERION_BUTTON+': '+c.text)}" ${busy?'disabled':''}>${esc(CRITERION_BUTTON)}</button>`}
     </li>`;}).join('')}</ol>
    ${ed.criteria.some(c=>!criterionDone(c)&&needsPerson(c.text))?`<p class="muted">${esc(NEEDS_PERSON_TAG)}: ${esc(NEEDS_PERSON_NOTE)}</p>`:''}
    ${ed.criteriaCut?`<p class="muted">${esc(CRITERIA_CUT)}</p>`:''}
@@ -830,14 +848,19 @@ function render(){
   const hasCoverageGap=gapTotal>0;
   const needsCoverageReview=verdict==='PASSED'&&!checksFromExamples(s.current)&&s.current?.coverageReviewed!==true;
   if(!expired&&verdict==='PASSED'&&!hasCoverageGap&&!needsCoverageReview&&!setupBlocksRun)return '';
-  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(gapLine(g.text,g.missingObligations))}</span>${s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>Add check</button>`:''}</li>`).join('');
+  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(g.reviewMatches?.length?'Previously marked uncovered · '+g.text:gapLine(g.text,g.missingObligations))}</span>${s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>${g.reviewMatches?.length?'Review match':'Add check'}</button>`:''}</li>`).join('');
   if(verdict!=='PASSED'){
+   const failure=perCheck?.find(r=>r.status==='FAILED');
+   const shape=failure&&parseCheck(failure.criterion);
+   const read=failure&&browserRead(failure.criterion,currentRun.result);
+   const observed=read?.split('newly shown: ')[1]||read||failure&&resultLine(failure);
+   const expected=shape?.kind?.endsWith('_THEN_SEE')?shape.see:failure&&shortCheck(failure.criterion);
    return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
-    <h2 id="rc-att-h">Next action</h2>
-    <p>${esc(checkSide?checkSideAdvice(perCheck):verdict==='FAILED'?'Compare the failed check’s expected outcome with the browser observation. If the expectation is correct, fix the app; otherwise edit the check.':'The browser could not confirm this journey. Read where it stopped before deciding whether to edit the checks or run again.')}</p>
+    <h2 id="rc-att-h">${failure?esc(shape.click?'Click “'+shape.click+'”':shape.fill?'Fill “'+shape.fill+'”':'First failed check'):'Next action'}</h2>
+    ${failure?`<dl class="rc-compare"><div><dt>Expected</dt><dd>${esc(expected)}</dd></div><div><dt>${read?.includes('newly shown: ')?'Newly visible':'Observed'}</dt><dd>${esc(observed)}</dd></div></dl>`:`<p>${esc(checkSide?checkSideAdvice(perCheck):'The browser could not confirm this journey. Read where it stopped before deciding whether to edit the checks or run again.')}</p>`}
     <div class="actions">
-     <button type="button" class="primary" id="inspect-result">${perCheck?.some(r=>r.status!=='PASSED')?'Review the first unresolved check':'Review browser evidence'}</button>
-     ${s.canEdit?`<button type="button" id="edit-coverage-top" ${busy?'disabled':''}>Edit checks</button>`:''}<button type="button" id="jump-run-again">Go to Run again</button>
+     <button type="button" class="${replayFrames(currentRun).length?'':'primary'}" id="inspect-result">${perCheck?.some(r=>r.status!=='PASSED')?'Inspect evidence':'Review browser evidence'}</button>
+     ${s.canEdit?`<button type="button" id="edit-coverage-top" ${busy?'disabled':''}>Edit checks</button>`:''}<button type="button" id="jump-run-again">Rerun options</button>
     </div>
    </section>`;
   }
@@ -885,10 +908,10 @@ function render(){
    <ol class="rc-list rc-results">${reqCoverage.items.map(it=>`<li>
     ${it.status==='matched'?`<span class="pill pill-pass">Matched</span>`:it.status==='partial'?`<span class="pill pill-warn">Partly matched</span>`:it.status==='needs_person'?`<span class="pill pill-neutral">${esc(NEEDS_PERSON_TAG)}</span>`:`<span class="pill pill-warn">Not checked</span>`}
     <span class="rc-grow">
-     <span>${esc(it.status==='unchecked'?gapLine(it.text):it.text)}</span>
-     <span class="rc-obs muted">${it.status==='matched'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')}`:it.status==='partial'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')} · Missing: ${it.missingObligations.join(', ')}`:it.status==='needs_person'?NEEDS_PERSON_NOTE:'No saved check matches this yet.'}</span>
+     <span>${esc(it.status==='unchecked'&&!it.reviewMatches.length?gapLine(it.text):it.text)}</span>
+     <span class="rc-obs muted">${it.reviewMatches.length?`Previously marked uncovered. Review saved ${it.reviewMatches.map(mc=>'check #'+mc.num).join(', ')} before saving a new version.`:it.status==='matched'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')}`:it.status==='partial'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')} · Missing: ${it.missingObligations.join(', ')}`:it.status==='needs_person'?NEEDS_PERSON_NOTE:'No saved check matches this yet.'}</span>
     </span>
-    ${(it.status==='unchecked'||it.status==='partial')&&s.canEdit?`<button type="button" class="link" data-fix-gap="${esc(it.text)}" ${it.missingObligations?.length?`data-fix-missing="${esc(it.missingObligations[0])}"`:''} ${busy?'disabled':''}>Add check</button>`:''}
+    ${(it.status==='unchecked'||it.status==='partial')&&s.canEdit?`<button type="button" class="link" data-fix-gap="${esc(it.text)}" ${it.missingObligations?.length?`data-fix-missing="${esc(it.missingObligations[0])}"`:''} ${busy?'disabled':''}>${it.reviewMatches?.length?'Review match':'Add check'}</button>`:''}
    </li>`).join('')}</ol>
   </details>`;
  };
@@ -912,18 +935,20 @@ function render(){
    <div class="rc-result-strip">
     <div class="rc-result-strip-meta">
      <strong>${esc(checkedByText(currentRun))}</strong>
-     ${stageProg?`<span class="pill ${stageProg.failed?'pill-fail':stageProg.inconclusive||gapTotal||s.current?.coverageReviewed!==true?'pill-warn':'pill-pass'}" id="rc-stage-progress">${stageProg.passed} of ${stageProg.total} checks passed${gapTotal?`; ${gapTotal} requirement ${gapTotal===1?'gap remains':'gaps remain'}`:s.current?.coverageReviewed!==true?'; requirement coverage unconfirmed':''}</span>`:''}
+     ${stageProg&&stageProg.total>1&&stageProg.passed<stageProg.total?`<span class="pill ${stageProg.failed?'pill-fail':stageProg.inconclusive||gapTotal||s.current?.coverageReviewed!==true?'pill-warn':'pill-pass'}" id="rc-stage-progress">${stageProg.passed} of ${stageProg.total} checks passed${gapTotal?`; ${gapTotal} requirement ${gapTotal===1?'gap remains':'gaps remain'}`:s.current?.coverageReviewed!==true?'; requirement coverage unconfirmed':''}</span>`:''}
      ${currentRun.build?`<span class="rc-meta-item">Tested app build <code>${esc(buildOf(currentRun))}</code></span>`:''}
      ${dur?`<span class="rc-meta-item" title="${own?'Total run time on your runner':'End-to-end hosted turnaround including sandbox startup and signed delivery'}">${esc(own?dur:`Turnaround ${dur}`)}</span>`:''}
      ${currentRun.sameBuildRerun?'<span class="pill pill-info">Controlled rerun</span>':''}
     </div>
-    ${evProfile.items.length?`<div class="rc-ev-line" id="rc-evidence-profile"><strong>Evidence:</strong> ${esc(evProfile.items.join(' · '))}</div>`:''}
+    ${evProfile.items.length?`<details class="rc-ev-line" id="rc-evidence-profile"><summary>Evidence collected</summary>${esc(evProfile.items.join(' · '))}</details>`:''}
     ${evProfile.note?`<p class="muted rc-ev-note" id="rc-evidence-note">${esc(evProfile.note)}</p>`:''}
    </div>
    ${diagLines.length?`<section class="rc-box rc-warn" id="rc-telemetry-diag" aria-label="Browser diagnostics"><strong>Browser diagnostics captured</strong><ul class="rc-plain">${diagLines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></section>`:''}
    ${reason&&(!perCheck||!['PASSED','FAILED'].includes(verdict))?`<p class="rc-hint">${esc(resultSummary(plainReason(reason)))}</p>`:''}${verdict!=='PASSED'&&verdict!=='FAILED'?adviceHtml(reason,ev):''}
    ${perCheck?(()=>{
-     const row=r=>{const read=browserRead(r.criterion,currentRun.result);return `<li tabindex="-1" data-result-status="${esc(r.status)}">${resultPill(r.status)}<span class="rc-grow"><span title="${esc(friendlyCheck(r.criterion))}">${esc(shortCheck(r.criterion))}</span>${r.status==='PASSED'?(read?`<details class="rc-observation"><summary>Observed text changes</summary><span class="rc-obs muted">${esc(read)}</span></details>`:''):`<span class="rc-obs">${esc(resultLine(r))}</span>${read?`<span class="rc-obs muted">${esc(read)}</span>`:''}`}</span></li>`;};
+     const frames=replayFrames(currentRun,m.criteria);
+     const row=r=>{const read=browserRead(r.criterion,currentRun.result);
+      const frame=frames.findIndex(f=>f.checks?.includes(m.criteria.indexOf(r.criterion)+1));return `<li tabindex="-1" data-result-status="${esc(r.status)}">${resultPill(r.status)}<span class="rc-grow"><span title="${esc(friendlyCheck(r.criterion))}">${esc(shortCheck(r.criterion))}</span>${frame>=0?` <button class="link" data-jump-frame="${frame}">Frame ${frame+1}</button>`:''}${r.status==='PASSED'?(read?`<details class="rc-observation"><summary>Observed text changes</summary><span class="rc-obs muted">${esc(read)}</span></details>`:''):`<span class="rc-obs">${esc(resultLine(r))}</span>${read?`<span class="rc-obs muted">${esc(read)}</span>`:''}`}</span></li>`;};
      const ordered=orderResults(perCheck),open=ordered.filter(r=>r.status!=='PASSED'),passed=ordered.filter(r=>r.status==='PASSED');
      if(!open.length)return `<ol class="rc-list rc-results">${passed.map(row).join('')}</ol>`;
      return `<ol class="rc-list rc-results">${open.map(row).join('')}</ol>${passed.length?`<details class="rc-fold rc-fold-box" id="rc-passed"><summary>${passed.length===1?'1 passed check':`${passed.length} passed checks`}</summary><ol class="rc-list rc-results">${passed.map(row).join('')}</ol></details>`:''}`;
@@ -933,7 +958,7 @@ function render(){
    ${currentRun.jobKind==='CUSTOMER'?`<details class="rc-fold"><summary>Run identity, target, allowance and full evidence</summary><p>Tested target: ${esc(currentRun.previewUrl??'Not recorded')}${moved?` · Current configured target: ${esc(targetUrl)}`:''}</p><p>Run ${esc(currentRun.slot)} · requested ${esc(when(currentRun.startedAt))} · ${currentRun.requestedBy?esc(currentRun.requestedBy===s.viewer?'you':currentRun.requestedBy):'Requester not recorded for this older run'} · ${own?'No hosted allowance used':`${currentRun.allowanceCost??1} hosted run reserved`}${currentRun.previousRun?` · Follows run ${esc(currentRun.previousRun)}`:''}</p><button data-run-evidence="${esc(currentRun.slot)}">Open full evidence for run ${esc(currentRun.slot)}</button></details>`:''}
    ${coverageMapHtml()}
    ${technicalHtml(reason,ev,'rc-tech')}
-   ${replayFrames(currentRun).length?replayHtml(currentRun,esc):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
+   ${replayFrames(currentRun).length?replayHtml(currentRun,esc,m.criteria):currentRun.screenshot?.mime==='image/jpeg'&&/^[A-Za-z0-9+/]+=*$/.test(currentRun.screenshot.data??'')?`<details class="rc-fold rc-fold-box" id="rc-shot"><summary>Screenshot of the last page</summary><img class="rc-shot" alt="The preview page as the browser left it at the end of this run" src="data:image/jpeg;base64,${currentRun.screenshot.data}"></details>`:''}
    ${(st=>st.length?`<details class="rc-fold rc-fold-box" id="rc-steps-done"><summary>What the browser did (${st.length} steps)</summary><ol class="rc-list">${st.map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol><p class="muted">${currentRun.result?.attestation==='OWN_RUNNER'?'Reported by your runner.':'Recorded by the browser during this run.'}</p></details>`:'')(browserSteps(currentRun.result))}
   </section>
   ${viewChecks()}
@@ -1000,7 +1025,7 @@ function render(){
     <div class="rc-brand"><span id="rc-pill" class="pill pill-${head.pill[1]}${currentRun&&verdict==='RUNNING'?' is-live':''}">${esc(head.pill[0])}</span>${s.canEdit?'':'<span class="muted">Read-only</span>'}</div>
     ${boardUrl()?`<button class="link" id="nav-board">Release board →</button>`:''}
    </div>
-   <h1 id="rc-title">${esc(head.title)}</h1>
+   <div class="section-head"><h1 id="rc-title">${esc(head.title)}</h1>${!editor&&hasResult&&replayFrames(currentRun).length?'<button type="button" class="primary" data-jump-frame="0">View replay</button>':''}</div>
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
   </header>
     ${hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
@@ -1089,7 +1114,7 @@ function render(){
  if(active)document.getElementById(active)?.focus?.({preventScroll:Boolean(editor&&previousEditor)});
  if(editor&&editing&&!previousEditor){const save=document.getElementById('save');(save&&!save.disabled&&!save.hidden?save:app.querySelector('.rc-editor-workspace'))?.focus?.();}
 
- bindReplay(currentRun&&hasResult?currentRun:null);
+ bindReplay(currentRun&&hasResult?currentRun:null,m?.criteria);
  const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn;};
  for(const button of app.querySelectorAll('[data-run-evidence]'))button.onclick=async()=>{
   button.disabled=true;button.textContent='Loading evidence…';
@@ -1113,6 +1138,36 @@ function render(){
  on('edit-from-repeat',()=>{enterEdit();render();});
  on('edit-uncovered',()=>{enterEdit();render();});
  on('edit-coverage',()=>{enterEdit();render();});
+ for(const b of app.querySelectorAll('[data-reconcile]'))b.onclick=()=>{
+  const c=ed.criteria.find(item=>item.id===Number(b.dataset.reconcile));
+  if(!c?.reviewMatches?.length)return;
+  c.recorded=false;refreshDraftCoverage();dirty=true;
+  say('Saved check linked in this draft. Save and approve a new version to confirm.');render();
+  document.getElementById('save')?.focus();
+ };
+ for(const b of app.querySelectorAll('[data-edit-row]'))b.onclick=()=>{
+  ed.editingRow=Number(b.dataset.editRow);render();
+  document.querySelector('#edit-check-form input')?.focus();
+ };
+ const editForm=document.getElementById('edit-check-form');
+ if(editForm){
+  const row=ed.rows.find(r=>r.id===ed.editingRow);
+  const finish=()=>{ed.editingRow=null;render();document.getElementById('keep-'+row.id)?.focus();};
+  on('cancel-row',finish);
+  editForm.oninput=()=>{dirty=true;};
+  editForm.onsubmit=e=>{
+   e.preventDefault();
+   const kind=parseCheck(row.text).kind,vals=Object.fromEntries(new FormData(editForm));
+   const next=canonicalCheck(kind,vals);
+   const error=builderProblem(kind,vals)||(!next?'Check the fields.':ed.rows.some(r=>r!==row&&r.text===next)?'That check already exists.':'');
+   if(error){const msg=document.getElementById('edit-error');msg.hidden=false;msg.textContent=error;return;}
+   if(next!==row.text){
+    Object.assign(row,{text:next,keep:true,source:'added',ai:false,agent:'',criterion:''});
+    refreshDraftCoverage();dirty=true;say('Check updated in the draft. Save to create a new version.');
+   }
+   finish();
+  };
+ }
  on('edit-coverage-top',()=>{enterEdit();render();});
  on('edit-loose',()=>{enterEdit();render();});
  on('view-approved-checks',()=>{const checks=document.getElementById('rc-view-checks');if(checks){checks.open=true;checks.scrollIntoView?.({block:'start'});}});
@@ -1122,6 +1177,9 @@ function render(){
   const targetText=b.dataset.fixGap||'',missingItem=b.dataset.fixMissing||'';
   enterEdit();newEditor(s);
   const match=ed.criteria.find(c=>sameLine(c.text,targetText))??ed.criteria.find(c=>!criterionDone(c))??null;
+  if(match?.reviewMatches?.length){
+   render();document.querySelector('[data-reconcile="'+match.id+'"]')?.focus();return;
+  }
   if(match){
    ed.fromCriterion=match.id;
    prefillBuilderFor(match,missingItem);

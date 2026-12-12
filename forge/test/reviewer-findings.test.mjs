@@ -47,3 +47,27 @@ test('quoted starting precondition after click does not create a false coverage 
  assert.equal(r.status,'matched');
  assert.deepEqual(r.missingObligations,[]);
 });
+
+test('an outcome belongs to the action and starting state that caused it',()=>{
+ const del='From "Draft", click "Delete", then no longer see "Draft".';
+ const save='From "Draft", click "Save", then see "Success".';
+ for(const req of ['Clicking "Archive" hides "Draft".','Clicking Archive hides Draft.','Clicking "Archive" from "Draft" shows "Success".','From "Empty", click "Save", then see "Success".']){
+  assert.notEqual(evaluateRequirement(req,[del,save]).status,'matched',req);
+ }
+ assert.equal(evaluateRequirement('Clicking "Delete" hides "Draft".',[del]).status,'matched');
+ const mixed=evaluateRequirement('Clicking "Save" shows "Success" and hides "Draft".',[save,del]);
+ assert.equal(mixed.status,'partial');
+ assert.deepEqual(mixed.missingObligations,['hides Draft']);
+ const req='Fill "Code" with "YES" then see "Accepted".';
+ const check='From "Cart", fill "Code" with "YES", then see "Accepted".';
+ assert.equal(evaluateRequirement(req,[check]).status,'matched');
+ for(const wrong of [check.replace('Code','Name'),check.replace('YES','NO')])assert.equal(evaluateRequirement(req,[wrong]).status,'unchecked');
+});
+test('old omissions remain open with a reviewable match until a new version is saved',()=>{
+ const req='Clicking "Save" shows "Success".';
+ const checks=['From "Draft", click "Save", then see "Success".'];
+ const old=mapRequirementsToChecks(req,checks,[req]).items[0];
+ assert.equal(old.status,'unchecked');
+ assert.deepEqual(old.reviewMatches,[{num:1,check:checks[0]}]);
+ assert.equal(mapRequirementsToChecks(req,checks).items[0].status,'matched');
+});

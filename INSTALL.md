@@ -1,6 +1,6 @@
 # ReadyCheck — install and testing guide
 
-Updated 10 December 2026.
+Updated 12 December 2026.
 
 ReadyCheck connects a Jira ticket's approved acceptance checks to real browser evidence and marks prior clearance **Out of date** whenever the ticket changes.
 
@@ -16,7 +16,7 @@ ReadyCheck connects a Jira ticket's approved acceptance checks to real browser e
 
 ## 2. Five-minute walkthrough (demo store)
 
-Before starting, confirm which runner fits your app: **ReadyCheck's hosted browser** (zero setup, 6 free runs) is for static public HTTPS previews with `/readycheck-fixture.json` and no external `<script src>` files—plus the 1-click Demo Shop below. **React, Next.js, Vue, SPAs, and private networks** require **Your own runner** (1 Docker container, outbound HTTPS only, your own model key).
+Before starting, confirm which runner fits your app: **ReadyCheck's hosted browser** (zero setup, 6 free runs) is for static public HTTPS previews with `/readycheck-fixture.json` and no external `<script src>` files—plus the 1-click Demo Shop below. **React, Next.js, Vue, SPAs, and private networks** require **Your own runner** (GitHub Actions or Docker, no model key for structured checks).
 
 1. Open **ReadyCheck Board** in a Jira project.
 2. In the setup card, click **Use the ReadyCheck demo shop** (fills the public Field Supply sample catalogue), then click **Save preview**.
@@ -26,19 +26,19 @@ Before starting, confirm which runner fits your app: **ReadyCheck's hosted brows
 6. Read the saved checks, tick the explicit approval confirmation (and optionally confirm full requirement coverage), and click **Approve**. Approval is separate from saving and never starts a run.
 7. Ensure the ticket is in your chosen QA status, click **Run browser check**, and confirm **Start the check**.
 8. Wait ~1–2 minutes: the panel auto-updates with per-check observations, interactive step-by-step Replay screenshots, and **What the browser did**. The Release Board updates automatically with a clear **Next action** per ticket.
-9. **Deliberate failure (diagnostic demo):** On a second ticket, approve a check that intentionally mismatches the demo shop (such as `From "3 products", click "Available only", then see "1 product".`) and run it to see red **Failed**, exact `Expected` vs `Saw` evidence, and step-by-step Replay where the page diverged.
+9. **Deliberate failure (diagnostic demo):** On a second ticket, approve a check that intentionally mismatches the demo shop (such as `From "3 products", click "Available only", then see "1 product".`) and run it to see red **Failed**, the expectation and observation, and step-by-step Replay where the page diverged.
 10. **Verify drift detection:** Edit a ticket's Jira description and save. Returning to the panel (or clicking **Refresh**) marks the prior approval and result **Out of date** on both the ticket and the Board.
 
 ## 3. Using your own site or dynamic app
 
 - **Hosted browser (static public HTTPS previews):** Host `/readycheck-fixture.json` at the site root with no external `<script src>` files on the home page. Sites outside `*.vercel.app` also add the project's site token from Setup under `owners` and verify via **Check site**. Optional **Sign-in** supports a test account (with optional 6-digit authenticator key) or sign-in link.
-- **Your own runner (dynamic SPAs & private networks):** For React, Next.js, Vue, or private staging apps, switch **Where checks run** to **Your own runner** in Setup and pair the Docker runner (`runner/own/README.md`) with your own model key.
+- **Your own runner (dynamic SPAs & private networks):** For React, Next.js, Vue, or private staging apps, switch **Where checks run** to **Your own runner** in Setup and [pair your runner](runner/own/README.md). Use the downloadable GitHub Actions workflow on a runner with network access to your site, or keep a Docker runner online. Deterministic checks need no model key.
 
 ## 4. Coverage states and repeat-build rules
 
 - Only checks whose requirement coverage was explicitly confirmed during approval (with no recorded omissions and not demo-only checks) count toward green **Passed** and `HIGH` release confidence.
-- Recorded unchecked acceptance criteria appear as **Not checked** rows alongside results and are counted separately under **Partly checked** (`Passed · N unchecked` / `Passed (demo store)`) on the Release Board. Older records or approvals made without confirming requirement coverage are counted under **Coverage unreviewed** (`Passed · coverage unreviewed`) rather than green **Passed**.
-- In hosted mode, the same exact checks will not run twice on the same unchanged preview build (duplicate runs are refused and use no run). Deploy a new build or edit the checks to run again; the Board summary, filters, and rows count this state separately as **Waiting for new build** rather than **Approved, not run**.
+- **Coverage gaps** includes tickets with uncovered requirements, even when a check also failed. Older passes with no known gaps and no explicit confirmation show **Coverage unreviewed**. Check approval expiry separately.
+- A same-build rerun requires explicit confirmation and consumes a run. You can retain the approved checks when they are still correct. When the ticket changes, review and approve the new version.
 
 ## 5. Offline tests and MCP tools
 

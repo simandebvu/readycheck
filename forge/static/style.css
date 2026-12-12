@@ -1201,3 +1201,25 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .rc-review-facts dd.is-fail { color: var(--rc-fail-fg); }
 .rc-export-panel { margin-bottom: 16px; }
 .rc-nowrap { white-space: nowrap; }
+
+/* Keep the first decision and its evidence within the Jira content area. */
+.rc-hero { padding: 14px 16px 10px; gap: 10px; }
+.rc-hero-top { gap: 10px; }
+.rc-hero-copy { gap: 3px; }
+.rc-hero-copy h1 { font-size: clamp(18px, 2vw, 23px); margin: 0; }
+.rc-board-context { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; color:var(--rc-muted); font-size:12px; }
+.rc-board-context summary { cursor:pointer; color:var(--rc-link); }
+.rc-board-context details[open] { flex-basis:100%; }
+.rc-board-context .rc-env-bar { flex:1; padding:0; background:transparent; gap:6px; border:0; font-size:12px; }
+.rc-board-context button.rc-host { max-width:14ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:inline-block; }
+.rc-toolbar { padding:10px 14px; gap:8px; }
+.rc-health-svg { height:6px; }
+.rc-compare { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:12px; margin:0; }
+.rc-compare dt { font-size:12px; color:var(--rc-muted); }
+.rc-compare dd { margin:3px 0; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
+.rc-inline-editor form { display:grid; gap:10px; width:100%; padding:8px; }
+.rc-inline-editor label { display:grid; gap:4px; }
+.rc-zoom-window { overflow:auto; }
+.rc-zoom-window.is-zoomed { max-height:440px; }
+.rc-zoom-window.is-zoomed .rc-replay-stage { width:160%; }
+.rc-runner-choice { border-top:1px solid var(--rc-line); padding:12px 0; }

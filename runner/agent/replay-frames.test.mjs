@@ -14,12 +14,12 @@ function fakeChromium({shots=[],cdpFails=false,hang=false}={}){
 const act=async(d,id='c0')=>d.act({target:id,action:'click'});
 async function driverWith(opts,env){const f=fakeChromium(env);const d=await createBrowserDriver(f.chromium,{origin,replay:true,...opts});await d.open(origin+'/');await d.observe(0);return {d,f};}
 
-test('the driver captures one half-size frame before each act, with label, viewport and rounded box',async()=>{
+test('the driver captures one full-size frame before each act, with label, viewport and rounded box',async()=>{
  const {d,f}=await driverWith({});assert.deepEqual(d.frames(),[]);
  await act(d);await d.observe(1);await act(d);
  const fr=d.frames();assert.equal(fr.length,2);
  assert.deepEqual(fr[0],{mime:'image/jpeg',data:'QUJD',action:'click',label:'Save name',viewport:{width:1280,height:800},box:{x:10,y:20.1,width:100,height:30}});
- assert.equal(f.state.clicks,2);assert.equal(f.asked[0].clip.scale,0.5);assert.deepEqual([f.asked[0].clip.x,f.asked[0].clip.y,f.asked[0].clip.width,f.asked[0].clip.height],[0,300,1280,800]);assert.equal(f.asked[0].format,'jpeg');
+ assert.equal(f.state.clicks,2);assert.equal(f.asked[0].clip.scale,1);assert.deepEqual([f.asked[0].clip.x,f.asked[0].clip.y,f.asked[0].clip.width,f.asked[0].clip.height],[0,300,1280,800]);assert.equal(f.asked[0].format,'jpeg');
  fr.pop();assert.equal(d.frames().length,2); // frames() returns a copy.
  await d.close();
 });
@@ -31,7 +31,7 @@ test('at most MAX_FRAMES frames are kept and the run keeps working past the cap'
 test('oversized shots are retried at lower quality, then skipped; capture failures never block the action',async()=>{
  assert.equal(FRAME_MAX_CHARS,60000);
  const big='A'.repeat(FRAME_MAX_CHARS+1),ok='A'.repeat(FRAME_MAX_CHARS);
- const a=await driverWith({},{shots:[big,ok]});await act(a.d);assert.equal(a.d.frames()[0].data.length,60000);assert.deepEqual(a.f.asked.map(o=>o.quality),[50,35]);
+ const a=await driverWith({},{shots:[big,ok]});await act(a.d);assert.equal(a.d.frames()[0].data.length,60000);assert.deepEqual(a.f.asked.map(o=>[o.clip.scale,o.quality]),[[1,70],[0.75,48]]);
  const b=await driverWith({},{shots:[big,big,big]});await act(b.d);assert.deepEqual(b.d.frames(),[]);assert.equal(b.f.asked.length,3);assert.equal(b.f.state.clicks,1);
  const c=await driverWith({},{cdpFails:true});await act(c.d);assert.deepEqual(c.d.frames(),[]);assert.equal(c.f.state.clicks,1);
  const e=await driverWith({},{shots:[Error('x')]});await act(e.d);assert.deepEqual(e.d.frames(),[]);assert.equal(e.f.state.clicks,1);

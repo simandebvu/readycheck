@@ -48,9 +48,9 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
  const recordedNotCovered=recordedNotCoveredList.length;
  const examplesOnly=current?.checksFrom==='EXAMPLES';
  const coverageReviewed=!examplesOnly&&recordedNotCovered===0&&current?.coverageReviewed===true;
- // Detect uncovered/partial ticket requirements from the description when coverage has not been explicitly confirmed.
+ // Detect uncovered/partial ticket requirements from the description even when an earlier matcher was approved. Preserve the original human decision.
  let detectedGapCount=recordedNotCovered;
- if(current&&!examplesOnly&&!coverageReviewed&&issue?.description){
+ if(current&&!examplesOnly&&issue?.description){
   try{
    const cov=mapRequirementsToChecks(String(issue.description),current.mission?.criteria??[],recordedNotCoveredList);
    detectedGapCount=Math.max(recordedNotCovered,cov.uncheckedCount+cov.partialCount);
@@ -86,6 +86,9 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
   // on explicit confirmation, so a previously tested build is recorded as evidence context (repeatBuild)
   // rather than forcing an artificial deployment of unchanged software.
   const lapse=current?.at?approvalLapse({at:current.at,target:runTarget,now,expiryHours}):{expired:false,moved:false};
+  // A failed run can also have an expired approval. Keep both facts.
+  approvalLapsed=lapse.expired||lapse.moved;
+  approvalMoved=lapse.moved;
   if(activeJob)bucket='RUNNING';
   else if(latestVerdict==='PASSED'&&latestMode!=='FORGE_INSTANT_PREVIEW'&&lapsedApproval({at:current?.at,target:runTarget,now,expiryHours})){
    bucket='AWAITING_APPROVAL';approvalLapsed=true;approvalMoved=lapse.moved;
@@ -202,7 +205,7 @@ function countBuckets(rows){
  };
  for(const r of rows){
   if(r.bucket==='VERIFIED_PASSED'){
-   if((r.notCoveredCount??0)>0||r.examplesOnly===true||r.coverage==='PARTIAL'||r.coverage==='DEMO')counts.partialPassed++;
+   if((r.notCoveredCount??0)>0||r.detectedGapCount>0||r.examplesOnly===true||r.coverage==='PARTIAL'||r.coverage==='DEMO')counts.partialPassed++;
    else if(r.coverage==='UNKNOWN')counts.unreviewedPassed++;
    else counts.verifiedPassed++;
   }

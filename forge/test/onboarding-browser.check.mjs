@@ -75,10 +75,49 @@ test('suite export defaults to current filters and allows an explicit approved-o
   await page.exposeFunction('testInvoke',()=>({ok:true,data:board}));await page.exposeFunction('testOpen',()=>{});
   await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
   await page.locator('#board-search').fill('APP-2');await page.locator('#copy-release-suite').click();
-  assert.equal(await page.locator('#export-scope').inputValue(),'VISIBLE');
+  assert.equal(await page.locator('#export-scope').inputValue(),'APPROVED');
+  assert.equal(await page.locator('#download-export').isDisabled(),true);
+  assert.doesNotMatch(await page.locator('#export-code').inputValue(),/test\(/);
+  await page.locator('#export-scope').selectOption('VISIBLE');
+  assert.equal(await page.locator('#download-export').isEnabled(),true);
   assert.match(await page.locator('#export-code').inputValue(),/APP-2/);assert.doesNotMatch(await page.locator('#export-code').inputValue(),/APP-1:/);
   await page.locator('#export-scope').selectOption('APPROVED');assert.doesNotMatch(await page.locator('#export-code').inputValue(),/test\(/);
   await page.locator('#export-scope').selectOption('ALL');const all=await page.locator('#export-code').inputValue();
   assert.match(all,/APP-1:/);assert.match(all,/APP-2:/);assert.match(all,/Approval: expired/);assert.doesNotMatch(all,/APP-3:/);
+ }finally{await browser.close();}
+});
+
+test('one open ticket can appear under failure, gaps and expiry without double-counting readiness',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  // 1366 x 768 minus Jira navigation and the project page title.
+  const page=await browser.newPage({viewport:{width:1080,height:530}});
+  page.setDefaultTimeout(3500);
+  await page.route('**/*',r=>r.abort());
+  const rows=[
+   {key:'KAN-5',title:'Catalogue filter shows 1 product for available items',bucket:'FAILED',latestVerdict:'FAILED',detectedGapCount:1,latestSummary:'0 of 1 check passed, 1 failed'},
+   {key:'KAN-2',title:'Show only available products',bucket:'AWAITING_APPROVAL',latestVerdict:'PASSED',approvalLapsed:true,detectedGapCount:2},
+   {key:'KAN-3',title:'Restore the catalogue',bucket:'AWAITING_APPROVAL',latestVerdict:'PASSED',approvalLapsed:true},
+   {key:'KAN-4',title:'Clear the filter',bucket:'VERIFIED_PASSED',latestVerdict:'PASSED'}
+  ].map(r=>({...r,id:r.key,jiraStatus:'In Review',criteria:['See "Ready".'],criteriaCount:1,coverageReviewed:true,reviewStatus:'APPROVED'}));
+  const board={projectKey:'KAN',config:{defaultPreviewUrl:'https://readycheck-long-hostname-staging.vercel.app/',qaStatus:'In Review'},permissions:{canConfigure:true},hostedSetup:{state:'CONNECTED_PAUSED',executionEnabled:true,remainingRuns:2,limit:12},counts:{...counts,total:4,verifiedPassed:1,failed:1},rows,blockers:[],shipConfidence:'BLOCKED',generatedAt:new Date().toISOString()};
+  await page.exposeFunction('testInvoke',()=>({ok:true,data:board}));
+  await page.setContent('<main class="dashboard-main" id="app"></main>');
+  await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+  const first=page.locator('[data-row-issue="KAN-5"]');
+  await first.waitFor();
+  if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/board.png'});
+  const box=await first.boundingBox();
+  assert.ok(box.y+box.height<=530,JSON.stringify(box));
+  const chip=k=>page.locator('.rc-count[data-filter="'+k+'"]');
+  const keys=()=>page.locator('[data-row-issue]').evaluateAll(rows=>rows.map(r=>r.dataset.rowIssue).sort());
+  for(const [k,expected] of [['FAILED',['KAN-5']],['PARTIAL_PASS',['KAN-2','KAN-5']],['LAPSED_PASSED',['KAN-2','KAN-3']]]){
+   assert.equal(await chip(k).locator('.rc-count-num').innerText(),String(expected.length));
+   await chip(k).click();assert.deepEqual(await keys(),expected);
+   assert.ok(expected.includes(await page.locator('.rc-hero-actions [data-issue]').getAttribute('data-issue')));
+  }
+  await page.locator('#board-search').fill('KAN-3');
+  assert.deepEqual(await keys(),['KAN-3']);
+  assert.equal(await page.locator('.rc-hero-actions [data-issue]').isVisible(),false);
  }finally{await browser.close();}
 });

@@ -105,7 +105,8 @@ test('a changed, newly approved checks version may run on the same build (the ru
  assert.match(admission,/base=digest\(\{issueId:id,mission:s\.current\.mission\.version,target:url,approval:s\.revision\}\)/);
  assert.match(admission,/input\.allowSameBuildRerun!==true/);
  const main=await source('../src/main.js');
- assert.match(main,/checkSide\?checkSideAdvice\(perCheck\):verdict==='FAILED'\?'Compare the failed check’s expected outcome with the browser observation\. If the expectation is correct, fix the app; otherwise edit the check\.'/);
+ assert.match(main,/class="rc-compare"/);
+ assert.match(main,/browserRead\(failure.criterion,currentRun.result\)/);
  assert.match(main,/ack-same-build/);
 });
 

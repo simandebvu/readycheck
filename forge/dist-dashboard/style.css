@@ -476,7 +476,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-d
 .actions:empty { display: none; }
 [hidden] { display: none !important; }
 .rc-builder { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
-.rc-builder .rc-field { display: block; margin: 2px 0 0; font-weight: 600; }
+.rc-builder .rc-field { display: block; margin: 2px 0 6px; font-weight: 600; }
 .rc-builder .rc-preview { margin: 4px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--rc-surface); border: 1px solid var(--rc-line); font-size: 13px; }
 .rc-builder .rc-preview span { font-weight: 600; color: var(--rc-text); }
 .rc-builder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
@@ -1176,3 +1176,50 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 /* Jira auto-sizes app iframes: cap the dialog in pixels as well as viewport units. */
 .rc-workflow-demo { position: absolute; bottom: auto; margin: 0 auto; max-height: min(600px,72vh); box-sizing: border-box; }
 .rc-workflow-demo h2:focus { outline: none; }
+.rc-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; position: sticky; top: -24px; margin: -24px -24px 12px; padding: 18px 24px 12px; background: var(--ds-surface, var(--fb-surface)); border-bottom: 1px solid var(--rc-line); z-index: 4; }
+.rc-dialog-head h2 { margin: 0; }
+.rc-dialog-close { flex: 0 0 auto; min-width: 32px; min-height: 32px; padding: 0; border-radius: 6px; font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.rc-action-divider { width: 1px; height: 22px; background: var(--rc-line); margin: 0 2px; }
+.rc-health-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.rc-health-key { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 2px 0; font-size: 12px; color: var(--rc-muted); cursor: pointer; }
+.rc-health-key:hover { color: var(--rc-text); }
+.rc-health-key strong { color: var(--rc-text); font-weight: 600; }
+.rc-health-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--rc-muted); }
+.rc-health-dot.rc-seg-pass { background: #216e4e; }
+.rc-health-dot.rc-seg-partial, .rc-health-dot.rc-seg-unreviewed, .rc-health-dot.rc-seg-lapsed, .rc-health-dot.rc-seg-warn, .rc-health-dot.rc-seg-warn-soft { background: #cf9f02; }
+.rc-health-dot.rc-seg-fail, .rc-health-dot.rc-seg-error { background: #ae2a19; }
+.rc-health-dot.rc-seg-info, .rc-health-dot.rc-seg-wait { background: #0c66e4; }
+.rc-fact-badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 1.5; }
+.rc-fact-badge.is-pass { background: var(--rc-pass-bg); color: var(--rc-pass-fg); }
+.rc-fact-badge.is-warn { background: var(--rc-warn-bg); color: var(--rc-warn-fg); }
+.rc-fact-badge.is-fail { background: var(--rc-fail-bg); color: var(--rc-fail-fg); }
+.rc-fact-badge.is-neutral { background: var(--rc-neutral-bg); color: var(--rc-neutral-fg); }
+.rc-readiness-facts dd.is-pass .rc-result-main { color: var(--rc-pass-fg); font-weight: 600; }
+.rc-readiness-facts dd.is-fail .rc-result-main { color: var(--rc-fail-fg); font-weight: 600; }
+.rc-review-facts dd.is-pass { color: var(--rc-pass-fg); }
+.rc-review-facts dd.is-warn { color: var(--rc-warn-fg); }
+.rc-review-facts dd.is-fail { color: var(--rc-fail-fg); }
+.rc-export-panel { margin-bottom: 16px; }
+.rc-nowrap { white-space: nowrap; }
+
+/* Keep the first decision and its evidence within the Jira content area. */
+.rc-hero { padding: 14px 16px 10px; gap: 10px; }
+.rc-hero-top { gap: 10px; }
+.rc-hero-copy { gap: 3px; }
+.rc-hero-copy h1 { font-size: clamp(18px, 2vw, 23px); margin: 0; }
+.rc-board-context { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; color:var(--rc-muted); font-size:12px; }
+.rc-board-context summary { cursor:pointer; color:var(--rc-link); }
+.rc-board-context details[open] { flex-basis:100%; }
+.rc-board-context .rc-env-bar { flex:1; padding:0; background:transparent; gap:6px; border:0; font-size:12px; }
+.rc-board-context button.rc-host { max-width:14ch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:inline-block; }
+.rc-toolbar { padding:10px 14px; gap:8px; }
+.rc-health-svg { height:6px; }
+.rc-compare { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:12px; margin:0; }
+.rc-compare dt { font-size:12px; color:var(--rc-muted); }
+.rc-compare dd { margin:3px 0; font-size:16px; font-weight:600; overflow-wrap:anywhere; }
+.rc-inline-editor form { display:grid; gap:10px; width:100%; padding:8px; }
+.rc-inline-editor label { display:grid; gap:4px; }
+.rc-zoom-window { overflow:auto; }
+.rc-zoom-window.is-zoomed { max-height:440px; }
+.rc-zoom-window.is-zoomed .rc-replay-stage { width:160%; }
+.rc-runner-choice { border-top:1px solid var(--rc-line); padding:12px 0; }

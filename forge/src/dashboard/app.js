@@ -17,7 +17,7 @@ const statusLabel=(n,counts)=>{const c=usedBy(counts,n);return !counts||!Object.
 const app=document.getElementById('app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let loading=false,autoRefreshTimer=null,refreshFrozen=false;
-let suiteExport=null,exportScope='VISIBLE';
+let suiteExport=null,exportScope='APPROVED';
 const BOARD_REFRESH_MS=10000;
 let board=null,loadFailure=null,filter='ALL',qaOnly=false,openOnly=true,sprintFilter='ALL',versionFilter='ALL',searchQuery='',pageNum=1,busy=false,notice='',showSettings=false,setupTab='checklist',accountNote=null,accountDraft=null;
 const PAGE_SIZE=20;
@@ -128,7 +128,15 @@ function heroNote(c,hidingDone=false){
  return [c.notStarted?`${c.notStarted} open ${c.notStarted===1?'ticket has':'tickets have'} no checks yet`:'',err?`${err} couldn’t load (excluded from readiness)`:'',c.done?`${c.done} done in Jira (excluded from readiness${hidingDone?' · hidden below':' · shown in list below'})`:''].filter(Boolean).join(' · ');
 }
 // Interactive, keyboard-accessible stacked release bar (zero inline style attributes for Jira Forge CSP).
-// Counts match the filter row directly below 1-to-1 so bar segments, filter chips, and table rows always agree.
+// Each bar segment counts a ticket once. The independent triage filters can overlap.
+function matchesFilter(row,key){
+ const primary=boardState(row);
+ if(key==='ALL')return true;
+ if(key==='PARTIAL_PASS')return primary===key||row.notCoveredCount>0||row.detectedGapCount>0||row.coverage==='PARTIAL';
+ if(key==='LAPSED_PASSED')return primary===key||Boolean(row.approvalLapsed&&!row.approvalMoved);
+ if(key==='APPROVED_PENDING_CHECK')return primary===key||primary==='NEEDS_BROWSER';
+ return primary===key;
+}
 function healthBarHtml(c){
  if(!c.total)return '';
  const notRun=(c.approvedPendingCheck??0)+(c.needsBrowser??0),waiting=c.waitingNewBuild??0,bothBlock=c.newBuildAndApprove??0,partial=c.partialPassed??0,unreviewed=c.unreviewedPassed??0,lapsed=c.lapsedPassed??0,err=c.loadError??0,needsApproval=Math.max(0,(c.awaitingApproval??0)-lapsed);
@@ -150,13 +158,12 @@ function healthBarHtml(c){
  ].filter(s=>s.n>0);
  let x=0;
  const rects=segs.map(s=>{
-  const w=(s.n/c.total)*100,rect=`<rect x="${x.toFixed(2)}" y="0" width="${w.toFixed(2)}" height="10" class="rc-health-seg ${s.cls}" data-filter="${s.key}" role="button" tabindex="0" aria-label="Filter by ${esc(s.label)} (${s.n})"><title>${esc(s.label)}: ${s.n}</title></rect>`;
+  const w=(s.n/c.total)*100,rect=`<rect x="${x.toFixed(2)}" y="0" width="${w.toFixed(2)}" height="10" class="rc-health-seg ${s.cls}" data-filter="${s.key}" role="button" tabindex="0" aria-label="Filter by ${esc(s.label)} · ${s.n} primary"><title>${esc(s.label)}: ${s.n}</title></rect>`;
   x+=w;return rect;
  }).join('');
- const legend=segs.map(s=>`<button type="button" class="rc-health-key" data-filter="${s.key}"><span class="rc-health-dot ${s.cls}" aria-hidden="true"></span>${esc(s.label)} <strong>${s.n}</strong></button>`).join('');
  return `<div class="rc-health">
-  <svg class="rc-health-svg" viewBox="0 0 100 10" preserveAspectRatio="none" role="group" aria-label="Release readiness breakdown">${rects}</svg>
-  <div class="rc-health-legend" aria-label="Breakdown legend">${legend}</div>
+  <svg class="rc-health-svg" viewBox="0 0 100 10" preserveAspectRatio="none" role="group" aria-label="Primary status per ticket">${rects}</svg>
+
  </div>`;
 }
 
@@ -192,7 +199,7 @@ function render({preserveSearch=false}={}){
  const rawCounts=scoped||openOnly?countsFromRows(activeScopeRows):board.counts;
  const openScopedCounts=scoped?countsFromRows(openScoped):null;
  const rawReadiness=scoped?{...openScopedCounts,done:doneScopedCount,withChecks:Math.max(0,openScoped.length-openScopedCounts.notStarted-openScopedCounts.loadError)}:(board.readiness??board.counts);
- // Breakdown bar and filter chips use the exact same activeScopeCounts so their numbers always match 1-to-1.
+ // The bar uses exclusive primary states. Filters also count secondary gaps and lapses.
  const activeScopeCounts=boardCounts(rawCounts,activeScopeRows);
  // The headline ratio always measures open (not Done) tickets.
  const rc=boardCounts(rawReadiness,openScoped),head=headline(board,rc,activeScopeCounts.total,scoped?confidenceOf(countsFromRows(scopedRows)):board.shipConfidence);
@@ -206,8 +213,8 @@ function render({preserveSearch=false}={}){
      ${count('NOT_CONFIRMED',c.notConfirmed,'Not confirmed','warn')}
      ${count('LOAD_ERROR',c.loadError??0,'Couldn’t load','warn')}
      ${count('NEW_BUILD_AND_APPROVE',bothBlock,'New build + approve','warn')}
-     ${count('PARTIAL_PASS',c.partialPassed??0,'Coverage gaps','warn')}
-     ${count('LAPSED_PASSED',lapsed,'Approval expired','warn')}
+     ${count('PARTIAL_PASS',activeScopeRows.filter(r=>matchesFilter(r,'PARTIAL_PASS')).length,'Coverage gaps','warn')}
+     ${count('LAPSED_PASSED',activeScopeRows.filter(r=>matchesFilter(r,'LAPSED_PASSED')).length,'Approval expired','warn')}
      ${count('AWAITING_APPROVAL',needsApproval,'Needs approval','warn')}
      ${count('RUNNING',c.running??0,'Running','info')}
      ${count('APPROVED_PENDING_CHECK',c.approvedPendingCheck+c.needsBrowser,'Ready to run','info')}
@@ -224,7 +231,7 @@ function render({preserveSearch=false}={}){
  const filterRows=()=>{
   const q=searchQuery.trim().toLowerCase();
   return activeScopeRows
-   .filter(r=>filter==='ALL'||(filter==='APPROVED_PENDING_CHECK'?['APPROVED_PENDING_CHECK','NEEDS_BROWSER'].includes(boardState(r)):boardState(r)===filter))
+   .filter(r=>matchesFilter(r,filter))
    .filter(r=>!qaOnly||r.jiraStatus===savedQa)
    .filter(r=>!q||`${r.key} ${r.title} ${r.assignee??''} ${r.jiraStatus??''} ${r.sprint??''} ${(r.fixVersions??[]).join(' ')}`.toLowerCase().includes(q))
    .map((r,i)=>[r,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);
@@ -232,7 +239,7 @@ function render({preserveSearch=false}={}){
  const rows=filterRows();
  const qaReadyCount=activeScopeRows.filter(r=>r.jiraStatus===savedQa).length;
  // Failed tickets first, then tickets that changed after approval.
- const attention=[...scopedRows.filter(r=>r.bucket==='FAILED'),...scopedRows.filter(r=>r.bucket==='STALE')];
+ const attention=[...rows.filter(r=>r.bucket==='FAILED'),...rows.filter(r=>r.bucket==='STALE')];
  const count=(key,n,label,tone)=>n===0&&key!=='ALL'&&filter!==key?'':`<button class="rc-count ${tone?'is-'+tone:''}${n===0?' is-zero':''}" data-filter="${key}" aria-pressed="${filter===key}"><span class="rc-count-label">${esc(label)}</span><span class="rc-count-num">${n}</span></button>`;
  const setup=onboardingState(board),hasPreview=Boolean(board.config?.defaultPreviewUrl);
  // Set up: a saved preview, or an own-runner project with a saved site to check.
@@ -263,7 +270,7 @@ function render({preserveSearch=false}={}){
  const stepsHtml=`<ol class="rc-checklist" aria-label="Setup checklist">${steps.map(s=>`<li class="rc-check-item is-${s.state}"><span class="rc-check-mark" aria-hidden="true"></span><div class="rc-check-head"><span class="rc-check-title">${esc(s.title)}</span><span class="rc-check-state">${STEP_WORDS[s.state]}</span></div><span class="rc-check-status">${esc(s.status)}</span>${stepAction(s)}</li>`).join('')}</ol>`;
  // One primary action: the first ticket that needs attention, otherwise the first ticket.
  // While the first-time card is shown, its "Save preview" is the primary action instead.
- const byNeed=activeScopeRows.map((r,i)=>[r,i]).filter(([r])=>boardState(r)!=='VERIFIED_PASSED').sort((a,b)=>rank(a[0])-rank(b[0])||(a[0].jiraStatus===savedQa?0:1)-(b[0].jiraStatus===savedQa?0:1)||a[1]-b[1]).map(x=>x[0]);
+ const byNeed=rows.map((r,i)=>[r,i]).filter(([r])=>boardState(r)!=='VERIFIED_PASSED').sort((a,b)=>rank(a[0])-rank(b[0])||(a[0].jiraStatus===savedQa?0:1)-(b[0].jiraStatus===savedQa?0:1)||a[1]-b[1]).map(x=>x[0]);
  const first=attention[0]??byNeed[0]??null;
  const firstAct=first?rowNextAction(first,{qaStatus:savedQa,qaMissing:board.qaStatusInProject===false}):null;
  const firstPriorityReason=first?(()=>{
@@ -278,7 +285,7 @@ function render({preserveSearch=false}={}){
   return 'next ticket without saved checks';
  })():'';
  const firstWhy=first?`Priority #1 · ${first.key}: ${firstPriorityReason}`:'';
- const primaryAction=ready&&first?`<button class="primary" data-issue="${esc(first.key)}" title="${esc(firstWhy)}">${attention.length?`Review blocker ${esc(first.key)}`:firstAct?.kind==='in_app'&&firstAct.action==='issue'?`${esc(firstAct.label)} (${esc(first.key)})`:`Review ${esc(first.key)}`}</button>`:'';
+ const primaryAction=ready&&first?`<button class="primary" ${searchQuery?'hidden':''} data-issue="${esc(first.key)}" title="${esc(firstWhy)}">${attention.length?`Review blocker ${esc(first.key)}`:firstAct?.kind==='in_app'&&firstAct.action==='issue'?`${esc(firstAct.label)} (${esc(first.key)})`:`Review ${esc(first.key)}`}</button>`:'';
  // One sign-in block with two options. A saved test account is used instead of a saved sign-in link (customer/admission.mjs).
  // The password and authenticator key are write-only: the page never receives them.
  const account=board.testAccount??null,savedLink=board.config?.signInPath??'';
@@ -359,14 +366,14 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  const FIT_CHOICES=[
   {id:'static',label:'Static HTML / Demo shop',mode:'HOSTED',note:'Instant hosted browser — zero infrastructure, included site allowance. Best for static public HTTPS previews and trying the Demo Shop.'},
   {id:'spa',label:'React / Next.js / Vue / SPA',mode:'OWN_RUNNER',note:'Recommended: Your own runner (GitHub Actions one-shot CI or Docker) — full Playwright SPA support, 0 LLM keys needed, up to 200 runs/project/day.'},
-  {id:'private',label:'Private / VPN / Staging',mode:'OWN_RUNNER',note:'Recommended: Your own runner (GitHub Actions or Docker inside your network) — keeps private URLs, auth sessions, and screenshots inside your perimeter.'}
+  {id:'private',label:'Private / VPN / Staging',mode:'OWN_RUNNER',note:'Recommended: Your own runner (GitHub Actions or Docker inside your network) — keep session files and screenshots on the runner.'}
  ];
  const activeFit=FIT_CHOICES.find(f=>f.id===appFitChoice)??null;
  const fitSelectorHtml=(inChecklist=false)=>`
    <div class="rc-fit-box" id="${inChecklist?'rc-checklist-fit':'rc-app-fit'}">
     <span class="rc-fit-label">Choose the runner that fits your app</span>
     <div class="rc-fit-chips" role="group" aria-label="App compatibility selector">${FIT_CHOICES.map(f=>`<button type="button" class="rc-quick-chip" data-app-fit="${f.id}" ${inChecklist?'data-fit-jump="runner"':''} aria-pressed="${appFitChoice===f.id}" ${busy||!canConfigure?'disabled':''}>${esc(f.label)}</button>`).join('')}</div>
-    ${activeFit?`<p class="muted rc-fit-note" role="status">${esc(activeFit.note)}</p>`:'<p class="muted rc-fit-note"><strong>React, Next.js, Vue, SPAs &amp; private staging:</strong> run on-demand in GitHub Actions or Docker with <strong>Your own runner</strong> (0 LLM keys). <strong>Static public previews &amp; Demo Shop:</strong> use <strong>ReadyCheck’s browser</strong> with zero setup.</p>'}
+    ${activeFit?`<p class="muted rc-fit-note" role="status">${esc(activeFit.note)}</p>`:'<p class="muted rc-fit-note"><strong>React, Next.js, Vue, SPAs &amp; private staging:</strong> run on-demand in GitHub Actions or Docker with <strong>Your own runner</strong> (0 LLM keys). <strong>Static public previews &amp; Demo Shop:</strong> use <strong>ReadyCheck’s browser</strong> with the site allowance.</p>'}
    </div>`;
  // `first` is the first-time card: the choice and, for your own runner, its fields. Connecting comes after a preview is saved.
  const locationHtml=first=>first&&!own?'':`
@@ -376,7 +383,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <details class="rc-fold"><summary>Compare setup, costs and evidence</summary>
      <table class="rc-capabilities" aria-label="Runner capabilities"><thead><tr><th>Capability</th><th>ReadyCheck’s browser</th><th>Your own runner</th></tr></thead><tbody>
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
-      <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>Docker and allowed origins; saved session if needed. No model key for structured checks</td></tr>
+      <tr><th>Before first run</th><td>Compatible preview + fixture manifest</td><td>GitHub Actions or Docker, allowed origins and a session if required. No model key for structured checks</td></tr>
       <tr><th>Evidence in Jira</th><td>Text observations and replay on new public runs. Signed-in runs omit pictures.</td><td>Verdicts or text lines. No screenshots or replay uploaded.</td></tr>
       <tr><th>Costs and limits</th><td>${esc(left?`${left.remaining} of ${left.limit} hosted runs remaining on this site`:'Check your site allowance before running')}; request additional allowance</td><td>No hosted-run allowance; 200 runs/project/day limit; you operate the runner; structured checks make no model calls</td></tr>
      </tbody></table>
@@ -394,16 +401,22 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     ${ownMode==='OWN_RUNNER'?`
     <p class="muted">The browser runs inside your network and signs in your way. ReadyCheck never receives a password or contacts your site. Works with React, Next.js, Vue, SPAs, and private staging environments.</p>
     <section class="rc-box" aria-label="Guided runner setup">
-     <h3>Connect your app in four steps</h3>
-     <ol class="rc-runner-guide">
-      <li><strong>Prepare locally.</strong> An engineer needs Docker and access to the test app. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/README.md" target="_blank" rel="noopener noreferrer">Open the runner quickstart</a>. Build the image before requesting a pairing code.</li>
-      <li><strong>Prepare sign-in if needed.</strong> Save a test-account Playwright session on the runner machine. Keep it out of Jira and source control. Set a signed-in text assertion and signed-out path. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Session configuration and local preflight</a>.</li>
-      <li><strong>Connect.</strong> Save the target below, pair once, start the container, then Test connection. Online proves connectivity, not valid sign-in or working application behavior.</li>
-      <li><strong>Verify in Jira.</strong> Open a ticket in “${esc(qaStatusOf(board))}”, approve one signed-in assertion (or one visible fact for a public app), run it, then inspect its evidence. Add an action and outcome only after that first result.</li>
-     </ol>
-     <p class="muted">Zero-screenshot privacy by design: only verified assertions and step logs return to Jira; screenshots never leave your network. If sign-in expires, refresh the local session and retry without re-pairing.</p>
-     <details class="rc-fold"><summary>Run on-demand in GitHub Actions (no always-on server)</summary><p class="muted">Use <code>READYCHECK_ONCE=1</code> in CI to process queued Jira runs after a preview deploys, then exit automatically. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/github-action.yml" target="_blank" rel="noopener noreferrer">View full workflow</a>.</p><p class="source" id="own-gha-snippet">env:\n  READYCHECK_URL: \${{ secrets.READYCHECK_URL }}\n  READYCHECK_ALLOWED_ORIGINS: ${esc(originOf(ownCfg.targetUrl)||'https://staging.example.com')}\n  READYCHECK_MODEL_KIND: deterministic\n  READYCHECK_ONCE: "1"\nrun: node runner/own/start.mjs</p><div class="actions"><button type="button" id="download-own-gha">Download readycheck.yml</button><button type="button" id="copy-own-gha">Copy snippet</button></div></details>
+     <h3>Choose where the browser runs</h3>
+     <p class="muted">Save the target below and pair once. Your engineer needs access to the test site and a safe place for the pairing file.</p>
+     <div class="rc-runner-choice">
+      <strong>GitHub Actions</strong> · Run once after a deployment
+      <p>Use a runner that can reach staging. Set READYCHECK_URL and READYCHECK_PAIRING_JSON as repository secrets. Verify the allowed origin in the downloaded workflow. For private networks use a self-hosted runner with network access.</p>
+     <details class="rc-fold" open><summary>Workflow and download</summary><p class="muted">Use <code>READYCHECK_ONCE=1</code> in CI to process queued Jira runs after a preview deploys, then exit automatically. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/github-action.yml" target="_blank" rel="noopener noreferrer">View full workflow</a>.</p><p class="source" id="own-gha-snippet">env:\n  READYCHECK_URL: \${{ secrets.READYCHECK_URL }}\n  READYCHECK_ALLOWED_ORIGINS: ${esc(originOf(ownCfg.targetUrl)||'https://staging.example.com')}\n  READYCHECK_MODEL_KIND: deterministic\n  READYCHECK_ONCE: "1"\nrun: node runner/own/start.mjs</p><div class="actions"><button type="button" id="download-own-gha">Download readycheck.yml</button><button type="button" id="copy-own-gha">Copy snippet</button></div></details>
+     </div>
+     <div class="rc-runner-choice">
+      <strong>Docker</strong> · Keep a runner online
+      <p>Use a machine with Docker and access to the test site. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/README.md" target="_blank" rel="noopener noreferrer">Open the runner quickstart</a></p>
      <details class="rc-fold"><summary>Docker build command</summary><p class="source">git clone https://github.com/simandebvu/readycheck.git<br>cd readycheck<br>${BUILD_LINE}</p></details>
+     </div>
+     <details class="rc-fold"><summary>Sign-in, evidence and first check</summary>
+      <p>Keep the test session on the runner. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Session configuration and local preflight</a></p>
+      <p>Test connection confirms connectivity only. Approve one visible assertion in “${esc(qaStatusOf(board))}”, run it and inspect the result. Short lines hide sensitive text. Screenshots stay on your runner.</p>
+     </details>
     </section>
     <div class="form-grid">
      <div><label for="own-target">Site to check</label><input id="own-target" type="url" maxlength="300" placeholder="https://staging.example.internal/" value="${esc(ownCfg.targetUrl??'')}"></div>
@@ -435,7 +448,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <details class="rc-fold" id="own-runner-recovery" ${own.runner?.state==='PAIRED'&&!runnerHealth({paired:true,lastSeen:own.runner?.lastSeen,now:serverNow}).online?'open':''}><summary>Troubleshooting &amp; recovery</summary>
      <ul class="rc-plain muted">
       <li><strong>Sign-in expired:</strong> refresh the local storage-state file or sign-in script, then rerun the approved signed-in assertion. Keep the existing pairing.</li>
-      <li><strong>Runner offline or not seen:</strong> confirm the Docker container is running and can reach Jira over HTTPS, then press <strong>Test connection</strong>. This reads the last check-in; it does not open your app or validate a session.</li>
+      <li><strong>Runner offline or not seen:</strong> confirm the workflow or container is running and can reach Jira over HTTPS, then press <strong>Test connection</strong>. This reads the last check-in; it does not open your app or validate a session.</li>
       <li><strong>Origin refused:</strong> verify <code>READYCHECK_ALLOWED_ORIGINS</code> in <code>runner.env</code> matches <code>${esc(originOf(ownCfg.targetUrl)||'your saved Site to check origin')}</code>.</li>
       <li><strong>Restarting after first pair:</strong> remove <code>READYCHECK_PAIRING_CODE</code> from <code>runner.env</code> once paired; keep the <code>readycheck-state</code> volume mounted.</li>
       <li><strong>Lost state or moving hosts:</strong> press <strong>Pair a new runner</strong> above to rotate credentials immediately and start a fresh container.</li>
@@ -472,7 +485,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
      <span class="rc-env-dot is-${setup.connection[1]}" aria-hidden="true"></span>
      <button class="link" data-open-tab="runner" data-open-focus="${savedMode==='OWN_RUNNER'?'rc-location':'connect-hosted'}">${esc(setup.connection[0])}</button>
     </span>
-    ${activeHost?`<span class="rc-env-item">Site: <button class="link" data-open-tab="runner" data-open-focus="${savedMode==='OWN_RUNNER'?'own-target':'cfg-preview'}">${esc(activeHost)}</button></span>`:''}
+    ${activeHost?`<span class="rc-env-item"><button title="${esc(activeHost)}" class="link rc-host" data-open-tab="runner" data-open-focus="${savedMode==='OWN_RUNNER'?'own-target':'cfg-preview'}">${esc(activeHost)}</button></span>`:''}
     <span class="rc-env-item">QA status: <button class="link" data-open-tab="workflow" data-open-focus="rc-status">${esc(savedQa)}</button></span>
    </div>
    <div class="rc-env-right">
@@ -635,25 +648,24 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <option value="APPROVED" ${exportScope==='APPROVED'?'selected':''}>Currently approved with confirmed coverage, in current filters</option>
    </select>
    <p>${plural(suiteExport.count,'ticket')} included · ${suiteExport.omitted} excluded · ${plural(suiteExport.reviewNeeded,'included ticket')} ${suiteExport.reviewNeeded===1?'needs':'need'} approval or coverage review.</p>
-   <p class="muted">Drafts and unavailable versions are omitted. Review each test and configure authentication before CI.</p>
+   ${suiteExport.count?'':'<p role="status">No eligible tests. Change the scope to inspect other saved checks.</p>'}
+   ${suiteExport.count?`<details class="rc-fold"><summary>Review included tickets</summary><ul class="rc-plain">${suiteExport.included.map(r=>`<li><strong>${esc(r.key)}</strong> · Approval ${r.approvalMoved?'target changed':r.approvalLapsed?'expired':r.reviewStatus==='APPROVED'?'current':'unconfirmed'} · Coverage ${r.detectedGapCount||r.notCoveredCount?'incomplete':r.coverageReviewed?'confirmed':'unconfirmed'} · Last result ${esc(r.latestVerdict||'unavailable')}</li>`).join('')}</ul></details>`:''}
+   <p class="muted">Approval confirms the test plan. A test can still fail. Drafts and unavailable versions are omitted. Review each test and configure authentication before CI.</p>
    <label for="export-code">${esc(suiteExport.file)}</label><textarea id="export-code" readonly rows="10">${esc(suiteExport.text)}</textarea>
-   <div class="actions"><button type="button" id="download-export" class="primary">Download .spec.ts</button><button type="button" id="copy-export">Copy test suite</button><span id="export-feedback" role="status"></span></div>
+   <div class="actions"><button type="button" id="download-export" ${!suiteExport.count?'disabled':''} class="primary">Download .spec.ts</button><button type="button" id="copy-export" ${!suiteExport.count?'disabled':''}>Copy test suite</button><span id="export-feedback" role="status"></span></div>
   </section>`:'';
 
  app.innerHTML=`
-  ${envBarHtml}
 
   ${ready?`<header class="rc-hero">
    <div class="rc-hero-top">
     <div class="rc-hero-copy">
-     <div class="rc-brand">${pill(head.pill[0],head.pill[1])}${scopeSummary?pill(scopeSummary,'info'):''}<span class="muted">${countLine} · Updates automatically · <span class="rc-nowrap">Updated ${esc(when(board.generatedAt))}</span></span></div>
-     <h1>${esc(head.title)}</h1><p class="muted">Reviewed pass = checks passed + coverage confirmed + approval current. Previous results remain available when approval expires.</p>
-     ${heroNote(rc,openOnly)?`<p class="rc-sub">${esc(heroNote(rc,openOnly))}</p>`:''}
+     <div class="rc-brand">${pill(head.pill[0],head.pill[1])}${scopeSummary?pill(scopeSummary,'info'):''}<span class="muted">Updated ${esc(when(board.generatedAt))}</span></div>
+     <h1>${esc(head.title)}</h1>
     </div>
     <div class="rc-hero-right">
      <div class="rc-hero-actions">
       ${primaryAction}
-      ${primaryAction?'<span class="rc-action-divider" aria-hidden="true"></span>':''}
       ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
       <button id="workflow-example">See workflow example</button>
@@ -663,6 +675,14 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     </div>
    </div>
    ${healthBarHtml(activeScopeCounts)}
+   <div class="rc-board-context">
+    <details id="rc-scope-info"><summary>How readiness is counted</summary>
+     <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Earlier evidence remains available after expiry.</p>
+     <p>Each bar segment counts one primary status per ticket. Filters include overlapping issues. ${countLine} · Updates automatically</p>
+     ${heroNote(rc,openOnly)?`<p>${esc(heroNote(rc,openOnly))}</p>`:''}
+    </details>
+    ${envBarHtml}
+   </div>
   </header>`:`<div class="rc-env-bar" aria-label="Project overview"><span class="muted">${countLine} · Updates automatically · Updated ${esc(when(board.generatedAt))}</span><button id="refresh" ${busy?'disabled':''}>Refresh</button></div>`}
 
   ${loadFailure?`<div class="rc-warnbox rc-load-error-banner" role="alert"><div class="section-head"><strong>Couldn’t refresh the board. Showing the last loaded data.</strong><button type="button" id="retry-refresh" ${busy?'disabled':''}>Try again</button></div><p>${esc(loadFailure.summary)}</p>${loadFailure.detail?`<details class="rc-fold"><summary>Technical details</summary><p class="source">${esc(loadFailure.detail)}</p></details>`:''}</div>`:''}
@@ -670,7 +690,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
 
   ${setupCalloutHtml}
   ${exportPanelHtml}
-  ${!showSettings&&board.ownRunner?.config?.executionMode==='OWN_RUNNER'&&board.ownRunner?.runner?.state==='PAIRED'&&!runnerConnection(board.ownRunner.runner,serverNow).ok?`<div class="rc-runtime-note"><span><strong>Runner offline.</strong> Your setup is saved. Start the Docker container to process checks.</span><button type="button" data-open-tab="runner" data-open-focus="test-own-runner">Connection details</button></div>`:''}
+  ${!showSettings&&board.ownRunner?.config?.executionMode==='OWN_RUNNER'&&board.ownRunner?.runner?.state==='PAIRED'&&!runnerConnection(board.ownRunner.runner,serverNow).ok?`<div class="rc-runtime-note"><span><strong>Runner offline.</strong> Your setup is saved. Start your workflow or container to process checks.</span><button type="button" data-open-tab="runner" data-open-focus="test-own-runner">Connection details</button></div>`:''}
 
   <section class="rc-board-card" aria-labelledby="rc-tickets-h">
    <div class="rc-toolbar">
@@ -713,6 +733,8 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  };
  const updateTableOnly=()=>{
   const nextRows=filterRows();
+  const action=app.querySelector('.rc-hero-actions [data-issue]');
+  if(action)action.hidden=Boolean(searchQuery);
   const region=document.getElementById('board-table-region');if(region)region.innerHTML=tableRegionHtml(nextRows);
   const heading=document.getElementById('rc-tickets-h');if(heading)heading.textContent=`Tickets (${nextRows.length})`;
   const clearBtn=document.getElementById('clear-search');if(clearBtn)clearBtn.hidden=!searchQuery;
@@ -863,7 +885,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  }
  const dlOwnGha=document.getElementById('download-own-gha');
  if(dlOwnGha)dlOwnGha.onclick=()=>{
-  const origin=originOf(ownCfg.targetUrl)||'https://staging.example.com';
+  const origin=originOf(document.getElementById('own-target')?.value||ownCfg.targetUrl)||'https://staging.example.com';
   const yml=`name: ReadyCheck Staging Runner\non:\n  workflow_dispatch:\n  deployment_status:\njobs:\n  readycheck-verify:\n    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          repository: simandebvu/readycheck\n          path: readycheck-runner\n      - uses: actions/setup-node@v4\n        with:\n          node-version: "22"\n      - working-directory: readycheck-runner\n        run: npm ci --ignore-scripts && npx playwright install --with-deps chromium\n      - env:\n          READYCHECK_PAIRING_JSON: \${{ secrets.READYCHECK_PAIRING_JSON }}\n        run: |\n          mkdir -p "$RUNNER_TEMP/rc-state" && chmod 700 "$RUNNER_TEMP/rc-state"\n          printf '%s' "$READYCHECK_PAIRING_JSON" > "$RUNNER_TEMP/rc-state/pairing.json" && chmod 600 "$RUNNER_TEMP/rc-state/pairing.json"\n      - working-directory: readycheck-runner\n        env:\n          READYCHECK_URL: \${{ secrets.READYCHECK_URL }}\n          READYCHECK_ALLOWED_ORIGINS: ${origin}\n          READYCHECK_STATE_DIR: \${{ runner.temp }}/rc-state\n          READYCHECK_MODEL_KIND: deterministic\n          READYCHECK_EVIDENCE_POLICY: REDACTED_LINES\n          READYCHECK_ONCE: "1"\n          READYCHECK_ONCE_MINUTES: "10"\n        run: node runner/own/start.mjs\n`;
   const url=URL.createObjectURL(new Blob([yml],{type:'text/yaml;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download='readycheck.yml';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -872,10 +894,10 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  const prepareExport=()=>{
   const candidates=exportScope==='ALL'?scopedRows:filterRows();
   const exportable=candidates.filter(r=>Array.isArray(r.criteria)&&r.criteria.length&&(exportScope!=='APPROVED'||approvedForExport(r)));
-  suiteExport={file:releaseSuiteFilename(board.projectKey),count:exportable.length,omitted:candidates.length-exportable.length,reviewNeeded:exportable.filter(r=>!approvedForExport(r)).length,text:exportReleasePlaywrightSuite({projectKey:board.projectKey,previewUrl:exportTargetUrl(board),tickets:exportable})};
+  suiteExport={included:exportable,file:releaseSuiteFilename(board.projectKey),count:exportable.length,omitted:candidates.length-exportable.length,reviewNeeded:exportable.filter(r=>!approvedForExport(r)).length,text:exportReleasePlaywrightSuite({projectKey:board.projectKey,previewUrl:exportTargetUrl(board),tickets:exportable})};
  };
  const copySuite=document.getElementById('copy-release-suite');
- if(copySuite)copySuite.onclick=()=>{exportScope='VISIBLE';prepareExport();render();const panel=document.getElementById('rc-export-panel');panel?.scrollIntoView?.({block:'nearest'});document.getElementById('export-scope')?.focus({preventScroll:true});};
+ if(copySuite)copySuite.onclick=()=>{exportScope='APPROVED';prepareExport();render();const panel=document.getElementById('rc-export-panel');panel?.scrollIntoView?.({block:'nearest'});document.getElementById('export-scope')?.focus({preventScroll:true});};
  const scopeSelect=document.getElementById('export-scope');
  if(scopeSelect)scopeSelect.onchange=()=>{exportScope=scopeSelect.value;prepareExport();render();document.getElementById('export-scope')?.focus({preventScroll:true});};
  const closeExport=document.getElementById('close-export');if(closeExport)closeExport.onclick=()=>{suiteExport=null;render();document.getElementById('copy-release-suite')?.focus();};

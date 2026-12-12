@@ -4447,6 +4447,24 @@ function checkCoversObligation(parsed, rawCheck, ob, reqIsAction) {
   }
   return unquotedNorm(rawCheck) === unquotedNorm(label);
 }
+function interactionFor(text) {
+  const t = normQuotes(text);
+  const quoted = [...t.matchAll(/"([^"]+)"/g)];
+  const controls = quoted.filter((m) => CONTROL_BEFORE_QUOTE.test(t.slice(0, m.index)));
+  const input = /\b(?:typ(?:e|ing|es)|enter(?:s|ing)?)\s+"([^"]+)"\s+(?:in(?:to)?|on)\s+"([^"]+)"/i.exec(t);
+  const fill = /\bfill(?:ing|s)?\s+"([^"]+)"\s+with\s+"([^"]+)"/i.exec(t);
+  const from = /\bfrom\s+"([^"]+)"/i.exec(t)?.[1];
+  const plain3 = /\b(?:click(?:s|ing)?|press(?:es|ing)?|tap(?:s|ping)?|select(?:s|ing)?)\s+(?:on\s+)?(?:the\s+)?([^",.]+?)\s+(?:then\s+)?(?:shows?|hides?|displays?|filters?|reveals?|opens?|from|restores?)\b/i.exec(t)?.[1];
+  const control = controls[0]?.[1] || input?.[2] || plain3 || !from && impliedControl(t);
+  const value = fill?.[2] ?? input?.[1];
+  return { control, value, from, ambiguous: controls.length > 1, field: Boolean(input || fill || /\bfill(?:ing|s)?\s+"/i.test(t)) };
+}
+function compatibleInteraction(p, target) {
+  if (target.ambiguous) return false;
+  if (!target.control) return true;
+  if (normKey(target.field ? p.fill : p.click) !== normKey(target.control)) return false;
+  return !target.value || normKey(p.value) === normKey(target.value);
+}
 function checkMatchesRequirement(parsed, rawCheck, reqText) {
   const reqPlain = unquotedNorm(reqText);
   const rawPlain = unquotedNorm(rawCheck);
@@ -4509,12 +4527,16 @@ function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = fals
   const checks = (Array.isArray(savedChecks) ? savedChecks : []).map((c, i) => ({ num: i + 1, text: String(c ?? "").trim(), parsed: parseCheck(c) })).filter((c) => c.text);
   const reqPlain = unquotedNorm(text);
   const reqIsAction = ACTION_REQ.test(reqPlain) || hasBehavior(text);
-  const matchedObjs = recordedNotCovered ? [] : checks.filter((c) => checkMatchesRequirement(c.parsed, c.text, text));
+  const target = interactionFor(text);
+  const related = checks.filter((c) => compatibleInteraction(c.parsed, target) && checkMatchesRequirement(c.parsed, c.text, text));
+  const sameStart = related.filter((c) => !target.from || normKey(c.parsed.from) === normKey(target.from));
+  const matchedObjs = sameStart.length ? sameStart : related;
   const matchedChecks = matchedObjs.map(({ num, text: check }) => ({ num, check }));
-  const obligations = extractObligations(text);
-  const missingObligations = recordedNotCovered || !matchedChecks.length ? [] : obligations.filter((ob) => !checks.some((c) => checkCoversObligation(c.parsed, c.text, ob, reqIsAction))).map((ob) => ob.kind === "hide" ? `hides ${ob.label}` : ob.label);
+  const obligations = extractObligations(text).filter((o) => !(target.field && o.kind === "see" && [target.control, target.value].some((v) => v && normKey(v) === normKey(o.label))));
+  const missingObligations = !matchedChecks.length ? [] : obligations.filter((ob) => !matchedObjs.some((c) => checkCoversObligation(c.parsed, c.text, ob, reqIsAction))).map((ob) => ob.kind === "hide" ? `hides ${ob.label}` : ob.label);
   const status = !matchedChecks.length ? needsPerson(text) ? "needs_person" : "unchecked" : missingObligations.length > 0 ? "partial" : "matched";
-  return { text, status, matchedChecks, missingObligations, recordedNotCovered: Boolean(recordedNotCovered) };
+  if (recordedNotCovered) return { text, status: needsPerson(text) ? "needs_person" : "unchecked", matchedChecks: [], missingObligations: [], recordedNotCovered: true, reviewMatches: status === "matched" ? matchedChecks : [] };
+  return { text, status, matchedChecks, missingObligations, recordedNotCovered: false, reviewMatches: [] };
 }
 function mapRequirementsToChecks(description, savedChecks = [], recordedNotCovered = []) {
   const { requirements, cut } = splitTicketRequirements(description);
@@ -4579,7 +4601,7 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
   const examplesOnly = current?.checksFrom === "EXAMPLES";
   const coverageReviewed = !examplesOnly && recordedNotCovered === 0 && current?.coverageReviewed === true;
   let detectedGapCount = recordedNotCovered;
-  if (current && !examplesOnly && !coverageReviewed && issue?.description) {
+  if (current && !examplesOnly && issue?.description) {
     try {
       const cov = mapRequirementsToChecks(String(issue.description), current.mission?.criteria ?? [], recordedNotCoveredList);
       detectedGapCount = Math.max(recordedNotCovered, cov.uncheckedCount + cov.partialCount);
@@ -4610,6 +4632,8 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks4 = 
   if (reviewStatus === "STALE") bucket = "STALE";
   else if (reviewStatus === "APPROVED") {
     const lapse = current?.at ? approvalLapse({ at: current.at, target: runTarget, now, expiryHours }) : { expired: false, moved: false };
+    approvalLapsed2 = lapse.expired || lapse.moved;
+    approvalMoved = lapse.moved;
     if (activeJob) bucket = "RUNNING";
     else if (latestVerdict === "PASSED" && latestMode !== "FORGE_INSTANT_PREVIEW" && approvalLapsed({ at: current?.at, target: runTarget, now, expiryHours })) {
       bucket = "AWAITING_APPROVAL";
@@ -4725,7 +4749,7 @@ function countBuckets(rows) {
   };
   for (const r of rows) {
     if (r.bucket === "VERIFIED_PASSED") {
-      if ((r.notCoveredCount ?? 0) > 0 || r.examplesOnly === true || r.coverage === "PARTIAL" || r.coverage === "DEMO") counts.partialPassed++;
+      if ((r.notCoveredCount ?? 0) > 0 || r.detectedGapCount > 0 || r.examplesOnly === true || r.coverage === "PARTIAL" || r.coverage === "DEMO") counts.partialPassed++;
       else if (r.coverage === "UNKNOWN") counts.unreviewedPassed++;
       else counts.verifiedPassed++;
     } else if (r.bucket === "RUNNING") counts.running++;

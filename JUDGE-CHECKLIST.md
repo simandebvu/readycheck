@@ -1,18 +1,46 @@
-# ReadyCheck judge checklist — 11 December 2026
+# ReadyCheck | Two-run judge checklist
 
-- [ ] Install the judge copy using [INSTALL.md](INSTALL.md) on a Jira Cloud test site and open **ReadyCheck Board**.
-- [ ] Check compatibility before setup: **ReadyCheck's hosted browser** (zero infra, 6 free runs) is for static public HTTPS previews and the 1-click Demo Shop; **Your own runner** (GitHub Actions one-shot CI via `runner/own/github-action.yml` or Docker, outbound HTTPS only) is recommended for React/Next.js/Vue SPAs or private networks.
-- [ ] Save the demo shop preview (`Use the ReadyCheck demo shop`), pick an existing QA status, and connect ReadyCheck's browser (`Runs left on this Jira site: 6 of 6`).
-- [ ] **Ticket A — Fresh fully covered pass with complete step-by-step Replay:** Create a ticket describing the Field Supply filter & clear-filter behaviors, add all 4 checks (`See "3 products".`, `From "3 products", click "Available only", then see "2 products".`, `From "3 products", click "Available only", then no longer see "Camp Mug".`, `From "2 products", click "Clear filter", then see "3 products".`), save, tick both approval and coverage confirmation checkboxes, approve, and run in the configured QA status. Confirm interactive step-by-step Replay screenshots, per-check page diffs, and green **Passed** on both ticket and Board.
-- [ ] **Ticket B — Deliberate failure for diagnostic value:** Create a second ticket with a check that intentionally fails on the demo shop (for example `From "3 products", click "Available only", then see "1 product".`), approve, and run. Confirm red **Failed**, exact `Expected` vs `Saw` evidence, Replay frames showing the divergence, and `Fix preview & rerun` on the Board.
-- [ ] **Coverage gap mapping & reapproval:** Confirm multi-sentence ticket requirements split into individual behaviors mapped against saved checks (showing specific gaps such as `... — not checked` with one-click `Add check`), and verify approvals without explicit coverage confirmation stay **Coverage unreviewed** rather than green **Passed**.
-- [ ] Edit a ticket's Jira description and confirm the approval and result automatically become **Out of date** on both the ticket and the Board.
-- [ ] Inspect the Release Board (summary bar with interactive legend, status pills + search/QA/Done/Sprint/Release filters when populated, independent color-coded Checks/Coverage/Approval facts, per-ticket Next action, Export tests with Copy & `.spec.ts` download, and Build ID footer) and administrator Privacy inspector (`0 Needs support review`).
-- [ ] Optionally inspect the four Atlassian MCP tools ([MCP-READONLY.md](MCP-READONLY.md)): three read-only plus one suggest-only; none can approve or start a run.
-- [ ] Optionally run the offline test suite (`npm test`, `cd hosted && npm test`, `python3 -m unittest discover -s runner/vps -p "test_*.py"`).
+12 December 2026 · UI 9.49.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
-## Live status & scope
+## Get ready
 
-Hosted runs in ReadyCheck's browser are **enabled** for the Codegeist judging period (until 5 February 2027 01:00 UTC), with **6 free runs per installing Jira site**. Jira approval of exact checks remains mandatory before every run. Hosted browser runs target static public HTTPS previews (with `/readycheck-fixture.json`); dynamic SPAs (React/Next.js/Vue) and private networks use **Your own runner**.
+1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For a recorded example without consuming a run, select **See workflow example**.
+2. Select **Use the ReadyCheck demo shop**, save an existing QA status and connect ReadyCheck’s browser. Check the allowance before starting. Use synthetic data throughout.
+3. Create two test issues in that status. Open the ReadyCheck panel on each. Use the text below to make the results reproducible. Review any drafted checks before saving.
 
-Category: Apps for Software Teams. Bonus focus: Best app with Atlassian MCP. No claim to Runs on Atlassian eligibility.
+## Ticket A · Verify a pass with Replay
+
+Give the first ticket this description.
+
+> The page shows “3 products”. Clicking “Available only” shows “2 products” and hides “Camp Mug”. Clicking “Clear filter” shows “3 products” again.
+
+Use these checks in order.
+
+```text
+See "3 products".
+From "3 products", click "Available only", then see "2 products".
+From "3 products", click "Available only", then no longer see "Camp Mug".
+From "2 products", click "Clear filter", then see "3 products".
+```
+
+Save, review all four checks, confirm coverage if accurate, approve and start the browser. Inspect Replay. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
+
+## Ticket B · Deliberate failure
+
+Give the second ticket this deliberately incorrect requirement.
+
+> Clicking “Available only” from “3 products” shows “1 product”.
+
+Use the following check.
+
+```text
+From "3 products", click "Available only", then see "1 product".
+```
+
+Review, save, approve and run. Compare **1 product** with the newly visible **2 products**. Open the frame and advance to the result. Confirm that the board directs you to the failure.
+
+## Change the requirement without spending another run
+
+Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Inspect the earlier result. A person must review the updated checks before another run.
+
+For your own React, Vue or private staging app, use GitHub Actions or Docker. The hosted Demo Shop path is for compatible static previews. During the judging window each eligible installation starts with 6 free hosted runs, subject to shared capacity, through 5 February 2027 at 01:00 UTC.
