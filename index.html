@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ReadyCheck · Browser-checked acceptance criteria for Jira</title>
-<meta name="description" content="ReadyCheck is a Jira app. Your team writes what a ticket should do as exact checks, a person approves them, and ReadyCheck runs them in a real browser against the ticket's preview site and saves the result on the ticket.">
+<meta name="description" content="Run approved Playwright checks in Jira, replay browser evidence and spot gaps when requirements change. Explore three demo sites or install ReadyCheck in Jira Cloud.">
 <link rel="canonical" href="https://qa.simakk.co.za/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ReadyCheck">
 <meta property="og:url" content="https://qa.simakk.co.za/">
 <meta property="og:title" content="ReadyCheck · Browser-checked acceptance criteria for Jira">
-<meta property="og:description" content="Write exact checks, approve them, run them in a real browser against the preview site, and keep the result on the Jira ticket.">
+<meta property="og:description" content="Replay Playwright checks in Jira, see what changed since approval and find requirements that still need a test.">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="ReadyCheck · Browser-checked acceptance criteria for Jira">
-<meta name="twitter:description" content="Write exact checks, approve them, run them in a real browser against the preview site, and keep the result on the Jira ticket.">
+<meta name="twitter:description" content="Replay Playwright checks in Jira, see what changed since approval and find requirements that still need a test.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%231D5FD1'/%3E%3Cpath d='M6.5 12.4l3.6 3.7 7.4-7.8' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,6 +71,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  scroll-padding-top:82px;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -270,7 +271,7 @@ button { font-family: inherit; cursor: pointer; }
 /* Hero Section */
 .hero {
   position: relative;
-  padding: 68px 0 88px;
+  padding: 0 0 72px;
   overflow: hidden;
   background:
     radial-gradient(900px 460px at 50% -80px, rgba(29, 95, 209, 0.11), transparent 70%),
@@ -290,50 +291,6 @@ button { font-family: inherit; cursor: pointer; }
   pointer-events: none;
 }
 
-.hero::after {
-  content: "";
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  width: 760px;
-  height: 420px;
-  transform: translateX(-50%);
-  background: radial-gradient(circle at 30% 40%, rgba(29, 95, 209, 0.14), transparent 60%),
-              radial-gradient(circle at 72% 55%, rgba(16, 185, 129, 0.12), transparent 58%);
-  filter: blur(36px);
-  pointer-events: none;
-  animation: heroFloat 9s ease-in-out infinite alternate;
-}
-
-@keyframes heroFloat {
-  0% { transform: translateX(-52%) translateY(0px) scale(1); }
-  50% { transform: translateX(-48%) translateY(18px) scale(1.06); }
-  100% { transform: translateX(-51%) translateY(-10px) scale(0.98); }
-}
-
-.hero-header {
-  position: relative;
-  z-index: 2;
-  text-align: center;
-  max-width: 860px;
-  margin: 0 auto 48px;
-}
-
-.eyebrow-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 10px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--ink-secondary);
-  margin-bottom: 22px;
-}
-
 .pulse-dot {
   width: 8px;
   height: 8px;
@@ -349,60 +306,74 @@ button { font-family: inherit; cursor: pointer; }
   100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
-.hero h1 {
-  font-family: var(--font-display);
-  font-size: clamp(2.45rem, 5.2vw, 4.15rem);
-  font-weight: 800;
-  line-height: 1.07;
-  letter-spacing: -0.038em;
-  color: var(--ink);
-  margin: 0 0 22px;
-}
-
-.gradient-text {
-  background: linear-gradient(125deg, #1d5fd1 0%, #2563eb 48%, #0d8a55 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.hero-sub {
-  font-size: clamp(1.06rem, 1.8vw, 1.24rem);
-  line-height: 1.62;
-  color: var(--ink-secondary);
-  max-width: 680px;
-  margin: 0 auto 30px;
-}
-
 .hero-cta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
   margin-bottom: 20px;
 }
 
-.hero-meta-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  font-size: 0.86rem;
-  color: var(--ink-muted);
+.hero-intro {
+  position:relative;
+  display:grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+  gap: clamp(34px,5vw,72px);
+  align-items:center;
+  padding:clamp(44px,5vw,72px) 0;
 }
-
-.hero-meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.hero-header { text-align:left; margin:0; }
+.hero h1 { margin:0 0 22px; font-family:var(--font-display); font-size:clamp(2.7rem,4.6vw,3.9rem); line-height:1.09; letter-spacing:-.052em; text-wrap:balance; }
+.hero h1 span { color:var(--brand); }
+.hero-sub { font-size:1.12rem; margin:0 0 28px; max-width:42ch; }
+.hero-cta-row a { min-height:48px; border-radius:11px; padding-inline:18px; }
+.hero-note { font-size:.86rem; color:var(--ink-secondary); }
+.hero-note a { font-weight:600; }
+.overline { color:var(--brand); font:600 .77rem/1.5 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; margin-bottom:18px; }
+.preview-deck { background:white; border:1px solid #ccd9ec; border-radius:18px; box-shadow:0 22px 54px -22px #173f7e55,0 4px 12px #173f7e09; overflow:hidden; }
+.preview-picks { display:flex; background:#f7faff; padding:0 15px; gap:20px; border-bottom:1px solid var(--border); }
+.preview-picks button { padding:15px 2px 12px; border:0; border-bottom:3px solid transparent; background:none; font-weight:600; font-size:.89rem; color:var(--ink-secondary); }
+.preview-picks button[aria-pressed=true] { color:var(--brand); border-color:currentColor; }
+.preview-picks button:hover { color:var(--brand); }
+.preview-pane img { width:100%; aspect-ratio:1.6; height:auto; object-fit:cover; object-position:top; }
+.preview-pane a { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:17px 20px; border-top:1px solid var(--border); font-size:.91rem; font-weight:600; }
+.preview-pane small { display:block; font-size:.82rem; font-weight:400; color:var(--ink-secondary); }
+.preview-pane a>span:last-child { white-space:nowrap; }
+.preview-pane strong { color:var(--ink); }
+.proof-line { position:relative; padding:22px 0; display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--border-strong); gap:28px; }
+.proof-line p { margin:0; font-size:.9rem; color:var(--ink-secondary); line-height:1.55; }
+.proof-line strong { font:700 1.06rem/1.45 var(--font-display); color:var(--ink); display:block; margin-bottom:4px; }
+.proof-line a { font-weight:600; }
+.example-heading { margin:64px 0 26px; text-align:center; }
+.example-heading h2 { font:800 clamp(1.7rem,3vw,2.6rem)/1.15 var(--font-display); letter-spacing:-.035em; text-wrap:balance; }
+.example-heading p { color:var(--ink-secondary); margin:14px auto 0; max-width:64ch; }
+@media(max-width:1024px) {
+ .hero-intro { grid-template-columns:1fr; justify-items:center; }
+ .hero-header,.hero-sub { text-align:center; margin-inline:auto; }
+ .hero h1 { max-width:17ch; margin-inline:auto; }
+ .hero-cta-row { justify-content:center; }
+ .preview-deck { width:min(100%,640px); }
+ .bento-card.span-6 { grid-column:span 12; }
 }
-
-.hero-meta-item svg {
-  color: var(--brand);
-  width: 15px;
-  height: 15px;
+@media(max-width:700px) {
+ .container,.container-narrow { padding-inline:16px; }
+ .hero-intro { padding:36px 0; gap:26px; }
+ .hero h1 { font-size:clamp(2.1rem,9vw,2.85rem); margin-bottom:16px; }
+ .hero-sub { font-size:1rem; margin-bottom:20px; }
+ .hero-cta-row { gap:8px; margin-bottom:12px; }
+ .hero-cta-row a { font-size:.86rem; padding-inline:12px; }
+ .preview-picks { justify-content:space-around; gap:3px; padding:0 6px; }
+ .preview-picks button { font-size:.8rem; }
+ .preview-pane a { padding:12px; font-size:.82rem; }
+ .preview-pane small { font-size:.75rem; }
+ .proof-line { grid-template-columns:1fr; gap:17px; }
+ .example-heading { margin-top:40px; }
+ .cinema-topbar,.cinema-controls,.cinema-title-bar,.stage-pills,.mcp-sug-head,.footer-links { flex-wrap:wrap; }
+ .cinema-topbar { padding:12px; }
+ .cinema-controls { gap:5px; }
+ .nav-inner,.nav-actions { gap:8px; }
+ .nav-inner .btn-sm { font-size:.78rem; padding:9px 11px; }
 }
 
 /* ======================================================
@@ -3067,7 +3038,7 @@ button { font-family: inherit; cursor: pointer; }
 /* ======================================================
    RESPONSIVE BREAKPOINTS
    ====================================================== */
-@media (max-width: 1024px) {
+@media (max-width: 1120px) {
   .nav-links {
     display: none;
     position: absolute;
@@ -3085,6 +3056,9 @@ button { font-family: inherit; cursor: pointer; }
   .nav-links.open { display: flex; }
   .menu-toggle { display: inline-flex; }
   .nav-actions .btn-ghost { display: none; }
+}
+
+@media (max-width: 1024px) {
   .cinema-stage {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -3092,6 +3066,7 @@ button { font-family: inherit; cursor: pointer; }
   }
   .cinema-bridge {
     height: 44px;
+    overflow:hidden;
     flex-direction: row;
   }
   .bridge-line {
@@ -3124,7 +3099,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 @media (max-width: 768px) {
-  .hero { padding: 44px 0 60px; }
+  .hero { padding: 0 0 48px; }
   .section { padding: 64px 0; }
   .problem-grid { grid-template-columns: 1fr; }
   .timeline-strip { grid-template-columns: repeat(2, 1fr); }
@@ -3134,6 +3109,14 @@ button { font-family: inherit; cursor: pointer; }
   .quickstart-list { grid-template-columns: 1fr; }
   .qs-step.full-span { grid-column: span 1; }
   .shop-grid { grid-template-columns: 1fr; }
+  .board-buckets { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bucket-pill { padding:6px; }
+  .cinema-stage { grid-template-columns:minmax(0,1fr); }
+  .cinema-topbar, .cinema-controls, .cinema-title-bar { justify-content:center; }
+  .cinema-dots { display:none; }
+  .footer-inner, .mcp-sug-head, .stage-pills { flex-wrap:wrap; }
+  .bento-card { min-width:0; }
+  .qs-text { overflow-wrap:anywhere; }
   .runner-diagram { grid-template-columns: 1fr; }
   .cinema-stage { padding: 14px; }
   .final-cta-card { padding: 40px 24px; }
@@ -3145,7 +3128,7 @@ button { font-family: inherit; cursor: pointer; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   .reveal { opacity: 1; transform: none; }
@@ -3167,11 +3150,11 @@ button { font-family: inherit; cursor: pointer; }
     </a>
 
     <nav class="nav-links" id="navLinks" aria-label="Page sections">
-      <a href="#problem">Problem</a>
+      <a href="#walkthrough">Walkthrough</a>
       <a href="#how-it-works">How it works</a>
       <a href="#features">Features</a>
+      <a href="#mcp">MCP</a>
       <a href="#trust">Trust &amp; safety</a>
-      <a href="#free-runs">Free runs</a>
       <a href="#try-it">Try it</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -3193,43 +3176,51 @@ button { font-family: inherit; cursor: pointer; }
      ====================================================== -->
 <section id="hero" class="hero">
   <div class="container">
-    <div class="hero-header">
-      <div class="eyebrow-pill">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        Built on Atlassian Forge · Codegeist 2026 · 6 free hosted runs per site
+    <div class="hero-intro">
+      <div class="hero-header">
+        <div class="overline">ReadyCheck for Jira Cloud</div>
+        <h1>Does the test still match <span>the ticket?</span></h1>
+        <p class="hero-sub">Run approved checks in a real browser and replay the evidence in Jira. When a requirement changes, ReadyCheck shows what the last run missed.</p>
+        <div class="hero-cta-row">
+          <a class="btn btn-primary" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install in Jira</a>
+          <a class="btn btn-secondary" href="https://www.youtube.com/watch?v=RwsYk4496Hc"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1L13 8L2 15Z" fill="currentColor"/></svg>Watch demo · 2:34</a>
+        </div>
+        <div class="hero-note">6 free hosted runs per eligible site · <a href="#try-it">Setup guide</a></div>
       </div>
-      <h1>Yesterday’s test passed. <span class="gradient-text">The Jira ticket changed.</span> Can you still trust it?</h1>
-      <p class="hero-sub">ReadyCheck flags outdated approvals, shows what the browser actually tested and helps your team check what changed before shipping.</p>
-      <div class="hero-cta-row">
-        <a class="btn btn-primary" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">
-          Install in Jira
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </a>
-        <a class="btn btn-secondary" href="#try-it">Try it in 5 minutes</a>
-        <a class="btn btn-secondary" href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md">Read the install guide</a>
+      <div class="preview-deck" aria-label="Explore three fictional demo sites" role="region">
+        <div class="preview-picks" role="group" aria-label="Choose a demo site"><button type="button" aria-controls="preview-0" aria-pressed="true">Field Supply</button><button type="button" aria-controls="preview-1" aria-pressed="false">Juniper</button><button type="button" aria-controls="preview-2" aria-pressed="false">Relay</button></div>
+        <div class="preview-pane" id="preview-0">
+          <img src="/docs/images/fieldBefore.jpg" alt="Field Supply catalogue showing a backpack, Camp Mug and rain jacket" width="2160" height="1350" fetchpriority="high">
+          <a href="https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Field Supply demo in a new tab">
+            <span><strong>Product filters</strong><small>Filter by availability, then restore all three products.</small></span><span>Open demo ↗</span>
+          </a>
+        </div>
+        <div class="preview-pane" id="preview-1" hidden>
+          <img src="/docs/images/juniperApplied.jpg" alt="Juniper cart with a discount code applied" width="2160" height="1350" loading="lazy">
+          <a href="https://readycheck-auj9lov34-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Juniper demo in a new tab">
+            <span><strong>Test checkout</strong><small>Add a product and apply the SAVE10 discount.</small></span><span>Open demo ↗</span>
+          </a>
+        </div>
+        <div class="preview-pane" id="preview-2" hidden>
+          <img src="/docs/images/relayInbox.jpg" alt="Relay support inbox with an open customer conversation" width="2160" height="1350" loading="lazy">
+          <a href="https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Relay demo in a new tab">
+            <span><strong>Support desk</strong><small>Find a request and resolve it with a note.</small></span><span>Open demo ↗</span>
+          </a>
+        </div>
       </div>
-      <div class="hero-meta-strip">
-        <span class="hero-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
-          Human approves every run
-        </span>
-        <span class="hero-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          Nothing runs on install or MCP
-        </span>
-        <span class="hero-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          Free hosted runs through 5 Feb 2027
-        </span>
-        <span class="hero-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          Jira Light &amp; Dark theme native
-        </span>
-      </div>
+    </div>
+    <div class="proof-line">
+      <p><strong>4 checks passed in 52 seconds</strong>One hosted Field Supply run returned three replay screenshots to Jira.</p>
+      <p><strong>1 new requirement, 1 gap</strong>Requiring the shop to restore Camp Mug invalidated the approval. The four earlier passes stayed visible.</p>
+      <p><strong>4 Atlassian MCP tools verified</strong>Two suggestions arrived in Jira for review. Neither was approved or run. <a href="https://github.com/simandebvu/readycheck/blob/main/MCP-READONLY.md">Try MCP →</a></p>
+    </div>
+    <div class="example-heading" id="walkthrough">
+      <h2>Three checks passed. The mug was missing.</h2>
+      <p>In this local example, the shop returned three products but swapped a mug for a flask. Compare the broken and repaired builds with a fourth check.</p>
     </div>
 
     <!-- LIVE MOTION CINEMA -->
-    <div class="cinema-shell" id="heroCinema" aria-label="Animated interactive walkthrough of ReadyCheck verifying a Jira ticket in a real browser">
+    <div class="cinema-shell" id="heroCinema" role="region" aria-label="Illustrated example of the missing mug check">
       <div class="cinema-topbar">
         <div class="cinema-dots" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="cinema-title-bar">
@@ -3391,7 +3382,7 @@ button { font-family: inherit; cursor: pointer; }
   <div class="container">
     <div class="section-header reveal">
       <div class="section-kicker">The problem</div>
-      <h2>AI writes code faster. It doesn't make yesterday's QA evidence true today.</h2>
+      <h2>A passing result can outlive the requirement.</h2>
       <p class="section-lead">For a small software team, "ready for QA" still means hunting down the preview link, rereading the ticket, clicking through every acceptance line by hand, and pasting screenshots back into Jira—only to repeat all of it after the next edit.</p>
     </div>
 
@@ -3422,7 +3413,7 @@ button { font-family: inherit; cursor: pointer; }
           </div>
         </div>
         <ul class="contrast-list">
-          <li><span class="icon-circle">✕</span><span>A ticket's status label never shows whether each requirement was actually checked against the live preview.</span></li>
+          <li><span class="icon-circle">✕</span><span>A Jira status alone cannot tell you which requirements the browser checked.</span></li>
           <li><span class="icon-circle">✕</span><span>After a fix or scope tweak, yesterday's "LGTM" comment sits on the ticket even though the wording changed.</span></li>
           <li><span class="icon-circle">✕</span><span>Reviewers and coding agents both guess what was tested, where the preview lives, and whether evidence still counts.</span></li>
         </ul>
@@ -3488,12 +3479,12 @@ button { font-family: inherit; cursor: pointer; }
       <div class="step-card spotlight-card reveal">
         <div class="step-num">3</div>
         <h3>Run in a browser</h3>
-        <p>When the ticket is in the QA status picked in Setup, start the run. ReadyCheck opens the preview in a real browser. Anthropic Claude Sonnet picks the next approved click or typed value; a check passes only when the browser itself finds the exact approved text on the page.</p>
+        <p>Start a run from a ticket in the configured QA status. Playwright performs the approved actions in Chromium and compares what it sees with each expected outcome. Structured checks need no model call.</p>
       </div>
       <div class="step-card spotlight-card reveal">
         <div class="step-num">4</div>
         <h3>Visual proof on the ticket</h3>
-        <p>Pass or fail per check, click-by-click screenshot replay, a log of every browser action, and a live Jira-to-browser trust chain are saved right beside the ticket.</p>
+        <p>Review each result alongside the tested build. On supported runs, step through Replay to see what the browser saw before each action and after the last one.</p>
       </div>
     </div>
 
@@ -3545,11 +3536,12 @@ button { font-family: inherit; cursor: pointer; }
         <div class="example-bundle">
           <div class="example-bundle-head">
             <span>Example checks for the built-in Field Supply demo shop</span>
-            <button class="copy-btn" id="copyExampleBtn" type="button">Copy 3 checks</button>
+            <button class="copy-btn" id="copyExampleBtn" type="button">Copy 4 checks</button>
           </div>
-          <pre id="exampleChecksPre">See "Pack for your next adventure."
-See "3 products"
-From "3 products", click "Available only", then see "2 products".</pre>
+          <pre id="exampleChecksPre">See "3 products".
+From "3 products", click "Available only", then see "2 products".
+From "3 products", click "Available only", then no longer see "Camp Mug".
+From "2 products", click "Clear filter", then see "3 products".</pre>
         </div>
       </div>
     </div>
@@ -3631,16 +3623,16 @@ From "3 products", click "Available only", then see "2 products".</pre>
       </article>
 
       <!-- 3. Rovo MCP tools for coding agents -->
-      <article class="bento-card span-6 spotlight-card reveal">
+      <article id="mcp" class="bento-card span-6 spotlight-card reveal">
         <div class="bento-kicker">Agent-ready context</div>
         <h3>Rovo MCP tools for coding agents</h3>
-        <p>ReadyCheck ships an Atlassian MCP server with four tools: read a ticket's checks, explain saved results, report project readiness, and suggest up to 12 checks. Suggestions appear tagged <strong>"Suggested by agent"</strong>—a person must still save and approve them. No MCP tool can save a version, approve checks, or start a run.</p>
+        <p>An assistant can read ticket context, explain results, report project readiness and suggest checks. We verified all four tools through a direct MCP client on a Rovo-enabled Codegeist site. A person still saves and approves the plan in Jira. <a href="https://github.com/simandebvu/readycheck/blob/main/MCP-READONLY.md">Follow the MCP walkthrough →</a></p>
         <div class="bento-visual mcp-flow">
           <div class="mcp-tools-row">
-            <span class="mcp-tool-chip">read_checks</span>
-            <span class="mcp-tool-chip">explain_results</span>
-            <span class="mcp-tool-chip">project_readiness</span>
-            <span class="mcp-tool-chip">suggest_checks</span>
+            <span class="mcp-tool-chip">rc-mcp-context</span>
+            <span class="mcp-tool-chip">rc-mcp-explain</span>
+            <span class="mcp-tool-chip">rc-mcp-project-readiness</span>
+            <span class="mcp-tool-chip">rc-mcp-suggest-checks</span>
           </div>
           <div class="mcp-suggestion-card">
             <div class="mcp-sug-head">
@@ -3658,7 +3650,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
       <article class="bento-card span-6 spotlight-card reveal">
         <div class="bento-kicker">Self-hosted option</div>
         <h3>Your own runner</h3>
-        <p>Where offered, run the browser inside your own network with your own model key. Page content goes to your model endpoint, never to ReadyCheck. Choose what returns to Jira: <em>"Pass or fail only"</em>, <em>"Short lines, sensitive text hidden"</em>, or <em>"Full evidence lines"</em>. Tickets display <strong>"Verified by your runner"</strong> and never consume hosted runs.</p>
+        <p>Use GitHub Actions or Docker for dynamic apps and private staging. Structured checks need no model key. Choose how much evidence returns to Jira. Your own runner uses no hosted allowance.</p>
         <div class="bento-visual">
           <div class="runner-diagram">
             <div class="perimeter-box">
@@ -3666,7 +3658,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
               <div class="perimeter-nodes">
                 <div class="p-node">Playwright<br>Browser</div>
                 <span>⇄</span>
-                <div class="p-node">Your Model<br>Endpoint</div>
+                <div class="p-node">Private<br>preview</div>
               </div>
             </div>
             <div class="runner-arrow">
@@ -3740,7 +3732,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
   <div class="container">
     <div class="section-header reveal">
       <div class="section-kicker">Trust and safety</div>
-      <h2>Strict boundaries by architecture, not just policy</h2>
+      <h2>You decide what runs and when</h2>
       <p class="section-lead">ReadyCheck was engineered so humans keep control over approval, execution, credentials, and ticket transitions at every step.</p>
     </div>
 
@@ -3748,7 +3740,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
       <div class="guardrails-grid reveal">
         <div class="guardrail-card spotlight-card">
           <h3>Human approval before every run</h3>
-          <p>The model only judges checks that a person read and approved on that exact revision. Approval requires Jira Edit Issues permission.</p>
+          <p>Review the exact saved version in Jira. Approval requires Edit Issues permission. A person must then start the browser check.</p>
         </div>
         <div class="guardrail-card spotlight-card">
           <h3>Nothing runs silently</h3>
@@ -3764,7 +3756,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
         </div>
         <div class="guardrail-card spotlight-card">
           <h3>Explicit site consent</h3>
-          <p>ReadyCheck only opens sites serving the <code>/readycheck-fixture.json</code> marker file, and the home page must not load script files.</p>
+          <p>For hosted runs, use a public static HTTPS preview with <code>/readycheck-fixture.json</code> and no external scripts. Use your own runner for private or dynamic apps.</p>
         </div>
         <div class="guardrail-card spotlight-card">
           <h3>Bounded runs, zero retries</h3>
@@ -3777,22 +3769,22 @@ From "3 products", click "Available only", then see "2 products".</pre>
       </div>
 
       <aside class="data-boundary-card reveal">
-        <h3>What is sent to the AI model</h3>
+        <h3>What leaves Jira</h3>
         <div class="boundary-group">
-          <div class="boundary-group-title sent">↗ Sent during a hosted run</div>
+          <div class="boundary-group-title sent">Hosted checks and optional AI</div>
           <ul>
             <li><span>•</span><span>Approved checks, ticket &amp; site IDs, approval metadata, and preview URL to ReadyCheck's hosted service.</span></li>
-            <li><span>•</span><span>Visible page text and names of buttons, links, and fields read by the browser, sent to Anthropic Claude Sonnet to choose the next approved action. It never decides pass or fail.</span></li>
-            <li><span>•</span><span>Any fictional text typed by a check is stored with the check and included in the prompt.</span></li>
+            <li><span>•</span><span>Structured Playwright checks can run without an AI call. Optional AI drafting sends ticket text and visible preview text to Claude Sonnet to suggest checks.</span></li>
+            <li><span>•</span><span>MCP returns the requested ticket context and results to your authorized client. Use fictional test data.</span></li>
           </ul>
         </div>
 
         <div class="boundary-group">
-          <div class="boundary-group-title blocked">✓ Never sent to the AI model</div>
+          <div class="boundary-group-title blocked">Screenshots and credentials</div>
           <ul>
             <li><span>•</span><span>The final-page screenshot is never sent to the AI model.</span></li>
             <li><span>•</span><span>Saved test passwords, authenticator setup keys, and 6-digit codes are never sent to the AI model.</span></li>
-            <li><span>•</span><span>With <strong>Your own runner</strong>, page content goes strictly to your own model endpoint instead.</span></li>
+            <li><span>•</span><span>Runs using a saved test account omit screenshots.</span></li>
           </ul>
         </div>
 
@@ -3810,8 +3802,8 @@ From "3 products", click "Available only", then see "2 products".</pre>
     <div class="free-runs-banner reveal">
       <div>
         <div class="section-kicker">Codegeist 2026 judging period</div>
-        <h2>6 free hosted runs on every new Jira site</h2>
-        <p>Evaluate ReadyCheck end to end in minutes—no terminal, API key, or payment details needed. Active until <strong>5 February 2027 01:00 UTC</strong>.</p>
+        <h2>6 free hosted runs per eligible Jira site</h2>
+        <p>Evaluate ReadyCheck end to end in minutes—no terminal, API key, or payment details needed. Subject to shared capacity through <strong>5 February 2027 01:00 UTC</strong>.</p>
         <ul class="free-runs-list">
           <li><span style="color:var(--brand);font-weight:800">✓</span><span>Live counter on the ticket panel and Setup: <code>Runs left on this Jira site: N of 6</code>.</span></li>
           <li><span style="color:var(--brand);font-weight:800">✓</span><span>Available for up to 10 new Jira sites within a shared budget; if exhausted, ReadyCheck tells you clearly and starts nothing.</span></li>
@@ -3840,45 +3832,45 @@ From "3 products", click "Available only", then see "2 products".</pre>
           <h2 style="margin-bottom:8px">Try it in 5 minutes</h2>
           <p class="section-lead" style="font-size:0.98rem">All you need is a Jira Cloud site where you are an administrator and one project with at least one ticket. Click any step to check it off as you go.</p>
         </div>
-        <div class="quickstart-progress" id="qsProgress">0 / 9 completed</div>
+        <div class="quickstart-progress" id="qsProgress" aria-live="polite">0 / 9 completed</div>
       </div>
 
       <ol class="quickstart-list" id="qsList">
         <li class="qs-step" data-step="1">
-          <span class="qs-check">1</span>
-          <div class="qs-text"><a href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira" onclick="event.stopPropagation()"><strong>Install ReadyCheck in Jira</strong></a>. Choose your site and review permissions. Tickets get a ReadyCheck panel and the project gets ReadyCheck Board.</div>
+          <button type="button" class="qs-check" aria-label="Step 1 complete" aria-pressed="false">1</button>
+          <div class="qs-text"><a href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira"><strong>Install ReadyCheck in Jira</strong></a>. Choose your site and review permissions. Tickets get a ReadyCheck panel and the project gets ReadyCheck Board.</div>
         </li>
         <li class="qs-step" data-step="2">
-          <span class="qs-check">2</span>
-          <div class="qs-text">Open <strong>ReadyCheck Board</strong>. Click <em>"Use the ReadyCheck demo shop"</em>, then <em>"Save preview"</em> (the public Field Supply sample catalogue).</div>
+          <button type="button" class="qs-check" aria-label="Step 2 complete" aria-pressed="false">2</button>
+          <div class="qs-text">Open <strong>ReadyCheck Board</strong>. Select <strong>Use the ReadyCheck demo shop</strong> and save the Field Supply preview.</div>
         </li>
         <li class="qs-step" data-step="3">
-          <span class="qs-check">3</span>
-          <div class="qs-text">In the Setup drawer's <strong>Workflow &amp; More</strong> tab, pick the Jira status that means ready for QA and click <em>"Save status"</em>.</div>
+          <button type="button" class="qs-check" aria-label="Step 3 complete" aria-pressed="false">3</button>
+          <div class="qs-text">Click <strong>Connect ReadyCheck’s browser</strong>. Connecting starts no runs.</div>
         </li>
         <li class="qs-step" data-step="4">
-          <span class="qs-check">4</span>
-          <div class="qs-text">In <strong>Site &amp; Runner</strong>, click <strong>"Connect ReadyCheck's browser"</strong>. Connecting does not start a run.</div>
+          <button type="button" class="qs-check" aria-label="Step 4 complete" aria-pressed="false">4</button>
+          <div class="qs-text">In <strong>Setup → Workflow &amp; More</strong>, choose an existing QA status and select <strong>Save status</strong>.</div>
         </li>
         <li class="qs-step" data-step="5">
-          <span class="qs-check">5</span>
-          <div class="qs-text">Open a ticket and its ReadyCheck panel. Click <em>"Try it with example checks"</em> (or click ticket-text chips to build your own without typing), then click <strong>"Save 3 checks"</strong>.</div>
+          <button type="button" class="qs-check" aria-label="Step 5 complete" aria-pressed="false">5</button>
+          <div class="qs-text">Create a synthetic Jira ticket in that status using <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md">Ticket A</a>. Open ReadyCheck from <strong>View app actions</strong>.</div>
         </li>
         <li class="qs-step" data-step="6">
-          <span class="qs-check">6</span>
-          <div class="qs-text">Read the checks, tick <em>"I have read these 3 checks and they describe what this ticket should do."</em> and click <strong>"Approve these 3 checks"</strong>.</div>
+          <button type="button" class="qs-check" aria-label="Step 6 complete" aria-pressed="false">6</button>
+          <div class="qs-text">Choose <strong>Try it on ReadyCheck’s demo store</strong>. Keep checks 2, 3 and 4 only. For Clear filter, select <strong>Set up check</strong>. Start from “2 products” and expect “3 products”.</div>
         </li>
         <li class="qs-step" data-step="7">
-          <span class="qs-check">7</span>
-          <div class="qs-text">Move the ticket into the QA status you chose in Setup.</div>
+          <button type="button" class="qs-check" aria-label="Step 7 complete" aria-pressed="false">7</button>
+          <div class="qs-text">Select <strong>Add check</strong> and save all four. Compare them with the ticket, confirm coverage if accurate and approve the saved version.</div>
         </li>
         <li class="qs-step" data-step="8">
-          <span class="qs-check">8</span>
-          <div class="qs-text">Click <strong>"Run browser check"</strong>, then <em>"Start the check"</em>. Wait about 90 seconds to see <em>"All 3 checks passed"</em>, the Jira-to-browser trust chain, click-by-click <strong>Replay</strong>, and <em>"What the browser did"</em>.</div>
+          <button type="button" class="qs-check" aria-label="Step 8 complete" aria-pressed="false">8</button>
+          <div class="qs-text">Select <strong>Run browser check</strong>, then <strong>Start the check</strong>. Open <strong>View replay</strong> to inspect the filter actions.</div>
         </li>
         <li class="qs-step full-span" data-step="9">
-          <span class="qs-check">9</span>
-          <div class="qs-text"><strong>Optional:</strong> Edit the ticket's description and watch the ReadyCheck panel immediately switch to <strong>"Out of date"</strong>—proving stale clearance can never slip past a requirement change. Full guide in <a href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md" onclick="event.stopPropagation()">INSTALL.md</a>.</div>
+          <button type="button" class="qs-check" aria-label="Step 9 complete" aria-pressed="false">9</button>
+          <div class="qs-text">Add “Clearing the filter also restores Camp Mug” to the ticket description. Save and refresh. Look for <strong>Out of date</strong> and compare the new requirement with the previous evidence.</div>
         </li>
       </ol>
     </div>
@@ -3903,7 +3895,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
 
       <details class="faq-item">
         <summary>Why use ReadyCheck instead of just Playwright in GitHub Actions?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Playwright scripts live in git—detached from Jira scope changes, hard for PMs and reviewers to read or sign off on, and prone to brittle CSS selectors. ReadyCheck turns plain-English acceptance criteria right inside Jira into human-approved checks (with one-click ticket chips), auto-flags stale results the moment a ticket is edited, saves click-by-click visual replay directly on the ticket, and rolls up release readiness across your entire project on ReadyCheck Board.</p></div>
+        <div class="faq-body"><p>ReadyCheck links each run to an approved Jira revision and flags changed requirements. Export checks as Playwright tests to run them in your own CI workflow.</p></div>
       </details>
 
       <details class="faq-item">
@@ -3913,7 +3905,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
 
       <details class="faq-item">
         <summary>What can a check test today?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Text visible on a page, a click followed by visible text, and typing into a field followed by visible text. You can also write checks in your own words, though a browser run may not be able to confirm freeform checks. A "Must not see" check cannot be confirmed by a browser run yet.</p></div>
+        <div class="faq-body"><p>Check visible text, clicks, typed input, URLs, console errors and failed requests. You can verify that a specific item disappears after an action. A standalone “Must not see” assertion is not supported yet.</p></div>
       </details>
 
       <details class="faq-item">
@@ -3938,7 +3930,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
 
       <details class="faq-item">
         <summary>What happens if a run fails or stops?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>A failed check shows as failed on the ticket. If a run stops, the ticket gives the reason and a line starting with "What to do:". A run that stopped before trying any check can be run again and uses another run. A ticket cannot be run twice on the same build and checks, and that refusal uses no run.</p></div>
+        <div class="faq-body"><p>A failed check shows the expected and observed outcomes. If execution stops, inspect the reason before retrying. A confirmed rerun on the same build uses another hosted run.</p></div>
       </details>
 
       <details class="faq-item">
@@ -3992,6 +3984,15 @@ From "3 products", click "Available only", then see "2 products".</pre>
 
 <script>
 (function () {
+  const previewButtons = document.querySelectorAll('.preview-picks button');
+  previewButtons.forEach(button => button.addEventListener('click', () => {
+    previewButtons.forEach(choice => {
+      const selected = button === choice;
+      choice.setAttribute('aria-pressed', String(selected));
+      document.getElementById(choice.getAttribute('aria-controls')).hidden = !selected;
+    });
+  }));
+
   // 1. Scroll progress bar & sticky header elevation
   const scrollProgress = document.getElementById('scrollProgress');
   const siteHeader = document.getElementById('siteHeader');
@@ -4171,10 +4172,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
   stagePills.forEach(pill => {
     pill.addEventListener('click', () => {
       const idx = Number(pill.dataset.stage);
-      playing = true;
-      cinemaShell.classList.remove('paused');
-      toggleBtn.textContent = 'Pause';
-      runStage(idx);
+      inspectBuild(idx);
     });
   });
 
@@ -4241,7 +4239,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
     tab: 'see',
     see: { text: 'Pack for your next adventure.' },
     click: { before: '3 products', control: 'Available only', after: '2 products' },
-    fill: { before: 'Cart (1)', field: 'Promo code', value: 'TRAIL10', after: '10% off applied' }
+    fill: { before: 'Cart (1)', field: 'Promo code', value: 'SAVE10', after: 'Code SAVE10 applied' }
   };
 
   const sandboxSchema = {
@@ -4344,7 +4342,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
     sandboxState.tab = 'fill';
     document.querySelectorAll('.check-tab').forEach(t => t.classList.toggle('active', t.dataset.checkTab === 'fill'));
     sandboxState.fill.field = isCurrentlyBlocked ? 'Promo code' : 'Password';
-    sandboxState.fill.value = isCurrentlyBlocked ? 'TRAIL10' : 'hunter2';
+    sandboxState.fill.value = isCurrentlyBlocked ? 'SAVE10' : 'hunter2';
     renderSandboxInputs();
   });
 
@@ -4356,7 +4354,7 @@ From "3 products", click "Available only", then see "2 products".</pre>
     if (navigator.clipboard) {
       navigator.clipboard.writeText(exampleChecksPre.textContent.trim()).then(() => {
         copyExampleBtn.textContent = 'Copied!';
-        setTimeout(() => { copyExampleBtn.textContent = 'Copy 3 checks'; }, 1800);
+        setTimeout(() => { copyExampleBtn.textContent = 'Copy 4 checks'; }, 1800);
       });
     }
   });
@@ -4429,9 +4427,11 @@ From "3 products", click "Available only", then see "2 products".</pre>
   const qsSteps = Array.from(document.querySelectorAll('.qs-step'));
   const qsProgress = document.getElementById('qsProgress');
   qsSteps.forEach(step => {
-    step.addEventListener('click', () => {
+    step.addEventListener('click', event => {
+      if (event.target.closest('a')) return;
       step.classList.toggle('done');
       const numEl = step.querySelector('.qs-check');
+      numEl.setAttribute('aria-pressed', String(step.classList.contains('done')));
       numEl.textContent = step.classList.contains('done') ? '✓' : step.dataset.step;
       const doneCount = qsSteps.filter(s => s.classList.contains('done')).length;
       qsProgress.textContent = `${doneCount} / ${qsSteps.length} completed`;
