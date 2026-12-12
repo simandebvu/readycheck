@@ -4,6 +4,8 @@
 
 ## Start here · Three checks passed on the wrong products
 
+If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
+
 In **ReadyCheck Board → See workflow example**, compare the original and repaired catalogues. The original build returned three items, but Hiking Flask replaced Camp Mug. Expand **Compare the same four checks on both builds**. The extra check is the only change to the plan. This recorded example uses no allowance.
 
 To reproduce the substitution independently with Node 22 or newer, run these commands from the repository root.

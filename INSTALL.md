@@ -12,7 +12,7 @@ ReadyCheck connects a Jira ticket's approved acceptance checks to real browser e
 
 1. Use any Jira Cloud site (including Jira Free) where you are an administrator.
 2. Open the link, choose your site, and review the requested permissions (`read:jira-work`, `write:jira-work`, `storage:app`, `report:personal-data`).
-3. After install, every issue gains a **ReadyCheck** panel and each project gains **ReadyCheck Board** in its Apps menu.
+3. Open **ReadyCheck** from the issue’s **View app actions** menu. Open **ReadyCheck Board** from project navigation. If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
 ## 2. Five-minute walkthrough (demo store)
 
