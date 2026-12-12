@@ -6138,11 +6138,10 @@ var DEMO_PREVIEWS = [
   { id: "juniper", label: "Juniper checkout", url: "https://readycheck-auj9lov34-simandebvus-projects.vercel.app/", description: "Shopping cart and test checkout" },
   { id: "relay", label: "Relay support desk", url: "https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/", description: "Simulated support inbox, no sign-in required" }
 ];
-var fieldTicket = "The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D and hides \u201CCamp Mug\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.";
+var fieldTicket = "The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.";
 var fieldChecks = [
   'See "3 products".',
   'From "3 products", click "Available only", then see "2 products".',
-  'From "3 products", click "Available only", then no longer see "Camp Mug".',
   'From "2 products", click "Clear filter", then see "3 products".'
 ];
 
@@ -6164,13 +6163,13 @@ var frames = [
 function firstSteps(canConfigure, available) {
   return `<section class="rc-first" aria-label="Start with ReadyCheck">
   <h2>Three checks passed. Where\u2019s the mug?</h2>
-  <p>The recorded demo catches a missing item. The live shop is fixed. Use it to see why a Jira edit invalidates a passing result.</p>
+  <p>The count returned to three, but a flask replaced the mug. Replay the bug or use the fixed shop to see a Jira edit invalidate an earlier pass.</p>
   <div class="rc-paths">
-   <button type="button" data-explore>Explore a working demo</button>
-   <button type="button" id="rc-live" ${!canConfigure || !available ? "disabled" : ""}>Run a live browser check</button>
+   <button type="button" data-explore>Replay the missing mug</button>
+   <button type="button" id="rc-live" ${!canConfigure || !available ? "disabled" : ""}>Set up a live Jira test</button>
    <button type="button" id="rc-own" ${canConfigure ? "" : "disabled"}>Test your own application</button>
   </div>
-  <p class="muted">The demo uses recorded evidence. No setup, Jira changes or runs. ${!canConfigure ? "Ask a project administrator to configure live checks." : !available ? "Hosted checks are unavailable on this site." : "Live setup starts with a sample ticket and requires approval before execution."}</p>
+  <p class="muted">The demo uses recorded evidence. No setup, Jira changes or runs. ${!canConfigure ? "Ask a project administrator to configure live checks." : !available ? "Hosted checks are unavailable on this site." : "The live test needs a Jira ticket, your approval and one hosted run."}</p>
  </section>`;
 }
 function openDemo() {
@@ -6245,12 +6244,24 @@ function openDemo() {
 }
 var guide = `<section class="card rc-guide" aria-label="Live check guide">
  <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
- <ol><li>Save the prefilled preview below. Connect ReadyCheck\u2019s browser and choose an existing QA status in Setup \u2192 Workflow &amp; More.</li>
- <li>Create a test ticket in that status. Use this description:<blockquote>${fieldTicket}</blockquote></li>
- <li>Open ReadyCheck on that issue. Choose <b>Review four sample checks</b>. If you prefer to enter them manually, choose <b>Or write checks in your own words</b> and paste these lines.</li></ol>
- <textarea readonly rows="4" aria-label="Four sample checks">${fieldChecks.join("\n")}</textarea>
- <p>Save and review the checks. Approve the version, then select <b>Run browser check</b> and confirm. Starting a hosted run uses one run from the site allowance.</p>
- <p>After it passes, add \u201CClearing the filter also restores Camp Mug.\u201D to the ticket and refresh. Review the gap and compare the previous evidence. The hosted shop already has the fix.</p>
+ <ol>
+  <li><strong>Connect the fixed shop.</strong> Save the prefilled preview below, connect ReadyCheck\u2019s browser and choose an existing QA status in Setup \u2192 Workflow &amp; More.</li>
+  <li><strong>Create a test ticket</strong> in that status. Use this description.
+   <blockquote id="sample-description">${fieldTicket}</blockquote>
+   <button type="button" data-copy-guide="sample-description">Copy ticket description</button>
+  </li>
+  <li><strong>Prove the count.</strong> Open ReadyCheck on the issue and choose <b>Review three sample checks</b>. Save, review and approve them. Select <b>Run browser check</b> and confirm. Expect 3/3 to pass.
+   <details class="rc-fold"><summary>Enter the three checks manually</summary>
+    <p>Choose <b>Or write checks in your own words</b> and paste these lines.</p>
+    <textarea readonly rows="3" aria-label="Three sample checks">${fieldChecks.join("\n")}</textarea>
+   </details>
+  </li>
+  <li><strong>Change the requirement.</strong> Add this sentence to the Jira description and refresh the panel.
+   <blockquote id="sample-change">Clearing the filter also restores Camp Mug.</blockquote>
+   <button type="button" data-copy-guide="sample-change">Copy new requirement</button>
+   <p>Look for <b>Out of date</b>. The old pass proved the count alone. Review the gap and add the fourth check to the same Clear filter click. Reviewing costs no extra run.</p>
+  </li>
+ </ol>
 </section>`;
 
 // forge/src/shared/workflow-recording.mjs
@@ -7076,9 +7087,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.57.0";
+var UI_VERSION = "9.58.0";
 function uiBuildId() {
-  const hash = "3afdc23f" ? "3afdc23f" : "dev";
+  const hash = "6f890fdb" ? "6f890fdb" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7365,6 +7376,7 @@ function render({ preserveSearch = false } = {}) {
      ${count("UNREVIEWED_PASS", c.unreviewedPassed ?? 0, "Coverage unreviewed", "warn")}
      ${count("NOT_STARTED", c.notStarted, "No checks", "")}
      ${count("VERIFIED_PASSED", c.verifiedPassed, "Reviewed pass", "pass")}
+     ${c.total > 1 ? '<span class="muted rc-overlap">Tickets can appear in multiple filters.</span>' : ""}
     </div>`;
   };
   const savedQa = qaStatusOf(board);
@@ -7504,6 +7516,13 @@ function render({ preserveSearch = false } = {}) {
    <section class="rc-own ${first2 ? "" : "rc-drawer-card"}" id="rc-location" tabindex="-1" aria-labelledby="rc-own-h">
     <div class="section-head"><h3 id="rc-own-h">Where checks run</h3>${own && ownMode !== savedMode ? pill2("Unsaved switch", "warn") : ""}</div>
     ${fitSelectorHtml(false)}
+    ${activeFit?.mode === "OWN_RUNNER" || ownMode === "OWN_RUNNER" ? `<details class="rc-fold rc-handoff">
+     <summary>Example Jira result and setup request</summary>
+     <p><strong>Example \xB7 Failed</strong> \xB7 Clear filter \xB7 Expected \u201CCamp Mug\u201D. The text was missing after the click.</p>
+     <p>Text evidence depends on your runner settings. Screenshots and sign-in files stay on your runner.</p>
+     <blockquote id="runner-request">Please connect a ReadyCheck runner to our test preview using GitHub Actions or Docker. Allow only the required test origins, keep any sign-in session on the runner and verify a synthetic ticket in Jira. Let us know which text evidence can be shared.</blockquote>
+     <button type="button" data-copy-guide="runner-request">Copy setup request</button>
+    </details>` : ""}
     <details class="rc-fold"><summary>Compare setup, costs and evidence</summary>
      <table class="rc-capabilities" aria-label="Runner capabilities"><thead><tr><th>Capability</th><th>ReadyCheck\u2019s browser</th><th>Your own runner</th></tr></thead><tbody>
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
@@ -7616,8 +7635,10 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
      <span class="rc-env-dot is-${setup.connection[1]}" aria-hidden="true"></span>
      <button class="link" data-open-tab="runner" data-open-focus="${savedMode === "OWN_RUNNER" ? "rc-location" : "connect-hosted"}">${esc2(setup.connection[0])}</button>
     </span>
+    <details class="rc-environment"><summary>Preview &amp; workflow</summary>
     ${activeHost ? `<span class="rc-env-item"><button title="${esc2(activeHost)}" class="link rc-host" data-open-tab="runner" data-open-focus="${savedMode === "OWN_RUNNER" ? "own-target" : "cfg-preview"}">${esc2(activeHost)}</button></span>` : ""}
     <span class="rc-env-item">QA status: <button class="link" data-open-tab="workflow" data-open-focus="rc-status">${esc2(savedQa)}</button></span>
+    </details>
    </div>
    <div class="rc-env-right">
     ${runsLeftLine ? `<span class="rc-allowance-badge${more ? " is-low" : ""}" id="rc-env-runs">${esc2(runsLeftLine)}</span>` : savedMode === "OWN_RUNNER" ? '<span class="muted">Own runner</span>' : ""}
@@ -7775,6 +7796,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
   </section>` : "";
   app.innerHTML = `
 
+  ${judgeCopy ? '<div class="rc-installation">Judge copy \xB7 Separate checks and settings</div>' : ""}
   ${!ready ? firstSteps(canConfigure, setup.hostedState !== "UNAVAILABLE") : ""}
   ${liveGuide ? guide : ""}
 
@@ -7789,7 +7811,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
       ${primaryAction}
       ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
       ${!showSettings ? `<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
-      <button data-explore>Explore a working demo</button>
+      <button data-explore>Replay the missing mug</button>
 
       <button id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
      </div>
@@ -7890,6 +7912,20 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     bindTableRegion();
   };
   bindTableRegion();
+  for (const button of app.querySelectorAll("[data-copy-guide]")) button.onclick = async () => {
+    const source = document.getElementById(button.dataset.copyGuide);
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent = "Copied";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = "Text selected \xB7 copy manually";
+    }
+  };
   for (const trigger of app.querySelectorAll("[data-explore]")) trigger.onclick = openDemo;
   document.getElementById("rc-live")?.addEventListener("click", () => {
     if (!canConfigure || busy) return;
@@ -8663,6 +8699,11 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", stopBoardRefresh);
 window.addEventListener("pageshow", startBoardRefresh);
+var judgeCopy = false;
+try {
+  judgeCopy = String((await import_bridge.view.getContext?.())?.localId ?? "").includes("83212451-da57-4dad-8dff-67739c26869d");
+} catch {
+}
 try {
   await import_bridge.view.theme.enable();
 } catch {

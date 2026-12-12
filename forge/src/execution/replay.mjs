@@ -23,12 +23,20 @@ export function replayFrames(run,criteria=[]){
   const label=typeof f.label==='string'&&f.label.trim()?`“${f.label.trim().replace(/\s+/g,' ').slice(0,80)}”`:'a control';
   const w=f.viewport?.width,h=f.viewport?.height,b=f.box;
   const ring=b&&w>0&&h>0&&[b.x,b.y,b.width,b.height].every(Number.isFinite)?{left:pct(b.x,w),top:pct(b.y,h),width:pct(b.width,w),height:pct(b.height,h)}:null;
-  out.push({src:'data:image/jpeg;base64,'+f.data,checks,caption:(f.action==='fill'?`Before typing into ${label}`:`Before clicking ${label}`)+suffix,ring});
+  out.push({actionIndex:i,src:'data:image/jpeg;base64,'+f.data,checks,caption:(f.action==='fill'?`Before typing into ${label}`:`Before clicking ${label}`)+suffix,ring});
  }
  if(!out.length)return [];
  const s=run?.screenshot;
- if(s?.mime==='image/jpeg'&&typeof s.data==='string'&&B64.test(s.data))out.push({src:'data:image/jpeg;base64,'+s.data,caption:'After all actions — final page',ring:null});
+ if(s?.mime==='image/jpeg'&&typeof s.data==='string'&&B64.test(s.data))out.push({actionIndex:frames.length,src:'data:image/jpeg;base64,'+s.data,caption:'After all actions — final page',ring:null});
  return out;
+}
+
+// The next capture is the page after this action. Never skip a missing capture.
+export function resultFrame(frames,number){
+ const before=frames.findIndex(frame=>frame.checks?.includes(number));
+ if(before<0)return null;
+ const hasAfter=frames[before+1]?.actionIndex===frames[before].actionIndex+1;
+ return {before,after:hasAfter?before+1:null};
 }
 
 const STEP_MS=1600;

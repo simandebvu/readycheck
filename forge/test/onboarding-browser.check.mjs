@@ -166,7 +166,7 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
   await page.addStyleTag({content:css});
   await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
   const button=name=>page.getByRole('button',{name,exact:true});
-  const explore=button('Explore a working demo');
+  const explore=button('Replay the missing mug');
   await explore.waitFor();
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'start.png'});
   await explore.click();
@@ -200,9 +200,10 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
   await explore.click();await checkFrame('Swapped');
   assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
   await button('Back to project').click();
-  await button('Run a live browser check').click();
+  await button('Set up a live Jira test').click();
   assert.equal(await page.locator('#cfg-preview').inputValue(),DEMO_PREVIEWS[0].url);
-  assert.equal((await page.getByLabel('Four sample checks').inputValue()).split('\n').length,4);
+  assert.equal((await page.getByLabel('Three sample checks').inputValue()).split('\n').length,3);
+  assert.match(await page.locator('#sample-description').innerText(),/Clear filter/);
   await button('Test your own application').click();
   assert.equal(await page.locator('#cfg-preview').inputValue(),'');
   assert.equal(await page.getByLabel('Live check guide').count(),0);

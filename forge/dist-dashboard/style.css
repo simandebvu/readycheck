@@ -1357,3 +1357,15 @@ dialog.rc-evidence-viewer { position: absolute; margin: 0 auto; bottom: auto; wi
 .rc-evidence-viewer .rc-frame-nav { flex-wrap:wrap; }
 .rc-evidence-frames.is-zoomed figure { overflow:auto; max-height:340px; }
 .rc-evidence-frames.is-zoomed img { width:200%; max-width:none; max-height:none; }
+
+.rc-overlap { align-self:center; font-size:12px; margin-inline-start:6px }
+.rc-installation { color:var(--rc-muted); font-size:12px; margin:0 0 8px }
+.rc-environment[open] .rc-env-item { margin:6px 12px 0 0 }
+.rc-guide li { margin-block:12px; line-height:1.5 }
+.rc-guide .rc-fold { margin-block:8px }
+.rc-handoff blockquote { margin:10px 0; padding:12px; background:var(--rc-ground); border-left:3px solid var(--rc-link) }
+.rc-picklist > .rc-proposal { padding:12px; background:var(--ds-background-selected,var(--fb-selected-bg)) }
+.rc-proposal-source { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; width:100% }
+.rc-proposal-source strong { flex-basis:100%; overflow-wrap:anywhere }
+.rc-proposal-source .pill { white-space:normal; overflow-wrap:anywhere }
+#rc-saved-checks summary { overflow-wrap:anywhere }

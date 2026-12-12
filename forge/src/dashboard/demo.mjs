@@ -17,13 +17,13 @@ const frames=[
 export function firstSteps(canConfigure,available){
  return `<section class="rc-first" aria-label="Start with ReadyCheck">
   <h2>Three checks passed. Where’s the mug?</h2>
-  <p>The recorded demo catches a missing item. The live shop is fixed. Use it to see why a Jira edit invalidates a passing result.</p>
+  <p>The count returned to three, but a flask replaced the mug. Replay the bug or use the fixed shop to see a Jira edit invalidate an earlier pass.</p>
   <div class="rc-paths">
-   <button type="button" data-explore>Explore a working demo</button>
-   <button type="button" id="rc-live" ${!canConfigure||!available?'disabled':''}>Run a live browser check</button>
+   <button type="button" data-explore>Replay the missing mug</button>
+   <button type="button" id="rc-live" ${!canConfigure||!available?'disabled':''}>Set up a live Jira test</button>
    <button type="button" id="rc-own" ${canConfigure?'':'disabled'}>Test your own application</button>
   </div>
-  <p class="muted">The demo uses recorded evidence. No setup, Jira changes or runs. ${!canConfigure?'Ask a project administrator to configure live checks.':!available?'Hosted checks are unavailable on this site.':'Live setup starts with a sample ticket and requires approval before execution.'}</p>
+  <p class="muted">The demo uses recorded evidence. No setup, Jira changes or runs. ${!canConfigure?'Ask a project administrator to configure live checks.':!available?'Hosted checks are unavailable on this site.':'The live test needs a Jira ticket, your approval and one hosted run.'}</p>
  </section>`;
 }
 export function openDemo(){
@@ -87,10 +87,22 @@ export function openDemo(){
 }
 export const guide=`<section class="card rc-guide" aria-label="Live check guide">
  <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
- <ol><li>Save the prefilled preview below. Connect ReadyCheck’s browser and choose an existing QA status in Setup → Workflow &amp; More.</li>
- <li>Create a test ticket in that status. Use this description:<blockquote>${fieldTicket}</blockquote></li>
- <li>Open ReadyCheck on that issue. Choose <b>Review four sample checks</b>. If you prefer to enter them manually, choose <b>Or write checks in your own words</b> and paste these lines.</li></ol>
- <textarea readonly rows="4" aria-label="Four sample checks">${fieldChecks.join('\n')}</textarea>
- <p>Save and review the checks. Approve the version, then select <b>Run browser check</b> and confirm. Starting a hosted run uses one run from the site allowance.</p>
- <p>After it passes, add “Clearing the filter also restores Camp Mug.” to the ticket and refresh. Review the gap and compare the previous evidence. The hosted shop already has the fix.</p>
+ <ol>
+  <li><strong>Connect the fixed shop.</strong> Save the prefilled preview below, connect ReadyCheck’s browser and choose an existing QA status in Setup → Workflow &amp; More.</li>
+  <li><strong>Create a test ticket</strong> in that status. Use this description.
+   <blockquote id="sample-description">${fieldTicket}</blockquote>
+   <button type="button" data-copy-guide="sample-description">Copy ticket description</button>
+  </li>
+  <li><strong>Prove the count.</strong> Open ReadyCheck on the issue and choose <b>Review three sample checks</b>. Save, review and approve them. Select <b>Run browser check</b> and confirm. Expect 3/3 to pass.
+   <details class="rc-fold"><summary>Enter the three checks manually</summary>
+    <p>Choose <b>Or write checks in your own words</b> and paste these lines.</p>
+    <textarea readonly rows="3" aria-label="Three sample checks">${fieldChecks.join('\n')}</textarea>
+   </details>
+  </li>
+  <li><strong>Change the requirement.</strong> Add this sentence to the Jira description and refresh the panel.
+   <blockquote id="sample-change">Clearing the filter also restores Camp Mug.</blockquote>
+   <button type="button" data-copy-guide="sample-change">Copy new requirement</button>
+   <p>Look for <b>Out of date</b>. The old pass proved the count alone. Review the gap and add the fourth check to the same Clear filter click. Reviewing costs no extra run.</p>
+  </li>
+ </ol>
 </section>`;

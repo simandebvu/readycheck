@@ -1,12 +1,14 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.56.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.58.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
+Use a test project with one ReadyCheck installation. If two panels appear, use the one labelled **Judge copy** throughout. Each installation keeps its own settings and results.
+
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards).
+Open **ReadyCheck Board → Replay the missing mug**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards).
 
 To reproduce the substitution independently with Node 22 or newer, run these commands from the repository root.
 
@@ -20,7 +22,7 @@ The local browser first passes three checks, then fails on the missing mug on th
 
 ## Get ready
 
-1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For guided setup in a new project, select **Run a live browser check**.
+1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For guided setup in a new project, select **Set up a live Jira test**.
 2. Save the prefilled preview, or select **Use the ReadyCheck demo shop** in manual setup. Connect ReadyCheck’s browser and save an existing QA status. Check the allowance before starting. Use synthetic data throughout.
 3. Create two test issues in that status. Open the ReadyCheck panel on each. Use the text below to make the results reproducible. Review any drafted checks before saving.
 
@@ -28,18 +30,17 @@ The local browser first passes three checks, then fails on the missing mug on th
 
 Give the first ticket this description.
 
-> The page shows “3 products”. Clicking “Available only” shows “2 products” and hides “Camp Mug”. Clicking “Clear filter” shows “3 products” again.
+> The page shows “3 products”. Clicking “Available only” shows “2 products”. Clicking “Clear filter” shows “3 products” again.
 
-Choose **Review four sample checks**. Compare each line with the ticket before saving. If the starter is unavailable, choose **Or write checks in your own words** and paste these lines.
+Choose **Review three sample checks**. Compare each line with the ticket before saving. If the starter is unavailable, choose **Or write checks in your own words** and paste these lines.
 
 ```text
 See "3 products".
 From "3 products", click "Available only", then see "2 products".
-From "3 products", click "Available only", then no longer see "Camp Mug".
 From "2 products", click "Clear filter", then see "3 products".
 ```
 
-Save, review all four checks, confirm coverage if accurate, approve and start the browser. Match the tested build to the release candidate. Select **View full evidence** and use **Next** to compare frames, or select **View replay** for the screenshots. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. Two outcomes share the Available only click.
+Save, review all three checks, confirm coverage if accurate, approve and start the browser. Match the tested build to the release candidate. Select **View full evidence** and use **Next** to compare frames, or select **View replay** for the screenshots. A pass without explicit coverage confirmation appears as **Coverage unreviewed** when no missing requirements were detected. These checks prove only the counts of 3, 2 and 3.
 
 ## Change the requirement without spending another run
 
@@ -59,6 +60,6 @@ Use the following check.
 From "3 products", click "Available only", then see "1 product".
 ```
 
-Review, save, approve and run. Compare **1 product** with the newly visible **2 products**. Select **View replay** to see the outcome, then **Back** to inspect the action. Confirm that the board directs you to the failure.
+Review, save, approve and run. Compare **1 product** with the newly visible **2 products**. Select **View failure** to see the outcome, then **Back** to inspect the action. Confirm that the board directs you to the failure.
 
 For your own React, Vue or private staging app, use GitHub Actions or Docker. The hosted Demo Shop path is for compatible static previews. During the judging window each eligible installation starts with 6 free hosted runs, subject to shared capacity, through 5 February 2027 at 01:00 UTC.

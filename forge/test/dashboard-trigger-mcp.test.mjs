@@ -135,7 +135,7 @@ test('changed ticket → MCP gap → suggested extra outcome → human review, w
  assert.equal(explanation.gaps.length,1);
  const gap=explanation.gaps[0];
  assert.equal(gap.requirement,requirement);
- assert.deepEqual(gap.proposedOutcome,{number:4,before:'2 products',control:'Clear filter',after:'Camp Mug'});
+ assert.deepEqual(gap.proposedOutcome,{number:3,before:'2 products',control:'Clear filter',after:'Camp Mug'});
  const check='From "2 products", click "Clear filter", then see "Camp Mug".';
  await env.mcp.suggestChecks({...payload,agent:'Reviewer',checks:check},{accountId:'acct-1'});
  const after=await env.mcp.context(payload);

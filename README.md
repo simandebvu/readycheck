@@ -12,7 +12,7 @@
 
 ReadyCheck flags outdated evidence when a ticket changes. Review the checks, approve a version and inspect the browser result alongside the requirement. [Try the two-run walkthrough](JUDGE-CHECKLIST.md).
 
-**Three checks passed. The wrong products came back.** A count check missed a flask replacing a mug. In Jira, open **ReadyCheck Board → Explore a working demo**. You can also [reproduce the substitution in local Chromium](JUDGE-CHECKLIST.md) without a hosted run.
+**Three checks passed. The wrong products came back.** A count check missed a flask replacing a mug. In Jira, open **ReadyCheck Board → Replay the missing mug**. You can also [reproduce the substitution in local Chromium](JUDGE-CHECKLIST.md) without a hosted run.
 
 ![ReadyCheck walkthrough: a Jira ticket's three approved checks run in a browser on the Field Supply demo shop and all pass](docs/images/readycheck-walkthrough.png)
 
@@ -38,7 +38,7 @@ Facts on this page are as of 12 December 2026.
 
 ## Try the hosted demo shop
 
-This exercise checks that Camp Mug disappears when filtering. The separate substitution experiment checks that it returns after clearing the filter. The hosted demo shop does not intentionally replace products.
+The live shop is fixed. Check the three counts, then add the missing mug requirement in Jira. The earlier pass goes out of date. Replay the recorded example to see the original bug.
 
 [Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&product=jira)
 
@@ -47,10 +47,10 @@ This exercise checks that Camp Mug disappears when filtering. The separate subst
 3. Under **Ticket status for QA**, pick the status that means ready for QA. Click **Save status**.
 4. Click **Connect ReadyCheck's browser**.
 5. Create the synthetic Ticket A in [the judge checklist](JUDGE-CHECKLIST.md). Copy its description and open ReadyCheck.
-6. Choose **Review four sample checks** if offered. Compare the draft with the four checks listed there. Add any missing checks, including the disappearance of Camp Mug and the return to three products after clearing the filter.
-7. Save all four checks. Read them and confirm coverage only if they cover the ticket. Approve the saved version in Jira.
+6. Choose **Review three sample checks** if offered. Confirm that the counts are 3, 2 and 3.
+7. Save all three checks. Read them and confirm coverage only if they cover the ticket. Approve the saved version in Jira.
 8. Move the ticket to the QA status you picked in step 3. Click **Run browser check**, then **Start the check**.
-9. Inspect the four outcomes and Replay. The two assertions on Available only share one click.
+9. Inspect the three outcomes and Replay. Add “Clearing the filter also restores Camp Mug.” to the description. Look for **Out of date** and review the missing fourth check.
 
 For a deliberate failure on a second ticket and a requirement edit that invalidates the first approval, continue with [the judge checklist](JUDGE-CHECKLIST.md).
 

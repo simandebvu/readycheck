@@ -16,9 +16,9 @@ ReadyCheck connects a Jira ticket's approved acceptance checks to real browser e
 
 ## Explore without setup
 
-Open **ReadyCheck Board → Explore a working demo**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance.
+Open **ReadyCheck Board → Replay the missing mug**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance.
 
-On a new project, **Run a live browser check** opens a guide with a sample ticket and four checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
+On a new project, **Set up a live Jira test** opens a guide with a sample ticket and three count checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
 
 ## 2. Five-minute walkthrough (demo store)
 
@@ -28,7 +28,7 @@ Before starting, confirm which runner fits your app: **ReadyCheck's hosted brows
 2. In the setup card, click **Use the ReadyCheck demo shop** (fills the public Field Supply sample catalogue), then click **Save preview**.
 3. Click **Connect ReadyCheck's browser**. Connecting never starts a run.
 4. Open **Setup → Workflow & More**, pick an existing Jira status for QA (for example `Ready for QA` or `In Progress`), and click **Save status**. ReadyCheck never changes a ticket's Jira status.
-5. **Fresh covered pass with full Replay:** Open a ticket in that project, expand its **ReadyCheck** panel, and add checks covering the catalogue filter and clear-filter flow (or click **Try it on ReadyCheck's demo store**), then click **Save**.
+5. Create Ticket A using the [judge checklist](JUDGE-CHECKLIST.md). Open ReadyCheck, choose **Review three sample checks**, confirm the counts are 3, 2 and 3, then save.
 6. Read the saved checks, tick the explicit approval confirmation (and optionally confirm full requirement coverage), and click **Approve**. Approval is separate from saving and never starts a run.
 7. Ensure the ticket is in your chosen QA status, click **Run browser check**, and confirm **Start the check**.
 8. Wait ~1–2 minutes: the panel auto-updates with per-check observations, interactive step-by-step Replay screenshots, and **What the browser did**. The Release Board updates automatically with a clear **Next action** per ticket.

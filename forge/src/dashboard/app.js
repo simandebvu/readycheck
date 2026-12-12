@@ -224,6 +224,7 @@ function render({preserveSearch=false}={}){
      ${count('UNREVIEWED_PASS',c.unreviewedPassed??0,'Coverage unreviewed','warn')}
      ${count('NOT_STARTED',c.notStarted,'No checks','')}
      ${count('VERIFIED_PASSED',c.verifiedPassed,'Reviewed pass','pass')}
+     ${c.total>1?'<span class="muted rc-overlap">Tickets can appear in multiple filters.</span>':''}
     </div>`;
  };
  const savedQa=qaStatusOf(board);
@@ -383,6 +384,13 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <section class="rc-own ${first?'':'rc-drawer-card'}" id="rc-location" tabindex="-1" aria-labelledby="rc-own-h">
     <div class="section-head"><h3 id="rc-own-h">Where checks run</h3>${own&&ownMode!==savedMode?pill('Unsaved switch','warn'):''}</div>
     ${fitSelectorHtml(false)}
+    ${activeFit?.mode==='OWN_RUNNER'||ownMode==='OWN_RUNNER'?`<details class="rc-fold rc-handoff">
+     <summary>Example Jira result and setup request</summary>
+     <p><strong>Example · Failed</strong> · Clear filter · Expected “Camp Mug”. The text was missing after the click.</p>
+     <p>Text evidence depends on your runner settings. Screenshots and sign-in files stay on your runner.</p>
+     <blockquote id="runner-request">Please connect a ReadyCheck runner to our test preview using GitHub Actions or Docker. Allow only the required test origins, keep any sign-in session on the runner and verify a synthetic ticket in Jira. Let us know which text evidence can be shared.</blockquote>
+     <button type="button" data-copy-guide="runner-request">Copy setup request</button>
+    </details>`:''}
     <details class="rc-fold"><summary>Compare setup, costs and evidence</summary>
      <table class="rc-capabilities" aria-label="Runner capabilities"><thead><tr><th>Capability</th><th>ReadyCheck’s browser</th><th>Your own runner</th></tr></thead><tbody>
       <tr><th>Applications</th><td>Static public HTTPS; no external scripts</td><td>React, Next.js, Vue, private networks</td></tr>
@@ -488,8 +496,10 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
      <span class="rc-env-dot is-${setup.connection[1]}" aria-hidden="true"></span>
      <button class="link" data-open-tab="runner" data-open-focus="${savedMode==='OWN_RUNNER'?'rc-location':'connect-hosted'}">${esc(setup.connection[0])}</button>
     </span>
+    <details class="rc-environment"><summary>Preview &amp; workflow</summary>
     ${activeHost?`<span class="rc-env-item"><button title="${esc(activeHost)}" class="link rc-host" data-open-tab="runner" data-open-focus="${savedMode==='OWN_RUNNER'?'own-target':'cfg-preview'}">${esc(activeHost)}</button></span>`:''}
     <span class="rc-env-item">QA status: <button class="link" data-open-tab="workflow" data-open-focus="rc-status">${esc(savedQa)}</button></span>
+    </details>
    </div>
    <div class="rc-env-right">
     ${runsLeftLine?`<span class="rc-allowance-badge${more?' is-low':''}" id="rc-env-runs">${esc(runsLeftLine)}</span>`:savedMode==='OWN_RUNNER'?'<span class="muted">Own runner</span>':''}
@@ -675,6 +685,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
 
  app.innerHTML=`
 
+  ${judgeCopy?'<div class="rc-installation">Judge copy · Separate checks and settings</div>':''}
   ${!ready?firstSteps(canConfigure,setup.hostedState!=='UNAVAILABLE'):''}
   ${liveGuide?guide:''}
 
@@ -689,7 +700,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       ${primaryAction}
       ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
-      <button data-explore>Explore a working demo</button>
+      <button data-explore>Replay the missing mug</button>
 
       <button id="refresh" ${busy?'disabled':''}>Refresh</button>
      </div>
@@ -767,6 +778,17 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  bindTableRegion();
 
  // ---- Event Wiring ----
+ for(const button of app.querySelectorAll('[data-copy-guide]'))button.onclick=async()=>{
+  const source=document.getElementById(button.dataset.copyGuide);
+  try{
+   await navigator.clipboard.writeText(source.textContent);
+   button.textContent='Copied';
+  }catch{
+   const range=document.createRange();range.selectNodeContents(source);
+   const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+   button.textContent='Text selected · copy manually';
+  }
+ };
  for(const trigger of app.querySelectorAll('[data-explore]'))trigger.onclick=openDemo;
  document.getElementById('rc-live')?.addEventListener('click',()=>{
   if(!canConfigure||busy)return;
@@ -1089,6 +1111,8 @@ function startBoardRefresh(){if(!refreshFrozen&&!autoRefreshTimer)autoRefreshTim
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void load({background:true});});
 window.addEventListener('pagehide',stopBoardRefresh);
 window.addEventListener('pageshow',startBoardRefresh);
+let judgeCopy=false;
+try{judgeCopy=String((await view.getContext?.())?.localId??'').includes('83212451-da57-4dad-8dff-67739c26869d');}catch{}
 try{await view.theme.enable();}catch{}
 await load();
 startBoardRefresh();

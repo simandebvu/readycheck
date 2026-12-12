@@ -186,7 +186,7 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
 
   // Click "+ Rain Jacket" -> catalogue requirement completes and open count drops from 3 to 2!
   await page.locator('[data-add-suggested=\'See "Rain Jacket".\']').click();
-  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Related \(#1, #2, #3, #4\)/);
+  assert.match(await page.locator('.rc-crit > li').first().innerText(),/Draft #1, #2, #3, #4 · untested/);
   assert.match(await page.locator('#open-criteria-note').innerText(),/^2 criteria are not checks yet/);
 
   // Unticking "Rain Jacket" immediately reopens the Rain Jacket suggestion and restores open count to 3!
@@ -304,7 +304,7 @@ test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved
   await page.locator('.rc-compare').waitFor();
   if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/failure.png'});
   assert.deepEqual(await page.locator('.rc-compare dd').allTextContents(),['1 product','2 products']);
-  await page.getByRole('button',{name:'View replay'}).click();
+  await page.getByRole('button',{name:'View failure'}).click();
   assert.match(await page.locator('#rc-title').innerText(),/Available only showed 2 products · expected 1 product/);
   assert.match(await page.locator('#rc-replay-cap').innerText(),/final page/);
   await page.locator('#rc-replay-prev').click();
@@ -314,7 +314,7 @@ test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved
   await page.locator('#rc-replay-next').click();
   assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 2 of 2');
   await page.locator('[data-result-status] [data-jump-frame]').click();
-  assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 1 of 2');
+  assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 2 of 2');
   await page.locator('#rc-coverage-map summary').click();
   assert.doesNotMatch(await page.locator('#rc-coverage-map').innerText(),/No saved check matches/);
   await page.locator('#rc-coverage-map [data-fix-gap]').click();
@@ -537,9 +537,9 @@ test('a changed requirement adds an outcome to the original click and leaves app
   assert.equal(await page.locator('#builder-before').inputValue(),'');
   await page.locator('#switch-action').click();
   await page.locator('#builder-add').click();
-  assert.equal(await page.locator('#save').innerText(),'Save 5 checks');
+  assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
-  assert.equal(await page.getByText(/browser does not click twice/).count(),2);
+  assert.equal(await page.getByText(/browser does not click twice/).count(),1);
   assert.ok(calls.every(n=>n==='review.load'));
  }finally{await browser.close();}
 });
@@ -547,7 +547,7 @@ test('a changed requirement adds an outcome to the original click and leaves app
 test('pending MCP outcomes update draft coverage immediately without changing the saved review',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  const page=await browser.newPage();page.setDefaultTimeout(4000);
+  const page=await browser.newPage({viewport:{width:620,height:800}});page.setDefaultTimeout(4000);
   const state=makeKan2State();state.status='STALE';
   state.issue.description='The page shows “3 products”. Clicking “Available only” shows “2 products”. Clicking “Clear filter” shows “3 products” again. Clearing the filter also restores Camp Mug.';
   state.current.mission.criteria=[KAN2_CHECKS[0],KAN2_CHECKS[2],'From "2 products", click "Clear filter", then see "3 products".'];
@@ -555,6 +555,7 @@ test('pending MCP outcomes update draft coverage immediately without changing th
   const calls=[];
   await page.exposeFunction('testInvoke',async n=>{calls.push(n);return {ok:true,data:state};});
   await page.setContent('<main id="app"></main>');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
   const edit=page.locator('#edit');
   assert.equal(await edit.innerText(),'Review the checks');
@@ -563,8 +564,15 @@ test('pending MCP outcomes update draft coverage immediately without changing th
   assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
   assert.equal(await page.locator('[data-criterion]').count(),0);
+  assert.match(await page.locator('.rc-proposal-source').innerText(),/Verifier/);
+  assert.match(await page.locator('.rc-proposal-source').innerText(),/restores Camp Mug/);
+  assert.equal(await page.locator('#rc-saved-checks').evaluate(el=>el.open),false);
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'proposal.png'});
+  assert.ok(await page.locator('.rc-proposal').evaluate(e=>e.getBoundingClientRect().bottom<=e.closest('.rc-editor-workspace').getBoundingClientRect().bottom));
   const keep=page.getByRole('checkbox',{name:'Keep check 4'});
   await keep.uncheck();
+  assert.match(await page.locator('.rc-proposal-source').innerText(),/Excluded/);
+  assert.equal(await page.locator('#save').innerText(),'Save 3 checks');
   assert.equal(await page.locator('#rc-unresolved').innerText(),'1 unresolved');
   await keep.check();
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
