@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.50.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+12 December 2026 · UI 9.50.1 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 

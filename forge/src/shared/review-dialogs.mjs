@@ -57,7 +57,7 @@ export function openEvidenceDialog(run,esc,when){
  actions.append(download,close);dialog.append(actions,content);dialog.showModal();close.focus();
 }
 
-export function openWorkflowExample(){
+export function openWorkflowExample(returnLabel='Back to project'){
  const trigger=document.activeElement;
  const dialog=dialogShell('Three checks passed. The wrong products came back.');
  dialog.classList.add('rc-workflow-demo');
@@ -90,7 +90,7 @@ export function openWorkflowExample(){
  <details class="rc-demo-secondary"><summary>What happens when sign-in expires?</summary><p>The separate session-expiry rehearsal returned <strong>Not confirmed</strong>. Refreshing the local session restored a six-check pass without pairing again. This is a setup problem, not proof of an application defect.</p></details>
  <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
  <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div></details>`;
- const close=document.createElement('button');close.textContent='Back to project';close.onclick=()=>dialog.close();
+ const close=document.createElement('button');close.textContent=typeof returnLabel==='string'?returnLabel:'Back to project';close.onclick=()=>dialog.close();
  dialog.append(content,close);dialog.showModal();
  // Focus the title, not the footer: a tall evidence dialog must open at its beginning.
  const heading=dialog.querySelector('h2');heading.tabIndex=-1;heading.focus({preventScroll:true});dialog.scrollTop=0;dialog.scrollIntoView({block:'center'});

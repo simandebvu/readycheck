@@ -6575,7 +6575,7 @@ function dialogShell(title) {
   document.body.append(dialog);
   return dialog;
 }
-function openWorkflowExample() {
+function openWorkflowExample(returnLabel = "Back to project") {
   const trigger = document.activeElement;
   const dialog = dialogShell("Three checks passed. The wrong products came back.");
   dialog.classList.add("rc-workflow-demo");
@@ -6609,7 +6609,7 @@ function openWorkflowExample() {
  <details class="rc-demo-secondary"><summary>Provenance and limits</summary><p>These sanitized records come from a synthetic authenticated app on a customer-operated runner. Actor identifiers, job identifiers and the local target address are omitted. No AI calls or hosted allowance were used. This demonstrates behavior, not customer ROI or fresh-install effort.</p><a href="https://github.com/simandebvu/readycheck/blob/main/forge/src/shared/workflow-recording.mjs" target="_blank" rel="noopener noreferrer">Inspect the sanitized source records</a></details>
  <div class="actions"><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/demo/README.md" target="_blank" rel="noopener noreferrer">Reproduce this workflow</a><a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Connect your staging app</a></div></details>`;
   const close = document.createElement("button");
-  close.textContent = "Back to project";
+  close.textContent = typeof returnLabel === "string" ? returnLabel : "Back to project";
   close.onclick = () => dialog.close();
   dialog.append(content, close);
   dialog.showModal();
@@ -6953,9 +6953,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.50.0";
+var UI_VERSION = "9.50.1";
 function uiBuildId() {
-  const hash = "50585c10" ? "50585c10" : "dev";
+  const hash = "88ccf26e" ? "88ccf26e" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7753,7 +7753,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
   };
   bindTableRegion();
   const example = document.getElementById("workflow-example");
-  if (example) example.onclick = openWorkflowExample;
+  if (example) example.onclick = () => openWorkflowExample();
   document.getElementById("finish-setup")?.addEventListener("click", () => {
     showSettings = true;
     if (nextStep?.go?.focus) {

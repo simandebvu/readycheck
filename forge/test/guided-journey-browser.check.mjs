@@ -29,9 +29,13 @@ test('keyboard authoring validates, preserves draft on failed save, and complete
   await page.setContent('<main id="app"></main>');await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
   await page.locator('#builder-add').waitFor();
   await page.locator('#show-worked-example').click();
-  assert.match(await page.locator('#rc-example').innerText(),/not a result for this ticket/);
-  assert.equal(runCalls,0);await page.locator('#return-to-builder').press('Enter');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'builder-text');
+  const example=page.getByRole('dialog');
+  assert.match(await example.innerText(),/Three checks passed.*wrong products/);
+  assert.match(await example.innerText(),/Hiking Flask/);
+  assert.equal(runCalls,0);
+  await example.getByRole('button',{name:'Back to your check'}).press('Enter');
+  await example.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'show-worked-example');
   assert.equal(await page.getByRole('button',{name:'No JS errors',exact:true}).isVisible(),false);
   await page.locator('#builder-add').press('Enter');
   assert.equal(await page.locator('#builder-text').getAttribute('aria-invalid'),'true');

@@ -339,12 +339,16 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
  const related=inState(checks,text).filter(c=>compatibleInteraction(c.parsed,target)&&checkMatchesRequirement(c.parsed,c.text,text));
  const sameStart=related.filter(c=>!target.from||normKey(c.parsed.from)===normKey(target.from));
  const matchedObjs=sameStart.length?sameStart:related;
- const matchedChecks=matchedObjs.map(({num,text:check})=>({num,check}));
+
  const obligations=extractObligations(text).filter(o=>!(target.field&&o.kind==='see'&&[target.control,target.value].some(v=>v&&normKey(v)===normKey(o.label))));
  if(target.control&&!obligations.some(o=>o.kind!=='from')){
   const outcome=/\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
   if(outcome)obligations.push({kind:'see',label:outcome});
  }
+ // When several outcomes share a click, point to the assertion that
+ // verifies this specific outcome. Keep the action as a hint for missing ones.
+ const verifying=matchedObjs.filter(c=>obligations.some(ob=>ob.kind!=='from'&&checkCoversObligation(c.parsed,c.text,ob,reqIsAction)));
+ const matchedChecks=(verifying.length?verifying:matchedObjs).map(({num,text:check})=>({num,check}));
  const missingObligations=!matchedChecks.length
   ?[]
   :obligations.filter(ob=>!matchedObjs.some(c=>checkCoversObligation(c.parsed,c.text,ob,reqIsAction)))

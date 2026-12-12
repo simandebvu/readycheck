@@ -17,3 +17,10 @@ test('a restored product requires a matching action even when visible initially'
  assert.equal(evaluateRequirement(req,[...products,filter]).status,'unchecked');
  assert.equal(evaluateRequirement(req,[...products,filter,clear]).status,'matched');
 });
+test('two outcomes of Clear filter point to distinct checks',()=>{
+ const both=[filter,'From "2 products", click "Clear filter", then see "3 products".',clear];
+ for(const [item,num] of [['3 products',2],['Camp Mug',3]]){
+  const mapping=evaluateRequirement('Clicking "Clear filter" shows "'+item+'".',both);
+  assert.deepEqual(mapping.matchedChecks.map(c=>c.num),[num]);
+ }
+});

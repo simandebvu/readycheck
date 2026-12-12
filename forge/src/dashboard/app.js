@@ -747,7 +747,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  bindTableRegion();
 
  // ---- Event Wiring ----
- const example=document.getElementById('workflow-example');if(example)example.onclick=openWorkflowExample;
+ const example=document.getElementById('workflow-example');if(example)example.onclick=()=>openWorkflowExample();
  document.getElementById('finish-setup')?.addEventListener('click',()=>{
   showSettings=true;
   if(nextStep?.go?.focus){setupTab=tabForFocus(nextStep.go.focus);pendingFocus=nextStep.go.focus;}

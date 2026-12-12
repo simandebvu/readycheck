@@ -3701,7 +3701,7 @@ function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mo
   } else if (state.ownRunner) {
     add("preview", "Site to check", state.ownRunner.targetUrl ? "ready" : "blocked", state.ownRunner.targetUrl ? "Your runner opens the site saved for this project. ReadyCheck never contacts it." : "No site to check is saved for this project.", state.ownRunner.targetUrl ? "" : "A Jira admin can save the site to check on the ReadyCheck release board, under Setup.");
     const h = runnerHealth({ paired: state.ownRunner.paired === true, lastSeen: state.ownRunner.lastSeen, now });
-    add("own-runner", "Your runner", h.online ? "ready" : h.state === "NOT_PAIRED" ? "blocked" : "offline", h.online ? "A runner is paired with this project and checked in recently." : h.state === "NOT_PAIRED" ? "No runner is paired with this project." : h.state === "OFFLINE" ? `Paired, but offline (last seen ${h.ago}). Start your runner.` : "Paired, but your runner has not checked in yet. Start your runner.", h.online ? "" : h.state === "NOT_PAIRED" ? "A Jira admin can pair a runner on the ReadyCheck release board, under Setup." : "A run started now waits up to 30 minutes for your runner to pick it up.");
+    add("own-runner", "Your runner", h.online ? "ready" : h.state === "NOT_PAIRED" ? "blocked" : "offline", h.online ? "A runner is paired with this project and checked in recently." : h.state === "NOT_PAIRED" ? "No runner is paired with this project." : h.state === "OFFLINE" ? `Paired, but offline (last seen ${h.ago}). Start your runner.` : "Paired, but your runner has not checked in yet. Start your runner.", h.online ? "" : h.state === "NOT_PAIRED" ? "A Jira admin can pair a runner on the ReadyCheck release board, under Setup." : "Once queued, a check waits up to 30 minutes for your runner.");
   } else {
     const preview = !!state.projectConfig?.defaultPreviewUrl;
     add("preview", "Saved preview", preview ? "unknown" : "blocked", preview ? "A preview address is saved for this project. It is checked again each time a run starts. Saving it does not test anything." : "No preview address is saved for this project.", preview ? "" : "A Jira admin can save the preview address on the ReadyCheck release board, under Setup.");
@@ -4426,12 +4426,13 @@ function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = fals
   const related = inState(checks, text).filter((c) => compatibleInteraction(c.parsed, target) && checkMatchesRequirement(c.parsed, c.text, text));
   const sameStart = related.filter((c) => !target.from || normKey(c.parsed.from) === normKey(target.from));
   const matchedObjs = sameStart.length ? sameStart : related;
-  const matchedChecks = matchedObjs.map(({ num, text: check }) => ({ num, check }));
   const obligations = extractObligations(text).filter((o) => !(target.field && o.kind === "see" && [target.control, target.value].some((v) => v && normKey(v) === normKey(o.label))));
   if (target.control && !obligations.some((o) => o.kind !== "from")) {
     const outcome = /\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
     if (outcome) obligations.push({ kind: "see", label: outcome });
   }
+  const verifying = matchedObjs.filter((c) => obligations.some((ob) => ob.kind !== "from" && checkCoversObligation(c.parsed, c.text, ob, reqIsAction)));
+  const matchedChecks = (verifying.length ? verifying : matchedObjs).map(({ num, text: check }) => ({ num, check }));
   const missingObligations = !matchedChecks.length ? [] : obligations.filter((ob) => !matchedObjs.some((c) => checkCoversObligation(c.parsed, c.text, ob, reqIsAction))).map((ob) => ob.kind === "hide" ? `hides ${ob.label}` : ob.label);
   if (target.control && !obligations.some((o) => o.kind !== "from") && !matchedObjs.some(
     (c) => normKey(c.text) === normKey(text) || c.parsed.path && URL_PATH_REQ.exec(text)?.[1] === c.parsed.path

@@ -1,5 +1,5 @@
 import {readableEvidence,earlierFailure} from './shared/evidence-language.mjs';
-import {confirmDraft,openEvidenceDialog} from './shared/review-dialogs.mjs';
+import {confirmDraft,openEvidenceDialog,openWorkflowExample} from './shared/review-dialogs.mjs';
 import {previewPlan} from './review/preview-plan.mjs';
 import {resultReason,executionLabel,resultLabel,resultTone,startingTextCandidates,builderProblem,canonicalCheck,friendlyCheck,suggestionSentence,quotedCandidates,perCheckResults,durationText,checksVersion,resultSummary,ownWords,OWN_WORDS_TAG,hasRunnerReady,agentPrompt,resultDetail,orderResults,resultCounts,checkedByText,APPROVAL_HOURS,approvalExpiryHoursOf,approvalExpiryLabel,approvalTooOld,approvalLapse,agentTag,mergeAgentRows,runBlock,allowanceLine as allowanceLineOf,nothingWasStarted,isDuplicateRun,shortCheck,resultLine,browserSteps,checksFromExamples,EXAMPLES_BUTTON,EXAMPLES_NOTE,ticketStep,checkSideOnly,checkSideAdvice,evidenceLine,isStopLine,criteriaIntro,CRITERION_BUTTON,CRITERION_DONE,CRITERION_FROM,openCriteriaNote,openCriteriaHead,CRITERIA_CUT,NOT_COVERED_TITLE,NOT_COVERED_NOTE,notCheckedLine,notCoveredOf,checksFromAi,isAiDraft,AI_BUTTON,AI_NOTE,aiLeftLine,AI_PENDING,AI_TIMED_OUT,AI_FAILED_LEAD,AI_TAG,AI_UNSURE_TITLE,AI_UNSURE_NOTE,AI_STALE,aiSourceLine,questionPrefill,criterionPrefill,CRITERION_EXACT_HINT,needsPerson,NEEDS_PERSON_TAG,NEEDS_PERSON_NOTE,coverageNote,previewMismatch,RUNNING_NOTE,draftOrigin,browserRead,orderedRunBlockers,partialDraftLines,addCheckToPartialItem,isPartialItemDone,evidenceProfile,friendlyLoadError,stageProgressSummary,telemetryLines} from './execution/presentation.mjs';
 import {exportPlaywrightSpec,playwrightSpecFilename,sharesPreviousAction} from './review/playwright-export.mjs';
@@ -1085,7 +1085,7 @@ function render(){
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
   </header>
     ${hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
-  ${editor&&!jobs.length?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See a worked example</button><span class="muted">Recorded bug → fix evidence. No run used.</span></aside>`:''}
+  ${editor&&!jobs.length?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See workflow example</button><span class="muted">Three checks passed on the wrong products. No run used.</span></aside>`:''}
   ${notice?`<p role="status" class="rc-notice ${noticeIsError?'is-error':''}">${esc(shownReason(notice))}</p>${noticeIsError?adviceHtml(notice):''}`:''}
   ${decisionSummaryHtml(true)}
   ${!editor&&s.status!=='STALE'&&!hasResult&&versions.some(c=>c.v===V)?planChanges(versions.find(c=>c.v===V)):''}
@@ -1145,9 +1145,9 @@ function render(){
    ${s.readiness&&!setupBlocksRun?setupHtml():''}
 
    ${!jobs.length?`<details class="rc-fold" id="rc-example">
-    <summary>Example: a bug a browser check caught, then confirmed fixed</summary>
+    <summary>Additional example · A broken availability filter</summary>
     ${editor?'<button type="button" class="link" id="return-to-builder">Back to your check</button>':''}
-    <p class="muted">Saved from our pilot. It is not a result for this ticket. The same approved checks ran on two builds: the first left a sold-out product on screen after filtering, the second fixed it.</p>
+    <p class="muted">Recorded synthetic example. These results belong to a different ticket. The same approved checks ran on two builds: the first left a sold-out product on screen after filtering, the second fixed it.</p>
     <div class="rc-two">
      ${recorded.runs.map((r,i)=>`<article class="rc-run">
       <div class="rc-run-head">${resultPill(r.verdict)}<strong>${i===0?'Build with the bug':'Build with the fix'}</strong></div>
@@ -1185,7 +1185,7 @@ function render(){
  for(const el of app.querySelectorAll('[data-pick-url]'))el.onclick=()=>{previewInput=el.dataset.pickUrl;say('Quick page check address set to '+previewInput);render();for(let d=document.getElementById('preview-url')?.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;};
  syncPolling(Boolean(currentRun)&&!hasResult&&!editor);
  on('open-board',()=>{const url=boardUrl();if(url)router.open(url);});
- on('show-worked-example',()=>{const example=document.getElementById('rc-example');if(!example)return;for(let d=example;d;d=d.parentElement?.closest('details'))d.open=true;example.scrollIntoView?.({block:'start'});example.querySelector('summary')?.focus();});
+ on('show-worked-example',()=>openWorkflowExample('Back to your check'));
  on('return-to-builder',()=>{document.getElementById('rc-builder-h')?.scrollIntoView?.({block:'start'});(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();});
  on('nav-board',()=>{const url=boardUrl();if(url)router.navigate(url);});
  on('check-external',async()=>{await perform(async()=>{external=await call('external');});});
