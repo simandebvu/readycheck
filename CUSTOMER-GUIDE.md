@@ -14,13 +14,13 @@ ReadyCheck keeps browser evidence connected to the Jira criteria your team appro
 1. Open the issue and its ReadyCheck panel. Import the ticket text or draft observable criteria, edit them and save. Importing copies text; it does not generate criteria using AI.
 2. Select **Review & approve** and confirm the exact saved revision. Saving a draft is not approval.
 3. Inspect saved evidence in the panel and the project's Release Board. Approval and Jira workflow status do not establish a test pass.
-4. Change a tracked requirement to see earlier clearance become stale. The revised mission needs fresh human approval.
+4. Edit the ticket description and refresh the open panel to see the prior approval marked **Out of date**. The revised mission needs fresh human approval.
 
 ## Browser checks
 
 A check requires the exact Jira approval, a supported target and an available run. Do not buy model services or send us secrets to get more runs. Ask for more at info@simakk.co.za.
 
-Supported targets are public test sites with fictional test data and the fresh-browser-context reset contract. Vercel previews need no token. A site outside Vercel must use https and list a per-project site token in `/readycheck-fixture.json`. If the site asks for a sign-in, Setup has **Test sign-in** for a test account, with an optional authenticator code. Real customer data and production transactions are outside this release. For dynamic apps or private staging, use **Your own runner** through GitHub Actions or Docker. Structured checks need no model key. Screenshots stay off Jira. Choose which verdict or evidence lines to return in [runner setup](runner/own/README.md).
+For hosted execution use the Demo Shop or a static public HTTPS test site with fictional data, no external script bundles and a `/readycheck-fixture.json` manifest declaring the fresh-browser-context reset contract. Vercel previews waive only the ownership token. Other sites must include the per-project site token in the manifest. Hosted runs without sign-in may include Replay screenshots. Sign-in disables screenshots. If the site asks for a sign-in, Setup has **Test sign-in** for a test account, with an optional authenticator code. Real customer data and production transactions are outside this release. For dynamic apps or private staging, use **Your own runner** through GitHub Actions or Docker. Structured checks need no model key. Screenshots stay off Jira. Choose which verdict or evidence lines to return in [runner setup](runner/own/README.md).
 
 Use one observable criterion per line. For a transition, identify its starting state:
 

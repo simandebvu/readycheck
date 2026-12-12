@@ -23,7 +23,7 @@ It does one job cleanly:
 1. **Draft checks once:** Ticket acceptance criteria are auto-drafted deterministically into structured checks (with optional AI drafting or coding-agent suggestions via MCP).
 2. **Approve in Jira:** A person reviews obligation-level coverage gaps and approves that exact version (approvals without explicit coverage confirmation remain labeled **Coverage unreviewed** rather than green **Passed**). Agents can never approve or start a run.
 3. **Score deterministically in Playwright (0 AI calls per run):** ReadyCheck opens the preview in a real Chromium browser and executes every approved check directly against privileged browser state—visible text, clicks, typed inputs, anchored hide/keep assertions, URL navigation (`URL contains`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`)—with continuous milestone progress (`e.g. 8/8 · 100%`) and automatic failure diagnostics.
-4. **Save proof beside the ticket & export to CI:** Step-by-step Replay screenshots, browser telemetry diagnostics, and exact observations stay on the ticket, turn **Out of date** immediately if requirements change, and export in one click (Copy or Download `.spec.ts`) to runnable Playwright tests.
+4. **Review evidence and export checks.** Hosted runs without sign-in can include Replay screenshots. Signed-in and own-runner runs keep screenshots out of Jira. Refresh an open panel after editing the ticket to see **Out of date** while keeping earlier evidence. Expand the approved checks and select **Copy Playwright test** to copy or download the saved checks as a Playwright spec, even before the first run.
 
 Facts on this page are as of 11 December 2026.
 
@@ -34,7 +34,9 @@ Facts on this page are as of 11 December 2026.
 - The count is shown on the ticket panel and in the board's Setup: "Runs left on this Jira site: N of 6".
 - No terminal, no API key and no payment details are needed for this path.
 
-## The 5-minute path
+## Try the hosted demo shop
+
+This exercise checks that Camp Mug disappears when filtering. The separate substitution experiment checks that it returns after clearing the filter. The hosted demo shop does not intentionally replace products.
 
 [Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&product=jira)
 
@@ -60,7 +62,7 @@ For a deliberate failure on a second ticket and a requirement edit that invalida
 
 ## What a run sends where
 
-- Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
+- For hosted runs, Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
 - ReadyCheck's browser opens the preview and executes approved structured checks **deterministically in Playwright with 0 LLM calls**, verifying DOM text, clicks, typed values, URL paths, console errors, and HTTP 4xx/5xx responses directly from browser state. (Optional AI-assisted drafting or free-text fallback uses Claude Sonnet only when enabled, and never decides pass or fail.)
 - For private apps or dynamic SPAs (React/Next.js/Vue), teams can run [runner/own](runner/own/README.md) on-demand in **GitHub Actions CI** ([runner/own/github-action.yml](runner/own/github-action.yml) with `READYCHECK_ONCE=1`, no always-on server) or in Docker with `READYCHECK_MODEL_KIND=deterministic`—**zero LLM API key required**, zero screenshots leaving the network, and strict Jira privacy policies (`VERDICT_ONLY`, `REDACTED_LINES`, or `FULL`).
 - Use test sites and test accounts only. No real customer data. Full detail: [PRIVACY.md](PRIVACY.md).
