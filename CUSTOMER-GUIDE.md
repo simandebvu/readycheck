@@ -20,7 +20,7 @@ ReadyCheck keeps browser evidence connected to the Jira criteria your team appro
 
 A check requires the exact Jira approval, a supported target and an available run. Do not buy model services or send us secrets to get more runs. Ask for more at info@simakk.co.za.
 
-Supported targets are public test sites with fictional test data and the fresh-browser-context reset contract. Vercel previews need no token. A site outside Vercel must use https and list a per-project site token in `/readycheck-fixture.json`. If the site asks for a sign-in, Setup has **Test sign-in** for a test account, with an optional authenticator code. Real customer data and production transactions are outside this release. With **Your own runner**, checks run on your machine with your own model key.
+Supported targets are public test sites with fictional test data and the fresh-browser-context reset contract. Vercel previews need no token. A site outside Vercel must use https and list a per-project site token in `/readycheck-fixture.json`. If the site asks for a sign-in, Setup has **Test sign-in** for a test account, with an optional authenticator code. Real customer data and production transactions are outside this release. For dynamic apps or private staging, use **Your own runner** through GitHub Actions or Docker. Structured checks need no model key. Screenshots stay off Jira. Choose which verdict or evidence lines to return in [runner setup](runner/own/README.md).
 
 Use one observable criterion per line. For a transition, identify its starting state:
 

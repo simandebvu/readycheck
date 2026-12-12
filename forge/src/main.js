@@ -834,7 +834,8 @@ function render(){
    ${checkList(m.criteria)}
    ${m.assumptions.length?`<p class="muted">Assumptions: ${esc(m.assumptions.join('; '))}</p>`:''}
    <div class="actions"><button type="button" id="edit" ${busy||!s.canEdit?'disabled':''}>Edit checks</button><button type="button" id="copy-playwright" ${busy?'disabled':''}>Copy Playwright test</button><span class="muted">Editing needs a new approval before anything runs.</span></div>
-  </details>`;
+  </details>
+  ${testExport?`<section class="rc-box rc-export-panel" aria-label="Export saved test"><div class="section-head"><h3>${esc(testExport.file)}</h3><div class="actions"><button type="button" class="primary" id="download-playwright">Download .spec.ts</button><button type="button" id="copy-playwright-again">Copy</button><button type="button" id="close-test-export">Close</button></div></div>${testExport.status?`<p role="status" class="rc-inline-note ${testExport.ok?'is-ok':''}" id="test-export-status">${esc(testExport.status)}</p>`:''}<p class="muted">Saved checks only. Configure test authentication and PREVIEW_URL before running in CI.</p><textarea id="test-export-code" aria-label="Playwright test" readonly rows="10">${esc(testExport.spec)}</textarea></section>`:''}`;
 
  // Single consolidated top action card (Findings #5 & #6):
  // Prioritizes "Review N coverage gaps" as the primary CTA whenever gaps exist, with explicit secondary partial-coverage approval.
@@ -962,7 +963,6 @@ function render(){
    ${(st=>st.length?`<details class="rc-fold rc-fold-box" id="rc-steps-done"><summary>What the browser did (${st.length} steps)</summary><ol class="rc-list">${st.map((v,i)=>`<li><span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(v)}</span></li>`).join('')}</ol><p class="muted">${currentRun.result?.attestation==='OWN_RUNNER'?'Reported by your runner.':'Recorded by the browser during this run.'}</p></details>`:'')(browserSteps(currentRun.result))}
   </section>
   ${viewChecks()}
-  ${testExport?`<section class="rc-box rc-export-panel" aria-label="Export saved test"><div class="section-head"><h3>${esc(testExport.file)}</h3><div class="actions"><button type="button" class="primary" id="download-playwright">Download .spec.ts</button><button type="button" id="copy-playwright-again">Copy</button><button type="button" id="close-test-export">Close</button></div></div>${testExport.status?`<p role="status" class="rc-inline-note ${testExport.ok?'is-ok':''}" id="test-export-status">${esc(testExport.status)}</p>`:''}<p class="muted">Saved checks only. Configure test authentication and PREVIEW_URL before running in CI.</p><textarea id="test-export-code" aria-label="Playwright test" readonly rows="10">${esc(testExport.spec)}</textarea></section>`:''}
   ${runAgain()}`;
  };
 
@@ -1234,7 +1234,7 @@ function render(){
  };
  on('copy-playwright',async()=>{
   if(!m?.criteria?.length)return;
-  const spec=exportPlaywrightSpec({issueKey:s.issue?.key||'TICKET',title:s.issue?.title||'',version:versionOf(s.revision),previewUrl:targetUrl||preview||'',criteria:m.criteria});
+  const spec=exportPlaywrightSpec({issueKey:s.issue?.key||'TICKET',title:s.issue?.title||'',version:versionOf(s.revision),previewUrl:targetUrl||safePreviewUrl(currentRun?.previewUrl)||'',criteria:m.criteria});
   const file=playwrightSpecFilename(s.issue?.key||'TICKET');
   await copySpecToClipboard(file,spec);
  });
@@ -1562,6 +1562,7 @@ async function perform(fn){
 }
 async function load(checked=false){
  if(busy)return;
+ testExport=null;
  const checkedForSuggestions=checked===true;
  customerConfirmation=null;stopPolling();stopAi();aiRun=null;
  app.innerHTML='<div class="rc-skel" role="status" aria-label="Loading ReadyCheck"><span></span><span></span><span></span></div>';

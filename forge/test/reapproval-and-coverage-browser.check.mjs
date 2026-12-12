@@ -325,3 +325,29 @@ test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved
   assert.deepEqual(saved[1].notCovered,[req]);
  }finally{await browser.close();}
 });
+
+test('approved checks export before the first run, including when no preview is configured',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  for(const target of ['https://demo.vercel.app/','']){
+   const page=await browser.newPage();
+   page.setDefaultTimeout(4000);
+   const state=makeKan2State();
+   state.execution.jobs=[];
+   state.current.at=state.readiness.checkedAt;
+   state.projectConfig.defaultPreviewUrl=target;
+   await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+   await page.setContent('<main id="app"></main>');
+   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+   await page.locator('#rc-view-checks summary').click();
+   await page.locator('#copy-playwright').click();
+   const code=await page.locator('#test-export-code').inputValue();
+   assert.ok(code.includes(target||'https://your-preview-url.example.com/'));
+   assert.match(code,/Available only/);
+   assert.equal(await page.locator('#download-playwright').count(),1);
+   await page.locator('#close-test-export').click();
+   assert.equal(await page.locator('#test-export-code').count(),0);
+   await page.close();
+  }
+ }finally{await browser.close();}
+});

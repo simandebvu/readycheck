@@ -42,24 +42,18 @@ Facts on this page are as of 11 December 2026.
 2. In Setup, click **Use the ReadyCheck demo shop**. It fills in a public sample catalogue called Field Supply. Click **Save preview**.
 3. Under **Ticket status for QA**, pick the status that means ready for QA. Click **Save status**.
 4. Click **Connect ReadyCheck's browser**.
-5. Open a ticket in that project. Open its **ReadyCheck** panel.
-6. Click **Try it with example checks**. Three checks about the demo shop appear:
-   - See "Pack for your next adventure."
-   - See "3 products"
-   - From "3 products", click "Available only", then see "2 products".
-7. Click **Save 3 checks**.
-8. Read the checks. Tick the box. Click **Approve these 3 checks**. Only a person can approve. Agents cannot.
-9. Move the ticket to the status you picked in step 3.
-10. Click **Run browser check**, then **Start the check**.
+5. Create the synthetic Ticket A in [the judge checklist](JUDGE-CHECKLIST.md). Copy its description and open ReadyCheck.
+6. Compare the draft with the four checks listed there. Add any missing checks, including the disappearance of Camp Mug and the return to three products after clearing the filter.
+7. Save all four checks. Read them and confirm coverage only if they cover the ticket. Approve the saved version in Jira.
+8. Move the ticket to the QA status you picked in step 3. Click **Run browser check**, then **Start the check**.
+9. Inspect the four outcomes and Replay. The two assertions on Available only share one click.
 
-A run takes about a minute and a half. The result appears on the ticket on its own. You should see "All 3 checks passed" and a list under "What the browser saw".
-
-[JUDGE-CHECKLIST.md](JUDGE-CHECKLIST.md) has the same path as a tick list, with what you should see at each step.
+For a deliberate failure on a second ticket and a requirement edit that invalidates the first approval, continue with [the judge checklist](JUDGE-CHECKLIST.md).
 
 ## Limits to know
 
 - Each run uses one of the 6, even if it is interrupted. A refusal that says "Nothing was started" uses no run.
-- A ticket cannot be run twice on the same build and checks. The exception is a run that stopped before trying any check. That one can be run again, and it uses another run.
+- A hosted run in progress blocks duplicates. Confirm a same-build rerun explicitly after a completed result. A retry after an unconfirmed run or a stop before checks can also be offered. Each accepted run uses one credit.
 - A run stops if the browser cannot start in 30 seconds or the run takes more than 10 minutes. The ticket then says the run stopped.
 - Hosted runs are for up to 10 new Jira sites in total, within a shared budget. If it is used up, the app says so and nothing is started.
 - When 2 or fewer runs are left, a "Need more runs? Ask for more" line appears. It shows a ready-made request with your site's installation id. Send it to info@simakk.co.za. The team answers by email.
