@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
-import {validateProjectConfig} from '../src/review/project-config.mjs';
+import {DEMO_PREVIEWS,validateProjectConfig} from '../src/review/project-config.mjs';
 // Offline UI: mock Forge bridge, block all network requests.
 const bundled=await build({entryPoints:[new URL('../src/dashboard/app.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',plugins:[{name:'offline-bridge',setup(b){b.onResolve({filter:/^@forge\/bridge$/},()=>({path:'bridge',namespace:'offline'}));b.onLoad({filter:/.*/,namespace:'offline'},()=>({contents:`export const view={theme:{enable:async()=>{}}}; export const invoke=(n,p)=>window.testInvoke(n,p);export const router={open:p=>window.testOpen(p)};`,loader:'js'}));}}]});
 const css=await readFile(new URL('../static/style.css',import.meta.url),'utf8');
@@ -37,6 +37,11 @@ for(const canConfigure of [true,false])test(`onboarding browser: ${canConfigure?
   assert.doesNotMatch(await page.locator('#app').innerText(),/Browser checks are paused/);
   assert.equal(await page.locator('button.primary').count(),1);assert.equal(await page.locator('button.primary').innerText(),'Save preview');
   if(canConfigure){
+   for(const [index,demo] of DEMO_PREVIEWS.entries()){
+    await page.locator(index===0?'#use-demo-preview':'#use-'+demo.id).click({timeout:3000});
+    assert.equal(await page.locator('#cfg-preview').inputValue(),demo.url);
+    assert.equal(saves,0);
+   }
    await page.locator('#cfg-preview').fill('https://example.vercel.app/');
    await page.locator('#save-config').click();
    // Saving a preview opens Setup on the one step left: the Connect button, under "Where checks run".

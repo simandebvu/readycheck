@@ -8,7 +8,7 @@ import {createBrowserDriver} from '../agent/browser.mjs';
 import {runDeterministicLoop} from '../agent/deterministic.mjs';
 
 const fixed=await readFile(new URL('./index.html',import.meta.url),'utf8');
-const faulty=fixed.replace('availableOnly=false;render();','products[1].name="Hiking Flask";products[1].icon="🧴";availableOnly=false;render();');
+const faulty=fixed.replace("$('clear').onclick=()=>{", "$('clear').onclick=()=>{products[1]={...products[3],name:'Hiking Flask',tile:3};");
 assert.notEqual(faulty,fixed,'The catalogue fixture changed. Review the substitution.');
 const criteria=[
  'See "3 products".',

@@ -82,6 +82,18 @@ var init_sign_in_path = __esm({
   }
 });
 
+// forge/src/shared/demos.mjs
+var DEMO_PREVIEWS;
+var init_demos = __esm({
+  "forge/src/shared/demos.mjs"() {
+    DEMO_PREVIEWS = [
+      { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/", description: "Product filters and availability" },
+      { id: "juniper", label: "Juniper checkout", url: "https://readycheck-auj9lov34-simandebvus-projects.vercel.app/", description: "Shopping cart and test checkout" },
+      { id: "relay", label: "Relay support desk", url: "https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/", description: "Simulated support inbox, no sign-in required" }
+    ];
+  }
+});
+
 // forge/src/review/project-config.mjs
 function isVercelPreview(raw) {
   try {
@@ -268,11 +280,12 @@ ${issue?.description ?? ""}`;
   for (const match of text.matchAll(/https:\/\/[^\s<>)"'`]+/g)) addUrl(match[0].replace(/[.,;:!?]+$/, ""));
   return { previews: previews.slice(0, 6), pullRequests: pullRequests.slice(0, 6), specs: specs.slice(0, 6) };
 }
-var testAccountKeys, ALLOWED_PREVIEW_SUFFIXES, anyHostEnabled, isVercelHost, validSiteToken, validBuildLabel, DENIED_HOSTS, HOST_LABEL, NOT_PUBLIC, DEMO_PREVIEWS, APPROVAL_EXPIRY_OPTIONS, DEFAULT_APPROVAL_EXPIRY_HOURS;
+var testAccountKeys, ALLOWED_PREVIEW_SUFFIXES, anyHostEnabled, isVercelHost, validSiteToken, validBuildLabel, DENIED_HOSTS, HOST_LABEL, NOT_PUBLIC, APPROVAL_EXPIRY_OPTIONS, DEFAULT_APPROVAL_EXPIRY_HOURS;
 var init_project_config = __esm({
   "forge/src/review/project-config.mjs"() {
     init_fence();
     init_sign_in_path();
+    init_demos();
     testAccountKeys = (k) => [`project-test-account-v1:${k}`, `project-test-secret-v1:${k}`];
     ALLOWED_PREVIEW_SUFFIXES = [".vercel.app"];
     anyHostEnabled = () => typeof process !== "undefined" && process?.env?.READYCHECK_ANY_HOST_ENABLED === "true";
@@ -282,9 +295,6 @@ var init_project_config = __esm({
     DENIED_HOSTS = ["localhost", "local", "internal", "arpa", "test", "invalid", "simakk.co.za", "atlassian.net", "atlassian.com", "atlassian.app", "atlassian-dev.net", "onion", "alt", "home", "lan", "corp", "intranet", "private"];
     HOST_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
     NOT_PUBLIC = "Preview URL must be a public site name. IP addresses, private names and ReadyCheck or Atlassian addresses are not accepted.";
-    DEMO_PREVIEWS = [
-      { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/", description: "Public sample catalogue made for trying ReadyCheck (Vercel)" }
-    ];
     APPROVAL_EXPIRY_OPTIONS = [24, 72, 168, 0];
     DEFAULT_APPROVAL_EXPIRY_HOURS = 24;
   }

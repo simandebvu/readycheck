@@ -37,9 +37,7 @@ export function validateAnyHostUrl(raw){
  if(DENIED_HOSTS.some(d=>host===d||host.endsWith('.'+d)))throw Error(NOT_PUBLIC);
  return u.origin+'/';
 }
-export const DEMO_PREVIEWS=[
- {id:'field-supply',label:'Field Supply live preview',url:'https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/',description:'Public sample catalogue made for trying ReadyCheck (Vercel)'}
-];
+export {DEMO_PREVIEWS} from '../shared/demos.mjs';
 export function validatePreviewUrl(raw,{anyHost=anyHostEnabled()}={}){
  const value=String(raw??'').trim();
  if(!value)throw Error('Enter a public HTTPS preview URL.');

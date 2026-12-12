@@ -799,6 +799,12 @@ var init_sign_in_path = __esm({
   }
 });
 
+// forge/src/shared/demos.mjs
+var init_demos = __esm({
+  "forge/src/shared/demos.mjs"() {
+  }
+});
+
 // forge/src/review/project-config.mjs
 function isVercelPreview(raw) {
   try {
@@ -960,6 +966,7 @@ var init_project_config = __esm({
   "forge/src/review/project-config.mjs"() {
     init_fence();
     init_sign_in_path();
+    init_demos();
     testAccountKeys = (k) => [`project-test-account-v1:${k}`, `project-test-secret-v1:${k}`];
     ALLOWED_PREVIEW_SUFFIXES = [".vercel.app"];
     anyHostEnabled = () => typeof process !== "undefined" && process?.env?.READYCHECK_ANY_HOST_ENABLED === "true";

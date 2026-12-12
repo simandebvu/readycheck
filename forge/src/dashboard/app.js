@@ -9,7 +9,7 @@ import {runnerHealth} from '../shared/runner-health.mjs';
 import {view,invoke,router} from '@forge/bridge';
 import {askForMore,MORE_RUNS_NOTE} from '../execution/more-runs.mjs';
 import {exportReleasePlaywrightSuite,releaseSuiteFilename,exportTargetUrl} from '../review/playwright-export.mjs';
-const DEMO_PREVIEW_URL='https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/'; // same address as DEMO_PREVIEWS in review/project-config.mjs
+import {DEMO_PREVIEWS} from '../shared/demos.mjs';
 // A project can list statuses that only some ticket types use. Statuses that tickets are in now come first, with a count.
 const usedBy=(counts,n)=>Number.isSafeInteger(counts?.[n])?counts[n]:0;
 const orderedStatuses=(statuses,counts)=>[...statuses].sort((x,y)=>usedBy(counts,y)-usedBy(counts,x));
@@ -521,7 +521,8 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <fieldset ${busy||!canConfigure?'disabled':''}>
    <div class="${primary?'':'rc-drawer-panel rc-drawer-card'}" ${primary?'':`role="tabpanel" data-panel="runner" ${setupTab==='runner'?'':'hidden'}`}>
     ${primary?'':'<h3>Preview site</h3>'}
-    ${canConfigure&&!board.config?.defaultPreviewUrl?`<div class="rc-demo-strip"><div class="actions"><strong>Try a live browser run in 2 minutes:</strong> <button type="button" id="use-demo-preview" ${busy?'disabled':''}>Use the ReadyCheck demo shop</button></div><p class="muted">Fills our public sample catalogue (no app setup needed), then press <strong>Save preview</strong> and connect ReadyCheck’s browser.</p></div>`:''}
+    ${canConfigure&&(!board.config?.defaultPreviewUrl||board.config.defaultPreviewUrl==='https://readycheck-q3fvcl9b8-simandebvus-projects.vercel.app/')?`<div class="rc-demo-strip"><div class="actions"><strong>Try a live browser run in 2 minutes:</strong> <button type="button" id="use-demo-preview" ${busy?'disabled':''}>Use the ReadyCheck demo shop</button>
+    ${DEMO_PREVIEWS.slice(1).map(d=>`<button type="button" id="use-${d.id}" title="${esc(d.description)}" ${busy?'disabled':''}>${esc(d.label)}</button>`).join('')}</div><p class="muted">Choose the demo shop for the sample catalogue checks. All three sites use fictional data. Press <strong>Save preview</strong> and connect ReadyCheck’s browser.</p></div>`:''}
     <div><label for="cfg-preview">Preview site</label>
      <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost?'https://test.my-site.com/':'https://my-app.vercel.app/'}" value="${esc(board.config?.defaultPreviewUrl??'')}"><button class="${primary?'primary':''}" id="save-config" ${busy||!canConfigure?'disabled':''}>Save preview</button>${checkVercel?`<button id="check-site" ${busy?'disabled':''}>Check site</button>`:''}</div>
      ${checkVercel&&checkNote?`<p role="status" class="rc-inline-note ${checkNote.ok?'is-ok':'is-error'}">${esc(checkNote.text)}</p>`:''}
@@ -934,7 +935,12 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
  };
  // "Check site": the server inspects the saved preview as a run would and answers with one fixed line. No run is started.
  // Fills the address only; saving stays a separate, deliberate click.
- document.getElementById('use-demo-preview')?.addEventListener('click',()=>{const i=document.getElementById('cfg-preview');if(i){i.value=DEMO_PREVIEW_URL;i.focus();}});
+ DEMO_PREVIEWS.forEach((demo,index)=>{
+  document.getElementById(index===0?'use-demo-preview':'use-'+demo.id)?.addEventListener('click',()=>{
+   const input=document.getElementById('cfg-preview');
+   if(input){input.value=demo.url;input.focus();}
+  });
+ });
  const checkSite=document.getElementById('check-site');
  if(checkSite)checkSite.onclick=async()=>{
   if(busy)return;busy=true;notice='';tokenNote=null;checkNote=null;render();
