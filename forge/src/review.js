@@ -587,7 +587,7 @@ var init_check_shapes = __esm({
 
 // forge/src/review/behavior-intent.mjs
 function impliedControl(text) {
-  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
+  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:hides?|narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
 }
 function hasBehavior(text) {
   const t = norm(text);

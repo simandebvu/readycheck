@@ -211,28 +211,21 @@ function checkCoversObligation(parsed,rawCheck,ob,reqIsAction){
  const label=ob.label;
  if(ob.kind==='from')return Boolean(parsed.from)&&normKey(parsed.from)===normKey(label);
  if(ob.kind==='hide'){
-  if(['CLICK_THEN_NO_LONGER_SEE','FILL_THEN_NO_LONGER_SEE','NOT_SEE'].includes(parsed.kind)){
-   if(mentions(unquotedNorm(parsed.see),label)||mentions(unquotedNorm(label),parsed.see))return true;
-   // Allow token overlap for descriptive hide phrasing (e.g. "sold-out mug" vs "Camp Mug" -> shared "mug").
-   const obWords=unquotedNorm(label).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!['the','sold','out','item','product'].includes(w));
-   const seeWords=unquotedNorm(parsed.see).split(/[^a-z0-9]+/).filter(w=>w.length>=3);
-   if(obWords.some(w=>seeWords.includes(w)))return true;
-  }
-  return false;
+  return ['CLICK_THEN_NO_LONGER_SEE','FILL_THEN_NO_LONGER_SEE','NOT_SEE'].includes(parsed.kind)&&normKey(parsed.see)===normKey(label);
  }
  // Positive visibility / outcome obligation:
  if(parsed.kind==='SEE'){
   if(reqIsAction)return false;
-  return mentions(unquotedNorm(parsed.see),label)||mentions(unquotedNorm(label),parsed.see);
+  return normKey(parsed.see)===normKey(label);
  }
  if(['CLICK_THEN_SEE','FILL_THEN_SEE','CLICK_THEN_STILL_SEE','FILL_THEN_STILL_SEE'].includes(parsed.kind)){
   // On a static listing sentence, a STILL_SEE check does verify that item is on the initial page AND persists,
   // while a CLICK_THEN_SEE check verifies its outcome on an action sentence.
   if(!reqIsAction&&!parsed.kind.endsWith('_STILL_SEE'))return false;
-  return mentions(unquotedNorm(parsed.see),label)||mentions(unquotedNorm(label),parsed.see);
+  return normKey(parsed.see)===normKey(label);
  }
  if(parsed.kind==='URL_CONTAINS'||parsed.kind==='CLICK_THEN_URL'){
-  return Boolean(parsed.path)&&(mentions(unquotedNorm(parsed.path),label)||mentions(unquotedNorm(label),parsed.path)||unquotedNorm(parsed.path)===unquotedNorm(label));
+  return Boolean(parsed.path)&&parsed.path===label;
  }
  return unquotedNorm(rawCheck)===unquotedNorm(label);
 }
@@ -246,10 +239,14 @@ function interactionFor(text){
  const input=/\b(?:typ(?:e|ing|es)|enter(?:s|ing)?)\s+"([^"]+)"\s+(?:in(?:to)?|on)\s+"([^"]+)"/i.exec(t);
  const fill=/\bfill(?:ing|s)?\s+"([^"]+)"\s+with\s+"([^"]+)"/i.exec(t);
  const from=/\bfrom\s+"([^"]+)"/i.exec(t)?.[1];
- const plain=/\b(?:click(?:s|ing)?|press(?:es|ing)?|tap(?:s|ping)?|select(?:s|ing)?)\s+(?:on\s+)?(?:the\s+)?([^",.]+?)\s+(?:then\s+)?(?:shows?|hides?|displays?|filters?|reveals?|opens?|from|restores?)\b/i.exec(t)?.[1];
+ // Treat punctuation as a control boundary. If the instruction cannot be
+ // separated from the outcome, keep it open instead of guessing by outcome.
+ const prose=t.replace(/"[^"]*"/g,'""');
+ const verbs=[...prose.matchAll(/\b(?:click(?:s|ing|ed)?|press(?:es|ing|ed)?|tap(?:s|ping|ped)?|select(?:s|ing|ed)?|choos(?:e|es|ing)|toggl(?:e|es|ing)|fill(?:s|ing)?|typ(?:e|es|ing)|enter(?:s|ing)?)\s+(?:on\s+)?(?:the\s+)?/gi)];
+ const plain=verbs.length===1?prose.slice(verbs[0].index+verbs[0][0].length).split(/[,.;:!?]|\s+(?:then|and|shows?|hides?|displays?|filters?|reveals?|opens?|from|restores?|makes?|removes?|results?|should|must|will|takes?|navigates?|redirects?)\b/i)[0].trim():'';
  const control=controls[0]?.[1]||input?.[2]||plain||(!from&&impliedControl(t));
  const value=fill?.[2]??input?.[1];
- return {control,value,from,ambiguous:controls.length>1,field:Boolean(input||fill||/\bfill(?:ing|s)?\s+"/i.test(t))};
+ return {control,value,from,ambiguous:controls.length>1||verbs.length>1||Boolean(verbs.length&&!control),field:Boolean(input||fill||/\bfill(?:ing|s)?\s+"/i.test(t))};
 }
 function compatibleInteraction(p,target){
  if(target.ambiguous)return false;
@@ -262,8 +259,8 @@ function checkMatchesRequirement(parsed,rawCheck,reqText){
  const reqPlain=unquotedNorm(reqText);
  const rawPlain=unquotedNorm(rawCheck);
  if(reqPlain===rawPlain)return true;
- const isAction=ACTION_REQ.test(reqPlain)||hasBehavior(reqText);
- const isHide=HIDE_REQ.test(reqPlain);
+ const isAction=hasBehavior(reqText)||ACTION_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g,''));
+ const isHide=HIDE_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g,''));
  const isClear=CLEAR_REQ.test(reqPlain);
 
  if(parsed.kind==='SEE'){
@@ -324,18 +321,25 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
  const checks=(Array.isArray(savedChecks)?savedChecks:[])
   .map((c,i)=>({num:i+1,text:String(c??'').trim(),parsed:parseCheck(c)}))
   .filter(c=>c.text);
- const reqPlain=unquotedNorm(text);
- const reqIsAction=ACTION_REQ.test(reqPlain)||hasBehavior(text);
+ const reqIsAction=hasBehavior(text)||ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g,''));
  const target=interactionFor(text);
  const related=checks.filter(c=>compatibleInteraction(c.parsed,target)&&checkMatchesRequirement(c.parsed,c.text,text));
  const sameStart=related.filter(c=>!target.from||normKey(c.parsed.from)===normKey(target.from));
  const matchedObjs=sameStart.length?sameStart:related;
  const matchedChecks=matchedObjs.map(({num,text:check})=>({num,check}));
  const obligations=extractObligations(text).filter(o=>!(target.field&&o.kind==='see'&&[target.control,target.value].some(v=>v&&normKey(v)===normKey(o.label))));
+ if(target.control&&!obligations.some(o=>o.kind!=='from')){
+  const outcome=/\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
+  if(outcome)obligations.push({kind:'see',label:outcome});
+ }
  const missingObligations=!matchedChecks.length
   ?[]
   :obligations.filter(ob=>!matchedObjs.some(c=>checkCoversObligation(c.parsed,c.text,ob,reqIsAction)))
    .map(ob=>ob.kind==='hide'?`hides ${ob.label}`:ob.label);
+ // Never promote an unrecognised outcome based on a shared button alone.
+ if(target.control&&!obligations.some(o=>o.kind!=='from')&&!matchedObjs.some(c=>
+  normKey(c.text)===normKey(text)||c.parsed.path&&URL_PATH_REQ.exec(text)?.[1]===c.parsed.path
+ ))matchedChecks.length=0;
  const status=!matchedChecks.length
   ?(needsPerson(text)?'needs_person':'unchecked')
   :missingObligations.length>0

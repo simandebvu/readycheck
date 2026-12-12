@@ -900,13 +900,13 @@ function render(){
   const parts=[
    reqCoverage.matchedCount?`${reqCoverage.matchedCount} matched`:'',
    reqCoverage.partialCount?`${reqCoverage.partialCount} partly matched`:'',
-   reqCoverage.uncheckedCount?`${reqCoverage.uncheckedCount} not checked`:''
+   reqCoverage.uncheckedCount?`${reqCoverage.uncheckedCount} ${reqCoverage.items.some(i=>i.reviewMatches.length)?'to review':'not checked'}`:''
   ].filter(Boolean).join(' · ');
   // Keep collapsed by default when gaps are already summarized in the top attention card to reduce repetition.
   return `<details class="rc-fold rc-fold-box" id="rc-coverage-map">
    <summary>Requirement-by-requirement coverage (${parts||`${reqCoverage.total} requirements`})</summary>
    <ol class="rc-list rc-results">${reqCoverage.items.map(it=>`<li>
-    ${it.status==='matched'?`<span class="pill pill-pass">Matched</span>`:it.status==='partial'?`<span class="pill pill-warn">Partly matched</span>`:it.status==='needs_person'?`<span class="pill pill-neutral">${esc(NEEDS_PERSON_TAG)}</span>`:`<span class="pill pill-warn">Not checked</span>`}
+    ${it.reviewMatches.length?`<span class="pill pill-warn">Review needed</span>`:it.status==='matched'?`<span class="pill pill-pass">Matched</span>`:it.status==='partial'?`<span class="pill pill-warn">Partly matched</span>`:it.status==='needs_person'?`<span class="pill pill-neutral">${esc(NEEDS_PERSON_TAG)}</span>`:`<span class="pill pill-warn">Not checked</span>`}
     <span class="rc-grow">
      <span>${esc(it.status==='unchecked'&&!it.reviewMatches.length?gapLine(it.text):it.text)}</span>
      <span class="rc-obs muted">${it.reviewMatches.length?`Previously marked uncovered. Review saved ${it.reviewMatches.map(mc=>'check #'+mc.num).join(', ')} before saving a new version.`:it.status==='matched'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')}`:it.status==='partial'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')} · Missing: ${it.missingObligations.join(', ')}`:it.status==='needs_person'?NEEDS_PERSON_NOTE:'No saved check matches this yet.'}</span>

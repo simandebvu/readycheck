@@ -602,7 +602,7 @@ var init_check_shapes = __esm({
 
 // forge/src/review/behavior-intent.mjs
 function impliedControl(text) {
-  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
+  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:hides?|narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
 }
 function hasBehavior(text) {
   const t = norm(text);
@@ -4332,6 +4332,7 @@ var HIDE_REQ = /\b(?:hid(?:e|es|den|ing)|remov(?:e|es|ed|ing)|disappear(?:s|ed|i
 var CLEAR_REQ = /\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|all\s+products|full\s+(?:catalogue|catalog|list)|back\s+to\s+(?:all|\d+))\b/i;
 var CONSOLE_ERR_REQ = /\b(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js|page|runtime)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\b/i;
 var FAILED_REQ_REQ = /\b(?:no|zero|0)\s+(?:failed|failing|broken|4xx|5xx|4xx\/5xx)\s+(?:http\s+|network\s+|api\s+)?(?:requests?|responses?|calls?)\b/i;
+var URL_PATH_REQ = /(?:url\s+(?:contains|includes|matches|changes\s+to|is)|navigates?\s+to|opens?|redirects?\s+to|lands?\s+on)\s+["`']?(\/[A-Za-z0-9._~/?=&%-]+)["`']?/i;
 var CONTROL_BEFORE_QUOTE = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|toggl(?:e|es|ed|ing)|fill(?:s|ed|ing)?)\s+(?:on\s+)?(?:the\s+)?(?:(?:button|link|tab|option|filter|checkbox|toggle|field|input|control)\s+)?$/i;
 function unquotedNorm(text) {
   return normQuotes(text).replace(/"/g, "").toLowerCase();
@@ -4426,24 +4427,18 @@ function checkCoversObligation(parsed, rawCheck, ob, reqIsAction) {
   const label = ob.label;
   if (ob.kind === "from") return Boolean(parsed.from) && normKey(parsed.from) === normKey(label);
   if (ob.kind === "hide") {
-    if (["CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE", "NOT_SEE"].includes(parsed.kind)) {
-      if (mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see)) return true;
-      const obWords = unquotedNorm(label).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !["the", "sold", "out", "item", "product"].includes(w));
-      const seeWords = unquotedNorm(parsed.see).split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
-      if (obWords.some((w) => seeWords.includes(w))) return true;
-    }
-    return false;
+    return ["CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE", "NOT_SEE"].includes(parsed.kind) && normKey(parsed.see) === normKey(label);
   }
   if (parsed.kind === "SEE") {
     if (reqIsAction) return false;
-    return mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see);
+    return normKey(parsed.see) === normKey(label);
   }
   if (["CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_STILL_SEE"].includes(parsed.kind)) {
     if (!reqIsAction && !parsed.kind.endsWith("_STILL_SEE")) return false;
-    return mentions(unquotedNorm(parsed.see), label) || mentions(unquotedNorm(label), parsed.see);
+    return normKey(parsed.see) === normKey(label);
   }
   if (parsed.kind === "URL_CONTAINS" || parsed.kind === "CLICK_THEN_URL") {
-    return Boolean(parsed.path) && (mentions(unquotedNorm(parsed.path), label) || mentions(unquotedNorm(label), parsed.path) || unquotedNorm(parsed.path) === unquotedNorm(label));
+    return Boolean(parsed.path) && parsed.path === label;
   }
   return unquotedNorm(rawCheck) === unquotedNorm(label);
 }
@@ -4454,10 +4449,12 @@ function interactionFor(text) {
   const input = /\b(?:typ(?:e|ing|es)|enter(?:s|ing)?)\s+"([^"]+)"\s+(?:in(?:to)?|on)\s+"([^"]+)"/i.exec(t);
   const fill = /\bfill(?:ing|s)?\s+"([^"]+)"\s+with\s+"([^"]+)"/i.exec(t);
   const from = /\bfrom\s+"([^"]+)"/i.exec(t)?.[1];
-  const plain3 = /\b(?:click(?:s|ing)?|press(?:es|ing)?|tap(?:s|ping)?|select(?:s|ing)?)\s+(?:on\s+)?(?:the\s+)?([^",.]+?)\s+(?:then\s+)?(?:shows?|hides?|displays?|filters?|reveals?|opens?|from|restores?)\b/i.exec(t)?.[1];
+  const prose = t.replace(/"[^"]*"/g, '""');
+  const verbs = [...prose.matchAll(/\b(?:click(?:s|ing|ed)?|press(?:es|ing|ed)?|tap(?:s|ping|ped)?|select(?:s|ing|ed)?|choos(?:e|es|ing)|toggl(?:e|es|ing)|fill(?:s|ing)?|typ(?:e|es|ing)|enter(?:s|ing)?)\s+(?:on\s+)?(?:the\s+)?/gi)];
+  const plain3 = verbs.length === 1 ? prose.slice(verbs[0].index + verbs[0][0].length).split(/[,.;:!?]|\s+(?:then|and|shows?|hides?|displays?|filters?|reveals?|opens?|from|restores?|makes?|removes?|results?|should|must|will|takes?|navigates?|redirects?)\b/i)[0].trim() : "";
   const control = controls[0]?.[1] || input?.[2] || plain3 || !from && impliedControl(t);
   const value = fill?.[2] ?? input?.[1];
-  return { control, value, from, ambiguous: controls.length > 1, field: Boolean(input || fill || /\bfill(?:ing|s)?\s+"/i.test(t)) };
+  return { control, value, from, ambiguous: controls.length > 1 || verbs.length > 1 || Boolean(verbs.length && !control), field: Boolean(input || fill || /\bfill(?:ing|s)?\s+"/i.test(t)) };
 }
 function compatibleInteraction(p, target) {
   if (target.ambiguous) return false;
@@ -4469,8 +4466,8 @@ function checkMatchesRequirement(parsed, rawCheck, reqText) {
   const reqPlain = unquotedNorm(reqText);
   const rawPlain = unquotedNorm(rawCheck);
   if (reqPlain === rawPlain) return true;
-  const isAction = ACTION_REQ.test(reqPlain) || hasBehavior(reqText);
-  const isHide = HIDE_REQ.test(reqPlain);
+  const isAction = hasBehavior(reqText) || ACTION_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g, ""));
+  const isHide = HIDE_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g, ""));
   const isClear = CLEAR_REQ.test(reqPlain);
   if (parsed.kind === "SEE") {
     if (isAction || isHide) return false;
@@ -4525,15 +4522,21 @@ function checkMatchesRequirement(parsed, rawCheck, reqText) {
 }
 function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = false } = {}) {
   const checks = (Array.isArray(savedChecks) ? savedChecks : []).map((c, i) => ({ num: i + 1, text: String(c ?? "").trim(), parsed: parseCheck(c) })).filter((c) => c.text);
-  const reqPlain = unquotedNorm(text);
-  const reqIsAction = ACTION_REQ.test(reqPlain) || hasBehavior(text);
+  const reqIsAction = hasBehavior(text) || ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g, ""));
   const target = interactionFor(text);
   const related = checks.filter((c) => compatibleInteraction(c.parsed, target) && checkMatchesRequirement(c.parsed, c.text, text));
   const sameStart = related.filter((c) => !target.from || normKey(c.parsed.from) === normKey(target.from));
   const matchedObjs = sameStart.length ? sameStart : related;
   const matchedChecks = matchedObjs.map(({ num, text: check }) => ({ num, check }));
   const obligations = extractObligations(text).filter((o) => !(target.field && o.kind === "see" && [target.control, target.value].some((v) => v && normKey(v) === normKey(o.label))));
+  if (target.control && !obligations.some((o) => o.kind !== "from")) {
+    const outcome = /\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
+    if (outcome) obligations.push({ kind: "see", label: outcome });
+  }
   const missingObligations = !matchedChecks.length ? [] : obligations.filter((ob) => !matchedObjs.some((c) => checkCoversObligation(c.parsed, c.text, ob, reqIsAction))).map((ob) => ob.kind === "hide" ? `hides ${ob.label}` : ob.label);
+  if (target.control && !obligations.some((o) => o.kind !== "from") && !matchedObjs.some(
+    (c) => normKey(c.text) === normKey(text) || c.parsed.path && URL_PATH_REQ.exec(text)?.[1] === c.parsed.path
+  )) matchedChecks.length = 0;
   const status = !matchedChecks.length ? needsPerson(text) ? "needs_person" : "unchecked" : missingObligations.length > 0 ? "partial" : "matched";
   if (recordedNotCovered) return { text, status: needsPerson(text) ? "needs_person" : "unchecked", matchedChecks: [], missingObligations: [], recordedNotCovered: true, reviewMatches: status === "matched" ? matchedChecks : [] };
   return { text, status, matchedChecks, missingObligations, recordedNotCovered: false, reviewMatches: [] };

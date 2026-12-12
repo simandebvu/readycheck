@@ -6940,9 +6940,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.49.0";
+var UI_VERSION = "9.49.1";
 function uiBuildId() {
-  const hash = "fa0445bd" ? "fa0445bd" : "dev";
+  const hash = "5bf30951" ? "5bf30951" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 

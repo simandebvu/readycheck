@@ -71,3 +71,21 @@ test('old omissions remain open with a reviewable match until a new version is s
  assert.deepEqual(old.reviewMatches,[{num:1,check:checks[0]}]);
  assert.equal(mapRequirementsToChecks(req,checks).items[0].status,'matched');
 });
+
+test('punctuation and shared words do not let one outcome or control impersonate another',()=>{
+ const check='From "Draft", click "Delete", then no longer see "Draft".';
+ for(const req of ['Click Archive, then hide Draft.','Press Archive and hide Draft.','"Archive" hides "Draft".','Clicking "Delete" hides "Final Draft".','Clicking "Delete" hides "Draft Preview".','Click "Delete" then click "Archive" to hide "Draft".']){
+  assert.notEqual(evaluateRequirement(req,[check]).status,'matched',req);
+ }
+ for(const req of ['Click Delete, then hide Draft.','"Delete" hides "Draft".','Clicking "Delete" hides "Draft".']){
+  assert.equal(evaluateRequirement(req,[check]).status,'matched',req);
+ }
+ const success='From "Draft", click "Save", then see "Success".';
+ assert.equal(evaluateRequirement('Clicking "Save" shows "Success message".',[success]).status,'partial');
+ assert.notEqual(evaluateRequirement('Clicking "Save" sends an email.',[success]).status,'matched');
+});
+test('an unquoted outcome must agree with the exact visible phrase',()=>{
+ const checks=['From "Start", click "Save", then see "Success".'];
+ assert.equal(evaluateRequirement('Click Save, then show Success.',checks).status,'matched');
+ assert.equal(evaluateRequirement('Click Save, then show Failure.',checks).status,'partial');
+});
