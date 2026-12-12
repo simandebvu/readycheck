@@ -443,7 +443,7 @@ test('run readiness, export and plan history distinguish approval from execution
 test('release review shows the evidence boundary and opens the right run in one action',async()=>{
  const browser=await chromium.launch();
  try{
-  for(const mode of ['current','stale','expired','unknown','unreviewed','partial','inconclusive','settings']){
+  for(const mode of ['current','stale','stale-other','stale-incomplete','expired','unknown','unreviewed','partial','inconclusive','settings']){
    const page=await browser.newPage({viewport:{width:390,height:740}});
    page.setDefaultTimeout(4000);
    const state=makeKan2State(),job=state.execution.jobs[0],calls=[];
@@ -459,7 +459,9 @@ test('release review shows the evidence boundary and opens the right run in one 
    if(mode==='inconclusive')job.result.verdict='INCONCLUSIVE';
    if(mode==='settings')state.runTargetChangedAt='2026-12-10T11:20:00.000Z';
    if(mode==='partial'||mode==='stale')state.issue.description+=' Clicking "All products" shows "Camp Mug".';
-   if(mode==='stale'){state.status='STALE';state.canEdit=false;}
+   if(mode==='stale-other')job.missionVersion='different-plan';
+   if(mode==='stale-incomplete')job.result.evidence=[];
+   if(mode.startsWith('stale')){state.status='STALE';state.canEdit=false;}
    await page.exposeFunction('testInvoke',(name,payload)=>{
     if(name==='review.customerEvidence'){calls.push(payload.slot);return {ok:true,data:job};}
     assert.equal(name,'review.load');return {ok:true,data:state};
@@ -470,6 +472,8 @@ test('release review shows the evidence boundary and opens the right run in one 
    const scope=page.locator('#rc-scope');
    const text=await scope.innerText();
    assert.equal(await scope.evaluate(e=>e.classList.contains('is-pass')),mode==='current',mode);
+   assert.equal(text.includes('Last passed check'),mode==='stale'||mode==='partial',mode);
+   if(mode==='stale')assert.match(text,/Last passed check .*#1.*\s+.*3 products/);
    assert.ok((await scope.boundingBox()).y<300);
    assert.equal(await scope.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
    if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/'+mode+'.png'});

@@ -617,9 +617,15 @@ function render(){
   const run=evidenceRun;
   const meta=run?[(stale?'Previous run ':'Run ')+(run.slot??''),stale?resultLabel(verdictOf(run)):'',run.build?'Build '+buildOf(run):''].filter(Boolean).join(' · '):'';
   const full=run?.jobKind==='CUSTOMER'&&run.result&&Number.isInteger(run.slot);
-  const status=[moved?'Settings changed':expired?'Approval expired':'',gapTotal?plural(gapTotal,'coverage gap'):s.current?.coverageReviewed!==true?'Coverage unconfirmed':''].filter(Boolean).join(' · ');
+  // Never attribute a newer plan's final step to an older run, or infer it from a verdict alone.
+  const showBoundary=run&&m.version&&run.missionVersion===m.version&&verdictOf(run)==='PASSED'
+   &&!checksFromExamples(s.current)&&(stale||gapTotal||n>4);
+  const rows=showBoundary?perCheckResults(m.criteria,run.result?.evidence):null;
+  const last=rows?.length&&rows.every(row=>row.status==='PASSED')?rows.at(-1).criterion:null;
+  const status=[moved?'Settings changed':expired?'Approval expired':'',gapTotal?(verdict==='PASSED'?'':plural(gapTotal,'coverage gap')):s.current?.coverageReviewed!==true?'Coverage unconfirmed':''].filter(Boolean).join(' · ');
   return `<section id="rc-scope" class="rc-scope is-${tone}${title?'':' is-compact'}" aria-label="Release review">
    ${title?`<strong>${esc(title)}</strong>`:''}
+   ${last?`<p class="rc-boundary"><b>${stale?'Previous run':'Run '+esc(run.slot)} · Last passed check (#${n})</b><br>${esc(friendlyCheck(last))}</p>`:''}
   ${stale&&coverageGaps.length?`<div class="rc-missing"><strong>${esc(plural(coverageGaps.length,'requirement gap'))}</strong>
    ${comparisonTable(coverageGaps)}
   </div>`:''}
@@ -974,6 +980,7 @@ function render(){
      ${s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
      ${expired?`<button type="button" id="reapprove" ${busy||!s.canEdit?'disabled':''}>Approve partial coverage</button>`:''}
     </div>
+    ${!s.canEdit?`<p class="muted">Ask the ticket owner to review the gaps, approve updated checks and run them.</p>`:''}
     ${expired&&s.canEdit?`<p class="muted">${moved?'Run settings changed; approval is no longer valid.':`Approval expired (${esc(expLabel)} limit).`} Add missing checks first, or explicitly approve partial coverage to re-run as-is.</p>`:''}
    </section>`;
   }
