@@ -151,6 +151,8 @@ function newEditor(s){
  }
  for(const c of m?.criteria??[])addRow(c,'saved');
  mergeAgent(s);
+ // The initial mapping only includes saved checks. Reconcile the draft after merging suggestions.
+ if(ed.agentShown)refreshDraftCoverage();
  return ed;
 }
 function applySuggestion(d){
@@ -587,6 +589,7 @@ function render(){
  // A verdict applies only to the recorded build and approval. Availability for another
  // run is a separate question, and a passing demo never establishes ticket coverage.
  const stale=s.status==='STALE';
+ const editLabel=stale?'Review the checks':'Edit checks';
  const evidenceRun=stale?ordered[0]:currentRun;
  const resultScope=()=>{
   if(stale)return ['warn',jobs.length?'Previous evidence no longer applies':'The saved checks need a new review',s.canEdit?'Review the changed ticket, approve the revised checks and run them.':'Ask the ticket owner to review the changes and run newly approved checks.'];
@@ -880,7 +883,7 @@ function render(){
    ${checkList(m.criteria)}
    ${m.assumptions.length?`<details class="rc-fold"><summary>Assumptions (${m.assumptions.length})</summary><ul class="rc-plain">${m.assumptions.map(a=>'<li>'+esc(a)+'</li>').join('')}</ul></details>`:''}
   </section>${uncoveredHtml()}`;
- const agentHint=pendingAgent.length?`<p class="rc-hint">${pill(agentTag(agentName(s.agentSuggestion)),'agent')} ${plural(pendingAgent.length,'more check')} suggested. ${s.canEdit?'Choose “Edit checks” to review them.':''}</p>`:staleAgent?'<p class="muted">An agent suggested checks for an older version of this ticket text, so they are not shown.</p>':'';
+ const agentHint=pendingAgent.length?`<p class="rc-hint">${pill(agentTag(agentName(s.agentSuggestion)),'agent')} ${plural(pendingAgent.length,'more check')} suggested. ${s.canEdit?`Choose “${editLabel}” to review ${pendingAgent.length===1?'it':'them'}.`:''}</p>`:staleAgent?'<p class="muted">An agent suggested checks for an older version of this ticket text, so they are not shown.</p>':'';
 
  const approvalBox=(again=false)=>s.canEdit?`
   <section class="rc-box rc-action" id="rc-approval-form" role="region" aria-label="Approval">
@@ -1119,7 +1122,7 @@ function render(){
   </section>`+checksSection(false)+agentHint;
  else if(stale)body=`
   <div class="actions">
-   ${s.canEdit?`<button class="primary" id="edit" ${busy?'disabled':''}>Review the checks</button>`:''}
+   ${s.canEdit?`<button class="primary" id="edit" ${busy?'disabled':''}>${editLabel}</button>`:''}
    ${jobs.length&&!(evidenceRun?.jobKind==='CUSTOMER'&&evidenceRun.result&&Number.isInteger(evidenceRun.slot))?`<button id="see-last">See the last result</button>`:''}
   </div>
   <details class="rc-fold" id="rc-stale-plan"><summary>Compare with previous checks · Version ${esc(V)} (${n})</summary>

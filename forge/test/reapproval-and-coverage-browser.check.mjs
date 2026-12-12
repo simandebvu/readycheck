@@ -543,3 +543,31 @@ test('a changed requirement adds an outcome to the original click and leaves app
   assert.ok(calls.every(n=>n==='review.load'));
  }finally{await browser.close();}
 });
+
+test('pending MCP outcomes update draft coverage immediately without changing the saved review',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(4000);
+  const state=makeKan2State();state.status='STALE';
+  state.issue.description='The page shows “3 products”. Clicking “Available only” shows “2 products”. Clicking “Clear filter” shows “3 products” again. Clearing the filter also restores Camp Mug.';
+  state.current.mission.criteria=[KAN2_CHECKS[0],KAN2_CHECKS[2],'From "2 products", click "Clear filter", then see "3 products".'];
+  state.agentSuggestion={agent:'Verifier',at:'2026-12-12T16:55:12Z',stale:false,checks:[{kind:'CLICK_THEN_SEE',text:'From "2 products", click "Clear filter", then see "Camp Mug".'}]};
+  const calls=[];
+  await page.exposeFunction('testInvoke',async n=>{calls.push(n);return {ok:true,data:state};});
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  const edit=page.locator('#edit');
+  assert.equal(await edit.innerText(),'Review the checks');
+  assert.ok((await page.getByText(/1 more check suggested/).innerText()).includes('“Review the checks”'));
+  await edit.click();
+  assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
+  assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
+  assert.equal(await page.locator('[data-criterion]').count(),0);
+  const keep=page.getByRole('checkbox',{name:'Keep check 4'});
+  await keep.uncheck();
+  assert.equal(await page.locator('#rc-unresolved').innerText(),'1 unresolved');
+  await keep.check();
+  assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
+  assert.ok(calls.every(n=>n==='review.load'));
+ }finally{await browser.close();}
+});
