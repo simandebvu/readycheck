@@ -1,6 +1,6 @@
 # Hosted runner: operator setup and current boundary
 
-Updated 9 December 2026. This is setup documentation for the production app. Hosted runs in ReadyCheck's browser are on. Each new Jira site gets 6 free hosted runs until 5 February 2027.
+Updated 9 December 2026. This is setup documentation for the production app. The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC.
 
 ## Verified architecture
 

@@ -651,3 +651,22 @@ test('unconfirmed service and lost run acknowledgement recover by reading only',
   assert.ok(await start.isEnabled());
  }finally{await browser.close();}
 });
+
+test('manual restrictions remain visible on a historical pass and block the coverage checkbox',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const state=makeKan2State();
+  state.issue.description='Only administrators can see "3 products".';
+  state.current.coverageReviewed=true;
+  await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  assert.match(await page.locator('#rc-attention').innerText(),/allowed and excluded accounts/);
+  assert.equal(await page.locator('[data-fix-gap]').count(),0);
+  await page.locator('#reapprove').click();
+  assert.match(await page.locator('#rc-coverage-blocked-note').innerText(),/1 manual review needed/);
+  assert.equal(await page.locator('#ack-coverage').count(),0);
+ }finally{await browser.close();}
+});

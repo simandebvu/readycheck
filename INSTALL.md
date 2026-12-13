@@ -4,18 +4,20 @@ Updated 13 December 2026.
 
 ReadyCheck connects a Jira ticket's approved acceptance checks to real browser evidence and marks prior clearance **Out of date** whenever the ticket changes.
 
-**Hosted runs are enabled for the Codegeist judging period** (until 5 February 2027 01:00 UTC): every Jira Cloud site that installs ReadyCheck gets **6 free hosted runs** with no terminal, API key, or payment details required. Human approval in Jira remains mandatory before every run.
+The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. Hosted runs require no terminal, API key or payment details. Human approval in Jira remains mandatory before every run.
 
 ## Choose your pilot
 
 | Target | Who sets it up | What Jira receives |
 |---|---|---|
-| Demo shop or compatible public static HTTPS preview | Project administrator connects the hosted browser | Results and replay when captured |
+| Demo shop or compatible public static HTTPS preview | Jira administrator with project administration permission connects the browser | Results and replay when captured |
 | React, Vue, Next.js or private staging | An engineer pairs and maintains a runner with network access | Verdicts or selected observations. Screenshots and sessions stay on the runner |
 
 Open the remaining-run count for quota details. On the judge allowance, hosted runs pause at zero. With two or fewer remaining you can request more by email. Additional runs require manual review.
 
 ## 1. Install on a Jira Cloud site
+
+To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project. To edit or approve checks, you also need permission to edit the issue. If hosted capacity is unavailable, use the recorded replay below.
 
 [Install ReadyCheck in Jira (judge copy)](https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&product=jira)
 
@@ -29,13 +31,13 @@ Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites w
 
 On a new project, **Set up a live Jira test** opens a guide with a sample ticket and three count checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
 
-## 2. Five-minute walkthrough (demo store)
+## 2. Live walkthrough (repaired demo store)
 
-Before starting, confirm which runner fits your app: **ReadyCheck's hosted browser** (zero setup, 6 free runs) is for static public HTTPS previews with `/readycheck-fixture.json` and no external `<script src>` files—plus the 1-click Demo Shop below. **React, Next.js, Vue, SPAs, and private networks** require **Your own runner** (GitHub Actions or Docker, no model key for structured checks).
+Before starting, confirm which runner fits your app: **ReadyCheck's hosted browser** is for static public HTTPS previews with `/readycheck-fixture.json` and no external `<script src>` files—plus the 1-click Demo Shop below. **React, Next.js, Vue, SPAs, and private networks** require **Your own runner** (GitHub Actions or Docker, no model key for structured checks).
 
 1. Open **ReadyCheck Board** in a Jira project.
 2. In the setup card, click **Use the ReadyCheck demo shop** (fills the public Field Supply sample catalogue), then click **Save preview**.
-3. Click **Connect ReadyCheck's browser**. Connecting never starts a run.
+3. Click **Connect ReadyCheck's browser**. Connecting never starts a run. Check the remaining allowance before running both tickets.
 4. Open **Setup → Workflow & More**, pick an existing Jira status for QA (for example `Ready for QA` or `In Progress`), and click **Save status**. ReadyCheck never changes a ticket's Jira status.
 5. Create Ticket A using the [judge checklist](JUDGE-CHECKLIST.md). Open ReadyCheck, choose **Review three sample checks**, confirm the counts are 3, 2 and 3, then save.
 6. Read the saved checks, tick the explicit approval confirmation (and optionally confirm full requirement coverage), and click **Approve**. Approval is separate from saving and never starts a run.

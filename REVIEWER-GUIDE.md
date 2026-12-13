@@ -1,6 +1,6 @@
 # ReadyCheck reviewer guide
 
-13 December 2026 · UI 9.60.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
+13 December 2026 · UI 9.62.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
 
 **Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. Read the missing requirement beside the previous build and select **View previous evidence** to inspect the historical run. For a current pass, compare the build with your release candidate before making a decision.
 
@@ -43,4 +43,4 @@ The unit of review is a Jira requirement tied to a specific set of checks and ev
 | [GitHub Actions](runner/own/github-action.yml) | Pair once, configure repository secrets and use a runner that can reach staging | Verdict or evidence lines under your selected policy |
 | [Docker](runner/own/README.md) | Machine with network access to the app and outbound HTTPS | Same evidence choices, with screenshots kept off Jira |
 
-Use synthetic data. Hosted browser availability is limited by the site allowance and shared capacity. Read [Privacy](PRIVACY.md) for optional AI drafting, sign-in, data handling and retention. Support is available at info@simakk.co.za.
+Use synthetic data. To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project. The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. Read [Privacy](PRIVACY.md) for optional AI drafting, sign-in, data handling and retention. Support is available at info@simakk.co.za.

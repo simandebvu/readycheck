@@ -15,7 +15,7 @@ Status: first cut (v0.1.0). One runner per Jira project.
 
 ## Before setup
 
-An engineer needs Docker, the site’s allowed origins, and (if required) a saved test-account session. Use `READYCHECK_MODEL_KIND=deterministic` for structured browser checks: no model API key or model calls are needed. Model-assisted execution is optional and requires a model API key. Build the image **before** generating the 10-minute pairing code. Infrastructure costs, and model costs only when model-assisted execution is configured, are yours; The runner does not use the hosted allowance; a 200-run/project/UTC-day abuse limit applies. Jira receives text or verdicts, not screenshots/replay.
+To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project. An engineer needs Docker, the site’s allowed origins, and (if required) a saved test-account session. Use `READYCHECK_MODEL_KIND=deterministic` for structured browser checks: no model API key or model calls are needed. Model-assisted execution is optional and requires a model API key. Build the image **before** generating the 10-minute pairing code. Infrastructure costs, and model costs only when model-assisted execution is configured, are yours; The runner does not use the hosted allowance; a 200-run/project/UTC-day abuse limit applies. Jira receives text or verdicts, not screenshots/replay.
 
 ```sh
 git clone https://github.com/simandebvu/readycheck.git
@@ -49,20 +49,20 @@ For React/Next.js/Vue, allow API and asset origins with `READYCHECK_EXTRA_ORIGIN
 
    *(Optional hybrid mode: replace `READYCHECK_MODEL_KIND=deterministic` with `READYCHECK_MODEL_KIND=anthropic` or `openai-compatible` plus `READYCHECK_MODEL_NAME` and `READYCHECK_MODEL_KEY`.)*
 
-4. Start it:
+4. For a signed-in test, replace `/absolute/private/signin` with the private directory containing `state.json` outside the checkout. For an unsigned test, omit both `READYCHECK_STORAGE_STATE` and the sign-in mount. Start the runner.
 
    ```sh
    docker run --rm --read-only --tmpfs /tmp \
      --env-file runner.env \
      -v readycheck-state:/state \
-     -v "$PWD/signin:/signin:ro" \
+     --mount type=bind,src=/absolute/private/signin,dst=/signin,readonly \
      readycheck-runner
    ```
 
    The first start pairs the runner and saves its secret in `/state/runner.json` (readable only by the runner's user). Later starts do not need the pairing code; remove it from the file.
 5. In Jira Setup, select **Test connection** and confirm the runner is online. Then approve the checks on a ticket and choose **Run**. The runner picks the run up within about 20 seconds.
 
-Without Docker: Node 20 or later, `npm ci`, `npx playwright install chromium`, then `node runner/own/start.mjs` with the same settings in the environment (or `node --env-file=runner.env runner/own/start.mjs`).
+Without Docker: Node 22 or later, `npm ci`, `npx playwright install chromium`, then `node runner/own/start.mjs` with the same settings in the environment (or `node --env-file=runner.env runner/own/start.mjs`).
 
 ## Settings
 

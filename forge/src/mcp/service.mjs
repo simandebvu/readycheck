@@ -121,7 +121,7 @@ export function createMcpService({review,instantChecks,executionStatus,dashboard
    shipConfidence:board.shipConfidence,
    counts:board.counts,
    blockers:board.blockers,
-   tickets:board.rows.slice(0,15).map(r=>({key:r.key,title:r.title,jiraStatus:r.jiraStatus,readyCheckStatus:r.bucket,coverage:r.coverage,notCoveredCount:r.notCoveredCount,detectedGapCount:r.detectedGapCount,awaitingNewBuild:r.awaitingNewBuild,latestVerdict:r.latestVerdict,latestSummary:r.latestSummary}))
+   tickets:board.rows.slice(0,15).map(r=>({key:r.key,title:r.title,jiraStatus:r.jiraStatus,readyCheckStatus:r.bucket,coverage:r.coverage,manualCount:r.manualCount??0,notCoveredCount:r.notCoveredCount,detectedGapCount:r.detectedGapCount,awaitingNewBuild:r.awaitingNewBuild,latestVerdict:r.latestVerdict,latestSummary:r.latestSummary}))
   };
  }
  // Write-like, but only into the suggestion slot. There is deliberately no path

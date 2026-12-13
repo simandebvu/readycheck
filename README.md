@@ -27,12 +27,12 @@ It does one job cleanly:
 3. **Score deterministically in Playwright (0 AI calls per run):** ReadyCheck opens the preview in a real Chromium browser and executes every approved check directly against privileged browser state—visible text, clicks, typed inputs, anchored hide/keep assertions, URL navigation (`URL contains`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`)—with continuous milestone progress (`e.g. 8/8 · 100%`) and automatic failure diagnostics.
 4. **Review evidence and export checks.** Hosted runs without sign-in can include Replay screenshots. Signed-in and own-runner runs keep screenshots out of Jira. Refresh an open panel after editing the ticket to see **Out of date** while keeping earlier evidence. Select **Export Playwright test** to copy or download the saved checks as a Playwright spec, even before the first run.
 
-Facts on this page are as of 12 December 2026.
+Updated 13 December 2026.
 
 ## What a judge gets
 
-- Install on any Jira Cloud site where you are an administrator.
-- Every Jira site that installs gets 6 free runs in ReadyCheck's hosted browser. This lasts for the Codegeist judging period, until 5 February 2027 01:00 UTC.
+- Choose a Jira Cloud site where you can install apps. To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project.
+- The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. If capacity is exhausted, use the recorded replay or local experiment above.
 - The count is shown on the ticket panel and in the board's Setup: "Runs left on this Jira site: N of 6".
 - No terminal, no API key and no payment details are needed for this path.
 
@@ -59,7 +59,6 @@ For a deliberate failure on a second ticket and a requirement edit that invalida
 - Each run uses one of the 6, even if it is interrupted. A refusal that says "Nothing was started" uses no run.
 - A hosted run in progress blocks duplicates. Confirm a same-build rerun explicitly after a completed result. A retry after an unconfirmed run or a stop before checks can also be offered. Each accepted run uses one credit.
 - A run stops if the browser cannot start in 30 seconds or the run takes more than 10 minutes. The ticket then says the run stopped.
-- Hosted runs are for up to 10 new Jira sites in total, within a shared budget. If it is used up, the app says so and nothing is started.
 - When 2 or fewer runs are left, a "Need more runs? Ask for more" line appears. It shows a ready-made request with your site's installation id. Send it to info@simakk.co.za. The team answers by email.
 
 ## What a run sends where
@@ -93,7 +92,7 @@ To run your own copy:
 1. Register your own Forge app with `forge register` and give it your own name.
 2. Run checks with your own runner (`runner/own`, see [INSTALL.md](INSTALL.md)).
 
-ReadyCheck's hosted browser service, which gives each site its free runs, is run by Simakk and is not in this repository. The name "ReadyCheck" is a trademark; see [TRADEMARKS.md](TRADEMARKS.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+ReadyCheck's hosted browser service, which provides the limited judging allowance, is run by Simakk and is not in this repository. The name "ReadyCheck" is a trademark; see [TRADEMARKS.md](TRADEMARKS.md). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Links
 

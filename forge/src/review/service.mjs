@@ -1,3 +1,4 @@
+import {mapRequirementsToChecks} from './requirement-coverage.mjs';
 import {assertPrivacyActive} from '../privacy/fence.mjs';
 import {issueFingerprint,makeMission} from '../../../runner/integration/core.mjs';
 import {parseSuggestedChecks,cleanAgentName,onlyExampleChecks} from './check-shapes.mjs';
@@ -135,7 +136,8 @@ export function createReviewService({store,readIssue,canEdit,executionMode=()=> 
   const notCovered=type==='APPROVED'?cleanNotCovered(state.current.notCovered):cleanNotCovered(input.notCovered);
   // Explicit human confirmation that the checks cover all ticket requirements (never allowed when omissions or demo-only checks exist).
   // Older records and approvals made without confirming coverage omit this flag and read as coverage unknown.
-  const coverageReviewed=!fromExamples&&!notCovered.length&&(type==='APPROVED'?(input.coverageReviewed===true||(input.coverageReviewed===undefined&&state.current.coverageReviewed===true)):input.coverageReviewed===true);
+  const coverageReviewed=!fromExamples&&!notCovered.length&&(type==='APPROVED'?(input.coverageReviewed===true||(input.coverageReviewed===undefined&&state.current.coverageReviewed===true)):input.coverageReviewed===true)
+   &&mapRequirementsToChecks(state.issue.description,mission.criteria).items.every(item=>item.status==='matched');
   // Checks the panel accepted from an AI draft are recorded as such ("AI draft · reviewed by you"). Same rules as the examples mark.
   const fromAi=!fromExamples&&(type==='APPROVED'?state.current.checksFrom==='AI_DRAFT':input.checksFrom==='AI_DRAFT'&&await fromAiDraft(state,mission.criteria));
   const latest=await readIssue(state.issue.id);

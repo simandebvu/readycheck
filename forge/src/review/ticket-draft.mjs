@@ -4,6 +4,7 @@
 // run can confirm (review/check-shapes.mjs). When a line cannot be read with confidence
 // it is kept exactly as written, so the panel can label it as the person's own words.
 import {cleanText,normaliseCheck,parseCheck,MAX_CHECKS} from './check-shapes.mjs';
+import {needsPerson} from '../execution/presentation.mjs';
 import {hasBehavior} from './behavior-intent.mjs';
 import {previewCriterionKind} from './preview-plan.mjs';
 const MAX_QUOTED=200,MAX_RAW=2000;
@@ -86,7 +87,7 @@ function readLine(raw,seen){
  // Whatever an action line names may have been changed by its click, so later lines
  // cannot take it as text on the initial page.
  const prose=()=>{if(verbs.length)for(const q of quotes)move(seen,q.text);return keep();};
- if(AVOID.test(masked)||quotes.some((_,i)=>negated(masked,quotes,i)))return prose();
+ if(needsPerson(text)||AVOID.test(masked)||quotes.some((_,i)=>negated(masked,quotes,i)))return prose();
  try{
   if(!verbs.length&&hasBehavior(text))return prose();
   if(!verbs.length)return quotes.map(q=>{const c=normaliseCheck({kind:'SEE',text:q.text}).text;note(seen,q.text);return exact(c);});

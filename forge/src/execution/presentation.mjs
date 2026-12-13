@@ -1,3 +1,4 @@
+import {manualReason} from '../review/manual-review.mjs';
 import {impliedControl} from '../review/behavior-intent.mjs';
 import {isFixtureNote} from '../review/requirement-notes.mjs';
 import {normaliseCheck,parseCheck,classifyCheck} from '../review/check-shapes.mjs';
@@ -599,7 +600,7 @@ export function criterionPrefill(text,kind){
 export const CRITERION_EXACT_HINT='Type the words exactly as they appear on one line of the page. Open the preview to copy them.';
 // Criteria a browser run cannot confirm: they ask a person to test something (keyboard, screen reader, a device, timing, an email).
 const NEEDS_PERSON=/\b(?:keyboard|screen ?reader|accessib\w*|a11y|manual(?:ly)?|by hand|on (?:a |an )?(?:phone|mobile device|tablet|iphone|android)|load(?:s|ing)? (?:in|within|under)|performance|email (?:is |gets |will be )?sent|receives? an email|log (?:anything|a bug|bugs)|exploratory)\b/i;
-export const needsPerson=text=>NEEDS_PERSON.test(String(text??''));
+export const needsPerson=text=>Boolean(manualReason(text))||NEEDS_PERSON.test(String(text??'').replace(/[“”„‟«»]/g,'"').replace(/"[^"]*"/g,''));
 export const NEEDS_PERSON_TAG='Needs a person';
 export const NEEDS_PERSON_NOTE='A browser check cannot confirm this. It stays listed as not covered, so nobody reads a pass as covering it.';
 

@@ -1,12 +1,12 @@
 # First result on your own runner
 
-An engineer needs Docker, access to your test application and permission to configure the Jira project. Structured checks need no model key. Use synthetic data and a test account. This workflow does not promise a setup time; record actual effort with [the pilot worksheet](PILOT.md).
+An engineer needs Docker and access to your test application. To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project. Structured checks need no model key. Use synthetic data and a test account. This workflow does not promise a setup time; record actual effort with [the pilot worksheet](PILOT.md).
 
 1. Build the image using [README.md](README.md), then save your target in Jira → ReadyCheck Board → Setup → Site & Runner. Building before pairing avoids expiring the ten-minute code.
-2. If the app requires sign-in, use your normal Playwright sign-in script to save `storageState` locally. Keep that file private and out of source control. Mount its directory read-only in Docker, for example `--mount type=bind,src=/absolute/private/session,dst=/session,readonly`. Set these in your private `runner.env`:
+2. If the app requires sign-in, use your normal Playwright sign-in script to save `storageState` locally. Keep that file private and out of source control. Mount its directory read-only in Docker, for example `--mount type=bind,src=/absolute/private/signin,dst=/signin,readonly`. Set these in your private `runner.env`:
 
    ```dotenv
-   READYCHECK_STORAGE_STATE=/session/state.json
+   READYCHECK_STORAGE_STATE=/signin/state.json
    READYCHECK_SIGNED_IN_TEXT=Signed in as test reviewer
    READYCHECK_SIGNED_OUT_PATH=/login
    ```
@@ -16,7 +16,7 @@ An engineer needs Docker, access to your test application and permission to conf
 
    ```sh
    docker run --rm --env-file runner.env \
-     --mount type=bind,src=/absolute/private/session,dst=/session,readonly \
+     --mount type=bind,src=/absolute/private/signin,dst=/signin,readonly \
      --entrypoint node readycheck-runner \
      runner/own/preflight.mjs --target https://staging.example.com/
    ```

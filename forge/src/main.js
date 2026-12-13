@@ -515,7 +515,7 @@ function render(){
  const replayLabel=failureFrame?(failureFrame.after===null?'Before action':'Show failed step'):'View replay';
  const notCovered=notCoveredOf(s.current);
  const reqCoverage=!editor&&m&&!checksFromExamples(s.current)?mapRequirementsToChecks(String(s.issue?.description??''),m.criteria,notCovered):null;
- const coverageGaps=reqCoverage?reqCoverage.items.filter(it=>it.status==='unchecked'||it.status==='partial'):[];
+ const coverageGaps=reqCoverage?reqCoverage.items.filter(it=>it.status!=='matched'):[];
  const detectedGapCount=coverageGaps.length;
  const gapTotal=Math.max(detectedGapCount,notCovered.length);
 
@@ -670,7 +670,7 @@ function render(){
    gapCount:detectedGapCount,
    notCoveredCount:notCovered.length,
    examplesOnly:checksFromExamples(s.current),
-   coverageReviewed:s.current?.coverageReviewed===true,
+   coverageReviewed:!gapTotal&&s.current?.coverageReviewed===true,
    expired:lapse.expired===true,
    moved,
    expiryHours,
@@ -922,7 +922,7 @@ function render(){
    ${!notCovered.length&&!detectedGapCount&&!checksFromExamples(s.current)?`<label class="rc-ack rc-ack-sub" for="ack-coverage">
     <input id="ack-coverage" type="checkbox" ${coverageConfirmed?'checked':''} ${busy?'disabled':''}>
     <span>I compared these checks against the ticket requirements and confirmed nothing is left uncovered. <span class="muted">(Optional — leave unticked if coverage is partial or unreviewed.)</span></span>
-   </label>`:notCovered.length?`<p class="muted" id="rc-coverage-blocked-note">${notCovered.length} requirement ${notCovered.length===1?'is':'are'} uncovered — approving here records partial coverage (“Partly checked”).</p>`:detectedGapCount?`<p class="muted" id="rc-coverage-blocked-note">${detectedGapCount===1?'1 requirement gap is':`${detectedGapCount} requirement gaps are`} open — approving here records partial coverage (edit checks to cover them first, or proceed deliberately).</p>`:''}
+   </label>`:reqCoverage?.needsPersonCount?`<p class="muted" id="rc-coverage-blocked-note">${plural(reqCoverage.needsPersonCount,'manual review')} needed. Record separate evidence in Jira. Approving browser checks leaves coverage partial.</p>`:notCovered.length?`<p class="muted" id="rc-coverage-blocked-note">${notCovered.length} requirement ${notCovered.length===1?'is':'are'} uncovered — approving here records partial coverage (“Partly checked”).</p>`:detectedGapCount?`<p class="muted" id="rc-coverage-blocked-note">${detectedGapCount===1?'1 requirement gap is':`${detectedGapCount} requirement gaps are`} open — approving here records partial coverage (edit checks to cover them first, or proceed deliberately).</p>`:''}
    <div class="actions">
     <button type="button" class="primary" id="confirm-approval" aria-describedby="ack-hint" ${busy||!acknowledged?'disabled':''}>${gapTotal?'Approve partial coverage':again?`Approve v${esc(V)} again`:`Approve ${n===1?'this 1 check':`these ${n} checks`}`}</button>${again?`<button type="button" id="cancel-reapprove" ${busy?'disabled':''}>Cancel</button>`:''}
     <span class="muted" id="ack-hint">${acknowledged?'Recorded under your Jira name.':'Tick the box to approve'}</span>
@@ -1018,7 +1018,7 @@ function render(){
   const hasCoverageGap=gapTotal>0;
   const needsCoverageReview=verdict==='PASSED'&&!checksFromExamples(s.current)&&s.current?.coverageReviewed!==true;
   if(!expired&&verdict==='PASSED'&&!hasCoverageGap&&!needsCoverageReview)return '';
-  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(g.reviewMatches?.length?'Previously marked uncovered · '+g.text:gapLine(g.text,g.missingObligations))}</span>${s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>${g.reviewMatches?.length?'Review match':'Add check'}</button>`:''}</li>`).join('');
+  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(g.reviewMatches?.length?'Previously marked uncovered · '+g.text:gapLine(g.text,g.missingObligations))}</span>${g.status==='needs_person'?' '+esc(g.reason||NEEDS_PERSON_NOTE):s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>${g.reviewMatches?.length?'Review match':'Add check'}</button>`:''}</li>`).join('');
   if(verdict!=='PASSED'){
    const failure=perCheck?.find(r=>r.status==='FAILED');
    const shape=failure&&parseCheck(failure.criterion);
@@ -1039,6 +1039,7 @@ function render(){
   if(hasCoverageGap){
    return `<section class="rc-attention" id="rc-attention" aria-labelledby="rc-att-h">
     <h2 id="rc-att-h">Resolve ${gapTotal===1?'1 coverage gap':`${gapTotal} coverage gaps`}</h2>
+    ${reqCoverage?.needsPersonCount?`<p>${plural(reqCoverage.needsPersonCount,'manual review')} needed. Record the evidence separately in Jira. These requirements stay outside browser coverage.</p>`:''}
     ${gapItems?`<ul class="rc-gap-list">${gapItems}</ul>`:`<p>${esc(notCheckedLine(notCovered.length))}</p>`}
     <div class="actions">
      ${s.canEdit?`<button type="button" class="primary" id="edit-coverage-top" ${busy?'disabled':''}>Review ${gapTotal} coverage ${gapTotal===1?'gap':'gaps'}</button>`:''}
@@ -1069,8 +1070,8 @@ function render(){
 
  const coverageMapHtml=()=>{
   if(!reqCoverage||!reqCoverage.total)return '';
-  const openGapCount=reqCoverage.uncheckedCount+reqCoverage.partialCount;
   const parts=[
+   reqCoverage.needsPersonCount?plural(reqCoverage.needsPersonCount,'manual review')+' needed':'',
    reqCoverage.matchedCount?`${reqCoverage.matchedCount} matched`:'',
    reqCoverage.partialCount?`${reqCoverage.partialCount} partly matched`:'',
    reqCoverage.uncheckedCount?`${reqCoverage.uncheckedCount} ${reqCoverage.items.some(i=>i.reviewMatches.length)?'to review':'not checked'}`:''
@@ -1082,7 +1083,7 @@ function render(){
     ${it.reviewMatches.length?`<span class="pill pill-warn">Review needed</span>`:it.status==='matched'?`<span class="pill pill-pass">Matched</span>`:it.status==='partial'?`<span class="pill pill-warn">Partly matched</span>`:it.status==='needs_person'?`<span class="pill pill-neutral">${esc(NEEDS_PERSON_TAG)}</span>`:`<span class="pill pill-warn">Not checked</span>`}
     <span class="rc-grow">
      <span>${esc(it.status==='unchecked'&&!it.reviewMatches.length?gapLine(it.text):it.text)}</span>
-     <span class="rc-obs muted">${it.reviewMatches.length?`Previously marked uncovered. Review saved ${it.reviewMatches.map(mc=>'check #'+mc.num).join(', ')} before saving a new version.`:it.status==='matched'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')}`:it.status==='partial'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')} · Missing: ${it.missingObligations.join(', ')}`:it.status==='needs_person'?NEEDS_PERSON_NOTE:'No saved check matches this yet.'}</span>
+     <span class="rc-obs muted">${it.reviewMatches.length?`Previously marked uncovered. Review saved ${it.reviewMatches.map(mc=>'check #'+mc.num).join(', ')} before saving a new version.`:it.status==='matched'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')}`:it.status==='partial'?`Related ${it.matchedChecks.length===1?'check':'checks'}: ${it.matchedChecks.map(mc=>`#${mc.num}`).join(', ')} · Missing: ${it.missingObligations.join(', ')}`:it.status==='needs_person'?esc(it.reason||NEEDS_PERSON_NOTE):'No saved check matches this yet.'}</span>
     </span>
     ${(it.status==='unchecked'||it.status==='partial')&&s.canEdit?`<button type="button" class="link" data-fix-gap="${esc(it.text)}" ${it.missingObligations?.length?`data-fix-missing="${esc(it.missingObligations[0])}"`:''} ${busy?'disabled':''}>${it.reviewMatches?.length?'Review match':'Add check'}</button>`:''}
    </li>`).join('')}</ol>

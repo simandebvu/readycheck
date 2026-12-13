@@ -397,27 +397,42 @@ var init_billing_policy = __esm({
   }
 });
 
-// runner/workflow.mjs
-var import_node_crypto, fingerprint;
-var init_workflow = __esm({
-  "runner/workflow.mjs"() {
-    import_node_crypto = require("node:crypto");
-    fingerprint = (value) => (0, import_node_crypto.createHash)("sha256").update(JSON.stringify(value)).digest("hex");
+// forge/src/review/behavior-intent.mjs
+function impliedControl(text) {
+  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:hides?|narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
+}
+function hasBehavior(text) {
+  const t = norm(text);
+  return EXPLICIT.test(t.replace(/"[^"\n]*"/g, '""').replace(/\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi, "")) || Boolean(impliedControl(t));
+}
+function relatedClick(text, actions) {
+  const sentence = norm(text).trim();
+  const outcome = /\b(?:also\s+)?(?:restores?|shows?|reveals?|displays?|brings? back)\s+"?([^".!?;]+?)"?[.!?]?$/i.exec(sentence);
+  if (!outcome || /\b(?:again|twice|second time|then click|do not|never)\b/i.test(sentence)) return null;
+  const lead = sentence.slice(0, outcome.index).trim().replace(/^after\s+/i, "").replace(/^(?:click(?:ing)?|press(?:ing)?|select(?:ing)?)\s+(?:on )?/i, "").replace(/^(clear|open|send|apply)ing\s+/i, "$1 ").replace(/^resetting\s+/i, "reset ").replace(/^submitting\s+/i, "submit ").replace(/^saving\s+/i, "save ").replace(/^closing\s+/i, "close ").replace(/\bthe\s+/gi, "").replace(/"/g, "").trim().toLowerCase();
+  const matches = actions.flatMap((p, i) => p.click && p.click.toLowerCase() === lead ? [i] : []);
+  if (!matches.length || matches.at(-1) - matches[0] + 1 !== matches.length) return null;
+  const last = actions[matches.at(-1)];
+  if (matches.some((i) => actions[i].from !== last.from || actions[i].click !== last.click)) return null;
+  const after = outcome[1].trim();
+  if (!after || after.length > 200 || /\b(?:and|or|then)\b/i.test(after)) return null;
+  return { number: matches[0] + 1, before: last.from, control: last.click, after };
+}
+var norm, EXPLICIT;
+var init_behavior_intent = __esm({
+  "forge/src/review/behavior-intent.mjs"() {
+    norm = (t) => String(t ?? "").replace(/[“”]/g, '"');
+    EXPLICIT = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|submit(?:s|ted|ting)?|narrow(?:s|ed|ing)?|clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|filter(?:s|ed|ing)?)\b/i;
   }
 });
 
-// runner/integration/core.mjs
-function makeMission(issue, draft) {
-  if (!Array.isArray(draft.criteria) || !draft.criteria.length || draft.criteria.length > 12 || draft.criteria.some((c) => typeof c !== "string" || !c.trim() || c.length > 2e3)) throw Error("Provide 1\u201312 concrete criteria");
-  for (const key of ["assumptions", "questions"]) if (draft[key] !== void 0 && (!Array.isArray(draft[key]) || draft[key].length > 12 || draft[key].some((c) => typeof c !== "string" || c.length > 2e3))) throw Error("Invalid " + key);
-  const mission = { protocolVersion: "approval-separated-v2", issueKey: issue.key, sourceHash: issueFingerprint(issue), title: issue.title, criteria: draft.criteria.map((c) => c.trim()), assumptions: draft.assumptions ?? [], questions: draft.questions ?? [] };
-  return { ...mission, version: fingerprint(mission) };
+// forge/src/review/requirement-notes.mjs
+function isFixtureNote(text) {
+  const value = String(text ?? "").trim().replace(/[.!]+$/, "").toLowerCase();
+  return value === "synthetic test only" || value === "no real customers, payments or emails";
 }
-var issueFingerprint;
-var init_core = __esm({
-  "runner/integration/core.mjs"() {
-    init_workflow();
-    issueFingerprint = (i) => fingerprint({ key: i.key, title: i.title, description: i.description });
+var init_requirement_notes = __esm({
+  "forge/src/review/requirement-notes.mjs"() {
   }
 });
 
@@ -595,19 +610,482 @@ var init_check_shapes = __esm({
   }
 });
 
-// forge/src/review/behavior-intent.mjs
-function impliedControl(text) {
-  return /"([^"\n]+)"\s+(?:(?:then|now)\s+)?(?:hides?|narrows?|filters?|restores?|clears?|resets?|shows?|displays?|reveals?|brings?\s+back)\b/i.exec(norm(text))?.[1] ?? "";
+// forge/src/review/manual-review.mjs
+function manualReason(text) {
+  const prose = String(text ?? "").replace(/[“”„‟«»]/g, '"').replace(/"[^"]*"/g, '""').replace(/\s+/g, " ");
+  return conditions.find(([pattern]) => pattern.test(prose))?.[1] ?? "";
 }
-function hasBehavior(text) {
-  const t = norm(text);
-  return EXPLICIT.test(t.replace(/"[^"\n]*"/g, '""').replace(/\b(?:is|are|was|be|been|stays?|remains?|already)\s+(?:selected|pressed|chosen|clicked|tapped)\b/gi, "")) || Boolean(impliedControl(t));
+var conditions;
+var init_manual_review = __esm({
+  "forge/src/review/manual-review.mjs"() {
+    conditions = [
+      [/\b(?:admins?|administrators?|managers?|guests?|anonymous users?|unauthenticated|non[- ]?members?|roles?|permissions?|restricted to|only for|only (?:the )?\w+ (?:can|may|should|must)|visible (?:only )?to)\b/i, "Verify access with both allowed and excluded accounts."],
+      [/\b(?:above|below|underneath|to the (?:left|right) of|sorted|in (?:this|that|the following) order|precedes?|follows?)\b|""\s+(?:comes? |appears? )?(?:before|after)\s+""/i, "Verify the relative position or order of the items."],
+      [/\b(?:within|under|less than|at most|no more than|in|for|after)\s+(?:\d+(?:\.\d+)?|one|two|three|four|five|ten|a)\s*(?:ms|s|secs?|seconds?|milliseconds?|minutes?)\b/i, "Measure elapsed time against the stated limit."],
+      [/\b(?:duplicates?|twice|exactly once|only once|double[- ]?(?:click|submit)|idempoten\w*)\b/i, "Repeat the action and verify the number of effects."],
+      [/\b(?:deliver(?:s|ed|y|ing)?|(?:send\w*|sent|receiv\w*)\b[^.]{0,60}\b(?:e-?mails?|sms|notifications?)|(?:e-?mails?|sms|notifications?)\b[^.]{0,60}\b(?:sent|received|delivered))\b/i, "Verify delivery and the number received at the destination."],
+      [/\b(?:reload\w*|refresh\w*|reopen\w*|persist\w*|new session)\b/i, "Repeat the stated session or page change and verify the result again."]
+    ];
+  }
+});
+
+// forge/src/review/version.mjs
+function checksVersionOf(history = [], revision) {
+  const list = Array.isArray(history) ? history : [];
+  const upTo = Number.isInteger(revision) ? Math.max(0, Math.min(revision, list.length)) : list.length;
+  let n = 0;
+  for (let i = 0; i < upTo; i++) if (list[i]?.type === "DRAFT_SAVED") n++;
+  return n;
 }
-var norm, EXPLICIT;
-var init_behavior_intent = __esm({
-  "forge/src/review/behavior-intent.mjs"() {
-    norm = (t) => String(t ?? "").replace(/[“”]/g, '"');
-    EXPLICIT = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|submit(?:s|ted|ting)?|narrow(?:s|ed|ing)?|clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|filter(?:s|ed|ing)?)\b/i;
+function checksVersions(history = []) {
+  let n = 0;
+  return (Array.isArray(history) ? history : []).map((e) => e?.type === "DRAFT_SAVED" ? ++n : n);
+}
+var init_version = __esm({
+  "forge/src/review/version.mjs"() {
+  }
+});
+
+// forge/src/execution/presentation.mjs
+function suggestionSentence(check) {
+  const text = typeof check?.text === "string" ? check.text.trim() : "";
+  return text && text.length <= 2e3 ? text : "";
+}
+function approvalExpiryHoursOf(raw) {
+  if (raw === 0 || raw === "0") return 0;
+  const n = Number(raw);
+  return Number.isInteger(n) && [24, 72, 168].includes(n) ? n : APPROVAL_HOURS;
+}
+function approvalExpiryLabel(hours = APPROVAL_HOURS) {
+  const h = approvalExpiryHoursOf(hours);
+  if (h === 0) return "no time expiry";
+  if (h === 24) return "24 hours";
+  if (h === 72) return "3 days";
+  if (h === 168) return "7 days";
+  return `${h} hours`;
+}
+function approvalTooOld(at, now = Date.now(), expiryHours = APPROVAL_HOURS) {
+  const age = now - Date.parse(at);
+  if (!Number.isFinite(age) || age < 0) return true;
+  const h = approvalExpiryHoursOf(expiryHours);
+  if (h === 0) return false;
+  return age > h * 36e5;
+}
+var APPROVAL_HOURS, targetChangedSince, approvalLapse, approvalLapsed, NEEDS_PERSON, needsPerson;
+var init_presentation = __esm({
+  "forge/src/execution/presentation.mjs"() {
+    init_manual_review();
+    init_behavior_intent();
+    init_requirement_notes();
+    init_check_shapes();
+    init_version();
+    APPROVAL_HOURS = 24;
+    targetChangedSince = (target, at) => Boolean(target?.changedAt) && Date.parse(target.changedAt) > Date.parse(at);
+    approvalLapse = ({ at, target = null, now = Date.now(), expiryHours = APPROVAL_HOURS } = {}) => {
+      const expired = approvalTooOld(at, now, expiryHours);
+      return { expired, moved: !expired && targetChangedSince(target, at) };
+    };
+    approvalLapsed = (input = {}) => {
+      const l = approvalLapse(input);
+      return l.expired || l.moved;
+    };
+    NEEDS_PERSON = /\b(?:keyboard|screen ?reader|accessib\w*|a11y|manual(?:ly)?|by hand|on (?:a |an )?(?:phone|mobile device|tablet|iphone|android)|load(?:s|ing)? (?:in|within|under)|performance|email (?:is |gets |will be )?sent|receives? an email|log (?:anything|a bug|bugs)|exploratory)\b/i;
+    needsPerson = (text) => Boolean(manualReason(text)) || NEEDS_PERSON.test(String(text ?? "").replace(/[“”„‟«»]/g, '"').replace(/"[^"]*"/g, ""));
+  }
+});
+
+// forge/src/review/requirement-coverage.mjs
+function headingOf(line) {
+  const t = titleOf(line), bare = t.replace(/\s*:\s*$/, "");
+  if (AC_TITLE.test(bare)) return "AC";
+  if (HEADING_MARK.test(line) || OTHER_TITLE.test(bare) || /:$/.test(t) && wordCount(bare) <= 5) return "OTHER";
+  return "";
+}
+function splitParagraphIntoBehaviors(paragraph) {
+  const text = normQuotes(paragraph);
+  if (!text) return [];
+  const parts = [];
+  let start = 0, inQuote = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      inQuote = !inQuote;
+      continue;
+    }
+    if (inQuote) continue;
+    if ((ch === "." || ch === "!") && i + 2 < text.length && /\s/.test(text[i + 1])) {
+      const before = text.slice(start, i);
+      const rest = text.slice(i + 1).replace(/^\s+/, "");
+      if (!rest || !/^[A-Z0-9"'(]/.test(rest)) continue;
+      if (ch === "." && (ABBREV.test(before) || URL_TAIL.test(before) || /\d$/.test(before) && /^\d/.test(rest))) continue;
+      const seg = text.slice(start, i + 1).trim();
+      if (seg) {
+        parts.push(seg);
+        start = i + 1;
+        while (start < text.length && /\s/.test(text[start])) start++;
+        i = start - 1;
+      }
+      continue;
+    }
+    if (ch === ";" && i + 2 < text.length && /\s/.test(text[i + 1])) {
+      const left = text.slice(start, i).trim(), right = text.slice(i + 1).trim();
+      if (wordCount(left) >= 3 && wordCount(right) >= 3) {
+        parts.push(left);
+        start = i + 1;
+        while (start < text.length && /\s/.test(text[start])) start++;
+        i = start - 1;
+      }
+    }
+  }
+  const tail = text.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts.length ? parts : [text];
+}
+function splitTicketRequirements(description) {
+  const rawLines = String(description ?? "").split(/\r?\n+|\u2028|\u2029/).map(stripBullet).filter(Boolean);
+  const items = rawLines.map((line, i) => ({ line, i, heading: headingOf(line), inline: INLINE_AC.exec(titleOf(line))?.[1] ?? "" }));
+  const under = [];
+  let inAc = false, hasAc = false;
+  for (const it of items) {
+    if (it.inline) {
+      inAc = hasAc = true;
+      under.push({ ...it, line: it.inline });
+      continue;
+    }
+    if (it.heading) {
+      inAc = it.heading === "AC";
+      hasAc ||= inAc;
+      continue;
+    }
+    if (inAc) under.push(it);
+  }
+  const pool = hasAc ? under : items.filter((it) => !it.heading);
+  const minWords = hasAc ? 2 : 3;
+  const out = [], seen = /* @__PURE__ */ new Set();
+  let truncated = false;
+  for (const it of pool) {
+    for (const seg of splitParagraphIntoBehaviors(it.line)) {
+      if (seg.length > MAX_RAW) truncated = true;
+      const clean = seg.slice(0, MAX_RAW).trim();
+      const k = normKey(clean);
+      if (!clean || isFixtureNote(clean) || wordCount(clean) < minWords && !needsPerson(clean) || NOT_CRITERION.test(clean) || headingOf(clean) || seen.has(k)) continue;
+      seen.add(k);
+      out.push(clean);
+    }
+  }
+  return { requirements: out.slice(0, MAX_CHECKS), cut: truncated || out.length > MAX_CHECKS };
+}
+function unsupportedProhibition(text) {
+  const prose = normQuotes(text).replace(/"[^"]*"/g, '""');
+  const remainder = prose.replace(/\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s+""/gi, " ").replace(/""\s+(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|shown|visible|revealed)\b/gi, " ");
+  return /\b(?:never|not|cannot|\w+n't|leaves? out|keeps? hidden)\b/i.test(remainder);
+}
+function unquotedNorm(text) {
+  return normQuotes(text).replace(/"/g, "").toLowerCase();
+}
+function mentions(reqPlain, phrase) {
+  const p = unquotedNorm(phrase);
+  if (!p || p.length < 2) return false;
+  const idx = reqPlain.indexOf(p);
+  if (idx < 0) return false;
+  const before = idx > 0 ? reqPlain[idx - 1] : " ";
+  const after = idx + p.length < reqPlain.length ? reqPlain[idx + p.length] : " ";
+  return !/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after);
+}
+function cleanObligationLabel(raw) {
+  return normQuotes(raw).replace(/^["']|["']$/g, "").replace(/^(?:and|or|plus|with|including|count\s+of|a\s+count\s+of|the\s+count\s+of|total\s+of)\s+/i, "").replace(/[.,;:!?]+$/, "").trim();
+}
+function isPlausibleItem(label) {
+  if (!label || label.length < 2 || label.length > 80) return false;
+  if (GENERIC_ITEM.test(label)) return false;
+  if (/^(?:and|or|with|then|when|after|before|from|to|in|on|at|by|for|that|which)\b/i.test(label)) return false;
+  return true;
+}
+function extractObligations(reqText) {
+  const text = normQuotes(reqText);
+  const out = [], seen = /* @__PURE__ */ new Set();
+  const add = (raw, kind = "see") => {
+    const label = cleanObligationLabel(raw);
+    if (!isPlausibleItem(label)) return;
+    const k = `${kind}:${label.toLowerCase()}`;
+    const seeKey = `see:${label.toLowerCase()}`;
+    if (kind === "hide" && seen.has(seeKey)) {
+      const idx = out.findIndex((o) => o.kind === "see" && o.label.toLowerCase() === label.toLowerCase());
+      if (idx >= 0) out.splice(idx, 1);
+      seen.delete(seeKey);
+    }
+    if (seen.has(k) || seen.has(`hide:${label.toLowerCase()}`)) return;
+    seen.add(k);
+    out.push({ label, kind });
+  };
+  for (const m of text.matchAll(/\b(?:hid(?:e|es|ing)|remov(?:e|es|ing)|exclud(?:e|es|ing)|no\s+longer\s+shows?)\s+(?:"([^"\n]{2,80})"|((?:the\s+)?[A-Za-z0-9][A-Za-z0-9' -]{1,50}?))(?=\s+(?:and|or|while|when|then|with|showing|displays?|shows?)\b|[,.;!?]|$)/gi)) {
+    const raw = (m[1] || m[2] || "").replace(/^the\s+/i, "").trim();
+    if (raw && wordCount(raw) <= 5) add(raw, "hide");
+  }
+  for (const m of text.matchAll(/"([^"\n]{2,80})"/g)) {
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    if (/(?:^|\b)(?:starting\s+)?from\s*$/i.test(before)) {
+      add(m[1], "from");
+      continue;
+    }
+    if (CONTROL_BEFORE_QUOTE.test(before) || m[1] === impliedControl(text)) continue;
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
+    const isNegAfter = /^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
+    const negVerb = /\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s*$/i.test(before);
+    const negState = /^\s*(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|revealed)\b/i.test(after);
+    add(m[1], isNegAfter || negVerb || negState ? "hide" : "see");
+  }
+  for (const m of text.matchAll(/\b(?:lists?|shows?|displays?|contains?|includes?|named|featuring)\s+([^.;!?]+)/gi)) {
+    let clause = m[1].split(/\s*,?\s+(?:with\s+(?:a\s+)?(?:count|total|label|badge|header|message)|with\s+"|and\s+(?:hides?|removes?|shows?\s+a\s+count|updates?|filters?)|when\b|after\b|while\b|so\s+that\b)/i)[0];
+    if (!clause) continue;
+    if (clause.includes(":")) {
+      const afterColon = clause.slice(clause.indexOf(":") + 1).trim();
+      if (/,|\band\b/i.test(afterColon)) clause = afterColon;
+    }
+    if (/,|\band\b/i.test(clause)) {
+      const chunks = clause.split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((c) => c.trim()).filter(Boolean);
+      if (chunks.length >= 2) {
+        for (const ch of chunks) {
+          const stripped = ch.replace(/^(?:the|a|an)\s+/i, "").trim();
+          const isQuoted = /^"[^"]+"$/.test(ch);
+          const isCount = /^\d+\s+[a-z]+/i.test(stripped);
+          const isNamed = /^[A-Z][A-Za-z0-9'-]*(?:\s+[A-Z][A-Za-z0-9'-]*){0,3}$/.test(stripped);
+          if ((isQuoted || isCount || isNamed) && wordCount(stripped) <= 5) add(stripped, "see");
+        }
+      }
+    }
+  }
+  for (const m of text.matchAll(/\b(?:including|such\s+as)\s+([^.;!?]+)/gi)) {
+    const chunks = m[1].split(/\s*,\s*(?:and\s+)?|\s+and\s+/i).map((c) => c.trim()).filter(Boolean);
+    for (const ch of chunks) {
+      const stripped = ch.replace(/^(?:the|a|an)\s+/i, "").trim();
+      if ((/^"[^"]+"$/.test(ch) || /^[A-Z][A-Za-z0-9'-]*(?:\s+[A-Z][A-Za-z0-9'-]*){0,3}$/.test(stripped)) && wordCount(stripped) <= 5) {
+        add(stripped, "see");
+      }
+    }
+  }
+  for (const m of text.matchAll(/\b(\d+\s+(?:products?|items?|results?|orders?|cards?|entries|rows))\b/gi)) {
+    if (out.some((o) => o.kind === "from" && normKey(o.label) === normKey(m[1]))) continue;
+    add(m[1], "see");
+  }
+  return out;
+}
+function checkCoversObligation(parsed, rawCheck, ob, reqIsAction) {
+  const label = ob.label;
+  if (ob.kind === "from") return Boolean(parsed.from) && normKey(parsed.from) === normKey(label);
+  if (ob.kind === "hide") {
+    return ["CLICK_THEN_NO_LONGER_SEE", "FILL_THEN_NO_LONGER_SEE", "NOT_SEE"].includes(parsed.kind) && normKey(parsed.see) === normKey(label);
+  }
+  if (parsed.kind === "SEE") {
+    if (reqIsAction) return false;
+    return normKey(parsed.see) === normKey(label);
+  }
+  if (["CLICK_THEN_SEE", "FILL_THEN_SEE", "CLICK_THEN_STILL_SEE", "FILL_THEN_STILL_SEE"].includes(parsed.kind)) {
+    if (!reqIsAction && !parsed.kind.endsWith("_STILL_SEE")) return false;
+    return normKey(parsed.see) === normKey(label);
+  }
+  if (parsed.kind === "URL_CONTAINS" || parsed.kind === "CLICK_THEN_URL") {
+    return Boolean(parsed.path) && parsed.path === label;
+  }
+  return unquotedNorm(rawCheck) === unquotedNorm(label);
+}
+function interactionFor(text) {
+  const t = normQuotes(text);
+  const quoted = [...t.matchAll(/"([^"]+)"/g)];
+  const controls = quoted.filter((m) => CONTROL_BEFORE_QUOTE.test(t.slice(0, m.index)));
+  const input = /\b(?:typ(?:e|ing|es)|enter(?:s|ing)?)\s+"([^"]+)"\s+(?:in(?:to)?|on)\s+"([^"]+)"/i.exec(t);
+  const fill = /\bfill(?:ing|s)?\s+"([^"]+)"\s+with\s+"([^"]+)"/i.exec(t);
+  const from = /\bfrom\s+"([^"]+)"/i.exec(t)?.[1];
+  const prose = t.replace(/"[^"]*"/g, '""');
+  const verbs = [...prose.matchAll(/\b(?:click(?:s|ing|ed)?|press(?:es|ing|ed)?|tap(?:s|ping|ped)?|select(?:s|ing|ed)?|choos(?:e|es|ing)|toggl(?:e|es|ing)|fill(?:s|ing)?|typ(?:e|es|ing)|enter(?:s|ing)?)\s+(?:on\s+)?(?:the\s+)?/gi)];
+  const plain2 = verbs.length === 1 ? prose.slice(verbs[0].index + verbs[0][0].length).split(/[,.;:!?]|\s+(?:then|and|shows?|hides?|displays?|filters?|reveals?|opens?|from|restores?|makes?|removes?|results?|should|must|will|takes?|navigates?|redirects?)\b/i)[0].trim() : "";
+  const control = controls[0]?.[1] || input?.[2] || plain2 || !from && impliedControl(t);
+  const value = fill?.[2] ?? input?.[1];
+  return { control, value, from, ambiguous: controls.length > 1 || verbs.length > 1 || Boolean(verbs.length && !control), field: Boolean(input || fill || /\bfill(?:ing|s)?\s+"/i.test(t)) };
+}
+function coverageInteraction(text, checks) {
+  const target = interactionFor(text);
+  const sentence = normQuotes(text);
+  if (target.control || target.ambiguous) return target;
+  const prose = sentence.replace(/"[^"]*"/g, '""');
+  if (!/\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|opening|closing|submitting|saving|applying|sending)\b/i.test(prose)) return target;
+  const action = relatedClick(sentence, checks.map((c) => c.parsed));
+  if (!action) return { ...target, ambiguous: true };
+  const outcome = action.after.replace(/^all\s+(?=\d+\s+\w+$)/i, "");
+  return { ...target, control: action.control, from: action.before, outcome };
+}
+function compatibleInteraction(p, target) {
+  if (target.ambiguous) return false;
+  if (!target.control) return true;
+  if (target.outcome && (p.kind !== "CLICK_THEN_SEE" || normKey(p.from) !== normKey(target.from) || normKey(p.see) !== normKey(target.outcome))) return false;
+  if (normKey(target.field ? p.fill : p.click) !== normKey(target.control)) return false;
+  return !target.value || normKey(p.value) === normKey(target.value);
+}
+function checkMatchesRequirement(parsed, rawCheck, reqText) {
+  const reqPlain = unquotedNorm(reqText);
+  const rawPlain = unquotedNorm(rawCheck);
+  if (reqPlain === rawPlain) return true;
+  const isAction = hasBehavior(reqText) || ACTION_REQ.test(normQuotes(reqText).replace(/"[^"]*"/g, ""));
+  const prose = normQuotes(reqText).replace(/"[^"]*"/g, '""');
+  const isHide = HIDE_REQ.test(prose) || NEGATED_VISIBILITY.test(prose);
+  const isClear = CLEAR_REQ.test(reqPlain);
+  if (parsed.kind === "SEE") {
+    if (isAction || isHide) return false;
+    return mentions(reqPlain, parsed.see);
+  }
+  if (parsed.kind === "NOT_SEE") {
+    return isHide && mentions(reqPlain, parsed.see);
+  }
+  if (parsed.kind === "CLICK_THEN_SEE") {
+    const hasControl = mentions(reqPlain, parsed.click);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (isClear && !hasControl) return false;
+    if (hasControl && hasSee) return true;
+    if (hasControl && isAction) return true;
+    if (isAction && !isClear && hasSee) return true;
+    return false;
+  }
+  if (parsed.kind === "CLICK_THEN_NO_LONGER_SEE" || parsed.kind === "FILL_THEN_NO_LONGER_SEE") {
+    const control = parsed.click ?? parsed.fill ?? "";
+    const hasControl = mentions(reqPlain, control);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (isHide && (hasSee || hasControl)) return true;
+    if (hasControl && hasSee) return true;
+    return false;
+  }
+  if (parsed.kind === "CLICK_THEN_STILL_SEE" || parsed.kind === "FILL_THEN_STILL_SEE") {
+    const control = parsed.click ?? parsed.fill ?? "";
+    const hasControl = mentions(reqPlain, control);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (hasSee && (hasControl || isAction || !isHide)) return true;
+    return false;
+  }
+  if (parsed.kind === "FILL_THEN_SEE") {
+    const hasField = mentions(reqPlain, parsed.fill);
+    const hasVal = Boolean(parsed.value) && mentions(reqPlain, parsed.value);
+    const hasSee = mentions(reqPlain, parsed.see);
+    if (isAction && (hasField || hasVal || hasSee)) return true;
+    if (hasField && hasSee) return true;
+    return false;
+  }
+  if (parsed.kind === "NO_CONSOLE_ERRORS") return CONSOLE_ERR_REQ.test(reqPlain);
+  if (parsed.kind === "NO_FAILED_REQUESTS") return FAILED_REQ_REQ.test(reqPlain);
+  if (parsed.kind === "URL_CONTAINS") return Boolean(parsed.path) && reqPlain.includes(unquotedNorm(parsed.path));
+  if (parsed.kind === "CLICK_THEN_URL") {
+    const hasPath = Boolean(parsed.path) && reqPlain.includes(unquotedNorm(parsed.path));
+    const hasControl = mentions(reqPlain, parsed.click);
+    return hasPath || hasControl && isAction;
+  }
+  return false;
+}
+function isInitialRequirement(text) {
+  const prose = normQuotes(text).replace(/"[^"]*"/g, "");
+  return !hasBehavior(text) && !ACTION_REQ.test(prose) && !interactionFor(text).control && !CONSOLE_ERR_REQ.test(prose) && !FAILED_REQ_REQ.test(prose) && !URL_PATH_REQ.test(text);
+}
+function inState(checks, text) {
+  if (!isInitialRequirement(text)) return checks;
+  const first = checks.findIndex(({ parsed: p }) => p.click || p.fill);
+  return first < 0 ? checks : checks.slice(0, first);
+}
+function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = false } = {}) {
+  const checks = (Array.isArray(savedChecks) ? savedChecks : []).map((c, i) => ({ num: i + 1, text: String(c ?? "").trim(), parsed: parseCheck(c) })).filter((c) => c.text);
+  if (needsPerson(text)) return { text, status: "needs_person", reason: manualReason(text), matchedChecks: [], missingObligations: [], recordedNotCovered, reviewMatches: [] };
+  const reqIsAction = hasBehavior(text) || ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g, ""));
+  const target = coverageInteraction(text, checks);
+  if (unsupportedProhibition(text)) target.ambiguous = true;
+  const related = inState(checks, text).filter((c) => compatibleInteraction(c.parsed, target) && (target.outcome || checkMatchesRequirement(c.parsed, c.text, text)));
+  const sameStart = related.filter((c) => !target.from || normKey(c.parsed.from) === normKey(target.from));
+  const matchedObjs = sameStart.length ? sameStart : related;
+  const obligations = extractObligations(text).filter((o) => !(target.field && o.kind === "see" && [target.control, target.value].some((v) => v && normKey(v) === normKey(o.label))));
+  if (target.control && !obligations.some((o) => o.kind !== "from")) {
+    const outcome = target.outcome ?? /\b(?:shows?|displays?|reveals?)\s+([^".,;!?]+)[.!?]?$/i.exec(text)?.[1]?.trim();
+    if (outcome) obligations.push({ kind: "see", label: outcome });
+  }
+  const verifying = matchedObjs.filter((c) => obligations.some((ob) => ob.kind !== "from" && checkCoversObligation(c.parsed, c.text, ob, reqIsAction)));
+  const matchedChecks = (verifying.length ? verifying : matchedObjs).map(({ num, text: check }) => ({ num, check }));
+  const missingObligations = !matchedChecks.length ? [] : obligations.filter((ob) => !matchedObjs.some((c) => checkCoversObligation(c.parsed, c.text, ob, reqIsAction))).map((ob) => ob.kind === "hide" ? `hides ${ob.label}` : ob.label);
+  if (target.control && !obligations.some((o) => o.kind !== "from") && !matchedObjs.some(
+    (c) => normKey(c.text) === normKey(text) || c.parsed.path && URL_PATH_REQ.exec(text)?.[1] === c.parsed.path
+  )) matchedChecks.length = 0;
+  const status = !matchedChecks.length ? "unchecked" : missingObligations.length > 0 ? "partial" : "matched";
+  if (recordedNotCovered) return { text, status: "unchecked", matchedChecks: [], missingObligations: [], recordedNotCovered: true, reviewMatches: status === "matched" ? matchedChecks : [] };
+  return { text, status, matchedChecks, missingObligations, recordedNotCovered: false, reviewMatches: [] };
+}
+function mapRequirementsToChecks(description, savedChecks = [], recordedNotCovered = []) {
+  const { requirements, cut } = splitTicketRequirements(description);
+  const omitted = Array.isArray(recordedNotCovered) ? recordedNotCovered.map((t) => String(t ?? "").trim()).filter((t) => t && !isFixtureNote(t)) : [];
+  const omittedKeys = new Set(omitted.map(normKey));
+  const reqList = [...requirements];
+  const seen = new Set(reqList.map(normKey));
+  for (const o of omitted) {
+    const k = normKey(o);
+    if (!seen.has(k)) {
+      seen.add(k);
+      reqList.push(o);
+    }
+  }
+  const items = reqList.map((text) => evaluateRequirement(text, savedChecks, { recordedNotCovered: omittedKeys.has(normKey(text)) }));
+  if (cut) items.push({ text: "Additional ticket requirements exceed the mapping limit. Review the remaining criteria manually.", status: "needs_person", matchedChecks: [], missingObligations: [], recordedNotCovered: false, reviewMatches: [] });
+  const matchedCount = items.filter((i) => i.status === "matched").length;
+  const partialCount = items.filter((i) => i.status === "partial").length;
+  const uncheckedCount = items.filter((i) => i.status === "unchecked").length;
+  const needsPersonCount = items.filter((i) => i.status === "needs_person").length;
+  return { items, matchedCount, mappedCount: matchedCount, partialCount, uncheckedCount, needsPersonCount, total: items.length, cut };
+}
+var MAX_RAW, HEADING_MARK, AC_TITLE, OTHER_TITLE, INLINE_AC, NOT_CRITERION, ABBREV, URL_TAIL, stripBullet, titleOf, wordCount, normQuotes, normKey, ACTION_REQ, NEGATED_VISIBILITY, HIDE_REQ, CLEAR_REQ, CONSOLE_ERR_REQ, FAILED_REQ_REQ, URL_PATH_REQ, CONTROL_BEFORE_QUOTE, GENERIC_ITEM;
+var init_requirement_coverage = __esm({
+  "forge/src/review/requirement-coverage.mjs"() {
+    init_behavior_intent();
+    init_requirement_notes();
+    init_check_shapes();
+    init_manual_review();
+    init_presentation();
+    MAX_RAW = 2e3;
+    HEADING_MARK = /^(?:#{1,6}\s+|h[1-6]\.\s+)/i;
+    AC_TITLE = /^(?:acceptance\s+criteria|acceptance\s+tests?|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)$/i;
+    OTHER_TITLE = /^(?:notes?|technical\s+notes?|implementation(?:\s+notes)?|out\s+of\s+scope|background|context|description|design|dependencies|links?|resources|test(?:ing)?\s+notes|scope|summary|user\s+story|story|details|(?:open\s+)?questions|preview|problem|goal|why|steps\s+to\s+reproduce)$/i;
+    INLINE_AC = /^(?:acceptance\s+criteria|a\.?c\.?)\s*:\s*(\S.*)$/i;
+    NOT_CRITERION = /^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
+    ABBREV = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|st|no|fig|approx|v\d+|[a-z])$/i;
+    URL_TAIL = /https?:\/\/\S+$/i;
+    stripBullet = (s) => String(s ?? "").replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim();
+    titleOf = (line) => line.replace(HEADING_MARK, "").replace(/\*+|_{2,}/g, "").trim();
+    wordCount = (text) => String(text ?? "").split(/\s+/).filter(Boolean).length;
+    normQuotes = (s) => String(s ?? "").replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
+    normKey = (s) => normQuotes(s).toLowerCase();
+    ACTION_REQ = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|toggl(?:e|es|ed|ing)|filter(?:s|ed|ing)?|clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|remov(?:e|es|ed|ing)|delet(?:e|es|ed|ing)|add(?:s|ed|ing)?|submit(?:s|ted|ting)?|typ(?:e|es|ed|ing)|enter(?:s|ed|ing)?|fill(?:s|ed|ing)?|search(?:es|ed|ing)?|open(?:s|ed|ing)?|clos(?:e|es|ed|ing)|switch(?:es|ed|ing)?|apply|applies|applied|applying)\b/i;
+    NEGATED_VISIBILITY = /\b(?:not|cannot|can't|doesn't|don't|shouldn't|mustn't|won't)\s+(?:show|display|reveal|appear|be\s+(?:shown|visible|displayed|revealed))\b/i;
+    HIDE_REQ = /\b(?:hid(?:e|es|den|ing)|remov(?:e|es|ed|ing)|disappear(?:s|ed|ing)?|no\s+longer|gone|absent|not\s+shown|not\s+visible|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|without)\b/i;
+    CLEAR_REQ = /\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|all\s+products|full\s+(?:catalogue|catalog|list)|back\s+to\s+(?:all|\d+))\b/i;
+    CONSOLE_ERR_REQ = /\b(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js|page|runtime)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\b/i;
+    FAILED_REQ_REQ = /\b(?:no|zero|0)\s+(?:failed|failing|broken|4xx|5xx|4xx\/5xx)\s+(?:http\s+|network\s+|api\s+)?(?:requests?|responses?|calls?)\b/i;
+    URL_PATH_REQ = /(?:url\s+(?:contains|includes|matches|changes\s+to|is)|navigates?\s+to|opens?|redirects?\s+to|lands?\s+on)\s+["`']?(\/[A-Za-z0-9._~/?=&%-]+)["`']?/i;
+    CONTROL_BEFORE_QUOTE = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?|select(?:s|ed|ing)?|choos(?:e|es|ing)|chose|toggl(?:e|es|ed|ing)|fill(?:s|ed|ing)?)\s+(?:on\s+)?(?:the\s+)?(?:(?:button|link|tab|option|filter|checkbox|toggle|field|input|control)\s+)?$/i;
+    GENERIC_ITEM = /^(?:the|a|an|all|some|any|each|every|other|initial|current|matching|available|visible|remaining|filtered|new|old|all\s+three|all\s+\d+|a\s+count|count|list|catalogue|catalog|page|screen|products?|items?|results?|button|link|filter|text|message|details?)$/i;
+  }
+});
+
+// runner/workflow.mjs
+var import_node_crypto, fingerprint;
+var init_workflow = __esm({
+  "runner/workflow.mjs"() {
+    import_node_crypto = require("node:crypto");
+    fingerprint = (value) => (0, import_node_crypto.createHash)("sha256").update(JSON.stringify(value)).digest("hex");
+  }
+});
+
+// runner/integration/core.mjs
+function makeMission(issue, draft) {
+  if (!Array.isArray(draft.criteria) || !draft.criteria.length || draft.criteria.length > 12 || draft.criteria.some((c) => typeof c !== "string" || !c.trim() || c.length > 2e3)) throw Error("Provide 1\u201312 concrete criteria");
+  for (const key of ["assumptions", "questions"]) if (draft[key] !== void 0 && (!Array.isArray(draft[key]) || draft[key].length > 12 || draft[key].some((c) => typeof c !== "string" || c.length > 2e3))) throw Error("Invalid " + key);
+  const mission = { protocolVersion: "approval-separated-v2", issueKey: issue.key, sourceHash: issueFingerprint(issue), title: issue.title, criteria: draft.criteria.map((c) => c.trim()), assumptions: draft.assumptions ?? [], questions: draft.questions ?? [] };
+  return { ...mission, version: fingerprint(mission) };
+}
+var issueFingerprint;
+var init_core = __esm({
+  "runner/integration/core.mjs"() {
+    init_workflow();
+    issueFingerprint = (i) => fingerprint({ key: i.key, title: i.title, description: i.description });
   }
 });
 
@@ -642,7 +1120,7 @@ function negated(masked, quotes, i) {
   return NEGATED_AFTER.test(masked.slice(q.end, stop));
 }
 function readLine(raw, seen) {
-  const keep = () => [{ check: raw.slice(0, MAX_RAW), prose: true }];
+  const keep = () => [{ check: raw.slice(0, MAX_RAW2), prose: true }];
   const exact = (check) => ({ check, prose: false });
   const text = cleanText(raw);
   if (text && ["FILL_THEN_SEE", "URL_CONTAINS", "CLICK_THEN_URL", "NO_CONSOLE_ERRORS", "NO_FAILED_REQUESTS"].includes(parseCheck(text).kind)) return [exact(normaliseCheck(text).text)];
@@ -667,7 +1145,7 @@ function readLine(raw, seen) {
     if (verbs.length) for (const q of quotes) move(seen, q.text);
     return keep();
   };
-  if (AVOID.test(masked) || quotes.some((_, i) => negated(masked, quotes, i))) return prose();
+  if (needsPerson(text) || AVOID.test(masked) || quotes.some((_, i) => negated(masked, quotes, i))) return prose();
   try {
     if (!verbs.length && hasBehavior(text)) return prose();
     if (!verbs.length) return quotes.map((q) => {
@@ -704,29 +1182,29 @@ function move(seen, text) {
   else seen.set(k, { value: "", ambiguous: false, moved: true });
 }
 function draftChecksFromTicket(description) {
-  const lines = String(description ?? "").split(/\r?\n+|\u2028|\u2029/).map(stripBullet).filter(Boolean);
+  const lines = String(description ?? "").split(/\r?\n+|\u2028|\u2029/).map(stripBullet2).filter(Boolean);
   const seen = /* @__PURE__ */ new Map(), found = [], exactLines = /* @__PURE__ */ new Set();
   const section = acSection(lines);
-  const proseAllowed = (i) => !headingOf(lines[i]) && (!section.hasAc || section.inAc.has(i));
+  const proseAllowed = (i) => !headingOf2(lines[i]) && (!section.hasAc || section.inAc.has(i));
   for (const [i, line] of lines.entries()) {
     for (const { check, prose } of readLine(line, seen)) {
       if (!prose) exactLines.add(i);
       if (prose && !proseAllowed(i)) continue;
       if (!check || found.some((f) => f.check === check)) continue;
-      found.push({ check, prose, source: line.slice(0, MAX_RAW) });
+      found.push({ check, prose, source: line.slice(0, MAX_RAW2) });
     }
   }
   const ordered = [...found.filter((f) => !f.prose), ...found.filter((f) => f.prose)].slice(0, MAX_CHECKS);
   return { criteria: ordered.map((f) => f.check), sources: ordered.map((f) => f.source), ...ticketCriteriaOf(lines, exactLines) };
 }
-function headingOf(line) {
+function headingOf2(line) {
   const t = title(line), bare = t.replace(/\s*:\s*$/, "");
-  if (AC_TITLE.test(bare)) return "AC";
-  if (HEADING_MARK.test(line) || OTHER_TITLE.test(bare) || /:$/.test(t) && words(bare) <= 5) return "OTHER";
+  if (AC_TITLE2.test(bare)) return "AC";
+  if (HEADING_MARK2.test(line) || OTHER_TITLE2.test(bare) || /:$/.test(t) && words(bare) <= 5) return "OTHER";
   return "";
 }
 function acSection(lines) {
-  const items = lines.map((line, i) => ({ line, i, heading: headingOf(line), inline: INLINE_AC.exec(title(line))?.[1] ?? "" }));
+  const items = lines.map((line, i) => ({ line, i, heading: headingOf2(line), inline: INLINE_AC2.exec(title(line))?.[1] ?? "" }));
   const under = [], inAcSet = /* @__PURE__ */ new Set();
   let inAc = false, hasAc = false;
   for (const it of items) {
@@ -753,20 +1231,21 @@ function ticketCriteriaOf(lines, exactLines) {
   const pool = hasAc ? under.filter((it) => words(it.line) >= 2) : items.filter((it) => !it.heading && words(it.line) >= 3);
   const out = [];
   for (const it of pool) {
-    const text = it.line.slice(0, MAX_RAW);
-    if (exactLines.has(it.i) || NOT_CRITERION.test(text) || out.includes(text)) continue;
+    const text = it.line.slice(0, MAX_RAW2);
+    if (exactLines.has(it.i) || NOT_CRITERION2.test(text) || out.includes(text)) continue;
     out.push(text);
   }
   return { ticketCriteria: out.slice(0, MAX_CHECKS), ticketCriteriaCut: out.length > MAX_CHECKS };
 }
-var MAX_QUOTED, MAX_RAW, ACTION, CONTROL_GAP, OUTCOME, POSITIVE, NEGATIVE, NEGATED_VERB, AUX, NEGATED_AFTER, STATE_NOT_ACTION, OTHER_FORM, NO_CONSOLE_LINE, NO_FAILED_REQ_LINE, stripBullet, lastIndex, skeleton, AVOID, HEADING_MARK, AC_TITLE, OTHER_TITLE, title, words, INLINE_AC, NOT_CRITERION;
+var MAX_QUOTED, MAX_RAW2, ACTION, CONTROL_GAP, OUTCOME, POSITIVE, NEGATIVE, NEGATED_VERB, AUX, NEGATED_AFTER, STATE_NOT_ACTION, OTHER_FORM, NO_CONSOLE_LINE, NO_FAILED_REQ_LINE, stripBullet2, lastIndex, skeleton, AVOID, HEADING_MARK2, AC_TITLE2, OTHER_TITLE2, title, words, INLINE_AC2, NOT_CRITERION2;
 var init_ticket_draft = __esm({
   "forge/src/review/ticket-draft.mjs"() {
     init_check_shapes();
+    init_presentation();
     init_behavior_intent();
     init_preview_plan();
     MAX_QUOTED = 200;
-    MAX_RAW = 2e3;
+    MAX_RAW2 = 2e3;
     ACTION = /\b(?:click(?:s|ed|ing)?|select(?:s|ed|ing)?|press(?:es|ed|ing)?|choos(?:e|es|ing)|chose|tap(?:s|ped|ping)?)\b/gi;
     CONTROL_GAP = /^\s*(?:on\s+)?(?:the\s+)?(?:(?:button|link|tab|option|filter|checkbox|toggle|menu\s+item|item|icon|control)\s+)?$/i;
     OUTCOME = /\b(?:shows?|displays?|sees?|appears?|reads?|says?|lists?|reveals?|becomes?|(?:changes?|updates?|switches|goes)\s+(?:[\w-]+\s+){0,3}?to)\b/i;
@@ -779,7 +1258,7 @@ var init_ticket_draft = __esm({
     OTHER_FORM = /^(?:HTTP 200[.!]?|Has button "[^"]+"[.!]?)$/i;
     NO_CONSOLE_LINE = /^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:there\s+are\s+)?(?:no|zero|0)\s+(?:browser\s+)?(?:console|javascript|js)(?:\s+or\s+(?:javascript|js|page))?\s+errors?\.?$/i;
     NO_FAILED_REQ_LINE = /^(?:(?:verify|ensure|confirm|check)\s+(?:that\s+)?)?(?:there\s+are\s+)?(?:no|zero|0)\s+(?:failed|failing|4xx|5xx|4xx\/5xx)\s+(?:http\s+|network\s+|api\s+)?(?:requests?|responses?|calls?)\.?$/i;
-    stripBullet = (s) => s.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim();
+    stripBullet2 = (s) => s.replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/, "").trim();
     lastIndex = (re, text) => {
       let at = -1;
       for (const m of text.matchAll(re)) at = m.index;
@@ -793,81 +1272,13 @@ var init_ticket_draft = __esm({
       String.raw`\bfrom\b.*\bto\b`,
       String.raw`\b(?:error|issue|problem)s?\s+(?:where|when|that|in\s+which)\b`
     ].join("|"), "i");
-    HEADING_MARK = /^(?:#{1,6}\s+|h[1-6]\.\s+)/i;
-    AC_TITLE = /^(?:acceptance\s+criteria|acceptance\s+tests?|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)$/i;
-    OTHER_TITLE = /^(?:notes?|technical\s+notes?|implementation(?:\s+notes)?|out\s+of\s+scope|background|context|description|design|dependencies|links?|resources|test(?:ing)?\s+notes|scope|summary|user\s+story|story|details|(?:open\s+)?questions|preview|problem|goal|why|steps\s+to\s+reproduce)$/i;
-    title = (line) => line.replace(HEADING_MARK, "").replace(/\*+|_{2,}/g, "").trim();
+    HEADING_MARK2 = /^(?:#{1,6}\s+|h[1-6]\.\s+)/i;
+    AC_TITLE2 = /^(?:acceptance\s+criteria|acceptance\s+tests?|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)$/i;
+    OTHER_TITLE2 = /^(?:notes?|technical\s+notes?|implementation(?:\s+notes)?|out\s+of\s+scope|background|context|description|design|dependencies|links?|resources|test(?:ing)?\s+notes|scope|summary|user\s+story|story|details|(?:open\s+)?questions|preview|problem|goal|why|steps\s+to\s+reproduce)$/i;
+    title = (line) => line.replace(HEADING_MARK2, "").replace(/\*+|_{2,}/g, "").trim();
     words = (text) => text.split(/\s+/).filter(Boolean).length;
-    INLINE_AC = /^(?:acceptance\s+criteria|a\.?c\.?)\s*:\s*(\S.*)$/i;
-    NOT_CRITERION = /^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
-  }
-});
-
-// forge/src/review/version.mjs
-function checksVersionOf(history = [], revision) {
-  const list = Array.isArray(history) ? history : [];
-  const upTo = Number.isInteger(revision) ? Math.max(0, Math.min(revision, list.length)) : list.length;
-  let n = 0;
-  for (let i = 0; i < upTo; i++) if (list[i]?.type === "DRAFT_SAVED") n++;
-  return n;
-}
-function checksVersions(history = []) {
-  let n = 0;
-  return (Array.isArray(history) ? history : []).map((e) => e?.type === "DRAFT_SAVED" ? ++n : n);
-}
-var init_version = __esm({
-  "forge/src/review/version.mjs"() {
-  }
-});
-
-// forge/src/review/requirement-notes.mjs
-var init_requirement_notes = __esm({
-  "forge/src/review/requirement-notes.mjs"() {
-  }
-});
-
-// forge/src/execution/presentation.mjs
-function suggestionSentence(check) {
-  const text = typeof check?.text === "string" ? check.text.trim() : "";
-  return text && text.length <= 2e3 ? text : "";
-}
-function approvalExpiryHoursOf(raw) {
-  if (raw === 0 || raw === "0") return 0;
-  const n = Number(raw);
-  return Number.isInteger(n) && [24, 72, 168].includes(n) ? n : APPROVAL_HOURS;
-}
-function approvalExpiryLabel(hours = APPROVAL_HOURS) {
-  const h = approvalExpiryHoursOf(hours);
-  if (h === 0) return "no time expiry";
-  if (h === 24) return "24 hours";
-  if (h === 72) return "3 days";
-  if (h === 168) return "7 days";
-  return `${h} hours`;
-}
-function approvalTooOld(at, now = Date.now(), expiryHours = APPROVAL_HOURS) {
-  const age = now - Date.parse(at);
-  if (!Number.isFinite(age) || age < 0) return true;
-  const h = approvalExpiryHoursOf(expiryHours);
-  if (h === 0) return false;
-  return age > h * 36e5;
-}
-var APPROVAL_HOURS, targetChangedSince, approvalLapse, approvalLapsed;
-var init_presentation = __esm({
-  "forge/src/execution/presentation.mjs"() {
-    init_behavior_intent();
-    init_requirement_notes();
-    init_check_shapes();
-    init_version();
-    APPROVAL_HOURS = 24;
-    targetChangedSince = (target, at) => Boolean(target?.changedAt) && Date.parse(target.changedAt) > Date.parse(at);
-    approvalLapse = ({ at, target = null, now = Date.now(), expiryHours = APPROVAL_HOURS } = {}) => {
-      const expired = approvalTooOld(at, now, expiryHours);
-      return { expired, moved: !expired && targetChangedSince(target, at) };
-    };
-    approvalLapsed = (input = {}) => {
-      const l = approvalLapse(input);
-      return l.expired || l.moved;
-    };
+    INLINE_AC2 = /^(?:acceptance\s+criteria|a\.?c\.?)\s*:\s*(\S.*)$/i;
+    NOT_CRITERION2 = /^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
   }
 });
 
@@ -991,7 +1402,7 @@ function createReviewService({ store: store3, readIssue, canEdit, executionMode 
     } else mission = makeMission(state.issue, input.draft);
     const fromExamples = type === "APPROVED" ? state.current.checksFrom === "EXAMPLES" : input.examples === true && onlyExampleChecks(mission.criteria);
     const notCovered = type === "APPROVED" ? cleanNotCovered(state.current.notCovered) : cleanNotCovered(input.notCovered);
-    const coverageReviewed = !fromExamples && !notCovered.length && (type === "APPROVED" ? input.coverageReviewed === true || input.coverageReviewed === void 0 && state.current.coverageReviewed === true : input.coverageReviewed === true);
+    const coverageReviewed = !fromExamples && !notCovered.length && (type === "APPROVED" ? input.coverageReviewed === true || input.coverageReviewed === void 0 && state.current.coverageReviewed === true : input.coverageReviewed === true) && mapRequirementsToChecks(state.issue.description, mission.criteria).items.every((item) => item.status === "matched");
     const fromAi = !fromExamples && (type === "APPROVED" ? state.current.checksFrom === "AI_DRAFT" : input.checksFrom === "AI_DRAFT" && await fromAiDraft(state, mission.criteria));
     const latest = await readIssue(state.issue.id);
     if (issueFingerprint(latest) !== state.sourceHash) throw Error("The Jira ticket changed while you were reviewing. Refresh and try again.");
@@ -1009,6 +1420,7 @@ function createReviewService({ store: store3, readIssue, canEdit, executionMode 
 var LIMIT, suggestionKey;
 var init_service = __esm({
   "forge/src/review/service.mjs"() {
+    init_requirement_coverage();
     init_fence();
     init_core();
     init_check_shapes();

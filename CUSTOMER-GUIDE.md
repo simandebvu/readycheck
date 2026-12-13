@@ -1,6 +1,6 @@
 # ReadyCheck: setup and review guide
 
-ReadyCheck keeps browser evidence connected to the Jira criteria your team approved. Hosted runs in ReadyCheck's browser are on. Each new Jira site gets 6 free hosted runs until 5 February 2027. A person must approve the exact saved checks in Jira before every run. Installing, saving checks or an MCP call never starts a run, and nothing here creates a paid subscription.
+ReadyCheck keeps browser evidence connected to the Jira criteria your team approved. The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. A person must approve the exact saved checks in Jira before every run. Installing, saving checks or an MCP call never starts a run, and nothing here creates a paid subscription.
 
 ## Set up inside Jira
 

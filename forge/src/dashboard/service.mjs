@@ -47,21 +47,23 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
  const recordedNotCoveredList=Array.isArray(current?.notCovered)?current.notCovered.filter(t=>typeof t==='string'&&t.trim()&&!isFixtureNote(t)):[];
  const recordedNotCovered=recordedNotCoveredList.length;
  const examplesOnly=current?.checksFrom==='EXAMPLES';
- const coverageReviewed=!examplesOnly&&recordedNotCovered===0&&current?.coverageReviewed===true;
+ const previouslyConfirmed=!examplesOnly&&recordedNotCovered===0&&current?.coverageReviewed===true;
  // Detect uncovered/partial ticket requirements from the description even when an earlier matcher was approved. Preserve the original human decision.
- let detectedGapCount=recordedNotCovered,firstGap='';
+ let detectedGapCount=recordedNotCovered,manualCount=0,firstGap='';
  if(current&&!examplesOnly&&issue?.description){
   try{
    const cov=mapRequirementsToChecks(String(issue.description),current.mission?.criteria??[],recordedNotCoveredList);
-   const gap=cov.items.find(item=>item.status==='unchecked'||item.status==='partial');
+   const gap=cov.items.find(item=>item.status!=='matched');
    if(gap)firstGap=gap.text.length>144?gap.text.slice(0,143)+'…':gap.text;
-   detectedGapCount=Math.max(recordedNotCovered,cov.uncheckedCount+cov.partialCount);
-  }catch{}
+   manualCount=cov.needsPersonCount;
+   detectedGapCount=Math.max(recordedNotCovered,cov.total-cov.matchedCount);
+  }catch{firstGap="Coverage could not be evaluated. Review the ticket manually.";manualCount=1;detectedGapCount=Math.max(1,recordedNotCovered);}
  }
  // Coverage is explicit: REVIEWED (human confirmed all criteria covered), PARTIAL (recorded omissions),
  // DEMO (demo-store checks only), UNKNOWN (older record or approved without confirming coverage), or null (no checks).
- const coverage=!current?null:examplesOnly?'DEMO':recordedNotCovered>0?'PARTIAL':coverageReviewed?'REVIEWED':'UNKNOWN';
- const notCoveredCount=coverage==='PARTIAL'?recordedNotCovered:coverage==='REVIEWED'?0:null;
+ const coverageReviewed=previouslyConfirmed&&!detectedGapCount;
+ const coverage=!current?null:examplesOnly?'DEMO':detectedGapCount>0?'PARTIAL':coverageReviewed?'REVIEWED':'UNKNOWN';
+ const notCoveredCount=coverage==='PARTIAL'?detectedGapCount:coverage==='REVIEWED'?0:null;
  const currentInstant=instantChecks.slice().reverse().find(r=>r.missionVersion===missionVersion&&r.approvalRevision===reviewState?.revision)??null;
  const latestJob=hostedJobs.slice().reverse().find(j=>j.missionVersion===missionVersion&&j.approvalRevision===reviewState?.revision)??null;
  const activeJob=latestJob?.status==='RUNNING'&&!latestJob.result?latestJob:null;
@@ -135,7 +137,7 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
   coverage,
   coverageReviewed,
   notCoveredCount,
-  detectedGapCount,
+  detectedGapCount,manualCount,
   ...(firstGap?{firstGap}:{}),
   examplesOnly,
   // Controlled same-build reruns are allowed when explicitly confirmed; never force a deploy hold.

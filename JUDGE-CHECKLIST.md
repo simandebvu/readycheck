@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-13 December 2026 · UI 9.60.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+13 December 2026 · UI 9.62.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
@@ -24,8 +24,10 @@ The local browser first passes three checks, then fails on the missing mug on th
 
 ## Get ready
 
+To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project. The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. Check the allowance for two available runs before trying both tickets.
+
 1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For guided setup in a new project, select **Set up a live Jira test**.
-2. Save the prefilled preview, or select **Use the ReadyCheck demo shop** in manual setup. Connect ReadyCheck’s browser and save an existing QA status. Check the allowance before starting. Use synthetic data throughout.
+2. Save the prefilled preview, or select **Use the ReadyCheck demo shop** in manual setup. Connect ReadyCheck’s browser and save an existing QA status. Use synthetic data throughout.
 3. Create two test issues in that status. Open the ReadyCheck panel on each. Use the text below to make the results reproducible. Review any drafted checks before saving.
 
 ## Ticket A · Verify a pass with Replay
@@ -50,6 +52,10 @@ Return to the first test ticket and add “Clearing the filter also restores Cam
 
 Select **Compare with previous checks** to see each current requirement beside its earlier check. Select **Add missing outcome**. If several requirements changed, select **Review the checks** and **Build a check** beside the missing requirement. Confirm the shared click and choose **Add verification**. The new check should read `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
 
+## Try a weak check without running it
+
+On a separate synthetic ticket, enter `Only administrators can see "Delete account".` as the description. Save `See "Delete account".` and inspect coverage. The role restriction should stay open because one visible label cannot prove what an excluded user sees. No browser run is needed.
+
 ## Ticket B · Deliberate failure
 
 Give the second ticket this deliberately incorrect requirement.
@@ -64,4 +70,4 @@ From "3 products", click "Available only", then see "1 product".
 
 Review, save, approve and run. Compare **1 product** with the newly visible **2 products**. Select **View failure** to see the outcome, then **Back** to inspect the action. Confirm that the board directs you to the failure.
 
-For your own React, Vue or private staging app, use GitHub Actions or Docker. The hosted Demo Shop path is for compatible static previews. During the judging window each eligible installation starts with 6 free hosted runs, subject to shared capacity, through 5 February 2027 at 01:00 UTC.
+For your own React, Vue or private staging app, use GitHub Actions or Docker. The hosted Demo Shop path is for compatible static previews.

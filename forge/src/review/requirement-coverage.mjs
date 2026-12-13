@@ -6,6 +6,7 @@ import {isFixtureNote} from './requirement-notes.mjs';
 // hide + count outcomes) so partial matches are labeled "Partly matched" with specific
 // missing items — never overclaiming full coverage.
 import {parseCheck,MAX_CHECKS} from './check-shapes.mjs';
+import {manualReason} from './manual-review.mjs';
 import {needsPerson} from '../execution/presentation.mjs';
 
 const MAX_RAW=2000;
@@ -75,16 +76,18 @@ export function splitTicketRequirements(description){
  const pool=hasAc?under:items.filter(it=>!it.heading);
  const minWords=hasAc?2:3;
  const out=[],seen=new Set();
+ let truncated=false;
  for(const it of pool){
   for(const seg of splitParagraphIntoBehaviors(it.line)){
+   if(seg.length>MAX_RAW)truncated=true;
    const clean=seg.slice(0,MAX_RAW).trim();
    const k=normKey(clean);
-   if(!clean||isFixtureNote(clean)||wordCount(clean)<minWords||NOT_CRITERION.test(clean)||headingOf(clean)||seen.has(k))continue;
+   if(!clean||isFixtureNote(clean)||(wordCount(clean)<minWords&&!needsPerson(clean))||NOT_CRITERION.test(clean)||headingOf(clean)||seen.has(k))continue;
    seen.add(k);
    out.push(clean);
   }
  }
- return {requirements:out.slice(0,MAX_CHECKS),cut:out.length>MAX_CHECKS};
+ return {requirements:out.slice(0,MAX_CHECKS),cut:truncated||out.length>MAX_CHECKS};
 }
 
 // ---- Conservative check-to-requirement matching & obligation extraction ----
@@ -363,6 +366,7 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
  const checks=(Array.isArray(savedChecks)?savedChecks:[])
   .map((c,i)=>({num:i+1,text:String(c??'').trim(),parsed:parseCheck(c)}))
   .filter(c=>c.text);
+ if(needsPerson(text))return {text,status:'needs_person',reason:manualReason(text),matchedChecks:[],missingObligations:[],recordedNotCovered,reviewMatches:[]};
  const reqIsAction=hasBehavior(text)||ACTION_REQ.test(normQuotes(text).replace(/"[^"]*"/g,''));
  const target=coverageInteraction(text,checks);
  if(unsupportedProhibition(text))target.ambiguous=true;
@@ -388,12 +392,12 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
   normKey(c.text)===normKey(text)||c.parsed.path&&URL_PATH_REQ.exec(text)?.[1]===c.parsed.path
  ))matchedChecks.length=0;
  const status=!matchedChecks.length
-  ?(needsPerson(text)?'needs_person':'unchecked')
+  ?'unchecked'
   :missingObligations.length>0
    ?'partial'
    :'matched';
  // Preserve recorded decisions until a reviewer explicitly reconciles a new draft.
- if(recordedNotCovered)return {text,status:needsPerson(text)?'needs_person':'unchecked',matchedChecks:[],missingObligations:[],recordedNotCovered:true,reviewMatches:status==='matched'?matchedChecks:[]};
+ if(recordedNotCovered)return {text,status:'unchecked',matchedChecks:[],missingObligations:[],recordedNotCovered:true,reviewMatches:status==='matched'?matchedChecks:[]};
  return {text,status,matchedChecks,missingObligations,recordedNotCovered:false,reviewMatches:[]};
 }
 
@@ -411,6 +415,7 @@ export function mapRequirementsToChecks(description,savedChecks=[],recordedNotCo
  }
  const items=reqList.map(text=>evaluateRequirement(text,savedChecks,{recordedNotCovered:omittedKeys.has(normKey(text))}));
 
+ if(cut)items.push({text:'Additional ticket requirements exceed the mapping limit. Review the remaining criteria manually.',status:'needs_person',matchedChecks:[],missingObligations:[],recordedNotCovered:false,reviewMatches:[]});
  const matchedCount=items.filter(i=>i.status==='matched').length;
  const partialCount=items.filter(i=>i.status==='partial').length;
  const uncheckedCount=items.filter(i=>i.status==='unchecked').length;
