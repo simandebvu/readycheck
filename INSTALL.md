@@ -6,7 +6,7 @@ Updated 13 December 2026.
 
 ## Do you need to install anything?
 
-- **Just exploring?** The five-step shop simulation works without Jira. It uses sample data and consumes no runs.
+- **Just exploring?** The five-step Jira simulation works without Jira. It uses sample data and consumes no runs.
 - **Already invited?** Open the Jira project and select **ReadyCheck Board**. On a ticket, choose **View app actions → ReadyCheck**. There is no separate desktop app.
 - **Seeing “You aren’t currently an admin of any sites”?** The link is for site administrators. Ask your team to install ReadyCheck and invite you to their project. If you want your own test workspace, [create a Jira Cloud site](https://www.atlassian.com/software/jira/free) first.
 - **Site administrator?** [Install once for your team](#1-install-on-a-jira-cloud-site). Use the [interactive setup checklist](https://qa.simakk.co.za/#try-it) alongside this guide.

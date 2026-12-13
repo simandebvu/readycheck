@@ -14,7 +14,7 @@ ReadyCheck helps software teams see which Jira requirements their browser tests 
 
 **[Try the five-step simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the 2:08 demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the Jira panel](https://qa.simakk.co.za/#how-it-works)
 
-Start without a Jira account. Review the sample shop, make a release decision and compare the results. The simulation runs in your browser with fictional data. It makes no Jira changes, calls no assistant and uses no hosted runs.
+Start without a Jira account. Review a changed Jira ticket, approve the missing check and compare the original and repaired builds. The simulation runs in your browser with fictional data. It makes no Jira changes, calls no assistant and uses no hosted runs.
 
 | Your situation | Where to start |
 | --- | --- |

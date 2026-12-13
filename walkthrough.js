@@ -1,128 +1,100 @@
-// In-memory shop simulation. No Jira writes, network calls to a runner or saved decisions.
+// This tour only changes local presentation. All results are recorded examples.
 (() => {
-  const panel = document.querySelector('#walkthrough');
-  const stage = panel.querySelector('[data-stage]');
-  const heading = document.querySelector('.hero-header h1');
-  const intro = document.querySelector('.hero-sub');
-  const steps = [
-    ['Three checks passed.', 'Would you ship?', intro.textContent],
-    ['The count is right.', 'Is the shop?', 'Compare the items before and after clearing the filter. The test counted three products both times.'],
-    ['One requirement changed.', 'What’s missing?', 'The ticket now says Camp Mug must return. ReadyCheck flags the old approval and lets you review a proposed check.'],
-    ['One check failed.', 'Now you know why.', 'The same shop update failed the new check. A developer can see what was expected and what appeared instead.'],
-    ['Four checks passed.', 'The mug is back.', 'The same four checks passed on the repaired shop. In Jira, your team can compare the results before making a release decision.']
-  ];
-  const original = ['Trail Backpack', 'Camp Mug', 'Rain Jacket'];
-  const filtered = original.filter(item => item !== 'Camp Mug');
-  const swapped = [original[0], 'Hiking Flask', original[2]];
-  const photos = {'Trail Backpack':'pack','Rain Jacket':'coat','Camp Mug':'mug','Hiking Flask':'flask'};
-  const button = (action,text,secondary=false) =>
-    `<button type="button" class="btn btn-${secondary?'secondary':'primary'}" data-choice="${action}">${text}</button>`;
-
-  function products(items, caption, highlight='') {
-    return `<div class="rc-caption">${caption}<span>${items.length} products</span></div>
-      <div class="rc-products">${items.map(item =>
-        `<div class="${highlight && item === items[1] ? highlight : ''}"><div class="rc-photo ${photos[item]}"></div>${item}</div>`
-      ).join('')}</div>`;
-  }
-
-  function results(items, includeMug=false) {
-    const checks = [
-      ['Shop opens with 3 products', original.length === 3],
-      ['“Available only” shows 2', filtered.length === 2],
-      ['Clearing the filter restores 3', items.length === 3]
-    ];
-    if (includeMug) checks.push(['Camp Mug returns after clearing', items.includes('Camp Mug')]);
-    return '<ul class="rc-tests">' + checks.map(([name,pass]) =>
-      `<li>${name}<strong class="${pass?'':'rc-fail'}">${pass?'✓ Pass':'× Fail'}</strong></li>`
-    ).join('') + '</ul>';
-  }
-
-  function show(step,title,subtitle,content,actions,focus=true) {
-    const [lead,accent,description] = steps[step-1];
-    const span = document.createElement('span');
-    span.textContent = accent;
-    heading.replaceChildren(lead,' ',span);
-    intro.textContent = description;
-    panel.querySelector('progress').value = step;
-    panel.querySelector('[data-position]').textContent = 'Step ' + step + ' of 5';
-    stage.innerHTML = `<h2 tabindex="-1">${title}</h2><p class="rc-lead">${subtitle}</p>
-      ${content}<div class="rc-actions">${actions}</div>`;
-    if (focus) {
-      stage.querySelector('h2').focus({preventScroll:true});
-      const r = panel.getBoundingClientRect();
-      if (r.top < 68 || r.bottom > window.innerHeight) panel.scrollIntoView({block:'start'});
-    }
-  }
-
-  function start(focus) {
-    show(1,'Release review · Field Supply','A shopper filters for available items, then clears the filter. Would you release this update?',
-      products(original,'Before filtering') + results(swapped),
-      button('inspect','Inspect evidence →') + button('ship','I’d ship it',true),focus);
-  }
-
-  const frames = [
-    ['Before',original,'Original catalogue','Camp Mug is sold out. All three products are listed.'],
-    ['Filtered',filtered,'Available only','The filter hides the sold-out mug. Two products remain.'],
-    ['Cleared',swapped,'After clearing','Hiking Flask appeared in place of Camp Mug. The count still passed.']
-  ];
-  function selectFrame(index) {
-    const [,items,caption,explanation] = frames[index];
-    stage.querySelector('.rc-frame').innerHTML = products(items,caption,index===2?'wrong':index===0?'right':'');
-    stage.querySelectorAll('[data-frame]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
-    stage.querySelector('.rc-observation').textContent = explanation;
-  }
-  function evidence(shipped) {
-    show(2,shipped?'A swap slipped through.':'The count hid a product swap.',
-      'Review the three moments in the test. Watch what happens to the middle product.',
-      '<div class="rc-frame"></div><div class="rc-switch" role="group" aria-label="Shop snapshots">' +
-      frames.map(([name],i)=>`<button type="button" data-frame="${i}">${name}</button>`).join('') +
-      '</div><div class="rc-observation" role="status"></div>',
-      button('review','Review missing check →'));
-    selectFrame(2);
-  }
-
-  function review(included=false) {
-    show(3,'Review the fourth check','The ticket now requires Camp Mug to return. The previous approval is out of date.',
-      products(swapped,'Last result after clearing','wrong') +
-      '<label class="rc-proposal"><input type="checkbox"><span><b>Include the suggested check</b>After “Clear filter”, verify that Camp Mug is visible.</span></label>' +
-      '<p role="status"></p>',button('approve','Approve 4 checks') + button('skip','Keep 3 checks',true));
-    const toggle = stage.querySelector('input');
-    function refresh() {
-      stage.querySelector('[data-choice="approve"]').disabled = !toggle.checked;
-      stage.querySelector('[role=status]').textContent = toggle.checked ?
-        '4 checks selected · Ready for approval' : 'MCP suggestion · 1 requirement still untested';
-      stage.querySelector('[data-choice="skip"]').hidden = toggle.checked;
-    }
-    toggle.checked = included;
-    toggle.addEventListener('change',refresh);
-    refresh();
-  }
-
-  panel.addEventListener('click',e=>{
-    const target = e.target.closest('button');
-    if (!target) return;
-    if (target.hasAttribute('data-frame')) return selectFrame(Number(target.dataset.frame));
-    switch(target.dataset.choice) {
-      case 'reset': start(true); break;
-      case 'inspect': case 'ship': evidence(target.dataset.choice==='ship'); break;
-      case 'review': review(); break;
-      case 'edit': review(true); break;
-      case 'skip':
-        show(3,'Three passes. One gap.','Without the fourth check, the test accepts the flask. The new requirement stays uncovered.',
-          products(swapped,'After clearing','wrong') + results(swapped),button('review','Reconsider the proposal')); break;
-      case 'approve':
-        show(3,'Four checks approved','Approval records the decision. The shop is unchanged and the new check hasn’t run yet.',
-          products(swapped,'Last result after clearing','wrong') +
-          '<div class="rc-plan"><b>Approved plan</b><span>Repeat the three count checks.</span><span>Then check for Camp Mug after clearing.</span></div>',
-          button('run','Run simulated test →') + button('edit','Edit checks',true)); break;
-      case 'run':
-        show(4,'3 of 4 passed · Hold the release','Expected Camp Mug. Found Hiking Flask instead.',
-          products(swapped,'Original build · Filter cleared','wrong') + results(swapped,true),button('fix','Test the repair →')); break;
-      case 'fix':
-        show(5,'4 of 4 passed · Repair verified','Same checks, repaired build. Camp Mug is back.',
-          products(original,'Repaired build · Filter cleared','right') + results(original,true),
-          '<a class="btn btn-primary" href="#start">Use ReadyCheck in Jira →</a>' + button('reset','Try again',true)); break;
-    }
+  const tour = document.querySelector('#walkthrough');
+  const find = selector => tour.querySelector(selector);
+  const paths = {
+    panel:'M2 3h16v14H2z M8 3v14 M5 7v6',
+    apps:'M3 3h5v5H3z M12 3h5v5h-5z M3 12h5v5H3z M12 12h5v5h-5z',
+    search:'M14 14l4 4M16 9a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
+    user:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M13 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M5 16q5-8 10 0',
+    recent:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M10 5v5l4 2',
+    star:'M10 2l2.5 5 5.5 1-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z',
+    layers:'M2 6l8-4 8 4-8 4z M2 10l8 4 8-4 M2 14l8 4 8-4',
+    space:'M5 13a6 6 0 1 1 10 0M6 9q-10 9 4 3t5-6',
+    bag:'M3 6h14l1 12H2z M7 8V5a3 3 0 0 1 6 0v3',
+    filter:'M2 5h16M5 10h10M8 15h4',
+    dash:'M2 3h16v14H2z M8 3v14 M8 10h10',
+    bell:'M4 8a6 6 0 1 1 12 0v4l2 3H2l2-3z M9 18h2',
+    help:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M8 7a2 2 0 1 1 3 2l-1 2M10 14v.2',
+    task:'M2 2h16v16H2z M5 10l4 4 6-8'
+  };
+  tour.querySelectorAll('[data-icon]').forEach(icon => {
+    icon.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${paths[icon.dataset.icon]}"/></svg>`;
   });
-  start(false);
+
+  const review = find('#review');
+  const frames = find('#frames');
+  const dialog = find('dialog');
+  const captures = {
+    Before:'Before filtering · Camp Mug is in the catalogue.',
+    Available:'Available only · Two products remain.',
+    Swapped:'Filter cleared · Hiking Flask replaced Camp Mug.',
+    Repaired:'Filter cleared · Camp Mug is back.'
+  };
+  let step = 0;
+  function showFrame(key) {
+    find('#shot').src = '/forge/static/example/field' + key + '.jpg';
+    find('#shot').alt = find('#caption').textContent = captures[key];
+    frames.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.frame === key));
+  }
+  frames.addEventListener('click', e => {
+    if (e.target.dataset.frame) showFrame(e.target.dataset.frame);
+  });
+  find('#expand').onclick = () => {
+    find('#photoTitle').textContent = find('#caption').textContent;
+    const photo = find('dialog img');
+    const zoom = find('.zoom');
+    photo.onload = () => {
+      zoom.scrollLeft = zoom.scrollWidth * 0.59 - zoom.clientWidth / 2;
+      zoom.scrollTop = 0;
+    };
+    photo.src = find('#shot').src;
+    dialog.showModal();
+  };
+
+  const states = [
+    ['Out of date','Ticket edited — review checks','The last run passed all 3 checks. They verified the count, but none checked which products returned.','Review 1 agent suggestion'],
+    ['Pending review','Include the missing check?','An agent proposed this check through Atlassian MCP. You decide whether to add it.','Approve 4 checks'],
+    ['Approved','4 checks approved','Approval saved in this demo. Replay the original build to test the new requirement.','Replay original build'],
+    ['1 failed','3 of 4 checks passed','The count was correct. The browser found Hiking Flask in place of Camp Mug.','Replay repaired build'],
+    ['Passed','4 of 4 checks passed','The same four checks passed on the repaired build. Camp Mug returned when the filter was cleared.','Restart demo']
+  ];
+  const tests = ['Open catalogue → 3 products','Available only → 2 products','Clear filter → 3 products','Clear filter → Camp Mug is visible'];
+  function render(index, focus = true) {
+    step = index;
+    const [badge, title, text, action] = states[step];
+    const checks = tests.slice(0, step < 2 ? 3 : 4);
+    const status = i => step === 2 ? 'Approved' : i === 3 && step === 3 ? 'Failed' : 'Passed';
+    find('#progress').innerHTML = 'Step ' + (step+1) + ' of 5 <progress max="5" value="'+(step+1)+'"></progress>';
+    review.dataset.step = step;
+    review.innerHTML = `
+      <span class="badge">${badge}</span>
+      <h4>${title}</h4>
+      <p>${text}</p>
+      ${step === 0 ? '<div class="gap"><b>1 requirement gap</b>Camp Mug must return <strong>No matching check</strong></div>' : ''}
+      ${step === 1 ? '<label class="proposal"><input type="checkbox">After “Clear filter”, verify that “Camp Mug” is visible.</label>' : ''}
+      <details ${step >= 2 ? 'open' : ''}>
+        <summary>${step < 2 ? 'Previous checks · 3 passed' : step === 2 ? 'Approved checks' : 'Browser results'}</summary>
+        ${checks.map((check,i) => `<div class="result">${check}<b data-status="${status(i)}">${status(i)}</b></div>`).join('')}
+      </details>
+      <div class="actions"><button id="next" ${step === 1 ? 'disabled' : ''}>${action}</button>
+      ${step ? '<button id="back">Back</button>' : ''}</div>`;
+    if (step === 1) {
+      find('input').onchange = e => {find('#next').disabled = !e.target.checked;};
+    }
+    const last = step === 4 ? 'Repaired' : 'Swapped';
+    frames.innerHTML = ['Before','Available',last].map((key,i) =>
+      `<button data-frame="${key}">${['Before','Filtered', 'Cleared'][i]}</button>`).join('');
+    showFrame(last);
+    if (focus) {
+      review.focus({preventScroll:true});
+      review.scrollIntoView({block:'nearest'});
+    }
+  }
+  review.onclick = e => {
+    if (e.target.id === 'next') render((step+1) % states.length);
+    if (e.target.id === 'back') render(step-1);
+  };
+  find('#restart').onclick = () => render(0);
+  render(0, false);
 })();
