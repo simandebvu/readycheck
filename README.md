@@ -28,7 +28,7 @@ Start without a Jira account. Review the sample shop, make a release decision an
 ReadyCheck is a Jira Cloud app built on Atlassian Forge for Codegeist 2026.
 
 1. **Draft checks.** Turn the ticket’s acceptance criteria into browser checks. Write them yourself or review suggestions from optional AI drafting or an MCP assistant.
-2. **Approve a version.** A person reviews the checks and approves that version in Jira. Manual requirements stay visible as gaps. Starting a run is a separate decision.
+2. **Approve a version.** A person reviews the checks and approves that version in Jira. If all checks pass with no known gaps and nobody has confirmed coverage, the board shows **Coverage unreviewed**. Manual requirements stay visible as gaps. Only a person can approve checks or start a run.
 3. **Run the checks.** Playwright executes structured checks in Chromium without a model call. A pass only applies to what was checked on that build.
 4. **Compare evidence.** A ticket edit marks previous approval out of date. Review the new requirement and export the approved checks as Playwright code. Supported hosted runs can include replay screenshots. Signed-in runs and team-operated runners keep screenshots out of Jira.
 
