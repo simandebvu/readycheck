@@ -29,6 +29,12 @@ It does one job cleanly:
 
 Updated 13 December 2026.
 
+## First time here?
+
+[Try the interactive release review](https://qa.simakk.co.za/#walkthrough) without a Jira account. The simulation uses sample products and never starts a hosted run.
+
+**Seeing “You aren’t currently an admin of any sites”?** Ask your team to invite you to an existing Jira project with ReadyCheck installed. [Find ReadyCheck inside Jira](https://qa.simakk.co.za/#team). Only site administrators should follow the installation link.
+
 ## What a judge gets
 
 - Choose a Jira Cloud site where you can install apps. To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project.

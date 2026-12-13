@@ -6,6 +6,12 @@ ReadyCheck connects a Jira ticket's approved acceptance checks to real browser e
 
 The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. Hosted runs require no terminal, API key or payment details. Human approval in Jira remains mandatory before every run.
 
+## First time here?
+
+[Try the interactive release review](https://qa.simakk.co.za/#walkthrough) without a Jira account. The simulation uses sample products and never starts a hosted run.
+
+**Seeing “You aren’t currently an admin of any sites”?** Ask your team to invite you to an existing Jira project with ReadyCheck installed. [Find ReadyCheck inside Jira](https://qa.simakk.co.za/#team). Only site administrators should follow the installation link.
+
 ## Choose your pilot
 
 | Target | Who sets it up | What Jira receives |

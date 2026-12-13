@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="ReadyCheck · Browser-checked acceptance criteria for Jira">
 <meta name="twitter:description" content="Replay Playwright checks in Jira, see what changed since approval and find requirements that still need a test.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%231D5FD1'/%3E%3Cpath d='M6.5 12.4l3.6 3.7 7.4-7.8' stroke='%23FFFFFF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="/readycheck.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -374,1081 +374,6 @@ button { font-family: inherit; cursor: pointer; }
  .cinema-controls { gap:5px; }
  .nav-inner,.nav-actions { gap:8px; }
  .nav-inner .btn-sm { font-size:.78rem; padding:9px 11px; }
-}
-
-/* ======================================================
-   LIVE PRODUCT CINEMA (GIF-like Animated Demo Stage)
-   ====================================================== */
-.cinema-shell {
-  position: relative;
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.11);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
-  overflow: hidden;
-}
-
-.cinema-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 20px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-
-.cinema-dots {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.cinema-dots span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #cbd5e1;
-}
-
-.cinema-dots span:nth-child(1) { background: #f87171; }
-.cinema-dots span:nth-child(2) { background: #fbbf24; }
-.cinema-dots span:nth-child(3) { background: #34d399; }
-
-.cinema-title-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--ink-secondary);
-}
-
-.live-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.cinema-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.scenario-switch {
-  display: inline-flex;
-  align-items: center;
-  background: #e9eef7;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 3px;
-  gap: 2px;
-}
-
-.scenario-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 0.76rem;
-  font-weight: 700;
-  transition: all 0.2s var(--ease-out-expo);
-}
-
-.scenario-btn.active {
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
-}
-
-.scenario-btn.bug-mode.active {
-  background: #fff5f5;
-  color: var(--coral);
-  box-shadow: 0 1px 4px rgba(217, 63, 63, 0.18);
-}
-
-.scenario-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green-bright);
-}
-
-.scenario-btn.bug-mode .scenario-dot {
-  background: var(--coral);
-}
-
-.cinema-ctrl-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: #fff;
-  color: var(--ink-secondary);
-  font-size: 0.78rem;
-  font-weight: 600;
-  transition: all 0.18s ease;
-}
-
-.cinema-ctrl-btn:hover {
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-/* Split stage inside the cinema */
-.cinema-stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.05fr 68px 1fr;
-  align-items: stretch;
-  padding: 24px;
-  gap: 0;
-  background:
-    radial-gradient(600px 300px at 20% 0%, rgba(29, 95, 209, 0.05), transparent 70%),
-    radial-gradient(600px 300px at 85% 100%, rgba(16, 185, 129, 0.06), transparent 70%),
-    #f8fafd;
-  min-height: 452px;
-}
-
-/* Left Panel: Jira Ticket + ReadyCheck Panel */
-.jira-pane {
-  position: relative;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 18px 20px;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow: hidden;
-}
-
-.jira-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.jira-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.jira-key-badge {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  background: #2684ff;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.68rem;
-  font-weight: 800;
-}
-
-.jira-status-pill {
-  font-size: 0.73rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: #e9f2ff;
-  color: #0052cc;
-  transition: all 0.3s ease;
-}
-
-.jira-ticket-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.02rem;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-  margin: 0;
-}
-
-.jira-desc {
-  font-size: 0.82rem;
-  color: var(--ink-secondary);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 9px 12px;
-  transition: border-color 0.35s ease, background 0.35s ease;
-}
-
-.jira-desc.edited {
-  border-color: rgba(245, 158, 11, 0.55);
-  background: var(--amber-soft);
-}
-
-.jira-desc-diff {
-  display: inline;
-  color: var(--amber);
-  font-weight: 600;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.jira-desc.edited .jira-desc-diff { opacity: 1; }
-
-/* ReadyCheck sub-panel inside Jira */
-.rc-panel {
-  border: 1px solid rgba(29, 95, 209, 0.16);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fafcff 0%, #ffffff 100%);
-  padding: 13px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-  transition: border-color 0.35s ease, box-shadow 0.35s ease;
-}
-
-.rc-panel.state-passed {
-  border-color: rgba(16, 185, 129, 0.42);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.08);
-}
-
-.rc-panel.state-stale {
-  border-color: rgba(245, 158, 11, 0.62);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12);
-}
-
-.rc-panel.state-failed {
-  border-color: rgba(217, 63, 63, 0.55);
-  box-shadow: 0 0 0 3px rgba(217, 63, 63, 0.12);
-}
-
-.rc-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.rc-panel-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 700;
-  font-size: 0.84rem;
-  color: var(--ink);
-}
-
-.rc-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  transition: all 0.3s var(--ease-out-expo);
-}
-
-.rc-badge.draft { background: var(--surface-2); color: var(--ink-secondary); }
-.rc-badge.approved { background: var(--brand-soft); color: var(--brand); }
-.rc-badge.running { background: #e0ecff; color: #1d5fd1; }
-.rc-badge.passed { background: var(--green-soft); color: var(--green); }
-.rc-badge.stale { background: var(--amber-soft); color: var(--amber); }
-.rc-badge.failed { background: var(--coral-soft); color: var(--coral); }
-
-.check-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.check-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--ink);
-  opacity: 0.4;
-  transform: translateY(4px);
-  transition: all 0.35s var(--ease-out-expo);
-}
-
-.check-row.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.check-row.checking {
-  border-color: rgba(29, 95, 209, 0.45);
-  background: #f4f8ff;
-}
-
-.check-row.passed {
-  border-color: rgba(16, 185, 129, 0.35);
-  background: #f3fcf8;
-}
-
-.check-row.stale {
-  border-color: rgba(245, 158, 11, 0.35);
-  background: #fffcf5;
-  color: var(--ink-muted);
-}
-
-.check-row.failed {
-  border-color: rgba(217, 63, 63, 0.55);
-  background: #fff5f5;
-  color: var(--coral);
-}
-
-.check-icon {
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  margin-top: 1px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.68rem;
-  font-weight: 800;
-  border: 1.5px solid #cbd5e1;
-  color: transparent;
-  transition: all 0.3s var(--ease-spring);
-}
-
-.check-row.checking .check-icon {
-  border-color: var(--brand);
-  border-top-color: transparent;
-  animation: spin 0.75s linear infinite;
-}
-
-.check-row.passed .check-icon {
-  background: var(--green-bright);
-  border-color: var(--green-bright);
-  color: #fff;
-  transform: scale(1.06);
-  animation: none;
-}
-
-.check-row.stale .check-icon {
-  background: var(--amber-soft);
-  border-color: var(--amber-bright);
-  color: var(--amber);
-  animation: none;
-}
-
-.check-row.failed .check-icon {
-  background: var(--coral);
-  border-color: var(--coral);
-  color: #fff;
-  transform: scale(1.06);
-  animation: none;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Approval Bar & Evidence Footer inside ReadyCheck panel */
-.rc-action-bar {
-  margin-top: auto;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  min-height: 40px;
-}
-
-.approval-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.76rem;
-  color: var(--ink-secondary);
-}
-
-.fake-checkbox {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1.5px solid #94a3b8;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  color: transparent;
-  font-size: 0.68rem;
-  font-weight: 800;
-  transition: all 0.25s var(--ease-spring);
-  flex-shrink: 0;
-}
-
-.fake-checkbox.checked {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: #fff;
-}
-
-.rc-mini-btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  border: none;
-  background: var(--brand);
-  color: #fff;
-  transition: all 0.25s ease;
-  white-space: nowrap;
-}
-
-.rc-mini-btn.done {
-  background: var(--green-soft);
-  color: var(--green);
-}
-
-.rc-mini-btn.warn {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-
-.rc-mini-btn.fail {
-  background: var(--coral-soft);
-  color: var(--coral);
-}
-
-/* Evidence Log Strip */
-.evidence-drawer {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.73rem;
-  color: var(--ink-secondary);
-  opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-width: 0;
-  transition: all 0.4s var(--ease-out-expo);
-}
-
-.evidence-drawer.open {
-  opacity: 1;
-  max-height: 80px;
-  padding: 8px 10px;
-  border-width: 1px;
-}
-
-.evidence-drawer code {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  background: #e2e8f0;
-  padding: 1px 5px;
-  border-radius: 4px;
-  color: var(--ink);
-}
-
-.mini-thumb {
-  width: 58px;
-  height: 38px;
-  border-radius: 6px;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background: linear-gradient(135deg, #f3f7f2 0%, #e1ece2 100%);
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.mini-thumb-bar { height: 4px; width: 65%; border-radius: 2px; background: #1e4d3b; }
-.mini-thumb-cards { display: flex; gap: 3px; }
-.mini-thumb-cards span { flex: 1; height: 18px; border-radius: 2px; background: #fff; border: 1px solid rgba(30,77,59,0.2); }
-
-/* Center Signal Bridge */
-.cinema-bridge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.bridge-line {
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, rgba(29, 95, 209, 0.18), rgba(29, 95, 209, 0.4), rgba(16, 185, 129, 0.35));
-  position: relative;
-  overflow: visible;
-}
-
-.bridge-node {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 1.5px solid var(--border-strong);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  z-index: 2;
-  transition: all 0.35s var(--ease-out-expo);
-  color: var(--brand);
-}
-
-.bridge-node.active {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 6px rgba(29, 95, 209, 0.12), var(--shadow-sm);
-  transform: scale(1.06);
-}
-
-.bridge-node.passed {
-  border-color: var(--green-bright);
-  color: var(--green);
-  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.12), var(--shadow-sm);
-}
-
-.bridge-node.stale {
-  border-color: var(--amber-bright);
-  color: var(--amber);
-  box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.14), var(--shadow-sm);
-}
-
-.bridge-node.failed {
-  border-color: var(--coral);
-  color: var(--coral);
-  box-shadow: 0 0 0 6px rgba(217, 63, 63, 0.15), var(--shadow-sm);
-}
-
-.bridge-packet.fly-fail {
-  background: var(--coral);
-  box-shadow: 0 0 12px rgba(217, 63, 63, 0.75);
-  animation: packetLeft 0.9s var(--ease-out-expo) infinite;
-}
-
-.bridge-packet {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--brand);
-  transform: translateY(-50%);
-  opacity: 0;
-  box-shadow: 0 0 12px rgba(29, 95, 209, 0.7);
-}
-
-.bridge-packet.fly-right {
-  animation: packetRight 0.9s var(--ease-out-expo) infinite;
-}
-
-.bridge-packet.fly-left {
-  background: var(--green-bright);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
-  animation: packetLeft 0.9s var(--ease-out-expo) infinite;
-}
-
-@keyframes packetRight {
-  0% { left: 4%; opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { left: 90%; opacity: 0; }
-}
-
-@keyframes packetLeft {
-  0% { left: 90%; opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { left: 4%; opacity: 0; }
-}
-
-@keyframes packetDown {
-  0% { top: 4%; opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { top: 90%; opacity: 0; }
-}
-
-@keyframes packetUp {
-  0% { top: 90%; opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { top: 4%; opacity: 0; }
-}
-
-/* Right Panel: Real Browser Preview (Field Supply) */
-.browser-pane {
-  position: relative;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.browser-chrome {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  background: #f4f6fa;
-  border-bottom: 1px solid var(--border);
-}
-
-.browser-url {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.browser-url .lock { color: var(--green); flex-shrink: 0; }
-
-.browser-status-chip {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: #e2e8f0;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  transition: all 0.25s ease;
-}
-
-.browser-status-chip.live {
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
-.browser-status-chip.verified {
-  background: var(--green-soft);
-  color: var(--green);
-}
-
-.browser-status-chip.failed {
-  background: var(--coral-soft);
-  color: var(--coral);
-}
-
-/* Browser laser scan sweep during active run */
-.scan-beam {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -40px;
-  height: 54px;
-  background: linear-gradient(180deg, rgba(29, 95, 209, 0) 0%, rgba(29, 95, 209, 0.16) 55%, rgba(16, 185, 129, 0.22) 100%);
-  border-bottom: 2px solid rgba(29, 95, 209, 0.55);
-  pointer-events: none;
-  opacity: 0;
-  z-index: 15;
-}
-
-.shop-viewport.scanning .scan-beam {
-  opacity: 1;
-  animation: scanSweep 1.6s ease-in-out infinite;
-}
-
-@keyframes scanSweep {
-  0% { top: -48px; opacity: 0; }
-  15% { opacity: 1; }
-  85% { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
-}
-
-/* Field Supply synthetic storefront inside preview */
-.shop-viewport {
-  position: relative;
-  padding: 18px 18px 16px;
-  background: #f8f8f4;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  overflow: hidden;
-}
-
-.shop-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.shop-logo {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.82rem;
-  letter-spacing: 0.06em;
-  color: #193b2d;
-}
-
-.shop-logo-dot {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #193b2d;
-  color: #e8f3eb;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.65rem;
-}
-
-.shop-fixture-tag {
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  background: #e4efe7;
-  color: #193b2d;
-}
-
-.shop-headline {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
-  color: #14261f;
-  margin: 0;
-  padding: 3px 6px;
-  margin-left: -6px;
-  border-radius: 8px;
-  border: 2px solid transparent;
-  transition: all 0.3s ease;
-}
-
-.shop-headline.scanned {
-  border-color: var(--green-bright);
-  background: rgba(16, 185, 129, 0.1);
-}
-
-.shop-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.shop-filters {
-  display: flex;
-  gap: 6px;
-}
-
-.shop-filter-btn {
-  padding: 6px 11px;
-  border-radius: 8px;
-  border: 1px solid rgba(20, 38, 31, 0.16);
-  background: #ffffff;
-  color: #14261f;
-  font-size: 0.74rem;
-  font-weight: 600;
-  transition: all 0.25s var(--ease-out-expo);
-  position: relative;
-}
-
-.shop-filter-btn.active {
-  background: #193b2d;
-  color: #ffffff;
-  border-color: #193b2d;
-}
-
-.shop-filter-btn.targeted {
-  box-shadow: 0 0 0 3px rgba(29, 95, 209, 0.32);
-  border-color: var(--brand);
-}
-
-.shop-count {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #193b2d;
-  padding: 4px 8px;
-  border-radius: 7px;
-  border: 2px solid transparent;
-  transition: all 0.3s ease;
-}
-
-.shop-count.scanned {
-  border-color: var(--green-bright);
-  background: rgba(16, 185, 129, 0.12);
-}
-
-.shop-count.scanned-fail {
-  border-color: var(--coral);
-  background: rgba(217, 63, 63, 0.12);
-  color: var(--coral);
-  animation: gentleShake 0.42s ease;
-}
-
-@keyframes gentleShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-5px); }
-  45% { transform: translateX(5px); }
-  70% { transform: translateX(-3px); }
-  85% { transform: translateX(3px); }
-}
-
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.shop-card {
-  background: #ffffff;
-  border: 1px solid rgba(20, 38, 31, 0.1);
-  border-radius: 12px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  transition: opacity 0.38s var(--ease-out-expo), transform 0.38s var(--ease-out-expo), max-width 0.38s ease;
-}
-
-.shop-card.filtered-out {
-  opacity: 0.16;
-  transform: scale(0.92);
-  filter: grayscale(1);
-}
-
-.shop-card-art {
-  height: 54px;
-  border-radius: 8px;
-  background: #ebf2ec;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.45rem;
-}
-
-.shop-card-name {
-  font-weight: 700;
-  font-size: 0.76rem;
-  color: #14261f;
-  line-height: 1.25;
-}
-
-.shop-card-state {
-  font-size: 0.67rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--green);
-}
-
-.shop-card-state.soldout { color: var(--coral); }
-
-/* Animated Playwright / Human Cursor */
-.cinema-cursor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 30;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(220px, 180px);
-  transition: transform 0.78s var(--ease-out-expo), opacity 0.28s ease;
-  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.25));
-}
-
-.cinema-cursor.visible { opacity: 1; }
-
-.cinema-cursor-tag {
-  position: absolute;
-  top: 22px;
-  left: 16px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
-}
-
-.cinema-cursor-tag.browser-tag { background: var(--brand); }
-
-.click-ripple {
-  position: absolute;
-  top: -6px;
-  left: -6px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2.5px solid var(--brand);
-  opacity: 0;
-  transform: scale(0.4);
-}
-
-.cinema-cursor.clicking .click-ripple {
-  animation: rippleClick 0.55s var(--ease-out-expo);
-}
-
-@keyframes rippleClick {
-  0% { opacity: 0.95; transform: scale(0.4); }
-  100% { opacity: 0; transform: scale(2.2); }
-}
-
-/* Observation Toast inside Browser */
-.obs-toast {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 11px;
-  border-radius: 10px;
-  background: #0f172a;
-  color: #e2e8f0;
-  font-family: var(--font-mono);
-  font-size: 0.71rem;
-  transition: opacity 0.3s ease, transform 0.3s var(--ease-out-expo);
-}
-
-.obs-toast .obs-pill {
-  color: #34d399;
-  font-weight: 600;
-}
-
-/* Cinema Bottom Scrubber */
-.cinema-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-  background: #ffffff;
-  border-top: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-
-.stage-pills {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.stage-pill {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--ink-secondary);
-  font-size: 0.79rem;
-  font-weight: 600;
-  padding: 7px 13px;
-  border-radius: var(--radius-pill);
-  transition: all 0.22s ease;
-}
-
-.stage-pill::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 0%;
-  background: var(--brand);
-  opacity: 0;
-}
-
-.stage-pill.active::after {
-  opacity: 1;
-  animation: pillProgress var(--stage-ms, 3000ms) linear forwards;
-}
-
-.stage-pill.active.stale-pill::after {
-  background: var(--amber-bright);
-}
-
-.cinema-shell.paused .stage-pill.active::after {
-  animation-play-state: paused;
-}
-
-@keyframes pillProgress {
-  from { width: 0%; }
-  to { width: 100%; }
-}
-
-.stage-pill:hover {
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-.stage-pill.active {
-  background: var(--brand-soft);
-  border-color: rgba(29, 95, 209, 0.36);
-  color: var(--brand);
-}
-
-.stage-pill.active.stale-pill {
-  background: var(--amber-soft);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: var(--amber);
-}
-
-.stage-caption {
-  font-size: 0.82rem;
-  color: var(--ink-muted);
-  font-weight: 500;
 }
 
 /* ======================================================
@@ -3134,6 +2059,8 @@ button { font-family: inherit; cursor: pointer; }
   .reveal { opacity: 1; transform: none; }
 }
 </style>
+<link rel="stylesheet" href="/walkthrough.css">
+<script defer src="/walkthrough.js"></script>
 </head>
 <body>
 
@@ -3142,26 +2069,23 @@ button { font-family: inherit; cursor: pointer; }
 <header class="site-header" id="siteHeader">
   <div class="container nav-inner">
     <a class="brand" href="#hero">
-      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="#1D5FD1"/>
-        <path d="M6.5 12.4l3.6 3.7 7.4-7.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      <img class="brand-mark" src="/readycheck.svg" alt="" width="32" height="32">
       <span>ReadyCheck</span>
     </a>
 
     <nav class="nav-links" id="navLinks" aria-label="Page sections">
-      <a href="#walkthrough">Walkthrough</a>
+      <a href="#walkthrough">Try the demo</a>
       <a href="#how-it-works">How it works</a>
       <a href="#features">Features</a>
       <a href="#mcp">MCP</a>
       <a href="#trust">Trust &amp; safety</a>
-      <a href="#try-it">Try it</a>
+      <a href="#start">Jira setup</a>
       <a href="#faq">FAQ</a>
     </nav>
 
     <div class="nav-actions">
       <a class="btn btn-ghost" href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md">Install guide</a>
-      <a class="btn btn-primary btn-sm" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install in Jira</a>
+      <a class="btn btn-primary btn-sm" href="#start">Get started</a>
       <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -3172,21 +2096,50 @@ button { font-family: inherit; cursor: pointer; }
 <main>
 
 <!-- ======================================================
-     HERO + LIVE ANIMATED PRODUCT CINEMA
+     INTERACTIVE RELEASE REVIEW
      ====================================================== -->
 <section id="hero" class="hero">
   <div class="container">
     <div class="hero-intro">
       <div class="hero-header">
         <div class="overline">ReadyCheck for Jira Cloud</div>
-        <h1>Does the test still match <span>the ticket?</span></h1>
-        <p class="hero-sub">Run approved checks in a real browser and replay the evidence in Jira. When a requirement changes, ReadyCheck shows what the last run missed.</p>
+        <h1>Three checks passed.<span>Would you ship?</span></h1>
+        <p class="hero-sub">ReadyCheck helps teams spot gaps in passing browser tests. Review a shop update and decide if it’s ready for customers.</p>
         <div class="hero-cta-row">
-          <a class="btn btn-primary" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install in Jira</a>
-          <a class="btn btn-secondary" href="https://www.youtube.com/watch?v=7uJhsk8q8wY"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1L13 8L2 15Z" fill="currentColor"/></svg>Watch demo · 2:39</a>
+          <a class="btn btn-primary" href="#start">Use with Jira →</a>
+          <a class="btn btn-secondary" href="https://www.youtube.com/watch?v=Pwy5kN16j0k">▶ Watch 2:08</a>
         </div>
-        <div class="hero-note">6 free hosted runs per eligible site · <a href="#try-it">Setup guide</a></div>
+        <div class="hero-note">No login or installation required · <a href="#new">New to Jira?</a></div>
       </div>
+      <section id="walkthrough" aria-label="Field Supply release simulation">
+        <div class="rc-bar"><img src="/readycheck.svg" alt="">Shop simulation <span data-position></span><button type="button" data-choice="reset">Restart</button></div>
+        <progress aria-label="Walkthrough progress" value="1" max="5"></progress>
+        <div data-stage><a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the two-minute walkthrough</a></div>
+      </section>
+    </div>
+    <section class="rc-start" id="start">
+      <h2>Where do you want to start?</h2>
+      <div class="rc-paths">
+        <details id="new">
+          <summary><small>No account or no admin rights?</small>New to Jira</summary>
+          <p>Jira is a shared workspace for tracking work. A ticket describes one task. ReadyCheck opens inside Jira, so there’s no separate desktop app to find.</p>
+          <p>If Atlassian says you aren’t an admin of any sites, stop at that screen. Ask your team for an invitation to a Jira project with ReadyCheck installed. You can try the simulation here without signing up.</p>
+          <p>If you want your own workspace, <a href="https://www.atlassian.com/software/jira/free">create a free Jira site</a> first. You can then install ReadyCheck as its administrator.</p>
+          <p><a href="#walkthrough">Try the simulation →</a> · <a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the demo</a></p>
+        </details>
+        <details id="team">
+          <summary><small>Already invited to a project?</small>Find ReadyCheck in Jira</summary>
+          <p>Open your team’s Jira project. Look for <b>ReadyCheck Board</b> in project navigation. If it’s missing, try <b>+ → Apps → ReadyCheck Board</b> or ask a project admin to add it.</p>
+          <p>On an individual ticket, open <b>View app actions → ReadyCheck</b>. Look for “Judge copy” if you see two versions. You need issue edit permission to change or approve checks.</p>
+          <p><a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the Jira walkthrough →</a></p>
+        </details>
+        <a href="#try-it"><small>I administer a Jira Cloud site</small>Install for my team</a>
+      </div>
+    </section>
+    <div class="example-heading">
+      <h2>Explore the sample sites</h2>
+      <p>Try the repaired shop, a checkout or a support desk. These fictional sites are separate from the simulation.</p>
+    </div>
       <div class="preview-deck" aria-label="Explore three fictional demo sites" role="region">
         <div class="preview-picks" role="group" aria-label="Choose a demo site"><button type="button" aria-controls="preview-0" aria-pressed="true">Field Supply</button><button type="button" aria-controls="preview-1" aria-pressed="false">Juniper</button><button type="button" aria-controls="preview-2" aria-pressed="false">Relay</button></div>
         <div class="preview-pane" id="preview-0">
@@ -3208,169 +2161,10 @@ button { font-family: inherit; cursor: pointer; }
           </a>
         </div>
       </div>
-    </div>
     <div class="proof-line">
       <p><strong>4 checks passed in 52 seconds</strong>One hosted Field Supply run returned three replay screenshots to Jira.</p>
       <p><strong>1 new requirement, 1 gap</strong>Requiring the shop to restore Camp Mug invalidated the approval. The four earlier passes stayed visible.</p>
       <p><strong>4 Atlassian MCP tools verified</strong>Two suggestions arrived in Jira for review. Neither was approved or run. <a href="https://github.com/simandebvu/readycheck/blob/main/MCP-READONLY.md">Try MCP →</a></p>
-    </div>
-    <div class="example-heading" id="walkthrough">
-      <h2>Three checks passed. The mug was missing.</h2>
-      <p>In this local example, the shop returned three products but swapped a mug for a flask. Compare the broken and repaired builds with a fourth check.</p>
-    </div>
-
-    <!-- LIVE MOTION CINEMA -->
-    <div class="cinema-shell" id="heroCinema" role="region" aria-label="Illustrated example of the missing mug check">
-      <div class="cinema-topbar">
-        <div class="cinema-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="cinema-title-bar">
-          <span class="live-chip"><span class="pulse-dot" style="width:6px;height:6px"></span> Illustrated walkthrough</span>
-          <span>Jira · Local Chromium example</span>
-        </div>
-        <div class="cinema-controls">
-          <div class="scenario-switch" role="group" aria-label="Demo scenario">
-            <button class="scenario-btn active" id="scenarioPassBtn" type="button"><span class="scenario-dot"></span>Repaired</button>
-            <button class="scenario-btn bug-mode" id="scenarioBugBtn" type="button"><span class="scenario-dot"></span>Broken</button>
-          </div>
-          <button class="cinema-ctrl-btn" id="cinemaToggleBtn" type="button">Pause</button>
-          <button class="cinema-ctrl-btn" id="cinemaReplayBtn" type="button">Replay</button>
-        </div>
-      </div>
-
-      <div class="cinema-stage" id="cinemaStage">
-        <!-- Animated Cursor Overlay -->
-        <div class="cinema-cursor" id="cinemaCursor" aria-hidden="true">
-          <div class="click-ripple"></div>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M4.5 3.2L19.5 11.4L12.6 13.4L9.7 20.1L4.5 3.2Z" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
-          </svg>
-          <span class="cinema-cursor-tag" id="cursorTag">Reviewer</span>
-        </div>
-
-        <!-- LEFT: JIRA TICKET PANEL -->
-        <div class="jira-pane">
-          <div class="jira-header">
-            <span class="jira-key"><span class="jira-key-badge">✓</span> SHOP-142</span>
-            <span class="jira-status-pill" id="jiraStatusPill">In QA</span>
-          </div>
-          <h3 class="jira-ticket-title">Restore the catalogue after filtering</h3>
-          <div class="jira-desc" id="jiraDesc">
-            Clear filter must bring back three products.
-            <span class="jira-desc-diff"> Camp Mug must return.</span>
-          </div>
-
-          <div class="rc-panel" id="rcPanel">
-            <div class="rc-panel-head">
-              <span class="rc-panel-brand">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#1D5FD1"/><path d="M6.5 12.4l3.6 3.7 7.4-7.8" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                ReadyCheck · <span id="planVersion">v1</span>
-              </span>
-              <span class="rc-badge draft" id="rcBadge">Draft · 3 checks</span>
-            </div>
-
-            <div class="check-list">
-              <div class="check-row" id="chk1"><span class="check-icon">✓</span><span>Initial page · 3 products</span></div>
-              <div class="check-row" id="chk2"><span class="check-icon">✓</span><span>Available only → 2 products</span></div>
-              <div class="check-row" id="chk3"><span class="check-icon">✓</span><span>Clear filter → 3 products</span></div>
-              <div class="check-row" id="chk4"><span class="check-icon">✓</span><span>Same click → Camp Mug returns</span></div>
-            </div>
-
-            <div class="evidence-drawer" id="evidenceDrawer">
-              <div id="evidenceText">
-                <strong>What the browser did:</strong> clicked <code>Available only</code> → saw <code>2 products</code> · Screenshot saved
-              </div>
-              <div class="mini-thumb" aria-hidden="true">
-                <div class="mini-thumb-bar"></div>
-                <div class="mini-thumb-cards"><span></span><span></span></div>
-              </div>
-            </div>
-
-            <div class="rc-action-bar">
-              <div class="approval-check" id="approvalCheckRow">
-                <span class="fake-checkbox" id="fakeCheckbox">✓</span>
-                <span id="approvalText">I have read these 3 checks</span>
-              </div>
-              <button class="rc-mini-btn" id="rcActionBtn" type="button" tabindex="-1">Approve 3 checks</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- CENTER: LIVE SIGNAL BRIDGE -->
-        <div class="cinema-bridge" aria-hidden="true">
-          <div class="bridge-line">
-            <div class="bridge-packet" id="bridgePacket"></div>
-          </div>
-          <div class="bridge-node" id="bridgeNode">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-          </div>
-        </div>
-
-        <!-- RIGHT: REAL BROWSER PREVIEW -->
-        <div class="browser-pane">
-          <div class="browser-chrome">
-            <div class="browser-url">
-              <span class="lock">🔒</span>
-              <span>Field Supply · Synthetic build</span>
-            </div>
-            <span class="browser-status-chip" id="browserChip">Idle</span>
-          </div>
-
-          <div class="shop-viewport" id="shopViewport">
-            <div class="scan-beam" aria-hidden="true"></div>
-            <div class="shop-head">
-              <div class="shop-logo">
-                <span class="shop-logo-dot">F</span>
-                FIELD SUPPLY
-              </div>
-              <span class="shop-fixture-tag">Demo shop</span>
-            </div>
-
-            <div class="shop-headline" id="shopHeadline">Pack for your next adventure.</div>
-
-            <div class="shop-controls-row">
-              <div class="shop-filters">
-                <span class="shop-filter-btn active" id="btnAll">Clear filter</span>
-                <span class="shop-filter-btn" id="btnAvail">Available only</span>
-              </div>
-              <span class="shop-count" id="shopCount">3 products</span>
-            </div>
-
-            <div class="shop-grid">
-              <div class="shop-card">
-                <div class="shop-card-art">🎒</div>
-                <div class="shop-card-name">Trail Backpack</div>
-                <div class="shop-card-state">● Available</div>
-              </div>
-              <div class="shop-card" id="soldOutCard">
-                <div class="shop-card-art">☕</div>
-                <div class="shop-card-name">Camp Mug</div>
-                <div class="shop-card-state soldout">● Sold out</div>
-              </div>
-              <div class="shop-card">
-                <div class="shop-card-art">🧥</div>
-                <div class="shop-card-name">Rain Jacket</div>
-                <div class="shop-card-state">● Available</div>
-              </div>
-            </div>
-
-            <div class="obs-toast" id="obsToast">
-              <span id="obsText">Waiting for human approval in Jira...</span>
-              <span class="obs-pill" id="obsPill">STANDBY</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="cinema-footer">
-        <div class="stage-pills" role="tablist" aria-label="Walkthrough stages">
-          <button class="stage-pill active" data-stage="0" type="button">1. Passing count</button>
-          <button class="stage-pill" data-stage="1" type="button">2. Ticket changed</button>
-          <button class="stage-pill" data-stage="2" type="button">3. Review gap</button>
-          <button class="stage-pill" data-stage="3" type="button">4. Broken build</button>
-          <button class="stage-pill stale-pill" data-stage="4" type="button">5. Repair verified</button>
-        </div>
-        <div class="stage-caption" id="stageCaption">Click any step to inspect how ReadyCheck ties proof to exact Jira revisions.</div>
-      </div>
     </div>
   </div>
 </section>
@@ -3820,7 +2614,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
           <span class="runs-dot"></span><span class="runs-dot"></span><span class="runs-dot"></span>
         </div>
         <div class="runs-meter-note">Includes the built-in <strong>Field Supply</strong> demo shop so you can run your first real browser verification immediately after install.</div>
-        <a class="btn btn-primary" style="width:100%" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install in Jira</a>
+        <a class="btn btn-primary" style="width:100%" href="#try-it">View admin setup</a>
       </div>
     </div>
 
@@ -3828,9 +2622,9 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
     <div id="try-it" class="quickstart-card reveal">
       <div class="quickstart-head">
         <div>
-          <div class="section-kicker">Interactive walkthrough</div>
-          <h2 style="margin-bottom:8px">Try it in 5 minutes</h2>
-          <p class="section-lead" style="font-size:0.98rem">All you need is a Jira Cloud site where you are an administrator and one project with at least one ticket. Click any step to check it off as you go.</p>
+          <div class="section-kicker">Jira Cloud · Administrator setup</div>
+          <h2 style="margin-bottom:8px">Install for your team</h2>
+          <p class="section-lead" style="font-size:0.98rem">A site administrator installs once for the team. Already invited? <a href="#team">Find the app in Jira.</a> To configure the browser you need both <b>Administer Jira</b> and <b>Administer Projects</b>. Seeing “You aren’t currently an admin of any sites”? <a href="#new">Start here instead.</a> Six free hosted runs per site for up to ten new sites, subject to shared capacity.</p>
         </div>
         <div class="quickstart-progress" id="qsProgress" aria-live="polite">0 / 9 completed</div>
       </div>
@@ -3842,7 +2636,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
         </li>
         <li class="qs-step" data-step="2">
           <button type="button" class="qs-check" aria-label="Step 2 complete" aria-pressed="false">2</button>
-          <div class="qs-text">Open <strong>ReadyCheck Board</strong>. Select <strong>Use the ReadyCheck demo shop</strong> and save the Field Supply preview.</div>
+          <div class="qs-text">Open <strong>ReadyCheck Board</strong>. Select <strong>Set up a live Jira test</strong> and save the Field Supply preview.</div>
         </li>
         <li class="qs-step" data-step="3">
           <button type="button" class="qs-check" aria-label="Step 3 complete" aria-pressed="false">3</button>
@@ -3858,11 +2652,11 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
         </li>
         <li class="qs-step" data-step="6">
           <button type="button" class="qs-check" aria-label="Step 6 complete" aria-pressed="false">6</button>
-          <div class="qs-text">Choose <strong>Try it on ReadyCheck’s demo store</strong>. Keep checks 2, 3 and 4 only. For Clear filter, select <strong>Set up check</strong>. Start from “2 products” and expect “3 products”.</div>
+          <div class="qs-text">Open <strong>View app actions → ReadyCheck</strong>. Select <strong>Review three sample checks</strong> or paste the three lines from Ticket A in the checklist.</div>
         </li>
         <li class="qs-step" data-step="7">
           <button type="button" class="qs-check" aria-label="Step 7 complete" aria-pressed="false">7</button>
-          <div class="qs-text">Select <strong>Add check</strong> and save all four. Compare them with the ticket, confirm coverage if accurate and approve the saved version.</div>
+          <div class="qs-text">Save the three count checks. Compare them with the ticket, leave full coverage unticked for this exercise and approve.</div>
         </li>
         <li class="qs-step" data-step="8">
           <button type="button" class="qs-check" aria-label="Step 8 complete" aria-pressed="false">8</button>
@@ -3952,10 +2746,10 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
 <section class="final-cta">
   <div class="container">
     <div class="final-cta-card reveal">
-      <h2>Stop guessing whether QA still matches the ticket.</h2>
-      <p>Install ReadyCheck in Jira, connect the built-in Field Supply demo shop, and watch your first human-approved browser check complete in minutes.</p>
+      <h2>See what your tests missed.</h2>
+      <p>Try a simulated review without an account or set up your team’s Jira project.</p>
       <div class="final-cta-actions">
-        <a class="btn btn-white" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install in Jira</a>
+        <a class="btn btn-white" href="#walkthrough">Try the simulation</a>
         <a class="btn btn-outline-light" href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md">Read the install guide</a>
       </div>
     </div>
@@ -4035,179 +2829,16 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
   }
 
   // ======================================================
-  // 3. HERO LIVE MOTION CINEMA (5-stage looping product film)
-  // ======================================================
-  const cinemaShell = document.getElementById('heroCinema');
-  const stageEl = document.getElementById('cinemaStage');
-  const shopViewport = document.getElementById('shopViewport');
-  const cursor = document.getElementById('cinemaCursor');
-  const cursorTag = document.getElementById('cursorTag');
-  const jiraDesc = document.getElementById('jiraDesc');
-  const rcPanel = document.getElementById('rcPanel');
-  const rcBadge = document.getElementById('rcBadge');
-  const chk1 = document.getElementById('chk1');
-  const chk2 = document.getElementById('chk2');
-  const chk3 = document.getElementById('chk3');
-  const fakeCheckbox = document.getElementById('fakeCheckbox');
-  const approvalText = document.getElementById('approvalText');
-  const rcActionBtn = document.getElementById('rcActionBtn');
-  const evidenceDrawer = document.getElementById('evidenceDrawer');
-  const evidenceText = document.getElementById('evidenceText');
-  const bridgeNode = document.getElementById('bridgeNode');
-  const bridgePacket = document.getElementById('bridgePacket');
-  const browserChip = document.getElementById('browserChip');
-
-  const btnAll = document.getElementById('btnAll');
-  const btnAvail = document.getElementById('btnAvail');
-  const shopCount = document.getElementById('shopCount');
-  const soldOutCard = document.getElementById('soldOutCard');
-  const obsText = document.getElementById('obsText');
-  const obsPill = document.getElementById('obsPill');
-  const stageCaption = document.getElementById('stageCaption');
-  const stagePills = Array.from(document.querySelectorAll('.stage-pill'));
-  const toggleBtn = document.getElementById('cinemaToggleBtn');
-  const replayBtn = document.getElementById('cinemaReplayBtn');
-  const scenarioPassBtn = document.getElementById('scenarioPassBtn');
-  const scenarioBugBtn = document.getElementById('scenarioBugBtn');
-
-  let currentStage = 0;
-  let playing = true;
-
-  let timers = [];
-
-  function clearTimers() {
-    timers.forEach(t => clearTimeout(t));
-    timers = [];
+  function openJiraPath() {
+    const target = document.querySelector(location.hash === '#team' ? '#team' : '#new');
+    if (location.hash === '#new' || location.hash === '#team') target.open = true;
   }
-
-  function later(fn, ms) {
-    const id = setTimeout(fn, ms);
-    timers.push(id);
-    return id;
-  }
-
-  function moveCursorTo(targetEl, label, isBrowser) {
-    if (!targetEl) {
-      cursor.classList.remove('visible');
-      return;
-    }
-    const sRect = stageEl.getBoundingClientRect();
-    const tRect = targetEl.getBoundingClientRect();
-    const x = tRect.left - sRect.left + Math.min(tRect.width * 0.48, 120);
-    const y = tRect.top - sRect.top + tRect.height * 0.55;
-    cursorTag.textContent = label;
-    cursorTag.className = 'cinema-cursor-tag' + (isBrowser ? ' browser-tag' : '');
-    cursor.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-    cursor.classList.add('visible');
-  }
-
-  function triggerClick() {
-    cursor.classList.remove('clicking');
-    void cursor.offsetWidth;
-    cursor.classList.add('clicking');
-  }
-
-  const chk4 = document.getElementById('chk4');
-  const checks = [chk1, chk2, chk3, chk4];
-  const captions = [
-    'Three checks passed. Look at the middle product. A flask replaced the mug.',
-    'The reviewer updates the Jira ticket. After refresh, the earlier approval is out of date.',
-    'The reviewer adds an assertion to the same click and approves version 2. Approval alone starts no run.',
-    'The reviewer runs version 2 locally. Three products returned, but Camp Mug is missing.',
-    'The same four checks pass on the repaired build. The team decides what ships.'
-  ];
-  function runStage(idx) {
-    clearTimers();
-    currentStage = idx;
-    const stale = idx === 1, approved = idx === 2, failed = idx === 3, repaired = idx === 4;
-    const second = idx >= 2;
-    const original = !repaired && !approved;
-    const tone = stale ? 'stale' : approved ? 'approved' : failed ? 'failed' : 'passed';
-    stagePills.forEach((p,i)=>{
-      p.classList.toggle('active',i===idx);
-      p.setAttribute('aria-selected',String(i===idx));
-      p.style.setProperty('--stage-ms','5200ms');
-    });
-    scenarioPassBtn.classList.toggle('active',repaired);
-    scenarioBugBtn.classList.toggle('active',failed);
-    scenarioPassBtn.setAttribute('aria-pressed',String(repaired));
-    scenarioBugBtn.setAttribute('aria-pressed',String(failed));
-    stageCaption.textContent = captions[idx];
-    jiraDesc.classList.toggle('edited',idx>0);
-    document.getElementById('planVersion').textContent = second?'v2':'v1';
-    rcPanel.className='rc-panel state-'+tone;
-    rcBadge.className='rc-badge '+tone;
-    rcBadge.textContent=['3 of 3 passed','Out of date','Approved · Not run','3 of 4 passed','4 of 4 passed'][idx];
-    checks.forEach((row,i)=>{
-      row.style.display=i===3&&!second?'none':'';
-      row.className='check-row visible '+(stale?'stale':approved?'':failed&&i===3?'failed':'passed');
-      row.querySelector('.check-icon').textContent=stale?'!':approved?String(i+1):failed&&i===3?'✕':'✓';
-    });
-    fakeCheckbox.classList.toggle('checked',!stale);
-    approvalText.textContent=stale?'Previous approval invalidated':second?'Approved version 2':'Approved version 1';
-    rcActionBtn.textContent=stale?'Review checks':approved?'Run browser check':'View evidence';
-    rcActionBtn.className='rc-mini-btn '+(failed?'fail':stale?'warn':'done');
-    evidenceDrawer.classList.toggle('open',!approved);
-    evidenceText.textContent=['Clear filter returned 3 products. Product names were not checked.','New requirement · No check verifies that Camp Mug returns.','','Expected Camp Mug. Observed Hiking Flask.','The count and the product name both match.'][idx];
-    soldOutCard.querySelector('.shop-card-name').textContent=original?'Hiking Flask':'Camp Mug';
-    soldOutCard.querySelector('.shop-card-art').textContent=original?'🧴':'☕';
-    soldOutCard.querySelector('.shop-card-state').textContent=original?'Substituted':'● Sold out';
-    browserChip.textContent=approved?'Before run':repaired?'Repaired build':'Original build';
-    obsText.textContent=['Count verified · Identity unchecked','Previous evidence only','Checks 3 and 4 share one click','Expected Camp Mug · Saw Hiking Flask','Verified Camp Mug after Clear filter'][idx];
-    obsPill.textContent=rcBadge.textContent;
-    obsPill.style.color=stale?'#fbbf24':failed?'#f87171':approved?'#7dd3fc':'#34d399';
-    bridgeNode.className='bridge-node '+tone;
-    bridgePacket.className='bridge-packet';
-    cursor.classList.remove('visible');
-    soldOutCard.classList.remove('filtered-out');
-    btnAll.classList.add('active');btnAvail.classList.remove('active');
-    shopCount.textContent='3 products';
-    if(playing){
-      later(()=>moveCursorTo(stale?jiraDesc:approved?chk4:soldOutCard,stale?'Edited':approved?'New check':failed?'Wrong product':repaired?'Restored':'Unchecked',!stale&&!approved),250);
-      later(()=>cursor.classList.remove('visible'),2100);
-      later(()=>runStage((idx+1)%5),5200);
-    }
-  }
-
-  stagePills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      const idx = Number(pill.dataset.stage);
-      inspectBuild(idx);
-    });
+  window.addEventListener('hashchange',openJiraPath);
+  openJiraPath();
+  document.querySelectorAll('a[href="#new"],a[href="#team"]').forEach(a => {
+    a.addEventListener('click', () => document.querySelector(a.hash).open = true);
   });
 
-  toggleBtn.addEventListener('click', () => {
-    playing = !playing;
-    cinemaShell.classList.toggle('paused', !playing);
-    toggleBtn.textContent = playing ? 'Pause' : 'Play';
-    if (playing) runStage(currentStage);
-    else clearTimers();
-  });
-
-  replayBtn.addEventListener('click', () => {
-    playing = true;
-    cinemaShell.classList.remove('paused');
-    toggleBtn.textContent = 'Pause';
-    runStage(0);
-  });
-
-  function inspectBuild(idx) {
-    playing=false;
-    cinemaShell.classList.add('paused');
-    toggleBtn.textContent='Play';
-    runStage(idx);
-  }
-  scenarioPassBtn.addEventListener('click',()=>inspectBuild(4));
-  scenarioBugBtn.addEventListener('click',()=>inspectBuild(3));
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-    playing=false;
-    toggleBtn.textContent='Play';
-  }
-
-  // Start cinema loop
-  runStage(0);
-
-  // ======================================================
   // 3B. RELEASE-WEEK ANIMATED TIMELINE (Problem section)
   // ======================================================
   const tlBeforeNodes = Array.from(document.querySelectorAll('#tlBefore .tl-node'));
