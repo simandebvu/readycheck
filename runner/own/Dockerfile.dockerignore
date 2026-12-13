@@ -1,0 +1,8 @@
+# Only runner sources and the shared transport belong in the build context.
+**
+!runner/own/package.json
+!runner/own/*.mjs
+runner/own/*.test.mjs
+!runner/agent/*.mjs
+runner/agent/*.test.mjs
+!forge/src/execution/transport.mjs

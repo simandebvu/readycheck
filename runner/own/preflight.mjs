@@ -8,7 +8,7 @@ export async function preflight(config,target,{checkBrowser=async()=>{const {chr
  const checks=[];
  let url;try{url=new URL(target);}catch{return [{ok:false,code:'TARGET_REQUIRED',message:'Provide --target with the exact saved Site to check URL.'}];}
  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return [{ok:false,code:'TARGET_INVALID',message:'Use an HTTP(S) target without credentials in its URL.'}];
- checks.push({ok:config.allowedOrigins.includes(url.origin),code:'TARGET_ORIGIN',message:'Target origin must match READYCHECK_ALLOWED_ORIGINS.'});
+ checks.push({ok:config.allowedOrigins.includes(url.origin),code:'TARGET_ORIGIN',message:config.allowedOrigins.includes(url.origin)?'Target matches the local allowlist.':'Target origin must match READYCHECK_ALLOWED_ORIGINS.'});
  try{await checkBrowser();checks.push({ok:true,code:'BROWSER',message:'Playwright browser is installed.'});}catch{checks.push({ok:false,code:'BROWSER',message:'Browser missing. Build the runner image or install the matching Playwright Chromium browser.'});}
  if(config.storageStatePath){
   try{
@@ -18,7 +18,7 @@ export async function preflight(config,target,{checkBrowser=async()=>{const {chr
   }catch{checks.push({ok:false,code:'SESSION_FILE',message:'Session file is missing, invalid or contains data for another site. Refresh the session and check the mounted path.'});}
   checks.push({ok:Boolean(config.signedInText),code:'SESSION_ASSERTION',message:'Set READYCHECK_SIGNED_IN_TEXT to text only visible after sign-in.'});
  }else checks.push({ok:true,code:'SESSION_NOT_CHECKED',message:config.signInCmd?'Sign-in script configured but not executed. Verify it with a signed-in check in Jira.':'No saved session configured. Suitable only when the target needs no sign-in.'});
- checks.push({ok:true,code:'NEXT_STEP',message:'Next: start the runner, Test connection in Jira, then approve and run one visible assertion. This preflight does not prove connectivity or application behavior.'});
+ if(checks.every(c=>c.ok))checks.push({ok:true,code:'NEXT_STEP',message:'Next: start the runner, Test connection in Jira, then approve and run one visible assertion. This preflight does not prove connectivity or application behavior.'});
  return checks;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

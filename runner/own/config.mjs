@@ -26,7 +26,10 @@ export function readConfig(env=process.env,argv=process.argv.slice(2)){
  const deterministicFirst=kind==='deterministic'||text('READYCHECK_DETERMINISTIC_FIRST').toLowerCase()!=='false';
  const signedInText=text('READYCHECK_SIGNED_IN_TEXT');if(signedInText.length>200)throw Error('READYCHECK_SIGNED_IN_TEXT must be 200 characters or fewer.');
  const signedOutPath=text('READYCHECK_SIGNED_OUT_PATH');if(signedOutPath&&!/^\/[A-Za-z0-9._~\/-]{1,200}$/.test(signedOutPath))throw Error('READYCHECK_SIGNED_OUT_PATH must be a path on your site, for example /login');
- const evidence=text('READYCHECK_EVIDENCE');if(evidence&&!isPolicy(evidence))throw Error('READYCHECK_EVIDENCE must be VERDICT_ONLY, REDACTED_LINES or FULL.');
+ // Also honor the names emitted by earlier downloaded workflows.
+ const legacy=text('READYCHECK_EVIDENCE_POLICY');
+ if(legacy&&text('READYCHECK_EVIDENCE')&&legacy!==text('READYCHECK_EVIDENCE'))throw Error('Conflicting evidence settings. Keep only READYCHECK_EVIDENCE.');
+ const evidence=text('READYCHECK_EVIDENCE')||legacy;if(evidence&&!isPolicy(evidence))throw Error('READYCHECK_EVIDENCE must be VERDICT_ONLY, REDACTED_LINES or FULL.');
  return {
   url,stateDir,allowedOrigins,extraOrigins,
   pairingCode:text('READYCHECK_PAIRING_CODE'),
@@ -38,6 +41,6 @@ export function readConfig(env=process.env,argv=process.argv.slice(2)){
   allowSubmissions:flag('READYCHECK_ALLOW_SUBMISSIONS'),
   pollMs:number('READYCHECK_POLL_SECONDS',20,10,300)*1000,
   maxSteps:number('READYCHECK_MAX_STEPS',kind==='deterministic'?12:4,1,16),
-  once:argv.includes('--once'),onceMinutes:number('READYCHECK_ONCE_MINUTES',10,1,60)
+  once:argv.includes('--once')||text('READYCHECK_ONCE')==='1',onceMinutes:number('READYCHECK_ONCE_MINUTES',10,1,60)
  };
 }

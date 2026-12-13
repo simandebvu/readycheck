@@ -1,3 +1,10 @@
 node_modules/
 build/
 .DS_Store
+# Private runner credentials, session and pending delivery
+runner.env
+runner.json
+pairing.json
+storageState.json
+started.json
+pending.json

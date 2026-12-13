@@ -37,7 +37,7 @@ try{
   signedInText:config.signedInText,signedOutPath:config.signedOutPath,
   signIn:createSignIn({cmd:config.signInCmd,storageStatePath:config.storageStatePath})
  });
- log({event:'started',version:VERSION,projectKey:pairing.projectKey,once:config.once,allowedOrigins:config.allowedOrigins,mode:config.model?'hybrid':'deterministic'});
+ log({event:'started',version:VERSION,projectKey:pairing.projectKey,once:config.once,originCount:config.allowedOrigins.length,mode:config.model?'hybrid':'deterministic'});
  const done=await run({state,call,execute,localPolicy:config.localPolicy,once:config.once,onceMinutes:config.onceMinutes,pollMs:config.pollMs,log,stopped:()=>stop});
  log({event:'finished',status:done.status});code=config.once?done.code:0;
 }catch(e){
