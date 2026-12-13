@@ -4,6 +4,8 @@ import {chromium} from 'playwright';
 import {startDemo} from './server.mjs';
 import {createOwnExecutor} from '../executor.mjs';
 import {createBrowserDriver} from '../../agent/browser.mjs';
+import {cycle} from '../worker.mjs';
+import {pairedProject,memoryState} from '../../../forge/test/paired-project.mjs';
 const criteria=[
  'See "Signed in as demo reviewer".',
  'From "1 open request", click "Open RC-42", then see "Request RC-42".',
@@ -25,6 +27,21 @@ test('authenticated external-script app: bug fails, repair passes, expired sessi
   const failed=await execute(job);assert.equal(failed.verdict,'FAILED',JSON.stringify(failed));
   app.repair();const passed=await execute({...job,slot:2});assert.equal(passed.verdict,'PASSED',JSON.stringify(passed));assert.equal(passed.provenance,'DETERMINISTIC');
   assert.ok(authorizations>6);assert.ok(!JSON.stringify(passed).includes(secret));assert.equal(passed.screenshot,undefined);assert.equal(passed.frames,undefined);
-  app.expireSessions();const expired=await execute({...job,slot:3});assert.equal(expired.verdict,'INCONCLUSIVE');assert.match(JSON.stringify(expired),/sign.in|session/i);
+  // Cap evidence locally even when Jira allows FULL. Use real admission, pairing and signed delivery.
+  const project=await pairedProject({policy:'FULL',targetUrl:app.url+'/desk',criteria,allowSubmissions:true});
+  const localPolicy='VERDICT_ONLY';
+  const privateBrowser=createOwnExecutor({call:project.call,now:()=>project.clock.t,allowedOrigins:[app.url],allowSubmissions:true,preferDeterministic:true,localPolicy,signedInText:'Signed in as demo reviewer',signedOutPath:'/login',signIn:async()=>({state:storageState,secrets:[secret]}),browserFactory:options=>createBrowserDriver(chromium,options)});
+  await project.request();
+  const run=await cycle({state:memoryState(),call:project.call,execute:privateBrowser,localPolicy});
+  assert.equal(run.status,'PASSED');
+  const {result:minimal}=await project.ticket();
+  assert.equal(minimal.attestation,'OWN_RUNNER');
+  assert.equal(minimal.provenance,'DETERMINISTIC');
+  assert.ok(!JSON.stringify(project.wire).includes(secret));
+  assert.equal(project.wire.filter(r=>JSON.parse(r.body).action==='complete').length,1);
+  assert.deepEqual(minimal.evidence,criteria.map((_,i)=>'PASSED: check '+(i+1)));
+  assert.equal(minimal.frames,undefined);assert.equal(minimal.screenshot,undefined);
+  assert.ok(!JSON.stringify(minimal).includes(secret));assert.doesNotMatch(JSON.stringify(minimal),/Signed in as demo reviewer/);
+  app.expireSessions();const expired=await execute({...job,slot:4});assert.equal(expired.verdict,'INCONCLUSIVE');assert.match(JSON.stringify(expired),/sign.in|session/i);
  }finally{await loginBrowser?.close();await app.close();}
 });

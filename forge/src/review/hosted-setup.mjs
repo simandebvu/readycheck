@@ -1,5 +1,12 @@
 import {assertPrivacyActive} from '../privacy/fence.mjs';
 import {validatePreviewUrl} from './project-config.mjs';
+// A private project should never need to contact the hosted browser to render a board or ticket.
+export async function statusForTarget(config,read){
+ const target=await config;
+ if(target?.unavailable)return {state:'SETUP_UNCONFIRMED'};
+ if(target?.executionMode==='OWN_RUNNER')return {state:'PRIVATE'};
+ try{return await read();}catch{return {state:'SETUP_UNCONFIRMED'};}
+}
 export function createHostedSetup({store,projectConfig,remote,enabled=()=>false,prepareCallback,now=()=>new Date().toISOString()}){
  const key=(project,n)=>`hosted-setup-v1:${project}:${n}`;
  async function history(project){
@@ -12,7 +19,11 @@ export function createHostedSetup({store,projectConfig,remote,enabled=()=>false,
   if(enabled()!==true)state='UNAVAILABLE';
   else if(last){
    try{
-    const current=await remote('/v1/status',{projectKey:project});
+    // Only status reads time out locally. Never race or repeat a write or a run.
+    let timer,current;
+    try{
+     current=await Promise.race([remote('/v1/status',{projectKey:project}),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5000);})]);
+    }finally{clearTimeout(timer);}
     const allowed=['CONNECTED_PAUSED','DISCONNECTED','REVOKED','NOT_CONNECTED'];
     state=allowed.includes(current?.state)&&current.executionEnabled===false&&current.approvalRequired===true&&current.remainingRuns===0?current.state:'SETUP_UNCONFIRMED';
     if(state==='CONNECTED_PAUSED'&&current.setupRevision!==last.revision)state='SETUP_UNCONFIRMED';

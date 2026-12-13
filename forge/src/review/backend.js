@@ -1,6 +1,6 @@
 import {structuredSubjects} from '../privacy/reporting.mjs';
 import {hostedPath} from '../customer/remote-path.mjs';
-import {createHostedSetup} from './hosted-setup.mjs';
+import {createHostedSetup,statusForTarget} from './hosted-setup.mjs';
 import {makeCustomerAdmission,customerEnabled,ownRunnerEnabled,ownRunners,targetCheck} from '../customer/runtime.mjs';
 import {createAiDraftService,aiDraftEnabled} from './ai-draft.mjs';
 import {readOwnConfig} from '../own-runner/service.mjs';
@@ -48,16 +48,17 @@ function mergedPolicy(cfg){
 async function enrich(data){
  const pKey=data.issue.projectKey??data.issue.key.split('-')[0];
  const hostedSetupOn=process.env.READYCHECK_HOSTED_SETUP_ENABLED==='true';
+ const target=readOwnConfig(kvStore,pKey).catch(()=>({unavailable:true}));
  const [exec,checks,cfg,remoteLinks,staleNotice,allowance,cfgOwn,testAccount,customerSetup]=await Promise.all([
   executionStatus(data.issue.id,{paginate:true}),
   instantChecks.list(data.issue.id),
   projectConfig.get(pKey).catch(()=>null),
   json(route`/rest/api/3/issue/${data.issue.id}/remotelink`,true).catch(()=>[]),
   kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(()=>null),
-  customer.allowance().catch(()=>({remaining:0,limit:0,executionEnabled:false})),
-  readOwnConfig(kvStore,pKey).catch(()=>null),
-  readTestAccount(kvStore,pKey).catch(()=>null),
-  hostedSetupOn?hostedSetup.status(pKey).catch(()=>({state:'SETUP_UNCONFIRMED'})):Promise.resolve(null)
+  customer.allowance().catch(()=>({unavailable:true})),
+  target,
+  readTestAccount(kvStore,pKey).catch(()=>({unavailable:true})),
+  hostedSetupOn?statusForTarget(target,()=>hostedSetup.status(pKey)):Promise.resolve(null)
  ]);
  const effPolicy=mergedPolicy(cfg);
  data.execution=exec;
@@ -71,11 +72,12 @@ async function enrich(data){
  const runner=own?.executionMode==='OWN_RUNNER'?await ownRunners.status(pKey).catch(()=>null):null,paired=runner?.state==='PAIRED';
  data.ownRunner=own?.executionMode==='OWN_RUNNER'?{executionMode:'OWN_RUNNER',targetUrl:own.targetUrl,evidencePolicy:own.evidencePolicy,allowSubmissions:own.allowSubmissions,revision:own.revision,changedAt:own.changedAt,paired,lastSeen:paired?runner.lastSeen??null:null,checkedAt:new Date().toISOString()}:null;
  if(data.ownRunner)data.customerAllowance={...data.customerAllowance,executionEnabled:true}; // This path has its own switch, already checked above.
- data.customerExecutionAvailable=data.ownRunner?data.ownRunner.paired===true:customerEnabled()&&data.customerAllowance.remaining>0; // Own-runner runs do not use the site's run allowance.
+ data.serviceUnavailable=Boolean(cfgOwn?.unavailable||(!data.ownRunner&&customerSetup?.state==='PRIVATE')||(data.ownRunner?!runner:allowance.unavailable||testAccount?.unavailable||customerSetup?.state==='SETUP_UNCONFIRMED'));
+ data.customerExecutionAvailable=!data.serviceUnavailable&&(data.ownRunner?data.ownRunner.paired===true:customerEnabled()&&data.customerAllowance.remaining>0); // Own-runner runs do not use the site's run allowance.
  data.judgeRequestAvailable=judgeRequest.available(getAppContext().installationAri.installationId);
  data.instantChecks=checks;
  data.projectConfig=cfg;
- data.testAccount=testAccount; // Summary only: never the password or authenticator key.
+ data.testAccount=testAccount?.unavailable?null:testAccount; // Summary only: never the password or authenticator key.
  data.demoPreviews=DEMO_PREVIEWS;
  if(anyHostEnabled())data.anyHost=true; // The panel may then link to the project's saved preview site.
  data.linkedContext=extractPreviewContext(data.issue,remoteLinks);

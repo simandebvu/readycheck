@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHostedSetup} from '../src/review/hosted-setup.mjs';
+import {createHostedSetup,statusForTarget} from '../src/review/hosted-setup.mjs';
 function harness(options={}){
  const data=new Map();let remoteCalls=0,writes=0;
  const store={get:async k=>data.get(k),create:async(k,v)=>{if(data.has(k))throw Error('Concurrent update');data.set(k,v);writes++;}};
@@ -42,4 +42,15 @@ test('new connection records preserve their actual identity retrieval time witho
  await h.service.connect('APP','admin');
  assert.equal(h.data.get('hosted-setup-v1:APP:1').retrievedAt,'2026-12-07T20:00:00.000Z');
  assert.equal(h.data.get('hosted-setup-v1:APP:1').actor,'admin');
+});
+
+test('private or unreadable targets skip remote status, hosted status recovers without a write',async()=>{
+ let requests=0;
+ const read=async()=>{requests++;if(requests===1)throw Error('offline');return {state:'CONNECTED_PAUSED'};};
+ assert.equal((await statusForTarget(Promise.resolve({executionMode:'OWN_RUNNER'}),read)).state,'PRIVATE');
+ assert.equal((await statusForTarget({unavailable:true},read)).state,'SETUP_UNCONFIRMED');
+ assert.equal(requests,0);
+ assert.equal((await statusForTarget(null,read)).state,'SETUP_UNCONFIRMED');
+ assert.equal((await statusForTarget(null,read)).state,'CONNECTED_PAUSED');
+ assert.equal(requests,2);
 });

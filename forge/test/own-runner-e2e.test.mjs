@@ -2,45 +2,21 @@
 // (web trigger handler, pairing service, admission), joined by a fake `fetch` that hands each request to the handler.
 // Only the browser, the model and storage are fakes.
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {createOwnRunnerService,readOwnConfig} from '../src/own-runner/service.mjs';
-import {createOwnRunnerHandler} from '../src/own-runner/handler.mjs';
-import {createCustomerAdmission} from '../src/customer/admission.mjs';import {customerJobKey} from '../src/customer/history.mjs';
+import {pairedProject,memoryState,URL_OK} from './paired-project.mjs';
+import {customerJobKey} from '../src/customer/history.mjs';
 import {perCheckResults,browserSteps,checkedByText} from '../src/execution/presentation.mjs';
-import {pair,createOwnClient,CallError} from '../../runner/own/client.mjs';
+import {createOwnClient,CallError} from '../../runner/own/client.mjs';
 import {createOwnExecutor} from '../../runner/own/executor.mjs';
 import {cycle,RunnerRevoked} from '../../runner/own/worker.mjs';
 
-const memory=()=>{const data=new Map();return {data,get:async k=>structuredClone(data.get(k)),set:async(k,v)=>{data.set(k,structuredClone(v));},delete:async k=>{data.delete(k);},create:async(k,v)=>{if(data.has(k))throw Error('Collision');data.set(k,structuredClone(v));}};};
-const URL_OK='https://11111111-2222-3333-4444-555555555555.webtrigger.atlassian.app/x/abc';
 const TARGET='https://staging.corp.internal:8443/app/',ORIGIN='https://staging.corp.internal:8443';
 const SESSION='FAKE-session-cookie-value-123',EMAIL='alice@example.com',MODEL_KEY='FAKE-model-key-abcdef';
 const CRITERIA=['See "Welcome"','See "Orders (3)"'];
 const PAGE0='Welcome\nSigned in as '+EMAIL+'\nsid '+SESSION,PAGE1='Welcome\nOrders (0) for '+EMAIL+' sid '+SESSION;
-const memoryState=()=>{const m={};const io=k=>[async()=>m[k]??null,async v=>{m[k]=structuredClone(v);},async()=>{delete m[k];}];const [started,saveStarted,clearStarted]=io('started'),[pending,savePending,clearPending]=io('pending');return {m,started,saveStarted,clearStarted,pending,savePending,clearPending};};
-
 // One Jira site (project ONE) and one runner process on the customer's side.
 async function world({policy='REDACTED_LINES',allowedOrigins=ORIGIN,onAct=async()=>{}}={}){
- const store=memory(),secrets=memory(),clock={t:Date.parse('2026-12-08T12:00:00Z')},now=()=>clock.t,wire=[];
- const state={status:'APPROVED',revision:1,at:'2026-12-08T11:59:00Z',qa:'QA'};
- const admins=createOwnRunnerService({store,secrets:{delete:secrets.delete},canAdminister:async(k,actor)=>actor==='admin',now});
- const runners=createOwnRunnerService({store,secrets,now});
- const review={load:async id=>({status:state.status,revision:state.revision,sourceHash:'source',canEdit:true,issue:{id,key:'ONE-'+id,projectKey:'ONE',status:state.qa},current:{executionMode:'BROWSER_AGENT',at:state.at,actor:'reviewer',mission:{version:'m-'+id,criteria:CRITERIA,questions:[]}}})};
- const cfg={defaultPreviewUrl:'https://test.vercel.app/',qaStatus:'QA',signInPath:''};
- const jobs=createCustomerAdmission({store,secrets,now,enabled:()=>false,runPolicy:()=>({period:'UTC_MONTH',limit:9}),review,projectConfig:{get:async()=>cfg},
-  ownRunner:{enabled:()=>true,config:k=>readOwnConfig(store,k),runner:k=>runners.runner(k)},
-  verifyTarget:async()=>{throw Error('The hosted target check must not run on this path.');},remote:async()=>{throw Error('The hosted service must not be called on this path.');}});
- const handler=createOwnRunnerHandler({store,runners,jobs,enabled:()=>true,now});
- // The network: a fetch that calls the web trigger handler with the runner's real headers and body.
- const fetcher=async(u,init)=>{
-  assert.equal(String(u),URL_OK);assert.equal(init.method,'POST');
-  const r=await handler({method:init.method,headers:{...init.headers},body:init.body});
-  wire.push({headers:{...init.headers},body:init.body,status:r.statusCode,reply:r.body});
-  return {ok:r.statusCode>=200&&r.statusCode<300,status:r.statusCode,json:async()=>JSON.parse(r.body)};
- };
- await admins.saveConfig('ONE',{executionMode:'OWN_RUNNER',targetUrl:TARGET,evidencePolicy:policy},'admin');
- const {code}=await admins.createCode('ONE','admin');
- const pairing=await pair({url:URL_OK,code,fetcher});
- const call=createOwnClient({url:URL_OK,runnerId:pairing.runnerId,secret:pairing.secret,fetcher,now});
+ const fixture=await pairedProject({policy,targetUrl:TARGET,criteria:CRITERIA});
+ const {call,pairing,clock,admins}=fixture,now=()=>clock.t;
  const browserLog=[];
  const browser=()=>({async open(u){browserLog.push('open '+u);},async observe(id){browserLog.push('observe');return id===0?{id,text:PAGE0,controls:[{id:'c0',role:'link',name:'Orders',actions:['click']}]}:{id,text:PAGE1,controls:[]};},
   async act(d){browserLog.push('act');await onAct({admins,clock});},blocked:()=>'',async close(){browserLog.push('close');}});
@@ -49,11 +25,8 @@ async function world({policy='REDACTED_LINES',allowedOrigins=ORIGIN,onAct=async(
  const execute=createOwnExecutor({call,allowedOrigins,browserFactory:async()=>browser(),providerFactory:decisions,secrets:[MODEL_KEY,pairing.secret],now,
   signIn:async()=>({state:{cookies:[{name:'sid',value:SESSION}]},secrets:[SESSION],cleanup:async()=>{}})});
  const runnerState=memoryState();
- const request=async(id='101')=>{clock.t+=1000;state.at=new Date(clock.t).toISOString();const s=await review.load(id),oc=await readOwnConfig(store,'ONE');
-  return jobs.request(id,{confirm:true,revision:s.revision,version:s.current.mission.version,sourceHash:'source',previewUrl:cfg.defaultPreviewUrl,ownRunnerRevision:oc.revision},'reviewer');};
  const once=()=>cycle({state:runnerState,call,execute});
- const ticket=async(id='101')=>(await jobs.status(id)).at(-1);
- return {store,secrets,clock,state,admins,runners,jobs,handler,fetcher,wire,pairing,call,execute,runnerState,browserLog,request,once,ticket};
+ return {...fixture,execute,runnerState,browserLog,once};
 }
 const actions=w=>w.wire.map(c=>JSON.parse(c.body).action);
 
@@ -152,7 +125,7 @@ test('Setup: the copyable docker command matches the runner README, and re-pairi
  assert.ok(readme.includes('--env-file runner.env')&&readme.includes('-v readycheck-state:/state')&&readme.includes(buildLine)&&buildLine.endsWith('-t readycheck-runner .')&&docker.includes('READYCHECK_STATE_DIR=/state'));
  const env=/const envLines=p=>\[([^\]]+)\]/.exec(ui)?.[1]??'';
  const names=[...env.matchAll(/(READYCHECK_[A-Z_]+)=/g)].map(m=>m[1]);
- assert.deepEqual(names,['READYCHECK_URL','READYCHECK_PAIRING_CODE','READYCHECK_ALLOWED_ORIGINS','READYCHECK_MODEL_KIND']);
+ assert.deepEqual(names,['READYCHECK_URL','READYCHECK_PAIRING_CODE','READYCHECK_ALLOWED_ORIGINS','READYCHECK_MODEL_KIND','READYCHECK_EVIDENCE']);
  // The model key and name are placeholders the admin fills in on their own machine; Jira never holds them.
  assert.ok(env.includes("'READYCHECK_MODEL_KIND=deterministic'"));
  for(const name of names)assert.ok(readme.includes('| `'+name+'` |'),name+' is documented');

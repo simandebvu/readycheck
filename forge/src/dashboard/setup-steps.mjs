@@ -66,6 +66,7 @@ export function setupSteps(board,now=Date.now()){
  }else{
   const s=b.hostedSetup?.state;
   if(s==='CONNECTED_PAUSED')steps.push(step('location','Where checks run','done','ReadyCheck’s browser connected'));
+  else if(s==='SETUP_UNCONFIRMED')steps.push(step('location','Where checks run','attention','Connection status unknown','Recheck status',{focus:'recheck-service'}));
   else if(s==='PREVIEW_CHANGED')steps.push(step('location','Where checks run','attention','The preview address changed','Connect again: the preview address changed',{focus:'connect-hosted'}));
   else steps.push(step('location','Where checks run','todo','ReadyCheck’s browser not connected','Connect ReadyCheck’s browser',{focus:'connect-hosted'}));
  }

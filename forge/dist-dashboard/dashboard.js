@@ -6132,6 +6132,72 @@ var require_out3 = __commonJS({
   }
 });
 
+// forge/src/dashboard/runner-workflow.mjs
+var runnerWorkflow = `# Drop-in one-shot GitHub Actions runner for React, Next.js, Vue, SPAs, and private staging.
+# Processes one queued approved ReadyCheck job from Jira with 0 AI calls, then exits automatically.
+#
+# Required repository secrets:
+#   READYCHECK_URL              - Your project's ReadyCheck runner web-trigger URL (from Jira Setup)
+#   READYCHECK_PAIRING_JSON     - Contents of the runner.json created on first local pair
+#   READYCHECK_ALLOWED_ORIGINS  - Exact staging origin, e.g. https://staging.example.com
+name: ReadyCheck Staging Runner
+
+on:
+  workflow_dispatch:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readycheck-staging
+  cancel-in-progress: false
+
+jobs:
+  readycheck-verify:
+    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout ReadyCheck runner
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          repository: simandebvu/readycheck
+          ref: 02fe7923b8cc4e80816815ec1ceed0d1f1bf373b
+          path: readycheck-runner
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install runner dependencies and Chromium
+        working-directory: readycheck-runner
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Run queued checks with a temporary pairing
+        working-directory: readycheck-runner
+        shell: bash
+        env:
+          READYCHECK_PAIRING_JSON: \${{ secrets.READYCHECK_PAIRING_JSON }}
+          READYCHECK_URL: \${{ secrets.READYCHECK_URL }}
+          READYCHECK_ALLOWED_ORIGINS: \${{ secrets.READYCHECK_ALLOWED_ORIGINS }}
+          READYCHECK_MODEL_KIND: deterministic
+          READYCHECK_EVIDENCE: VERDICT_ONLY
+          READYCHECK_ONCE_MINUTES: "10"
+        run: |
+          umask 077
+          state=$(mktemp -d "$RUNNER_TEMP/readycheck.XXXXXXXX")
+          export READYCHECK_STATE_DIR="$state"
+          trap 'rm -f "$state/runner.json" "$state/pending.json" "$state/started.json"' EXIT
+          printf '%s' "$READYCHECK_PAIRING_JSON" > "$state/runner.json"
+          unset READYCHECK_PAIRING_JSON
+          node runner/own/start.mjs --once
+`;
+
 // forge/src/shared/demos.mjs
 var DEMO_PREVIEWS = [
   { id: "field-supply", label: "Field Supply live preview", url: "https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/", description: "Product filters and availability" },
@@ -6807,7 +6873,14 @@ function mountPrivacyControls({ parent, call: call2, onFreeze = () => {
   let data = null, busy2 = false, message = "";
   const esc3 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   function render2() {
-    section.innerHTML = `<details class="rc-fold"><summary>Privacy and data removal (Jira administrators)</summary>
+    const expanded = section.querySelector("#rc-data-use")?.open;
+    section.innerHTML = `<details id="rc-data-use" class="rc-fold" ${expanded ? "open" : ""}><summary>Data use and retention</summary>
+ <p><strong>Hosted browser</strong> \xB7 Simakk receives approved checks, notes, identifiers, preview details and any configured test sign-in. Public results can include screenshots. Signed-in runs omit images. Structured checks need no model. Assisted checks can share instructions, page text and controls with Anthropic.</p>
+ <p><strong>Your runner</strong> \xB7 Your machine receives approved checks, ticket key and target. Sessions and screenshots stay there. Your model provider may receive page text if enabled. The stricter of your local and Jira settings controls what returns. Short lines can still contain personal data.</p>
+ <p><strong>AI drafting</strong> \xB7 When requested separately, the ticket summary, acceptance criteria and preview text go through Simakk to Anthropic.</p>
+ <p><strong>Retention</strong> \xB7 Saved checks and evidence in Forge have no automatic expiry. Disconnecting keeps history. Hosted cleanup clears completed job payloads 30 days after job expiry and delivery records 30 days after staging. Outages can delay cleanup. Contact info@simakk.co.za for external copies and backups. Your team manages its exports and CI logs.</p>
+ </details>
+ <details class="rc-fold" id="rc-removal"><summary>Privacy and data removal (Jira administrators)</summary>
  <p class="muted">Inspect or remove ReadyCheck content across <strong>all projects in this Jira installation</strong>. This does not delete Jira tickets or give back used runs. Contact info@simakk.co.za to coordinate hosted data, backups and other external copies.</p>
  <div class="actions"><button id="privacy-inspect" ${busy2 ? "disabled" : ""}>Inspect stored data</button>${message ? `<span role="status" class="rc-inline-note">${esc3(message)}</span>` : ""}</div>
  ${data ? `<div class="rc-privacy-grid" aria-label="Stored data summary">
@@ -6824,14 +6897,22 @@ function mountPrivacyControls({ parent, call: call2, onFreeze = () => {
  <div class="rc-pairing">
   <p>Installation: <code>${esc3(data.installationId)}</code></p>
   <p class="muted">Freezing blocks new checks, approvals, settings changes and browser runs for this entire installation. Removal permanently deletes saved checks, approvals, results and setup records. The count of used runs is kept so the run allowance cannot be reset. These controls do not automatically delete every external copy.</p>
+  <p role="status"><strong>Next step</strong> \xB7 ${!data.executionDisabled ? "Ask support to disable execution for the installation, then inspect again." : data.counts.unknown > 0 ? "Ask support to classify the remaining records before removal." : !data.fence ? "Confirm the installation ID below to freeze changes across all projects." : !data.freezeElapsed ? "Wait two minutes after freezing, then inspect again." : !data.hostedErased ? "Ask support to confirm hosted removal, then inspect again." : data.fence.state !== "ERASED" || data.counts.content ? "Review the record count before confirming permanent removal." : "No content records remain. Check external copies with support."}</p>
   <div><label for="privacy-confirm">Type <code>${data.fence ? "ERASE" : "FREEZE"} ${esc3(data.installationId)}</code> to confirm</label><input id="privacy-confirm" type="text" autocomplete="off"></div>
   <div class="actions">
-   <button id="privacy-freeze" ${busy2 || data.fence || !data.executionDisabled ? "disabled" : ""}>Freeze changes before removal</button>
-   <button id="privacy-erase" ${busy2 || data.counts.unknown > 0 || !data.fence || !data.hostedErased || !data.executionDisabled ? "disabled" : ""}>Permanently remove ReadyCheck content</button>
+   <button id="privacy-freeze" disabled>Freeze changes before removal</button>
+   <button id="privacy-erase" disabled>Permanently remove ReadyCheck content</button>
   </div>
   ${data.hostedErased ? "" : '<p class="muted">Removal stays locked until ReadyCheck support confirms that data held by ReadyCheck\u2019s browser has been removed for this site. You do not need credentials or a terminal.</p>'}
  </div>` : ""}</details>`;
-    if (data || message) section.querySelector("details").open = true;
+    if (busy2 || data || message) section.querySelector("#rc-removal").open = true;
+    const input = section.querySelector("#privacy-confirm");
+    if (input && !busy2) input.addEventListener("input", () => {
+      const frozen = Boolean(data.fence);
+      const matches = input.value === (frozen ? "ERASE " : "FREEZE ") + data.installationId;
+      const ready = data.executionDisabled && matches && (!frozen || data.freezeElapsed && data.hostedErased && !data.counts.unknown && (data.fence.state !== "ERASED" || data.counts.content > 0));
+      section.querySelector(frozen ? "#privacy-erase" : "#privacy-freeze").disabled = !ready;
+    });
     for (const action of ["inspect", "freeze", "erase", "rehearse"]) section.querySelector("#privacy-" + action)?.addEventListener("click", async () => {
       const confirm = section.querySelector("#privacy-confirm")?.value ?? "", digest = data?.digest;
       busy2 = true;
@@ -6999,6 +7080,7 @@ function setupSteps(board2, now = Date.now()) {
   } else {
     const s = b.hostedSetup?.state;
     if (s === "CONNECTED_PAUSED") steps2.push(step("location", "Where checks run", "done", "ReadyCheck\u2019s browser connected"));
+    else if (s === "SETUP_UNCONFIRMED") steps2.push(step("location", "Where checks run", "attention", "Connection status unknown", "Recheck status", { focus: "recheck-service" }));
     else if (s === "PREVIEW_CHANGED") steps2.push(step("location", "Where checks run", "attention", "The preview address changed", "Connect again: the preview address changed", { focus: "connect-hosted" }));
     else steps2.push(step("location", "Where checks run", "todo", "ReadyCheck\u2019s browser not connected", "Connect ReadyCheck\u2019s browser", { focus: "connect-hosted" }));
   }
@@ -7048,7 +7130,7 @@ function onboardingState(board2 = {}) {
   const hasChecks = Array.isArray(board2.rows) && board2.rows.some((r) => r?.criteriaCount > 0);
   const ownRunner = ownRunnerSaved(board2), paired = ownRunner && board2.ownRunner.runner?.state === "PAIRED";
   const health = runnerHealth({ paired, lastSeen: board2.ownRunner?.runner?.lastSeen, now: Date.parse(board2.ownRunner?.checkedAt) || Date.now() });
-  const needsConnect = Boolean(preview) && !ownRunner && !["CONNECTED_PAUSED", "UNAVAILABLE"].includes(hostedState);
+  const needsConnect = Boolean(preview) && !ownRunner && !["CONNECTED_PAUSED", "UNAVAILABLE", "SETUP_UNCONFIRMED"].includes(hostedState);
   return {
     preview,
     reviewReady: Boolean(preview),
@@ -7068,7 +7150,7 @@ function onboardingState(board2 = {}) {
     executionMessage: "Connecting a project to ReadyCheck\u2019s browser is not available on this site yet, so browser checks cannot run. You can still write and approve checks. Saving a preview or approving checks does not start a run."
   };
 }
-var hostedLabels = { NOT_CONNECTED: "This project is not connected to ReadyCheck\u2019s browser yet.", DISCONNECTED: "This project was disconnected from ReadyCheck\u2019s browser.", REVOKED: "Access to ReadyCheck\u2019s browser was withdrawn for this project. Contact support before connecting again.", SETUP_UNCONFIRMED: "The connection to ReadyCheck\u2019s browser could not be confirmed. Refresh this page; if this stays, connect again.", PREVIEW_CHANGED: "The preview address changed after this project was connected. Connect again so the new address is used." };
+var hostedLabels = { NOT_CONNECTED: "This project is not connected to ReadyCheck\u2019s browser yet.", DISCONNECTED: "This project was disconnected from ReadyCheck\u2019s browser.", REVOKED: "Access to ReadyCheck\u2019s browser was withdrawn for this project. Contact support before connecting again.", SETUP_UNCONFIRMED: "The connection to ReadyCheck\u2019s browser could not be confirmed. Recheck status before changing settings.", PREVIEW_CHANGED: "The preview address changed after this project was connected. Connect again so the new address is used." };
 function connectionText(board2) {
   const s = onboardingState(board2);
   if (s.hostedState === "CONNECTED_PAUSED") return "This project is connected to ReadyCheck\u2019s browser. Connecting does not start a run, and the checks still need approval in Jira.";
@@ -7115,7 +7197,7 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
   <details class="rc-fold"><summary>Setup checklist (5 steps)</summary>${steps(board2)}</details>
   ${PROOF_STRIP}
  </section>`;
-  const canConnect = s.canConfigure && !["UNAVAILABLE", "CONNECTED_PAUSED"].includes(s.hostedState);
+  const canConnect = s.canConfigure && !["UNAVAILABLE", "CONNECTED_PAUSED", "SETUP_UNCONFIRMED"].includes(s.hostedState);
   return `<section class="card card-elevated" aria-label="ReadyCheck setup">
   <div class="section-head"><h3>${s.title}</h3>${pill(s.connection)}</div>
   ${INTRO}
@@ -7129,9 +7211,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.60.0";
+var UI_VERSION = "9.61.0";
 function uiBuildId() {
-  const hash = "db056ccd" ? "db056ccd" : "dev";
+  const hash = "41a6109f" ? "41a6109f" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7379,6 +7461,7 @@ async function call(name, payload = {}) {
   return r.data;
 }
 function render({ preserveSearch = false } = {}) {
+  if (!showSettings || setupTab !== "runner") ownPairing = null;
   const searchNode = preserveSearch ? document.getElementById("board-search") : null;
   if (!board) {
     app.innerHTML = '<div class="rc-skel" role="status" aria-label="Loading the release board"><span></span><span></span><span></span></div>';
@@ -7442,7 +7525,7 @@ function render({ preserveSearch = false } = {}) {
   const remainingSteps = stepSum.total - stepSum.done;
   const optionalLeft = steps2.filter((x) => x.state === "optional").length;
   const nextStep = steps2.find((s) => s.state === "attention" || s.state === "todo") ?? null;
-  const left = board.allowance, ownMode0 = board.ownRunner?.available === true && board.ownRunner?.config?.executionMode === "OWN_RUNNER";
+  const left = board.allowance?.unavailable ? null : board.allowance, ownMode0 = board.ownRunner?.available === true && board.ownRunner?.config?.executionMode === "OWN_RUNNER";
   const runsLeftLine = !ownMode0 && left && Number.isSafeInteger(left.remaining) && Number.isSafeInteger(left.limit) && left.limit > 0 ? `Runs left on this Jira site: ${left.remaining} of ${left.limit}` : "";
   const allowanceHelp = left?.period === "UTC_MONTH" ? "Hosted runs reset monthly on the first day of the month (UTC)." : left?.scope === "SUBSCRIPTION" || left?.billingStatus ? "Your subscription determines the next allocation." : "At zero, hosted runs pause. With two or fewer left, you can request more by email. Requests are reviewed manually.";
   const more = runsLeftLine ? askForMore({ allowance: left, own: ownMode0 }) : null;
@@ -7533,15 +7616,16 @@ function render({ preserveSearch = false } = {}) {
   const runnerLine = (r) => r?.state === "CODE_PENDING" ? "Waiting for the runner to use the pairing code" : [runnerHealth({ paired: r?.state === "PAIRED", lastSeen: r?.lastSeen, now: serverNow }).label, r?.state === "PAIRED" && r.version ? "v" + String(r.version).replace(/^v/, "") : ""].filter(Boolean).join(" \xB7 ");
   const BUILD_LINE = "docker build -f runner/own/Dockerfile -t readycheck-runner .";
   const DOCKER_LINE = "docker run --rm --read-only --tmpfs /tmp --env-file runner.env -v readycheck-state:/state readycheck-runner";
-  const envLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_KIND=deterministic"].join("\n");
-  const deterministicEnvLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_KIND=deterministic"].join("\n");
+  const evidenceChoice = ownCfg.targetUrl ? ownCfg.evidencePolicy ?? "REDACTED_LINES" : "VERDICT_ONLY";
+  const evidenceHelp = { VERDICT_ONLY: "Jira gets a verdict per check without page text.", REDACTED_LINES: "Jira gets short observations. Pattern matching can miss sensitive text.", FULL: "Jira gets complete evidence lines, which can include private page text." };
+  const envLines = (p) => [`READYCHECK_URL=${p.url}`, `READYCHECK_PAIRING_CODE=${p.code}`, `READYCHECK_ALLOWED_ORIGINS=${originOf2(ownCfg.targetUrl)}`, "READYCHECK_MODEL_KIND=deterministic", `READYCHECK_EVIDENCE=${evidenceChoice}`].join("\n");
   const hostedHtml = () => `
     <div class="rc-conn rc-drawer-card" id="rc-conn">
      <p class="muted">Each hosted run counts toward the site limit even if interrupted. For a private app, your team starts and maintains its own runner. Private runs use no hosted allowance.</p>
      <div class="section-head"><strong>ReadyCheck\u2019s browser</strong>${pill2(setup.hostedConnection[0], setup.hostedConnection[1])}</div>
      <p class="muted">${esc2(connectionText(board))}</p>
      <p class="muted">${HOSTED_SEES}</p>
-     ${!canConfigure || setup.hostedState === "UNAVAILABLE" ? "" : setup.hostedState === "CONNECTED_PAUSED" ? `<div class="actions"><button id="disconnect-hosted" ${busy ? "disabled" : ""}>Disconnect ReadyCheck\u2019s browser</button></div>` : savedMode === "OWN_RUNNER" ? "" : !hasPreview ? '<p class="muted">Save a preview site first, then connect.</p>' : `<div class="actions"><button class="primary" id="connect-hosted" ${busy ? "disabled" : ""}>${setup.hostedState === "NOT_CONNECTED" ? "Connect ReadyCheck\u2019s browser" : "Connect ReadyCheck\u2019s browser again"}</button></div>`}
+     ${!canConfigure || ["UNAVAILABLE", "SETUP_UNCONFIRMED"].includes(setup.hostedState) ? "" : setup.hostedState === "CONNECTED_PAUSED" ? `<div class="actions"><button id="disconnect-hosted" ${busy ? "disabled" : ""}>Disconnect ReadyCheck\u2019s browser</button></div>` : savedMode === "OWN_RUNNER" ? "" : !hasPreview ? '<p class="muted">Save a preview site first, then connect.</p>' : `<div class="actions"><button class="primary" id="connect-hosted" ${busy ? "disabled" : ""}>${setup.hostedState === "NOT_CONNECTED" ? "Connect ReadyCheck\u2019s browser" : "Connect ReadyCheck\u2019s browser again"}</button></div>`}
     </div>`;
   const FIT_CHOICES = [
     { id: "static", label: "Static HTML / Demo shop", mode: "HOSTED", note: "A project admin saves the demo shop or compatible public HTTPS preview and connects ReadyCheck\u2019s browser. Hosted runs use the site allowance and can return images to Jira." },
@@ -7586,18 +7670,12 @@ function render({ preserveSearch = false } = {}) {
     </div>` : ""}
     ${ownMode === "OWN_RUNNER" ? `
     <p class="muted">The browser runs inside your network and signs in your way. ReadyCheck never receives a password or contacts your site. Works with React, Next.js, Vue, SPAs, and private staging environments.</p>
-    <section class="rc-box" aria-label="Guided runner setup">
-     <h3>Choose where the browser runs</h3>
-     <p class="muted">Save the target below and pair once. Your engineer needs access to the test site and a safe place for the pairing file.</p>
+    <details class="rc-fold" aria-label="Guided runner setup"><summary>Prepare Docker or GitHub Actions</summary>
+     <p class="muted">Build before pairing. Save the site and evidence settings, then select Pair runner. Your engineer needs access to the test site and a safe place for the pairing file.</p>
      <div class="rc-runner-choice">
       <strong>GitHub Actions</strong> \xB7 Run once after a deployment
-      <p>Use a runner that can reach staging. Set READYCHECK_URL and READYCHECK_PAIRING_JSON as repository secrets. Verify the allowed origin in the downloaded workflow. For private networks use a self-hosted runner with network access.</p>
-     <details class="rc-fold" open><summary>Workflow and download</summary><p class="muted">Use <code>READYCHECK_ONCE=1</code> in CI to process queued Jira runs after a preview deploys, then exit automatically. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/github-action.yml" target="_blank" rel="noopener noreferrer">View full workflow</a>.</p><p class="source" id="own-gha-snippet">env:
-  READYCHECK_URL: \${{ secrets.READYCHECK_URL }}
-  READYCHECK_ALLOWED_ORIGINS: ${esc2(originOf2(ownCfg.targetUrl) || "https://staging.example.com")}
-  READYCHECK_MODEL_KIND: deterministic
-  READYCHECK_ONCE: "1"
-run: node runner/own/start.mjs</p><div class="actions"><button type="button" id="download-own-gha">Download readycheck.yml</button><button type="button" id="copy-own-gha">Copy snippet</button></div></details>
+      <p>Use a runner that can reach staging. Pair locally first, then stop the local runner. Store READYCHECK_URL, READYCHECK_PAIRING_JSON and READYCHECK_ALLOWED_ORIGINS as repository secrets. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Prepare the pairing file</a>. For private networks use a self-hosted runner with network access.</p>
+     <details class="rc-fold"><summary>Workflow and download</summary><p>Save as <code>.github/workflows/readycheck.yml</code>. Queue a check in Jira, then dispatch the workflow. It also runs after successful deployments. The template returns verdicts only.</p><pre class="source" id="own-gha-snippet">${esc2(runnerWorkflow)}</pre><div class="actions"><button type="button" id="download-own-gha">Download readycheck.yml</button><button type="button" id="copy-own-gha">Copy workflow</button></div></details>
      </div>
      <div class="rc-runner-choice">
       <strong>Docker</strong> \xB7 Keep a runner online
@@ -7606,35 +7684,40 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
      </div>
      <details class="rc-fold"><summary>Sign-in, evidence and first check</summary>
       <p>Keep the test session on the runner. <a href="https://github.com/simandebvu/readycheck/blob/main/runner/own/QUICKSTART.md" target="_blank" rel="noopener noreferrer">Session configuration and local preflight</a></p>
-      <p>Test connection confirms connectivity only. Approve one visible assertion in \u201C${esc2(qaStatusOf(board))}\u201D, run it and inspect the result. Short lines hide sensitive text. Screenshots stay on your runner.</p>
+      <p>Test connection confirms connectivity only. Approve one visible assertion in \u201C${esc2(qaStatusOf(board))}\u201D, run it and inspect the result. The stricter of the Jira and local evidence settings applies. Screenshots stay on your runner.</p>
      </details>
-    </section>
+    </details>
     <div class="form-grid">
      <div><label for="own-target">Site to check</label><input id="own-target" type="url" maxlength="300" placeholder="https://staging.example.internal/" value="${esc2(ownCfg.targetUrl ?? "")}"></div>
-     <div><label for="own-evidence">What the result shows in Jira</label><select id="own-evidence">
-      ${[["VERDICT_ONLY", "Pass or fail only"], ["REDACTED_LINES", "Short lines, sensitive text hidden"], ["FULL", "Full evidence lines"]].map(([v, t]) => `<option value="${v}" ${(ownCfg.evidencePolicy ?? "REDACTED_LINES") === v ? "selected" : ""}>${t}</option>`).join("")}
-     </select></div>
+     <div><label for="own-evidence">What the result shows in Jira</label><select id="own-evidence" aria-describedby="own-evidence-help">
+      ${[["VERDICT_ONLY", "Pass or fail only"], ["REDACTED_LINES", "Short lines with partial redaction"], ["FULL", "Full evidence lines"]].map(([v, t]) => `<option value="${v}" ${evidenceChoice === v ? "selected" : ""}>${t}</option>`).join("")}
+     </select><p id="own-evidence-help" class="muted" aria-live="polite">${esc2(evidenceHelp[evidenceChoice])}</p></div>
     </div>
-    <label class="rc-check" for="own-allow"><input type="checkbox" id="own-allow" ${ownCfg.allowSubmissions ? "checked" : ""}> Allow form submissions during checks</label>` : first2 ? `<p class="muted">${HOSTED_SEES}</p>` : hostedHtml()}
+    <label class="rc-check" for="own-allow"><input type="checkbox" id="own-allow" ${ownCfg.allowSubmissions ? "checked" : ""}> Allow form submissions during checks</label><p class="muted">Your runner must also opt in with <code>READYCHECK_ALLOW_SUBMISSIONS=true</code>. Leave both off for read-only checks.</p>` : first2 ? `<p class="muted">${HOSTED_SEES}</p>` : hostedHtml()}
     ${own && (ownMode === "OWN_RUNNER" || ownMode !== savedMode) ? `<div class="actions"><button class="${first2 ? "primary" : ""}" id="save-own-runner" ${busy || !canConfigure ? "disabled" : ""}>Save</button><span class="muted">Changing this means approving checks again.</span></div>` : ""}
     ${own && ownMode === "OWN_RUNNER" && savedMode === "OWN_RUNNER" ? `
     <p class="rc-runner-status" role="status">Runner: ${esc2(runnerLine(own.runner))}</p>
     ${canConfigure ? `<div class="actions"><button id="test-own-runner" ${busy ? "disabled" : ""}>Test connection</button>${ownNote ? `<span role="status" id="own-runner-note" class="rc-inline-note ${ownNote.ok ? "is-ok" : "is-error"}">${esc2(ownNote.text)}</span>` : ""}</div>` : ""}
     <div class="actions"><button id="pair-own-runner" ${busy || !canConfigure ? "disabled" : ""}>${own.runner?.state === "PAIRED" ? "Pair a new runner" : "Pair runner"}</button>${own.runner?.state && own.runner.state !== "NOT_PAIRED" ? `<button id="revoke-own-runner" ${busy || !canConfigure ? "disabled" : ""}>Disconnect runner</button>` : ""}</div>
     ${own.runner?.state === "PAIRED" ? '<p class="muted">Pairing a new runner disconnects the current one immediately.</p>' : ""}
+    <div id="runner-confirm" role="group" aria-label="Confirm runner change" hidden>
+     <p role="alert" id="runner-impact"></p>
+     <div class="actions"><button type="button" id="cancel-runner-change">Keep current runner</button><button type="button" id="confirm-runner-change"></button></div>
+    </div>
     ${ownPairing ? `
     <div class="rc-pairing" role="region" aria-label="Pairing code">
      <p><strong>Pairing code (shown once, valid 10 minutes)</strong></p>
      <p class="source" id="own-code">${esc2(ownPairing.code)}</p>
      <p class="muted">1. If you have not already built the image, run this from your cloned ReadyCheck source folder. Generate a fresh pairing code if this takes longer than 10 minutes:</p>
      <p class="source">${BUILD_LINE}</p>
-     <p class="muted">2. Put these lines in a file named <code>runner.env</code>. For <strong>zero AI API key / 100% local deterministic mode</strong> (recommended for structured checks), copy the zero-key deterministic lines below \u2014 or keep the model lines for hybrid fallback. Keys are never entered in Jira.</p>
+     <p class="muted">2. Save these lines privately as <code>runner.env</code>. Never commit this file. Structured checks need no AI key.</p>
      <p class="source" id="own-env">${esc2(envLines(ownPairing))}</p>
-     <p class="source" id="own-env-det" hidden>${esc2(deterministicEnvLines(ownPairing))}</p>
-     <p class="muted">3. Start the runner:</p>
+     <p class="muted">3. Check the browser and allowed origin locally. This does not contact Jira or test the site.</p>
+     <p class="source" id="own-preflight">docker run --rm --network none --env-file runner.env --entrypoint node readycheck-runner runner/own/preflight.mjs --target '${esc2(originOf2(ownCfg.targetUrl).replaceAll("'", "'\\''"))}'</p>
+     <p class="muted">4. Start the runner, then select Test connection.</p>
      <p class="source" id="own-docker">${DOCKER_LINE}</p>
-     <p class="muted">After the first start, remove the pairing code line from the file.</p>
-     <div class="actions"><button id="copy-own-env-det" class="primary">Copy zero-key deterministic lines</button><button id="copy-own-env">Copy file lines (with model)</button><button id="copy-own-docker">Copy command</button><button id="hide-own-pairing">Done</button></div>
+     <p class="muted">Once paired, remove the code from runner.env. Use a different Docker volume for each project or replacement runner.</p>
+     <div class="actions"><button id="copy-own-env" class="primary">Copy runner.env</button><button id="copy-own-preflight">Copy preflight</button><button id="copy-own-docker">Copy start command</button><button id="hide-own-pairing">Done</button></div>
     </div>` : ""}
     <details class="rc-fold" id="own-runner-recovery" ${own.runner?.state === "PAIRED" && !runnerHealth({ paired: true, lastSeen: own.runner?.lastSeen, now: serverNow }).online ? "open" : ""}><summary>Troubleshooting &amp; recovery</summary>
      <ul class="rc-plain muted">
@@ -7774,7 +7857,8 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     </div>` : readOnlySetupHtml()}
    </aside>
   </div>` : "";
-  const setupCalloutHtml = !ready ? onboardingHtml(board, { form: formHtml(true), hostedChosen: ownMode === "HOSTED" }) : !showSettings && !setup.folded ? onboardingHtml(board) : !showSettings && !stepSum.complete ? `<div class="rc-setup-banner"><div class="rc-setup-banner-left"><span class="rc-setup-pill">${stepSum.done}/${stepSum.total}</span><span><strong>Setup in progress:</strong> ${esc2(nextStep ? `${nextStep.title} (${nextStep.status})` : `${stepSum.done} of ${stepSum.total} done`)}</span></div><button id="finish-setup">${esc2(nextStep?.action || "Finish setup")}</button></div>` : "";
+  const uncertain = !ownMode0 && (setup.hostedState === "SETUP_UNCONFIRMED" || board.allowance?.unavailable);
+  const setupCalloutHtml = uncertain ? `<div role="status" class="rc-box"><strong>Hosted checks temporarily unavailable</strong><p>We couldn\u2019t verify the connection or run allowance. You can still review saved checks and results. Keep your current settings and check again before starting a run.</p><button id="recheck-service" ${busy ? "disabled" : ""}>Recheck status</button></div>` : !ready ? onboardingHtml(board, { form: formHtml(true), hostedChosen: ownMode === "HOSTED" }) : !showSettings && !setup.folded ? onboardingHtml(board) : !showSettings && !stepSum.complete ? `<div class="rc-setup-banner"><div class="rc-setup-banner-left"><span class="rc-setup-pill">${stepSum.done}/${stepSum.total}</span><span><strong>Setup in progress:</strong> ${esc2(nextStep ? `${nextStep.title} (${nextStep.status})` : `${stepSum.done} of ${stepSum.total} done`)}</span></div><button id="finish-setup">${esc2(nextStep?.action || "Finish setup")}</button></div>` : "";
   const qaMissing = board.qaStatusInProject === false;
   const tableRegionHtml = (list) => {
     const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -8033,6 +8117,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     }
   });
   for (const b of app.querySelectorAll("[data-step-focus]")) b.onclick = () => {
+    if (b.dataset.stepFocus === "recheck-service") return load();
     showSettings = true;
     ownDraftMode = null;
     setupTab = tabForFocus(b.dataset.stepFocus);
@@ -8054,7 +8139,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     render();
     try {
       board.hostedSetup = await call(action);
-      notice = action === "connect" ? "Connected to ReadyCheck\u2019s browser. Nothing runs from this page." : "Disconnected from ReadyCheck\u2019s browser. Saved results stay on the Jira tickets.";
+      notice = board.hostedSetup.state === "SETUP_UNCONFIRMED" ? "Connection change unconfirmed. Recheck status before trying again." : action === "connect" ? "Connected to ReadyCheck\u2019s browser. Nothing runs from this page." : "Disconnected from ReadyCheck\u2019s browser. Saved results stay on the Jira tickets.";
     } catch (e) {
       notice = e.message;
     } finally {
@@ -8064,9 +8149,11 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
   });
   document.getElementById("refresh").onclick = load;
   document.getElementById("retry-refresh")?.addEventListener("click", load);
+  document.getElementById("recheck-service")?.addEventListener("click", () => load());
   const toggle = document.getElementById("toggle-settings");
   if (toggle) toggle.onclick = () => {
     showSettings = !showSettings;
+    ownPairing = null;
     if (showSettings && !canConfigure) setupTab = "checklist";
     render();
   };
@@ -8294,6 +8381,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     }
   };
   for (const b of app.querySelectorAll("[data-own-mode]")) b.onclick = () => {
+    ownPairing = null;
     ownDraftMode = b.dataset.ownMode;
     render();
   };
@@ -8321,12 +8409,18 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
       render();
     }
   };
+  const evidenceSelect = document.getElementById("own-evidence");
+  if (evidenceSelect) evidenceSelect.onchange = () => {
+    document.getElementById("own-evidence-help").textContent = evidenceHelp[evidenceSelect.value];
+  };
   const saveOwn = document.getElementById("save-own-runner");
   if (saveOwn) saveOwn.onclick = () => {
     const mode = ownDraftMode ?? board.ownRunner?.config?.executionMode ?? "HOSTED";
-    const input = { executionMode: mode, targetUrl: document.getElementById("own-target")?.value ?? "", evidencePolicy: document.getElementById("own-evidence")?.value ?? "REDACTED_LINES", allowSubmissions: document.getElementById("own-allow")?.checked === true };
+    const input = { executionMode: mode, targetUrl: document.getElementById("own-target")?.value ?? "", evidencePolicy: document.getElementById("own-evidence")?.value ?? "VERDICT_ONLY", allowSubmissions: document.getElementById("own-allow")?.checked === true };
     return ownAction(async () => {
       const saved = await call("saveOwnRunner", input);
+      ownPairing = null;
+      if (saved.hostedSetupStatus) board.hostedSetup = saved.hostedSetupStatus;
       board.ownRunner = saved;
       ownDraftMode = null;
       notice = (mode === "OWN_RUNNER" ? "Checks now run on your own runner." : "Checks now run in ReadyCheck\u2019s browser.") + (saved.approvalsReset ? " Approve checks again on each ticket before the next run." : "");
@@ -8338,14 +8432,30 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
       }
     });
   };
+  const confirmRunnerChange = (button, action) => {
+    const group = document.getElementById("runner-confirm"), cancel = document.getElementById("cancel-runner-change"), confirm = document.getElementById("confirm-runner-change");
+    group.hidden = false;
+    document.getElementById("runner-impact").textContent = "This immediately revokes the current runner and stops any unfinished run. Saved evidence stays in Jira.";
+    confirm.textContent = button.id === "pair-own-runner" ? "Disconnect and replace" : "Disconnect now";
+    cancel.onclick = () => {
+      group.hidden = true;
+      button.focus();
+    };
+    confirm.onclick = () => {
+      group.hidden = true;
+      action();
+    };
+    cancel.focus();
+  };
   const pairOwn = document.getElementById("pair-own-runner");
-  if (pairOwn) pairOwn.onclick = () => ownAction(async () => {
+  const pairRunner = () => ownAction(async () => {
     const r = await call("pairOwnRunner");
     ownPairing = r.pairing;
     ownNote = null;
     board.ownRunner = { available: r.available, config: r.config, runner: r.runner, checkedAt: r.checkedAt };
     notice = "Pairing code created. It is shown once.";
   });
+  if (pairOwn) pairOwn.onclick = () => own.runner?.state === "PAIRED" ? confirmRunnerChange(pairOwn, pairRunner) : pairRunner();
   const testOwn = document.getElementById("test-own-runner");
   if (testOwn) testOwn.onclick = async () => {
     if (busy) return;
@@ -8356,6 +8466,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     try {
       const r = await call("ownRunnerStatus");
       board.ownRunner = { available: r.available, config: r.config, runner: r.runner, checkedAt: r.checkedAt };
+      if (r.runner?.state === "PAIRED") ownPairing = null;
       ownNote = runnerConnection(r.runner, Date.parse(r.checkedAt));
     } catch (e) {
       ownNote = { ok: false, text: e.message };
@@ -8366,13 +8477,13 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
     }
   };
   const revokeOwn = document.getElementById("revoke-own-runner");
-  if (revokeOwn) revokeOwn.onclick = () => ownAction(async () => {
+  if (revokeOwn) revokeOwn.onclick = () => confirmRunnerChange(revokeOwn, () => ownAction(async () => {
     board.ownRunner = await call("revokeOwnRunner");
     ownPairing = null;
     ownNote = null;
     notice = "Runner disconnected. It can no longer fetch or report runs.";
-  });
-  for (const [button, source, done] of [["copy-own-docker", "own-docker", "Command copied."], ["copy-own-env", "own-env", "File lines copied."], ["copy-own-env-det", "own-env-det", "Zero-AI-key deterministic runner.env lines copied."], ["copy-own-gha", "own-gha-snippet", "GitHub Actions snippet copied."]]) {
+  }));
+  for (const [button, source, done] of [["copy-own-docker", "own-docker", "Command copied."], ["copy-own-env", "own-env", "File lines copied."], ["copy-own-preflight", "own-preflight", "Preflight copied."], ["copy-own-gha", "own-gha-snippet", "GitHub Actions workflow copied."]]) {
     const copy = document.getElementById(button);
     if (copy) copy.onclick = async () => {
       try {
@@ -8387,41 +8498,7 @@ run: node runner/own/start.mjs</p><div class="actions"><button type="button" id=
   const dlOwnGha = document.getElementById("download-own-gha");
   if (dlOwnGha) dlOwnGha.onclick = () => {
     const origin = originOf2(document.getElementById("own-target")?.value || ownCfg.targetUrl) || "https://staging.example.com";
-    const yml = `name: ReadyCheck Staging Runner
-on:
-  workflow_dispatch:
-  deployment_status:
-jobs:
-  readycheck-verify:
-    if: github.event_name == 'workflow_dispatch' || github.event.deployment_status.state == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: simandebvu/readycheck
-          path: readycheck-runner
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - working-directory: readycheck-runner
-        run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
-      - env:
-          READYCHECK_PAIRING_JSON: \${{ secrets.READYCHECK_PAIRING_JSON }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/rc-state" && chmod 700 "$RUNNER_TEMP/rc-state"
-          printf '%s' "$READYCHECK_PAIRING_JSON" > "$RUNNER_TEMP/rc-state/pairing.json" && chmod 600 "$RUNNER_TEMP/rc-state/pairing.json"
-      - working-directory: readycheck-runner
-        env:
-          READYCHECK_URL: \${{ secrets.READYCHECK_URL }}
-          READYCHECK_ALLOWED_ORIGINS: ${origin}
-          READYCHECK_STATE_DIR: \${{ runner.temp }}/rc-state
-          READYCHECK_MODEL_KIND: deterministic
-          READYCHECK_EVIDENCE_POLICY: REDACTED_LINES
-          READYCHECK_ONCE: "1"
-          READYCHECK_ONCE_MINUTES: "10"
-        run: node runner/own/start.mjs
-`;
+    const yml = runnerWorkflow;
     const url = URL.createObjectURL(new Blob([yml], { type: "text/yaml;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;

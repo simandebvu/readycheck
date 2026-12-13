@@ -64,10 +64,17 @@ For a deliberate failure on a second ticket and a requirement edit that invalida
 
 ## What a run sends where
 
-- For hosted runs, Jira sends the approved checks, the ticket and site identifiers, the approval details and the preview address to ReadyCheck's hosted service.
-- ReadyCheck's browser opens the preview and executes approved structured checks **deterministically in Playwright with 0 LLM calls**, verifying DOM text, clicks, typed values, URL paths, console errors, and HTTP 4xx/5xx responses directly from browser state. (Optional AI-assisted drafting or free-text fallback uses Claude Sonnet only when enabled, and never decides pass or fail.)
-- For private apps or dynamic SPAs (React/Next.js/Vue), teams can run [runner/own](runner/own/README.md) on-demand in **GitHub Actions CI** ([runner/own/github-action.yml](runner/own/github-action.yml) with `READYCHECK_ONCE=1`, no always-on server) or in Docker with `READYCHECK_MODEL_KIND=deterministic`—**zero LLM API key required**, zero screenshots leaving the network, and strict Jira privacy policies (`VERDICT_ONLY`, `REDACTED_LINES`, or `FULL`).
-- Use test sites and test accounts only. No real customer data. Full detail: [PRIVACY.md](PRIVACY.md).
+Use synthetic data and dedicated test accounts. ReadyCheck uses external services and does not qualify for the Runs on Atlassian badge.
+
+| Path | What leaves Jira | What comes back |
+| --- | --- | --- |
+| Hosted browser | Simakk receives approved checks, notes, identifiers, approval and preview details, plus any configured test sign-in. Structured checks run in Playwright without a model. Assisted checks can send instructions, visible text and controls to Anthropic. | Results and observations. Public runs may include images. Signed-in runs omit them. |
+| Private runner | Your machine receives the ticket key, approved checks, revision, target and policy. Optional model assistance can send observations to your chosen provider. | Results limited by the stricter local or Jira setting. New setups default to verdicts only. Sessions and screenshots stay local. |
+| Optional AI drafting | Simakk receives ticket and setup identifiers, summary and acceptance criteria. Anthropic processes the ticket text, preview text and controls. | Suggested checks for review. A person must approve the plan. |
+
+For private staging and dynamic apps, follow the [Docker and GitHub Actions quickstart](runner/own/QUICKSTART.md). Try the [authenticated local rehearsal](runner/own/demo/README.md) without customer credentials.
+
+**Retention and removal**. Saved Forge evidence has no automatic expiry. Hosted job payloads are scheduled for cleanup 30 days after expiry and delivery records 30 days after staging. Disconnecting keeps history. Jira administrators can inspect storage on the release board and coordinate installation-wide removal with support. See the [privacy notice](PRIVACY.md) for usage records, backups and external copies.
 
 ## Coding agents (MCP)
 

@@ -24,7 +24,7 @@ export function onboardingState(board={}){
  // Online is judged against the server's time from the last read (shared/runner-health.mjs), as on Setup.
  const health=runnerHealth({paired,lastSeen:board.ownRunner?.runner?.lastSeen,now:Date.parse(board.ownRunner?.checkedAt)||Date.now()});
  // Hosted projects are not finished until the browser is connected (where connecting is offered at all).
- const needsConnect=Boolean(preview)&&!ownRunner&&!['CONNECTED_PAUSED','UNAVAILABLE'].includes(hostedState);
+ const needsConnect=Boolean(preview)&&!ownRunner&&!['CONNECTED_PAUSED','UNAVAILABLE','SETUP_UNCONFIRMED'].includes(hostedState);
  return {
   preview,
   reviewReady:Boolean(preview),
@@ -44,7 +44,7 @@ export function onboardingState(board={}){
   executionMessage:'Connecting a project to ReadyCheck’s browser is not available on this site yet, so browser checks cannot run. You can still write and approve checks. Saving a preview or approving checks does not start a run.'
  };
 }
-const hostedLabels={NOT_CONNECTED:'This project is not connected to ReadyCheck’s browser yet.',DISCONNECTED:'This project was disconnected from ReadyCheck’s browser.',REVOKED:'Access to ReadyCheck’s browser was withdrawn for this project. Contact support before connecting again.',SETUP_UNCONFIRMED:'The connection to ReadyCheck’s browser could not be confirmed. Refresh this page; if this stays, connect again.',PREVIEW_CHANGED:'The preview address changed after this project was connected. Connect again so the new address is used.'};
+const hostedLabels={NOT_CONNECTED:'This project is not connected to ReadyCheck’s browser yet.',DISCONNECTED:'This project was disconnected from ReadyCheck’s browser.',REVOKED:'Access to ReadyCheck’s browser was withdrawn for this project. Contact support before connecting again.',SETUP_UNCONFIRMED:'The connection to ReadyCheck’s browser could not be confirmed. Recheck status before changing settings.',PREVIEW_CHANGED:'The preview address changed after this project was connected. Connect again so the new address is used.'};
 // What the connection is, in one sentence.
 export function connectionText(board){
  const s=onboardingState(board);
@@ -96,7 +96,7 @@ export function onboardingHtml(board,{form='',hostedChosen=true}={}){
   <details class="rc-fold"><summary>Setup checklist (5 steps)</summary>${steps(board)}</details>
   ${PROOF_STRIP}
  </section>`;
- const canConnect=s.canConfigure&&!['UNAVAILABLE','CONNECTED_PAUSED'].includes(s.hostedState);
+ const canConnect=s.canConfigure&&!['UNAVAILABLE','CONNECTED_PAUSED','SETUP_UNCONFIRMED'].includes(s.hostedState);
  return `<section class="card card-elevated" aria-label="ReadyCheck setup">
   <div class="section-head"><h3>${s.title}</h3>${pill(s.connection)}</div>
   ${INTRO}

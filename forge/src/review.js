@@ -1192,7 +1192,7 @@ function createOwnRunnerService({ store: store3, secrets: secrets2, canAdministe
       if (!EXECUTION_MODES.includes(executionMode)) throw Error("Choose ReadyCheck\u2019s browser or your own runner.");
       const own = executionMode === "OWN_RUNNER";
       const targetUrl = own ? validateOwnTarget(input.targetUrl) : old.targetUrl;
-      const evidencePolicy = own ? String(input.evidencePolicy ?? "REDACTED_LINES") : old.evidencePolicy;
+      const evidencePolicy = own ? String(input.evidencePolicy ?? (old.targetUrl ? old.evidencePolicy : "VERDICT_ONLY")) : old.evidencePolicy;
       if (!EVIDENCE_POLICIES.includes(evidencePolicy)) throw Error("Choose what evidence is sent to Jira.");
       const allowSubmissions = own ? input.allowSubmissions === true : old.allowSubmissions;
       const same = old.revision && old.executionMode === executionMode && old.targetUrl === targetUrl && old.evidencePolicy === evidencePolicy && old.allowSubmissions === allowSubmissions;
@@ -1984,6 +1984,16 @@ init_remote_path();
 // forge/src/review/hosted-setup.mjs
 init_fence();
 init_project_config();
+async function statusForTarget(config, read) {
+  const target = await config;
+  if (target?.unavailable) return { state: "SETUP_UNCONFIRMED" };
+  if (target?.executionMode === "OWN_RUNNER") return { state: "PRIVATE" };
+  try {
+    return await read();
+  } catch {
+    return { state: "SETUP_UNCONFIRMED" };
+  }
+}
 function createHostedSetup({ store: store3, projectConfig: projectConfig2, remote, enabled = () => false, prepareCallback, now = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (project, n) => `hosted-setup-v1:${project}:${n}`;
   async function history(project) {
@@ -2002,7 +2012,14 @@ function createHostedSetup({ store: store3, projectConfig: projectConfig2, remot
     if (enabled() !== true) state = "UNAVAILABLE";
     else if (last) {
       try {
-        const current = await remote("/v1/status", { projectKey: project });
+        let timer, current;
+        try {
+          current = await Promise.race([remote("/v1/status", { projectKey: project }), new Promise((resolve) => {
+            timer = setTimeout(() => resolve(null), 5e3);
+          })]);
+        } finally {
+          clearTimeout(timer);
+        }
         const allowed = ["CONNECTED_PAUSED", "DISCONNECTED", "REVOKED", "NOT_CONNECTED"];
         state = allowed.includes(current?.state) && current.executionEnabled === false && current.approvalRequired === true && current.remainingRuns === 0 ? current.state : "SETUP_UNCONFIRMED";
         if (state === "CONNECTED_PAUSED" && current.setupRevision !== last.revision) state = "SETUP_UNCONFIRMED";
@@ -2596,11 +2613,13 @@ function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mo
     add("preview", "Saved preview", preview ? "unknown" : "blocked", preview ? "A preview address is saved for this project. It is checked again each time a run starts. Saving it does not test anything." : "No preview address is saved for this project.", preview ? "" : "A Jira admin can save the preview address on the ReadyCheck release board, under Setup.");
     const connected = customer2.state === "CONNECTED_PAUSED";
     const why = { NOT_CONNECTED: "This project is not connected to ReadyCheck\u2019s browser yet.", DISCONNECTED: "This project was disconnected from ReadyCheck\u2019s browser.", REVOKED: "Access to ReadyCheck\u2019s browser was withdrawn for this project.", PREVIEW_CHANGED: "The preview address changed after this project was connected.", UNAVAILABLE: "Connecting to ReadyCheck\u2019s browser is not available on this site yet." }[customer2.state] ?? "The connection to ReadyCheck\u2019s browser could not be confirmed.";
-    add("runner", "ReadyCheck\u2019s browser", connected ? "ready" : "blocked", connected ? "This project is connected to ReadyCheck\u2019s browser." : why, "A Jira admin can connect, or connect again, on the ReadyCheck release board. No terminal or access token is needed.");
+    add("runner", "ReadyCheck\u2019s browser", connected ? "ready" : "blocked", connected ? "This project is connected to ReadyCheck\u2019s browser." : why, customer2.state === "SETUP_UNCONFIRMED" ? "Recheck status before changing any connection settings." : "A Jira admin can connect, or connect again, on the ReadyCheck release board. No terminal or access token is needed.");
   }
   const ex = customer2 ? state.customerAllowance ?? {} : state.execution ?? {};
   const paused = !(customer2 ? ex.executionEnabled : ex.enabled) || !(ex.remaining > 0);
-  add("execution", "Browser checks", paused ? "paused" : "unknown", paused ? "Paused: no runs are available on this site right now. This is separate from the setup items above." : "Runs are available. This list only reports what is set up; it never starts a run.", paused ? "Saved results stay available. Nothing in this list approves checks or uses a run." : "");
+  if (state.serviceUnavailable) add("execution", "Browser checks", "blocked", "Run settings could not be verified. Saved results remain available.", "Recheck status before starting a run.");
+  else if (state.ownRunner) add("execution", "Browser checks", "unknown", "Private runs use no hosted allowance.");
+  else add("execution", "Browser checks", paused ? "paused" : "unknown", paused ? "Paused: no runs are available on this site right now. This is separate from the setup items above." : "Runs are available. This list only reports what is set up; it never starts a run.", paused ? "Saved results stay available. Nothing in this list approves checks or uses a run." : "");
   const blockers = rows.filter((r) => r.status === "blocked");
   return { path: customer2 ? "CUSTOMER" : "LEGACY", location: customer2 ? state.ownRunner ? "OWN_RUNNER" : "HOSTED" : "LEGACY", qaStatus: policy2.qaStatus ?? "", checkedAt: new Date(now).toISOString(), summary: blockers.length ? blockers.length === 1 ? "1 item to finish" : blockers.length + " items to finish" : "Nothing to finish here. The preview and the connection are checked again when a run starts", rows, next: blockers[0]?.next ?? "Nothing to do here. The preview and the connection are checked again when a run starts.", readOnly: true };
 }
@@ -3055,16 +3074,17 @@ function mergedPolicy(cfg) {
 async function enrich(data) {
   const pKey = data.issue.projectKey ?? data.issue.key.split("-")[0];
   const hostedSetupOn = process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true";
+  const target = readOwnConfig(kvStore, pKey).catch(() => ({ unavailable: true }));
   const [exec, checks, cfg, remoteLinks, staleNotice, allowance, cfgOwn, testAccount, customerSetup] = await Promise.all([
     executionStatus(data.issue.id, { paginate: true }),
     instantChecks.list(data.issue.id),
     projectConfig.get(pKey).catch(() => null),
     json(import_api3.route`/rest/api/3/issue/${data.issue.id}/remotelink`, true).catch(() => []),
     kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(() => null),
-    customer.allowance().catch(() => ({ remaining: 0, limit: 0, executionEnabled: false })),
-    readOwnConfig(kvStore, pKey).catch(() => null),
-    readTestAccount(kvStore, pKey).catch(() => null),
-    hostedSetupOn ? hostedSetup.status(pKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })) : Promise.resolve(null)
+    customer.allowance().catch(() => ({ unavailable: true })),
+    target,
+    readTestAccount(kvStore, pKey).catch(() => ({ unavailable: true })),
+    hostedSetupOn ? statusForTarget(target, () => hostedSetup.status(pKey)) : Promise.resolve(null)
   ]);
   const effPolicy = mergedPolicy(cfg);
   data.execution = exec;
@@ -3074,11 +3094,12 @@ async function enrich(data) {
   const runner = own?.executionMode === "OWN_RUNNER" ? await ownRunners.status(pKey).catch(() => null) : null, paired = runner?.state === "PAIRED";
   data.ownRunner = own?.executionMode === "OWN_RUNNER" ? { executionMode: "OWN_RUNNER", targetUrl: own.targetUrl, evidencePolicy: own.evidencePolicy, allowSubmissions: own.allowSubmissions, revision: own.revision, changedAt: own.changedAt, paired, lastSeen: paired ? runner.lastSeen ?? null : null, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : null;
   if (data.ownRunner) data.customerAllowance = { ...data.customerAllowance, executionEnabled: true };
-  data.customerExecutionAvailable = data.ownRunner ? data.ownRunner.paired === true : customerEnabled() && data.customerAllowance.remaining > 0;
+  data.serviceUnavailable = Boolean(cfgOwn?.unavailable || !data.ownRunner && customerSetup?.state === "PRIVATE" || (data.ownRunner ? !runner : allowance.unavailable || testAccount?.unavailable || customerSetup?.state === "SETUP_UNCONFIRMED"));
+  data.customerExecutionAvailable = !data.serviceUnavailable && (data.ownRunner ? data.ownRunner.paired === true : customerEnabled() && data.customerAllowance.remaining > 0);
   data.judgeRequestAvailable = judgeRequest.available((0, import_api3.getAppContext)().installationAri.installationId);
   data.instantChecks = checks;
   data.projectConfig = cfg;
-  data.testAccount = testAccount;
+  data.testAccount = testAccount?.unavailable ? null : testAccount;
   data.demoPreviews = DEMO_PREVIEWS;
   if (anyHostEnabled()) data.anyHost = true;
   data.linkedContext = extractPreviewContext(data.issue, remoteLinks);

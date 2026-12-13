@@ -1,7 +1,7 @@
 import {registerPrivacy} from '../privacy/backend.js';
 import {hostedPath} from '../customer/remote-path.mjs';
 import {prepareCallback} from '../customer/backend.js';
-import {createHostedSetup} from '../review/hosted-setup.mjs';
+import {createHostedSetup,statusForTarget} from '../review/hosted-setup.mjs';
 import * as ResolverModule from '@forge/resolver';
 const Resolver=ResolverModule.default?.default??ResolverModule.default;
 import {asUser,route,fetch as forgeFetch,invokeRemote,webTrigger,getAppContext} from '@forge/api';
@@ -123,16 +123,17 @@ registerPrivacy(resolver);
 resolver.define('dashboard.load',async({context})=>{
  try{
   const {projectKey,actor}=projectKeyFrom(context);
-  // The browser-service status is a remote call; ask for it alongside the board, not after it.
+  const target=ownRunnerView(projectKey).catch(()=>({unavailable:true,available:false}));
   const [data,permissions,hosted,testAccount,ownRunner,lastSignInTest,allowance]=await Promise.all([
    dashboard.loadBoard(projectKey),
    projectConfig.permissions(projectKey,actor),
-   hostedSetup.status(projectKey).catch(()=>({state:'SETUP_UNCONFIRMED'})),
+   statusForTarget(target.then(t=>t.unavailable?t:t.config),()=>hostedSetup.status(projectKey)),
    testAccounts.get(projectKey).catch(()=>null),
-   ownRunnerView(projectKey).catch(()=>({available:ownRunnerEnabled(),config:{executionMode:'HOSTED'},runner:{state:'NOT_PAIRED'},checkedAt:new Date().toISOString()})),
+   target,
    signInTests.last(projectKey).catch(()=>null),
-   runsLeft().catch(()=>null)
+   runsLeft().catch(()=>({unavailable:true}))
   ]);
+  if(ownRunner.unavailable)throw Error('Runner settings could not be read. Refresh before changing setup.');
   // Only when the switch is on: the flag, and (for administrators) this project's site token.
   const anyHost=anyHostEnabled()?await Promise.all([
    permissions?.canConfigure===true?siteTokens.get(projectKey).catch(()=>null):Promise.resolve(null),
@@ -191,7 +192,9 @@ resolver.define('dashboard.signInTestStatus',async({payload,context})=>{
  catch(e){return {ok:false,error:e.message};}
 });
 resolver.define('dashboard.saveOwnRunner',async({payload,context})=>{
- try{const {projectKey,actor}=projectKeyFrom(context);const saved=await ownRunners.saveConfig(projectKey,payload??{},actor);return {ok:true,data:{...await ownRunnerView(projectKey),approvalsReset:saved.approvalsReset}};}
+ try{const {projectKey,actor}=projectKeyFrom(context);const saved=await ownRunners.saveConfig(projectKey,payload??{},actor);const view=await ownRunnerView(projectKey);
+ const hostedSetupStatus=await statusForTarget(view.config,()=>hostedSetup.status(projectKey));
+ return {ok:true,data:{...view,hostedSetupStatus,approvalsReset:saved.approvalsReset}};}
  catch(e){return {ok:false,error:e.message};}
 });
 // The one-time code is returned once, to an administrator, together with the address a runner must call.

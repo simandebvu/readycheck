@@ -1042,7 +1042,7 @@ function createOwnRunnerService({ store: store2, secrets: secrets2, canAdministe
       if (!EXECUTION_MODES.includes(executionMode)) throw Error("Choose ReadyCheck\u2019s browser or your own runner.");
       const own = executionMode === "OWN_RUNNER";
       const targetUrl = own ? validateOwnTarget(input.targetUrl) : old.targetUrl;
-      const evidencePolicy = own ? String(input.evidencePolicy ?? "REDACTED_LINES") : old.evidencePolicy;
+      const evidencePolicy = own ? String(input.evidencePolicy ?? (old.targetUrl ? old.evidencePolicy : "VERDICT_ONLY")) : old.evidencePolicy;
       if (!EVIDENCE_POLICIES.includes(evidencePolicy)) throw Error("Choose what evidence is sent to Jira.");
       const allowSubmissions = own ? input.allowSubmissions === true : old.allowSubmissions;
       const same = old.revision && old.executionMode === executionMode && old.targetUrl === targetUrl && old.evidencePolicy === evidencePolicy && old.allowSubmissions === allowSubmissions;

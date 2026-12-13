@@ -330,7 +330,7 @@ const buildName=j=>j?.buildLabel?` (${String(j.buildLabel).slice(0,64)})`:'';
 function shortUrl(raw){
  try{const u=new URL(String(raw??''));const h=u.hostname.length>34?u.hostname.slice(0,20)+'…'+u.hostname.slice(-11):u.hostname;return h+(u.pathname.length>1?u.pathname:'');}catch{return String(raw??'');}
 }
-const OWN_EVIDENCE={VERDICT_ONLY:'pass or fail for each check, nothing from the page.',REDACTED_LINES:'short evidence lines with emails, long numbers and tokens hidden.',FULL:'full evidence lines.'};
+const OWN_EVIDENCE={VERDICT_ONLY:'pass or fail for each check, nothing from the page.',REDACTED_LINES:'short lines with partial redaction. Sensitive text may remain.',FULL:'full evidence lines.'};
 const hostOf=raw=>{try{return new URL(String(raw??'')).hostname;}catch{return '';}};
 // The release board is this app's project page. Its address is built from where the panel is shown.
 function boardUrl(){
@@ -471,7 +471,7 @@ function render(){
  const repeatJob=!own&&sameChecksRun&&!provedNothing(sameChecksRun,verdictOf(sameChecksRun))?sameChecksRun:null;
  // The same checks already ran on the last known build: running again only makes sense after a new deploy.
  const sameBuildRepeat=Boolean(currentRun?.jobKind==='CUSTOMER'&&currentRun.build&&!provedNothing(currentRun,verdict)&&!own);
- const block=runBlock({judge,customer,allowance,customerPath:onCustomerPath,setupBlockers,boardLink:Boolean(boardUrl()),dayText:ts=>day(ts)||ts});
+ const block=s.serviceUnavailable&&!judge?{kind:'unavailable',text:'Run settings could not be confirmed. Saved checks and results are still available. Recheck status before changing settings.'}:runBlock({judge,customer,allowance,customerPath:onCustomerPath,setupBlockers,boardLink:Boolean(boardUrl()),dayText:ts=>day(ts)||ts});
  // What stops a run now, if anything. A passed result keeps its green headline only when this is null.
  const stopNow=approved&&!editor?passBlocker({expired,moved,sameBuildRepeat,repeatBuild:currentRun?.build?buildOf(currentRun):'',setupBlockers,block,qaStatus:s.readiness?.qaStatus,expiryHours}):null;
  // The single line under a Run button that can be pressed.
@@ -479,7 +479,7 @@ function render(){
  // An offline runner does not block the button: a run waits up to 30 minutes for it. The warning sits under the button.
  const ownOffline=own?setupRows.find(r=>r.id==='own-runner'&&r.status==='offline'):null;
  const statusBlock=setupBlockers.find(r=>r.id==='status');
- const readinessActions=ownOffline||statusBlock?`<div class="actions rc-recheck"><button type="button" id="refresh-readiness" ${busy?'disabled':''}>Recheck status and runner</button><span class="muted">Refresh only · No run used</span></div>`:'';
+ const readinessActions=ownOffline||statusBlock||block?.kind==='unavailable'||customerAttempted?`<div class="actions rc-recheck"><button type="button" id="refresh-readiness" ${busy?'disabled':''}>Recheck status and runner</button><span class="muted">Refresh only · No run used</span></div>`:'';
  const ownerLabel=r=>r?.id==='status'?`<strong>Ticket owner · ${esc(s.issue.status)} → ${esc(s.readiness.qaStatus||'required status')}</strong><br>`:'';
  const offlineHtml=ownOffline?`<p class="rc-hint" id="run-runner-offline"><strong>Runner owner</strong> · ${esc(ownOffline.detail)} ${esc(ownOffline.next)}<br>Use the existing configuration on the paired machine.</p>`:'';
  // Shown with 2 or fewer free runs left, or after a refusal for lack of runs. It opens a box here; it sends nothing.
@@ -945,6 +945,8 @@ function render(){
      <span>Re-run on the same unchanged build (<code>${esc(testedBuildRef)}</code>) — uses 1 of ${esc(runsRemaining)} remaining ${runsRemaining===1?'run':'runs'}</span>
     </label>
     <p class="muted" id="confirm-repeat">${confirmSameBuild?'Will verify the current build immediately even if nothing was redeployed.':'Leave unticked to run only if a newer build is live (uses 0 runs if the build has not changed).'}</p>`:own?'':`<p class="muted">This uses 1 of your ${esc(runsRemaining)} remaining ${runsRemaining===1?'run':'runs'}.</p>`}
+    <p class="muted" id="run-data">${own?'Your runner receives the ticket key, approved checks and target. Sessions and screenshots stay local. If configured, your model provider can receive page text.':`Simakk’s hosted browser receives the approved checks, notes, identifiers and preview details.${s.testAccount?' It also receives saved test credentials.':customerConfirmation.signInPath?' It also receives the sign-in link.':''} Jira stores the results${s.testAccount||customerConfirmation.signInPath?' without screenshots':' and may include screenshots'}.`}</p>
+    <details class="rc-fold"><summary>AI and evidence retention</summary><p class="muted">${own?'Your runner can enforce a stricter evidence limit.':'Structured checks need no AI. Assisted checks can send instructions, page text and control names to Anthropic. Hosted results are scheduled for cleanup 30 days after job expiry.'} Saved Jira evidence has no automatic expiry. For removal, see Privacy and data removal on the release board.</p></details>
     <p class="muted" id="run-policy">${own?'Runs are not retried automatically.':'Every run that starts counts and is not retried automatically. Approval is verified again before starting.'}</p>
     <div class="actions"><button class="primary" id="confirm-customer-check" ${busy?'disabled':''}>${confirmSameBuild?'Start rerun on current build':'Start the check'}</button><button id="cancel-customer-check" ${busy?'disabled':''}>Cancel</button></div>
    </section>`:expired&&reapproving&&s.canEdit?approvalBox(true):expired?`
@@ -1713,12 +1715,13 @@ function render(){
    let refusal=null;
    try{const r=await call('requestCustomerCheck',input);say(`Browser check requested. Status and results update automatically.`);}catch(e){refusal=e;}
    // Read what was actually recorded, whether or not the request was accepted.
-   try{state={...await call('load'),viewer:s.viewer};}catch(e){if(!refusal)throw e;}
+   try{state={...await call('load'),viewer:s.viewer};}catch(e){if(!refusal)throw Error('Run accepted. Recheck status to see progress before starting another run.');}
    if(refusal){
     // Admission refused before reserving anything: the button can be used again.
     // After any other failure a run may be reserved, so the button stays off until a refresh.
     if(nothingWasStarted(refusal.message))customerAttempted=false;
     if(isOutOfRuns(refusal.message))runsRefused=true; // Offer "Ask for more" under the Run button.
+    if(customerAttempted&&!isOutOfRuns(refusal.message))throw Error('Run status unconfirmed. Recheck status before starting another run. No automatic retry.');
     throw Error(isDuplicateRun(refusal.message)?'These checks already ran on this build (no run was used). Tick "Re-run on the same unchanged build" to verify it again, or deploy a new build.':refusal.message);
    }
   });

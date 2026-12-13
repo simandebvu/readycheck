@@ -8,7 +8,7 @@ Run from the repository root:
 node --test runner/own/demo/authenticated-browser.check.mjs
 ```
 
-The rehearsal signs in through the real browser form, gives the saved session to the own-runner executor, catches a broken resolution workflow, repairs it and verifies the same checks pass, then expires the session and verifies a safe inconclusive result. No model key, hosted allowance, Jira writes, or real customer credentials are used. The Jira authorization boundary is simulated locally; pairing and delivery still require a connected staging pilot.
+The rehearsal signs in through the real browser form, gives the saved session to the own-runner executor, catches a broken resolution workflow, repairs it and verifies the same checks pass, then expires the session and verifies a safe inconclusive result. No model key, hosted allowance, Jira writes, or real customer credentials are used. The repaired run also goes through the real pairing, approval checks, signed job claims and result delivery in process. Jira storage, ticket data and the network transport are simulated. The project permits full evidence while a stricter local policy returns only six numbered verdicts and generic steps. A live staging pilot is still needed to validate your network and sign-in.
 
 To inspect the demo manually:
 

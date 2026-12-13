@@ -74,10 +74,11 @@ test('administrative erasure requires current admin, exact installation, two-min
  await assert.rejects(svc.freeze('admin',{confirm:'yes'}),/confirmation/);
  let plan=await svc.freeze('admin',{confirm:'FREEZE test-installation'});
  await assert.rejects(svc.erase('admin',{confirm:'ERASE test-installation',digest:plan.digest}),/hosted cleanup/);
+ assert.equal(plan.freezeElapsed,false);
  hosted=true;await assert.rejects(svc.erase('admin',{confirm:'ERASE test-installation',digest:plan.digest}),/two minutes/);
  clock+=120001;f.map.set('review-v1:2:1',{mission:{criteria:['new']}});
  await assert.rejects(svc.erase('admin',{confirm:'ERASE test-installation',digest:plan.digest}),/Inventory changed/);
- plan=await svc.inspect('admin');admin=false;
+ plan=await svc.inspect('admin');assert.equal(plan.freezeElapsed,true);admin=false;
  await assert.rejects(svc.erase('admin',{confirm:'ERASE test-installation',digest:plan.digest}),/administrator/);admin=true;
  const result=await svc.erase('admin',{confirm:'ERASE test-installation',digest:plan.digest});
  assert.equal(result.state,'ERASED');assert.equal(result.retainedReservations,2);

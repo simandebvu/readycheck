@@ -316,7 +316,7 @@ test('the ticket panel shows no run-allowance wording for an own-runner project'
  assert.match(main,/const allowanceLine=own\?'':allowanceLineOf\(/);
  assert.match(main,/!own&&testedBuildRef\?`[\s\S]*?`:own\?'':`<p class="muted">This uses 1 of your /);
  // Whether a run can start on an own-runner project depends on pairing, not on runs left.
- assert.match(backend,/customerExecutionAvailable=data\.ownRunner\?data\.ownRunner\.paired===true:customerEnabled\(\)&&data\.customerAllowance\.remaining>0/);
+ assert.match(backend,/customerExecutionAvailable=!data\.serviceUnavailable&&\(data\.ownRunner\?data\.ownRunner\.paired===true:customerEnabled\(\)&&data\.customerAllowance\.remaining>0/);
 });
 test('revoking the runner ends its unfinished run at once, and the same checks can be run on a newly paired runner',async()=>{
  const {f}=await claimed();
@@ -350,4 +350,13 @@ test('public own-runner phase follows the authenticated claim and disappears on 
  await f.request('101');f.clock.t+=1800001;
  status=(await f.jobs.status('101')).at(-1);assert.equal(status.status,'INCONCLUSIVE');assert.equal(status.executionPhase,undefined);
  assert.equal((await f.jobs.allowance()).reserved,0);assert.deepEqual(f.calls,{remote:0,verify:0});
+});
+
+test('new private targets default to verdicts and existing choices survive a mode switch',async()=>{
+ const {admins,configure}=site();
+ const save=()=>admins.saveConfig('ONE',{executionMode:'OWN_RUNNER',targetUrl:TARGET},'admin');
+ assert.equal((await save()).evidencePolicy,'VERDICT_ONLY');
+ await configure('ONE',{evidencePolicy:'FULL'});
+ await admins.saveConfig('ONE',{executionMode:'HOSTED'},'admin');
+ assert.equal((await save()).evidencePolicy,'FULL');
 });

@@ -624,3 +624,30 @@ test('own runner verdicts stay in approved order without inventing page observat
   assert.equal(await page.locator('#rc-runner-order img').count(),0);
  }finally{await browser.close();}
 });
+
+test('unconfirmed service and lost run acknowledgement recover by reading only',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(5000);
+  const state=makeKan2State();state.execution.jobs=[];state.current.at=state.readiness.checkedAt;
+  state.serviceUnavailable=true;state.customerExecutionAvailable=false;
+  let starts=0;
+  await page.exposeFunction('testInvoke',name=>{
+   if(name==='review.requestCustomerCheck'){starts++;return {ok:false,error:'simulated transport interruption'};}
+   return {ok:true,data:state};
+  });
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  const start=page.locator('#request-customer-check'),recheck=page.locator('#refresh-readiness');
+  assert.match(await page.locator('#run-reason').innerText(),/could not be confirmed/);
+  assert.ok(await start.isDisabled());
+  state.serviceUnavailable=false;state.customerExecutionAvailable=true;
+  await recheck.click();await start.click();assert.equal(starts,0);
+  assert.match(await page.locator('#run-data').innerText(),/Simakk.*screenshots/);
+  await page.locator('#confirm-customer-check').click();
+  await page.getByText(/Run status unconfirmed/).first().waitFor();
+  assert.ok(await start.isDisabled());assert.equal(starts,1);
+  await recheck.click();await start.waitFor();assert.equal(starts,1);
+  assert.ok(await start.isEnabled());
+ }finally{await browser.close();}
+});

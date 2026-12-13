@@ -35,4 +35,18 @@ An engineer needs Docker, access to your test application and permission to conf
 | No visible signed-in text | Use text that appears only after sign-in; verify the app actually renders it. |
 | Check fails | Compare expected behavior with the observation before changing the check. |
 
-Try the [authenticated support-desk rehearsal](demo/README.md) without customer credentials first. To run on-demand from CI without maintaining an always-on Docker server, use [github-action.yml](github-action.yml) with `READYCHECK_ONCE=1`. Own-runner evidence returns verified assertions and step logs (no screenshots leave your private network by design).
+Try the [authenticated support-desk rehearsal](demo/README.md) without customer credentials first.
+
+## Run one approved check from GitHub Actions
+
+1. Use a trusted machine with Node 22 and the ReadyCheck source. From the repository root run `npm ci --ignore-scripts` and `npx playwright install chromium`. Build and install before generating the ten-minute pairing code.
+2. With no checks queued, choose **Pair runner**. Save the copied `runner.env` outside the repository with owner-only access. From the repository root run the following with the path to that file.
+
+   ```sh
+   export READYCHECK_STATE_DIR="$(mktemp -d)"
+   node --env-file="$HOME/runner.env" runner/own/start.mjs --once
+   ```
+
+3. After the `paired` event, stop the local runner with Ctrl+C. Remove the pairing code from the file. In your private repository's Actions secrets, set `READYCHECK_URL` and `READYCHECK_ALLOWED_ORIGINS` from the file. Put the contents of `$READYCHECK_STATE_DIR/runner.json` in `READYCHECK_PAIRING_JSON`. Protect this file like a password. Never commit or log it. Disconnect in Jira if exposed.
+4. Review [github-action.yml](github-action.yml), verify the pinned runner commit and save it as `.github/workflows/readycheck.yml`. The default GitHub-hosted machine must reach the site. For internal targets use an isolated, ephemeral self-hosted runner with that access. The workflow does not transfer your local login session. Configure sign-in separately on that machine when needed.
+5. Queue an approved check in Jira and dispatch the workflow. Successful deployment events also trigger it. One job runs per invocation, with ten minutes to pick one up. No job yields exit code 2. The template uses no model and caps results at verdicts only. Keep a persistent Docker runner when interrupted result delivery must survive a machine restart.

@@ -1263,7 +1263,7 @@ function createOwnRunnerService({ store: store4, secrets: secrets3, canAdministe
       if (!EXECUTION_MODES.includes(executionMode)) throw Error("Choose ReadyCheck\u2019s browser or your own runner.");
       const own = executionMode === "OWN_RUNNER";
       const targetUrl = own ? validateOwnTarget(input.targetUrl) : old.targetUrl;
-      const evidencePolicy = own ? String(input.evidencePolicy ?? "REDACTED_LINES") : old.evidencePolicy;
+      const evidencePolicy = own ? String(input.evidencePolicy ?? (old.targetUrl ? old.evidencePolicy : "VERDICT_ONLY")) : old.evidencePolicy;
       if (!EVIDENCE_POLICIES.includes(evidencePolicy)) throw Error("Choose what evidence is sent to Jira.");
       const allowSubmissions = own ? input.allowSubmissions === true : old.allowSubmissions;
       const same = old.revision && old.executionMode === executionMode && old.targetUrl === targetUrl && old.evidencePolicy === evidencePolicy && old.allowSubmissions === allowSubmissions;
@@ -2326,6 +2326,7 @@ var import_kvs = require("@forge/kvs");
 // forge/src/privacy/service.mjs
 var import_node_crypto2 = require("node:crypto");
 init_fence();
+var FREEZE_MS = 12e4;
 var hash = (records) => (0, import_node_crypto2.createHash)("sha256").update(JSON.stringify(records.filter((r) => r.key !== PRIVACY_FENCE).sort((a, b) => a.key.localeCompare(b.key)))).digest("hex");
 function createPrivacyService({ store: store4, list, canAdminister: canAdminister2, executionDisabled, hostedErased, installationId, now = Date.now }) {
   async function admin(actor) {
@@ -2338,8 +2339,9 @@ function createPrivacyService({ store: store4, list, canAdminister: canAdministe
   }
   async function inspect(actor) {
     await admin(actor);
-    const rows = await inventory(), pi = personalDataInventory(rows);
-    return { installationId, counts: planRecords(rows), unclassifiedKeys: rows.filter((r) => requiresReview(r.key)).map((r) => r.key), reporting: { cycleReview: rows.filter((r) => r.key.startsWith("privacy-report-v1:") && r.value?.state === "CYCLE_REVIEW_REQUIRED").length, subjects: pi.identifiedSubjects, reportable: pi.accounts.length, missingAge: pi.missingAgeSubjects, unresolved: pi.unresolved.length, reviewRecords: pi.unresolved, pendingActions: rows.filter((r) => r.key.startsWith("privacy-report-v1:") && r.value?.action).map((r) => ({ accountId: r.value.accountId, action: r.value.action, state: r.value.state })) }, digest: hash(rows), fence: await store4.get(PRIVACY_FENCE) ?? null, hostedErased: hostedErased() === true, executionDisabled: executionDisabled() === true };
+    const rows = await inventory(), pi = personalDataInventory(rows), fence = await store4.get(PRIVACY_FENCE) ?? null;
+    const freezeElapsed = Boolean(fence && now() - Date.parse(fence.at) >= FREEZE_MS);
+    return { installationId, freezeElapsed, counts: planRecords(rows), unclassifiedKeys: rows.filter((r) => requiresReview(r.key)).map((r) => r.key), reporting: { cycleReview: rows.filter((r) => r.key.startsWith("privacy-report-v1:") && r.value?.state === "CYCLE_REVIEW_REQUIRED").length, subjects: pi.identifiedSubjects, reportable: pi.accounts.length, missingAge: pi.missingAgeSubjects, unresolved: pi.unresolved.length, reviewRecords: pi.unresolved, pendingActions: rows.filter((r) => r.key.startsWith("privacy-report-v1:") && r.value?.action).map((r) => ({ accountId: r.value.accountId, action: r.value.action, state: r.value.state })) }, digest: hash(rows), fence, hostedErased: hostedErased() === true, executionDisabled: executionDisabled() === true };
   }
   async function freeze(actor, input) {
     await admin(actor);
@@ -2353,7 +2355,7 @@ function createPrivacyService({ store: store4, list, canAdminister: canAdministe
     if (executionDisabled() !== true || hostedErased() !== true) throw Error("Publisher must verify paused execution and hosted cleanup first");
     if (input?.confirm !== `ERASE ${installationId}`) throw Error("Confirm permanent installation-wide content removal");
     const fence = await store4.get(PRIVACY_FENCE);
-    if (!fence || !Number.isFinite(Date.parse(fence.at)) || now() - Date.parse(fence.at) < 12e4) throw Error("Freeze writes and wait at least two minutes before removal");
+    if (!fence || !Number.isFinite(Date.parse(fence.at)) || now() - Date.parse(fence.at) < FREEZE_MS) throw Error("Freeze writes and wait at least two minutes before removal");
     const records = await inventory();
     if (input.digest !== hash(records)) throw Error("Inventory changed; inspect again before confirming");
     await admin(actor);
@@ -2371,7 +2373,7 @@ function createPrivacyService({ store: store4, list, canAdminister: canAdministe
 // forge/src/privacy/backend.js
 function registerPrivacy(resolver3) {
   const store4 = { get: (k) => import_kvs.kvs.get(k), set: (k, v) => import_kvs.kvs.set(k, v), create: (k, v) => import_kvs.kvs.set(k, v, { keyPolicy: "FAIL_IF_EXISTS" }), delete: (k) => import_kvs.kvs.delete(k), deleteSecret: (k) => import_kvs.kvs.deleteSecret(k) };
-  const disabled = () => ["READYCHECK_CUSTOMER_ENABLED", "READYCHECK_GLOBAL_ENABLED", "READYCHECK_CUSTOMER_GLOBAL_ENABLED", "READYCHECK_JUDGE_DISPATCH_ENABLED"].every((k) => process.env[k] !== "true") && Number(process.env.READYCHECK_MAX_RUNS ?? 0) === 0 && Number(process.env.READYCHECK_SCRIPTED_MAX_RUNS ?? 0) === 0;
+  const disabled = () => ["READYCHECK_CUSTOMER_ENABLED", "READYCHECK_GLOBAL_ENABLED", "READYCHECK_CUSTOMER_GLOBAL_ENABLED", "READYCHECK_JUDGE_DISPATCH_ENABLED", "READYCHECK_OWN_RUNNER_ENABLED", "READYCHECK_SIGN_IN_TEST_ENABLED", "READYCHECK_AI_DRAFT_ENABLED"].every((k) => process.env[k] !== "true") && Number(process.env.READYCHECK_MAX_RUNS ?? 0) === 0 && Number(process.env.READYCHECK_SCRIPTED_MAX_RUNS ?? 0) === 0;
   resolver3.define("dashboard.privacyRehearse", async ({ context }) => {
     try {
       const test = createPrivacyRehearsal({
@@ -3437,6 +3439,16 @@ var handler2 = createCallbackHandler({ secrets: secrets2, store: store3, identit
 // forge/src/review/hosted-setup.mjs
 init_fence();
 init_project_config();
+async function statusForTarget(config, read) {
+  const target = await config;
+  if (target?.unavailable) return { state: "SETUP_UNCONFIRMED" };
+  if (target?.executionMode === "OWN_RUNNER") return { state: "PRIVATE" };
+  try {
+    return await read();
+  } catch {
+    return { state: "SETUP_UNCONFIRMED" };
+  }
+}
 function createHostedSetup({ store: store4, projectConfig: projectConfig3, remote, enabled = () => false, prepareCallback: prepareCallback2, now = () => (/* @__PURE__ */ new Date()).toISOString() }) {
   const key = (project, n) => `hosted-setup-v1:${project}:${n}`;
   async function history(project) {
@@ -3455,7 +3467,14 @@ function createHostedSetup({ store: store4, projectConfig: projectConfig3, remot
     if (enabled() !== true) state = "UNAVAILABLE";
     else if (last) {
       try {
-        const current = await remote("/v1/status", { projectKey: project });
+        let timer, current;
+        try {
+          current = await Promise.race([remote("/v1/status", { projectKey: project }), new Promise((resolve) => {
+            timer = setTimeout(() => resolve(null), 5e3);
+          })]);
+        } finally {
+          clearTimeout(timer);
+        }
         const allowed = ["CONNECTED_PAUSED", "DISCONNECTED", "REVOKED", "NOT_CONNECTED"];
         state = allowed.includes(current?.state) && current.executionEnabled === false && current.approvalRequired === true && current.remainingRuns === 0 ? current.state : "SETUP_UNCONFIRMED";
         if (state === "CONNECTED_PAUSED" && current.setupRevision !== last.revision) state = "SETUP_UNCONFIRMED";
@@ -3735,11 +3754,13 @@ function readinessOf(state, { policy: policy2 = {}, secretConfigured = false, mo
     add("preview", "Saved preview", preview ? "unknown" : "blocked", preview ? "A preview address is saved for this project. It is checked again each time a run starts. Saving it does not test anything." : "No preview address is saved for this project.", preview ? "" : "A Jira admin can save the preview address on the ReadyCheck release board, under Setup.");
     const connected = customer2.state === "CONNECTED_PAUSED";
     const why = { NOT_CONNECTED: "This project is not connected to ReadyCheck\u2019s browser yet.", DISCONNECTED: "This project was disconnected from ReadyCheck\u2019s browser.", REVOKED: "Access to ReadyCheck\u2019s browser was withdrawn for this project.", PREVIEW_CHANGED: "The preview address changed after this project was connected.", UNAVAILABLE: "Connecting to ReadyCheck\u2019s browser is not available on this site yet." }[customer2.state] ?? "The connection to ReadyCheck\u2019s browser could not be confirmed.";
-    add("runner", "ReadyCheck\u2019s browser", connected ? "ready" : "blocked", connected ? "This project is connected to ReadyCheck\u2019s browser." : why, "A Jira admin can connect, or connect again, on the ReadyCheck release board. No terminal or access token is needed.");
+    add("runner", "ReadyCheck\u2019s browser", connected ? "ready" : "blocked", connected ? "This project is connected to ReadyCheck\u2019s browser." : why, customer2.state === "SETUP_UNCONFIRMED" ? "Recheck status before changing any connection settings." : "A Jira admin can connect, or connect again, on the ReadyCheck release board. No terminal or access token is needed.");
   }
   const ex = customer2 ? state.customerAllowance ?? {} : state.execution ?? {};
   const paused = !(customer2 ? ex.executionEnabled : ex.enabled) || !(ex.remaining > 0);
-  add("execution", "Browser checks", paused ? "paused" : "unknown", paused ? "Paused: no runs are available on this site right now. This is separate from the setup items above." : "Runs are available. This list only reports what is set up; it never starts a run.", paused ? "Saved results stay available. Nothing in this list approves checks or uses a run." : "");
+  if (state.serviceUnavailable) add("execution", "Browser checks", "blocked", "Run settings could not be verified. Saved results remain available.", "Recheck status before starting a run.");
+  else if (state.ownRunner) add("execution", "Browser checks", "unknown", "Private runs use no hosted allowance.");
+  else add("execution", "Browser checks", paused ? "paused" : "unknown", paused ? "Paused: no runs are available on this site right now. This is separate from the setup items above." : "Runs are available. This list only reports what is set up; it never starts a run.", paused ? "Saved results stay available. Nothing in this list approves checks or uses a run." : "");
   const blockers = rows.filter((r) => r.status === "blocked");
   return { path: customer2 ? "CUSTOMER" : "LEGACY", location: customer2 ? state.ownRunner ? "OWN_RUNNER" : "HOSTED" : "LEGACY", qaStatus: policy2.qaStatus ?? "", checkedAt: new Date(now).toISOString(), summary: blockers.length ? blockers.length === 1 ? "1 item to finish" : blockers.length + " items to finish" : "Nothing to finish here. The preview and the connection are checked again when a run starts", rows, next: blockers[0]?.next ?? "Nothing to do here. The preview and the connection are checked again when a run starts.", readOnly: true };
 }
@@ -3971,16 +3992,17 @@ function mergedPolicy(cfg) {
 async function enrich(data) {
   const pKey = data.issue.projectKey ?? data.issue.key.split("-")[0];
   const hostedSetupOn = process.env.READYCHECK_HOSTED_SETUP_ENABLED === "true";
+  const target = readOwnConfig(kvStore, pKey).catch(() => ({ unavailable: true }));
   const [exec, checks, cfg, remoteLinks, staleNotice, allowance, cfgOwn, testAccount, customerSetup] = await Promise.all([
     executionStatus(data.issue.id, { paginate: true }),
     instantChecks.list(data.issue.id),
     projectConfig.get(pKey).catch(() => null),
     json(import_api5.route`/rest/api/3/issue/${data.issue.id}/remotelink`, true).catch(() => []),
     kvStore.get(`stale-notice-v1:${data.issue.id}`).catch(() => null),
-    customer.allowance().catch(() => ({ remaining: 0, limit: 0, executionEnabled: false })),
-    readOwnConfig(kvStore, pKey).catch(() => null),
-    readTestAccount(kvStore, pKey).catch(() => null),
-    hostedSetupOn ? hostedSetup.status(pKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })) : Promise.resolve(null)
+    customer.allowance().catch(() => ({ unavailable: true })),
+    target,
+    readTestAccount(kvStore, pKey).catch(() => ({ unavailable: true })),
+    hostedSetupOn ? statusForTarget(target, () => hostedSetup.status(pKey)) : Promise.resolve(null)
   ]);
   const effPolicy = mergedPolicy(cfg);
   data.execution = exec;
@@ -3990,11 +4012,12 @@ async function enrich(data) {
   const runner = own?.executionMode === "OWN_RUNNER" ? await ownRunners.status(pKey).catch(() => null) : null, paired = runner?.state === "PAIRED";
   data.ownRunner = own?.executionMode === "OWN_RUNNER" ? { executionMode: "OWN_RUNNER", targetUrl: own.targetUrl, evidencePolicy: own.evidencePolicy, allowSubmissions: own.allowSubmissions, revision: own.revision, changedAt: own.changedAt, paired, lastSeen: paired ? runner.lastSeen ?? null : null, checkedAt: (/* @__PURE__ */ new Date()).toISOString() } : null;
   if (data.ownRunner) data.customerAllowance = { ...data.customerAllowance, executionEnabled: true };
-  data.customerExecutionAvailable = data.ownRunner ? data.ownRunner.paired === true : customerEnabled() && data.customerAllowance.remaining > 0;
+  data.serviceUnavailable = Boolean(cfgOwn?.unavailable || !data.ownRunner && customerSetup?.state === "PRIVATE" || (data.ownRunner ? !runner : allowance.unavailable || testAccount?.unavailable || customerSetup?.state === "SETUP_UNCONFIRMED"));
+  data.customerExecutionAvailable = !data.serviceUnavailable && (data.ownRunner ? data.ownRunner.paired === true : customerEnabled() && data.customerAllowance.remaining > 0);
   data.judgeRequestAvailable = judgeRequest.available((0, import_api5.getAppContext)().installationAri.installationId);
   data.instantChecks = checks;
   data.projectConfig = cfg;
-  data.testAccount = testAccount;
+  data.testAccount = testAccount?.unavailable ? null : testAccount;
   data.demoPreviews = DEMO_PREVIEWS;
   if (anyHostEnabled()) data.anyHost = true;
   data.linkedContext = extractPreviewContext(data.issue, remoteLinks);
@@ -4916,15 +4939,17 @@ registerPrivacy(resolver2);
 resolver2.define("dashboard.load", async ({ context }) => {
   try {
     const { projectKey, actor } = projectKeyFrom(context);
+    const target = ownRunnerView(projectKey).catch(() => ({ unavailable: true, available: false }));
     const [data, permissions, hosted, testAccount, ownRunner, lastSignInTest, allowance] = await Promise.all([
       dashboard.loadBoard(projectKey),
       projectConfig2.permissions(projectKey, actor),
-      hostedSetup2.status(projectKey).catch(() => ({ state: "SETUP_UNCONFIRMED" })),
+      statusForTarget(target.then((t) => t.unavailable ? t : t.config), () => hostedSetup2.status(projectKey)),
       testAccounts.get(projectKey).catch(() => null),
-      ownRunnerView(projectKey).catch(() => ({ available: ownRunnerEnabled(), config: { executionMode: "HOSTED" }, runner: { state: "NOT_PAIRED" }, checkedAt: (/* @__PURE__ */ new Date()).toISOString() })),
+      target,
       signInTests.last(projectKey).catch(() => null),
-      runsLeft().catch(() => null)
+      runsLeft().catch(() => ({ unavailable: true }))
     ]);
+    if (ownRunner.unavailable) throw Error("Runner settings could not be read. Refresh before changing setup.");
     const anyHost = anyHostEnabled() ? await Promise.all([
       permissions?.canConfigure === true ? siteTokens.get(projectKey).catch(() => null) : Promise.resolve(null),
       siteChecks.view(projectKey).catch(() => null)
@@ -5019,7 +5044,9 @@ resolver2.define("dashboard.saveOwnRunner", async ({ payload, context }) => {
   try {
     const { projectKey, actor } = projectKeyFrom(context);
     const saved = await ownRunners2.saveConfig(projectKey, payload ?? {}, actor);
-    return { ok: true, data: { ...await ownRunnerView(projectKey), approvalsReset: saved.approvalsReset } };
+    const view = await ownRunnerView(projectKey);
+    const hostedSetupStatus = await statusForTarget(view.config, () => hostedSetup2.status(projectKey));
+    return { ok: true, data: { ...view, hostedSetupStatus, approvalsReset: saved.approvalsReset } };
   } catch (e) {
     return { ok: false, error: e.message };
   }

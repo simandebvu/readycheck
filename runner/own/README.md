@@ -43,6 +43,7 @@ For React/Next.js/Vue, allow API and asset origins with `READYCHECK_EXTRA_ORIGIN
    READYCHECK_PAIRING_CODE=<one-time code; only needed for the first start>
    READYCHECK_ALLOWED_ORIGINS=https://staging.example.com
    READYCHECK_MODEL_KIND=deterministic
+   READYCHECK_EVIDENCE=VERDICT_ONLY
    READYCHECK_STORAGE_STATE=/signin/state.json
    ```
 
@@ -93,30 +94,7 @@ Without Docker: Node 20 or later, `npm ci`, `npx playwright install chromium`, t
 
 `--once` waits for one run, reports it and exits: `0` passed, `1` failed, `2` inconclusive, blocked, or no run arrived in time. (`3`: the runner was disconnected in Jira, or replaced by a newly paired one; `64`: a setting is wrong.)
 
-```yaml
-# .github/workflows/readycheck.yml
-name: ReadyCheck
-on: workflow_dispatch
-jobs:
-  check:
-    runs-on: [self-hosted, staging]   # a machine that can reach your staging site
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build -f runner/own/Dockerfile -t readycheck-runner .
-      - run: |
-          docker run --rm --read-only --tmpfs /tmp \
-            -e READYCHECK_URL -e READYCHECK_ALLOWED_ORIGINS -e READYCHECK_MODEL_KEY \
-            -e READYCHECK_MODEL_NAME -e READYCHECK_STORAGE_STATE=/signin/state.json \
-            -v /var/lib/readycheck:/state -v /var/lib/readycheck-signin:/signin:ro \
-            readycheck-runner --once
-        env:
-          READYCHECK_URL: ${{ secrets.READYCHECK_URL }}
-          READYCHECK_ALLOWED_ORIGINS: https://staging.example.com
-          READYCHECK_MODEL_KEY: ${{ secrets.READYCHECK_MODEL_KEY }}
-          READYCHECK_MODEL_NAME: ${{ vars.READYCHECK_MODEL_NAME }}
-```
-
-The state folder must persist between jobs (it holds the pairing). Use one state folder per runner; two runners cannot share one.
+Use the [complete GitHub Actions template](github-action.yml) and [pairing instructions](QUICKSTART.md#run-one-approved-check-from-github-actions). It restores one project's pairing from a secret, requires no model key and caps results at verdicts. For signed-in checks, provision the session separately on the machine running the check.
 
 ## Signing in
 
@@ -159,14 +137,14 @@ If the session has expired and the site sends the browser to another origin (usu
 
 ## What leaves your network
 
-To **your model endpoint**: the approved checks, the visible page text, and the names of the controls on the page.
+To **your model endpoint**, only if model assistance is configured and used: the approved checks, the visible page text, and the names of the controls on the page.
 
-To **Jira**: one result per run. Never page observations, the action history, pictures, cookies or keys.
+To **Jira**: one result per run. Depending on the evidence level this can include page text and control names. Screenshots and session files stay on the runner.
 
 | Evidence level | Result contains |
 |---|---|
-| `VERDICT_ONLY` | The verdict, counts, one line per check (`PASSED: check 1`), and step kinds without names (`Clicked a control`). No page text. |
-| `REDACTED_LINES` (default) | The verdict, counts, one evidence line per check (the check text and the short quote from the page that settled it, at most 300 characters), and steps with control names (at most 80 characters). Email addresses, runs of 6 or more digits, and token-like strings of 24 or more characters are replaced with `[hidden]`. |
+| `VERDICT_ONLY` (new projects) | The verdict, counts, one line per check (`PASSED: check 1`), and step kinds without names (`Clicked a control`). No page text. |
+| `REDACTED_LINES` | The verdict, counts, one evidence line per check (the check text and the short quote from the page that settled it, at most 300 characters), and steps with control names (at most 80 characters). Email addresses, runs of 6 or more digits, and token-like strings of 24 or more characters are replaced with `[hidden]`. |
 | `FULL` | As above without masking; lines up to 2000 characters. Session values and keys are still removed. |
 
 A run that could not finish is reported as inconclusive with one fixed reason code (for example `SIGN_IN_EXPIRED`, `TARGET_NOT_ALLOWED`, `MODEL_UNAVAILABLE`). Error text from your site, your model or your sign-in command is never sent.

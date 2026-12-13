@@ -101,3 +101,52 @@ test('readiness separates pass, gaps and expiry; completed setup tickets stay ou
   await page.locator('#toggle-open-only').click();assert.equal(await page.getByRole('button',{name:'QA-2',exact:true}).count(),1,'history stays available');
  }finally{await browser.close();}
 });
+
+test('board recovers without reconnecting and protects private pairing and removal',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(4500);
+  const own={available:true,config:{executionMode:'HOSTED'},runner:{state:'NOT_PAIRED'}};
+  const board={projectKey:'KAN',config:{qaStatus:'To Do',defaultPreviewUrl:'https://example.vercel.app/'},permissions:{canConfigure:true},hostedSetup:{state:'SETUP_UNCONFIRMED'},ownRunner:own,counts:{total:1,notStarted:1},rows:[{id:'4',key:'KAN-4',title:'No checks',bucket:'NOT_STARTED',jiraStatus:'To Do'}],blockers:[],shipConfidence:'PARTIAL',generatedAt:new Date().toISOString()};
+  const calls=[],privacy={installationId:'fake-site',counts:{content:4,reservations:2,unknown:0},executionDisabled:false};
+  await page.exposeFunction('testInvoke',async(name,payload)=>{
+   calls.push(name);
+   if(name==='dashboard.load')return {ok:true,data:board};
+   if(name==='dashboard.privacyInspect')return {ok:true,data:privacy};
+   if(name==='dashboard.saveOwnRunner'){own.config=payload;return {ok:true,data:own};}
+   if(name==='dashboard.pairOwnRunner')return {ok:true,data:{...own,pairing:{code:'fixture-code',url:'https://fixture.test/trigger'}}};
+   if(name==='dashboard.ownRunnerStatus'){own.runner={state:'PAIRED',lastSeen:new Date().toISOString()};return {ok:true,data:own};}
+   throw Error('Unexpected operation '+name);
+  });
+  await page.setContent('<main id="app"></main>');await page.addScriptTag({type:'module',content:boardScript});
+  await page.locator('#recheck-service').waitFor();assert.equal(await page.locator('#connect-hosted').count(),0);
+  board.hostedSetup.state='CONNECTED_PAUSED';await page.locator('#recheck-service').click();
+  await page.locator('#recheck-service').waitFor({state:'detached'});assert.deepEqual(calls,['dashboard.load','dashboard.load']);
+  await page.locator('#rc-data-use summary').click();assert.match(await page.locator('#rc-data-use').innerText(),/30 days after job expiry/);
+  await page.locator('#rc-removal > summary').click();await page.locator('#privacy-inspect').click();
+  await page.getByText(/Ask support to disable execution/).waitFor();
+  assert.ok(await page.locator('#privacy-freeze').isDisabled());assert.ok(await page.locator('#privacy-erase').isDisabled());
+  const inspect=page.locator('#privacy-inspect'),confirm=page.locator('#privacy-confirm');
+  privacy.executionDisabled=true;await inspect.click();await page.getByText(/Confirm the installation ID/).waitFor();
+  await confirm.fill('FREEZE another-installation');assert.ok(await page.locator('#privacy-freeze').isDisabled());
+  await confirm.fill('FREEZE fake-site');assert.ok(await page.locator('#privacy-freeze').isEnabled());
+  Object.assign(privacy,{fence:{state:'FROZEN'},hostedErased:true,freezeElapsed:false});
+  await inspect.click();await page.getByText(/Wait two minutes/).waitFor();await confirm.fill('ERASE fake-site');assert.ok(await page.locator('#privacy-erase').isDisabled());
+  privacy.freezeElapsed=true;await inspect.click();await page.getByText(/Review the record count/).waitFor();
+  assert.ok(await page.locator('#privacy-erase').isDisabled());await confirm.fill('ERASE fake-site');assert.ok(await page.locator('#privacy-erase').isEnabled());
+  assert.ok(!calls.includes('dashboard.privacyErase'));assert.ok(!calls.includes('dashboard.privacyFreeze'));
+  await page.locator('#toggle-settings').click();await page.locator('[data-setup-tab=runner]').click();
+  await page.locator('[data-own-mode=OWN_RUNNER]').click();
+  const policy=page.locator('#own-evidence');assert.equal(await policy.inputValue(),'VERDICT_ONLY');
+  await policy.selectOption('REDACTED_LINES');assert.match(await page.locator('#own-evidence-help').innerText(),/miss sensitive text/);
+  await policy.selectOption('VERDICT_ONLY');await page.locator('#own-target').fill('https://private.test/site');
+  await page.locator('#save-own-runner').click();await page.locator('#pair-own-runner').click();
+  assert.match(await page.locator('#own-env').innerText(),/READYCHECK_EVIDENCE=VERDICT_ONLY/);
+  assert.match(await page.locator('#own-preflight').innerText(),/--network none/);
+  assert.doesNotMatch(await page.locator('#own-gha-snippet').textContent(),/fixture-code|private\.test/);
+  await page.locator('#test-own-runner').click();await page.locator('#own-code').waitFor({state:'detached'});
+  await page.locator('#pair-own-runner').click();await page.locator('#cancel-runner-change').click();
+  await page.locator('#revoke-own-runner').click();await page.locator('#cancel-runner-change').click();
+  assert.equal(calls.filter(n=>n==='dashboard.pairOwnRunner').length,1);assert.ok(!calls.includes('dashboard.revokeOwnRunner'));
+ }finally{await browser.close();}
+});

@@ -5,7 +5,7 @@ import {kvs} from '@forge/kvs';
 import {createPrivacyService} from './service.mjs';
 export function registerPrivacy(resolver){
  const store={get:k=>kvs.get(k),set:(k,v)=>kvs.set(k,v),create:(k,v)=>kvs.set(k,v,{keyPolicy:'FAIL_IF_EXISTS'}),delete:k=>kvs.delete(k),deleteSecret:k=>kvs.deleteSecret(k)};
- const disabled=()=>['READYCHECK_CUSTOMER_ENABLED','READYCHECK_GLOBAL_ENABLED','READYCHECK_CUSTOMER_GLOBAL_ENABLED','READYCHECK_JUDGE_DISPATCH_ENABLED'].every(k=>process.env[k]!=='true')&&Number(process.env.READYCHECK_MAX_RUNS??0)===0&&Number(process.env.READYCHECK_SCRIPTED_MAX_RUNS??0)===0;
+ const disabled=()=>['READYCHECK_CUSTOMER_ENABLED','READYCHECK_GLOBAL_ENABLED','READYCHECK_CUSTOMER_GLOBAL_ENABLED','READYCHECK_JUDGE_DISPATCH_ENABLED','READYCHECK_OWN_RUNNER_ENABLED','READYCHECK_SIGN_IN_TEST_ENABLED','READYCHECK_AI_DRAFT_ENABLED'].every(k=>process.env[k]!=='true')&&Number(process.env.READYCHECK_MAX_RUNS??0)===0&&Number(process.env.READYCHECK_SCRIPTED_MAX_RUNS??0)===0;
  resolver.define('dashboard.privacyRehearse',async({context})=>{try{
   const test=createPrivacyRehearsal({store,report:createPrivacyTransport({request:options=>asApp().requestAtlassian(route`/app/report-accounts`,options)}),environmentType:getAppContext().environmentType,executionDisabled:disabled,
    canAdminister:async()=>{const r=await asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);return r.ok&&(await r.json()).permissions?.ADMINISTER?.havePermission===true;}});

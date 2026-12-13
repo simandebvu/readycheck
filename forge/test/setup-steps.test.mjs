@@ -32,7 +32,9 @@ test('where checks run, hosted',()=>{
  assert.equal(by(hosted(),'location').state,'done');
  const changed=by(hosted({hostedSetup:{state:'PREVIEW_CHANGED'}}),'location');
  assert.equal(changed.state,'attention');assert.match(changed.action,/Connect again: the preview address changed/);
- for(const state of ['NOT_CONNECTED','UNAVAILABLE','SETUP_UNCONFIRMED']){const s=by(hosted({hostedSetup:{state}}),'location');assert.equal(s.state,'todo');assert.equal(s.action,'Connect ReadyCheck’s browser');assert.deepEqual(s.go,{focus:'connect-hosted'});}
+ const unknown=by(hosted({hostedSetup:{state:'SETUP_UNCONFIRMED'}}),'location');
+ assert.equal(unknown.state,'attention');assert.equal(unknown.action,'Recheck status');assert.deepEqual(unknown.go,{focus:'recheck-service'});
+ for(const state of ['NOT_CONNECTED','UNAVAILABLE']){const s=by(hosted({hostedSetup:{state}}),'location');assert.equal(s.state,'todo');assert.equal(s.action,'Connect ReadyCheck’s browser');assert.deepEqual(s.go,{focus:'connect-hosted'});}
 });
 test('where checks run, own runner',()=>{
  const recent=new Date(NOW-60000).toISOString();
