@@ -2,6 +2,10 @@
 
 13 December 2026 · UI 9.62.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
+**[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
+
+The simulation uses sample data. To verify the Forge app, use the installed Jira workflow below. Only a site administrator needs the [installation link](INSTALL.md#1-install-on-a-jira-cloud-site). If your team already installed it, [find the app in Jira](https://qa.simakk.co.za/#team).
+
 ## Start here · Three checks passed on the wrong products
 
 Use a test project with one ReadyCheck installation. If two panels appear, use the one labelled **Judge copy** throughout. Each installation keeps its own settings and results.

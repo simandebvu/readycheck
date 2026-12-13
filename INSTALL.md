@@ -2,15 +2,16 @@
 
 Updated 13 December 2026.
 
-ReadyCheck connects a Jira ticket's approved acceptance checks to real browser evidence and marks prior clearance **Out of date** whenever the ticket changes.
+**[Try ReadyCheck without an account](https://qa.simakk.co.za/#walkthrough)** · [Watch the video](https://www.youtube.com/watch?v=Pwy5kN16j0k)
+
+## Do you need to install anything?
+
+- **Just exploring?** The five-step shop simulation works without Jira. It uses sample data and consumes no runs.
+- **Already invited?** Open the Jira project and select **ReadyCheck Board**. On a ticket, choose **View app actions → ReadyCheck**. There is no separate desktop app.
+- **Seeing “You aren’t currently an admin of any sites”?** The link is for site administrators. Ask your team to install ReadyCheck and invite you to their project. If you want your own test workspace, [create a Jira Cloud site](https://www.atlassian.com/software/jira/free) first.
+- **Site administrator?** [Install once for your team](#1-install-on-a-jira-cloud-site). Use the [interactive setup checklist](https://qa.simakk.co.za/#try-it) alongside this guide.
 
 The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. Hosted runs require no terminal, API key or payment details. Human approval in Jira remains mandatory before every run.
-
-## First time here?
-
-[Try the interactive release review](https://qa.simakk.co.za/#walkthrough) without a Jira account. The simulation uses sample products and never starts a hosted run.
-
-**Seeing “You aren’t currently an admin of any sites”?** Ask your team to invite you to an existing Jira project with ReadyCheck installed. [Find ReadyCheck inside Jira](https://qa.simakk.co.za/#team). Only site administrators should follow the installation link.
 
 ## Choose your pilot
 
@@ -31,7 +32,7 @@ To save settings or connect the browser, the same account needs both **Administe
 2. Open the link, choose your site, and review the requested permissions (`read:jira-work`, `write:jira-work`, `storage:app`, `report:personal-data`).
 3. Open **ReadyCheck** from the issue’s **View app actions** menu. Open **ReadyCheck Board** from project navigation. If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-## Explore without setup
+## Replay the example after installation
 
 Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug → Follow the three checks**. Follow **See the Jira edit → Review the proposed outcome → Explain results → Show suggestions → Review in Jira**. Three checks leave Camp Mug unresolved. Tick **Include check 4 in draft**, then choose **See recorded failure after approval → Compare repair**. The same four checks go from 3/4 to 4/4. Select **Replay from start** to inspect the frames. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs.
 

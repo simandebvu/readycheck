@@ -4,6 +4,10 @@
 
 **Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. Read the missing requirement beside the previous build and select **View previous evidence** to inspect the historical run. For a current pass, compare the build with your release candidate before making a decision.
 
+**[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
+
+The simulation uses sample data. To verify the Forge app, use the installed Jira workflow below. Only a site administrator needs the [installation link](INSTALL.md#1-install-on-a-jira-cloud-site). If your team already installed it, [find the app in Jira](https://qa.simakk.co.za/#team).
+
 ## What to try first
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.

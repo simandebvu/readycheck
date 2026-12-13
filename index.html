@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReadyCheck · Browser-checked acceptance criteria for Jira</title>
-<meta name="description" content="Run approved Playwright checks in Jira, replay browser evidence and spot gaps when requirements change. Explore three demo sites or install ReadyCheck in Jira Cloud.">
+<title>ReadyCheck for Jira · See what passing tests missed</title>
+<meta name="description" content="Compare Jira requirements with browser results. Try a five-step release decision for a sample shop without an account or installation.">
 <link rel="canonical" href="https://qa.simakk.co.za/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ReadyCheck">
 <meta property="og:url" content="https://qa.simakk.co.za/">
-<meta property="og:title" content="ReadyCheck · Browser-checked acceptance criteria for Jira">
-<meta property="og:description" content="Replay Playwright checks in Jira, see what changed since approval and find requirements that still need a test.">
+<meta property="og:title" content="ReadyCheck for Jira · See what passing tests missed">
+<meta property="og:description" content="Compare Jira requirements with browser results. Try a five-step release decision for a sample shop without an account or installation.">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="ReadyCheck · Browser-checked acceptance criteria for Jira">
-<meta name="twitter:description" content="Replay Playwright checks in Jira, see what changed since approval and find requirements that still need a test.">
+<meta name="twitter:title" content="ReadyCheck for Jira · See what passing tests missed">
+<meta name="twitter:description" content="Compare Jira requirements with browser results. Try a five-step release decision for a sample shop without an account or installation.">
 <link rel="icon" type="image/svg+xml" href="/readycheck.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,7 +71,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  scroll-padding-top:82px;
+  scroll-padding-top:78px;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -2075,17 +2075,14 @@ button { font-family: inherit; cursor: pointer; }
 
     <nav class="nav-links" id="navLinks" aria-label="Page sections">
       <a href="#walkthrough">Try the demo</a>
-      <a href="#how-it-works">How it works</a>
-      <a href="#features">Features</a>
-      <a href="#mcp">MCP</a>
-      <a href="#trust">Trust &amp; safety</a>
-      <a href="#start">Jira setup</a>
+      <a href="#how-it-works">Inside Jira</a>
+      <a href="#resources">Resources</a>
       <a href="#faq">FAQ</a>
     </nav>
 
     <div class="nav-actions">
-      <a class="btn btn-ghost" href="https://github.com/simandebvu/readycheck/blob/main/INSTALL.md">Install guide</a>
-      <a class="btn btn-primary btn-sm" href="#start">Get started</a>
+      <a class="btn btn-ghost" href="https://github.com/simandebvu/readycheck">GitHub ↗</a>
+      <a class="btn btn-primary btn-sm" href="#start">Jira setup →</a>
       <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
@@ -2102,14 +2099,14 @@ button { font-family: inherit; cursor: pointer; }
   <div class="container">
     <div class="hero-intro">
       <div class="hero-header">
-        <div class="overline">ReadyCheck for Jira Cloud</div>
+        <div class="overline">Release reviews for Jira Cloud</div>
         <h1>Three checks passed.<span>Would you ship?</span></h1>
-        <p class="hero-sub">ReadyCheck helps teams spot gaps in passing browser tests. Review a shop update and decide if it’s ready for customers.</p>
+        <p class="hero-sub">ReadyCheck helps you spot what passing tests missed on a Jira ticket. Try a shop update and decide if it’s ready for customers.</p>
         <div class="hero-cta-row">
-          <a class="btn btn-primary" href="#start">Use with Jira →</a>
-          <a class="btn btn-secondary" href="https://www.youtube.com/watch?v=Pwy5kN16j0k">▶ Watch 2:08</a>
+          <a class="btn btn-primary" href="#how-it-works">See inside Jira ↓</a>
+          <a class="btn btn-secondary" href="https://www.youtube.com/watch?v=Pwy5kN16j0k">▶ Watch the demo · 2:08</a>
         </div>
-        <div class="hero-note">No login or installation required · <a href="#new">New to Jira?</a></div>
+        <div class="hero-note">No account needed for the simulation · <a href="#new">New to Jira?</a></div>
       </div>
       <section id="walkthrough" aria-label="Field Supply release simulation">
         <div class="rc-bar"><img src="/readycheck.svg" alt="">Shop simulation <span data-position></span><button type="button" data-choice="reset">Restart</button></div>
@@ -2117,25 +2114,63 @@ button { font-family: inherit; cursor: pointer; }
         <div data-stage><a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the two-minute walkthrough</a></div>
       </section>
     </div>
-    <section class="rc-start" id="start">
-      <h2>Where do you want to start?</h2>
+  </div>
+</section>
+
+    <section class="rc-start container" id="start">
+      <h2>Using ReadyCheck with Jira</h2>
       <div class="rc-paths">
         <details id="new">
-          <summary><small>No account or no admin rights?</small>New to Jira</summary>
+          <summary><small>No site or admin access?</small>New to Jira</summary>
           <p>Jira is a shared workspace for tracking work. A ticket describes one task. ReadyCheck opens inside Jira, so there’s no separate desktop app to find.</p>
           <p>If Atlassian says you aren’t an admin of any sites, stop at that screen. Ask your team for an invitation to a Jira project with ReadyCheck installed. You can try the simulation here without signing up.</p>
           <p>If you want your own workspace, <a href="https://www.atlassian.com/software/jira/free">create a free Jira site</a> first. You can then install ReadyCheck as its administrator.</p>
           <p><a href="#walkthrough">Try the simulation →</a> · <a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the demo</a></p>
         </details>
         <details id="team">
-          <summary><small>Already invited to a project?</small>Find ReadyCheck in Jira</summary>
+          <summary><small>Already in a Jira project?</small>Find ReadyCheck in Jira</summary>
           <p>Open your team’s Jira project. Look for <b>ReadyCheck Board</b> in project navigation. If it’s missing, try <b>+ → Apps → ReadyCheck Board</b> or ask a project admin to add it.</p>
           <p>On an individual ticket, open <b>View app actions → ReadyCheck</b>. Look for “Judge copy” if you see two versions. You need issue edit permission to change or approve checks.</p>
           <p><a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the Jira walkthrough →</a></p>
         </details>
-        <a href="#try-it"><small>I administer a Jira Cloud site</small>Install for my team</a>
+        <a href="#try-it"><small>I’m a Jira Cloud site admin</small>Install for my team</a>
       </div>
     </section>
+
+<section id="how-it-works" class="inside">
+  <div class="container inside-grid">
+    <div class="inside-copy" id="problem">
+      <div class="overline">Inside ReadyCheck</div>
+      <h2>What changed since the last pass?</h2>
+      <p>A product owner changes the ticket after QA signs off. Select a step to see what the reviewer sees in Jira.</p>
+      <div class="story-steps" role="group" aria-label="Choose a Jira panel example">
+        <button aria-pressed="true" aria-controls="ticket-image" data-example="ticket-change">
+          <span>01</span><span><b>Spot the gap</b>The old checks verified a count. The ticket now requires a specific product.</span>
+        </button>
+        <button aria-pressed="false" aria-controls="ticket-image" data-example="review-check">
+          <span>02</span><span><b>Review the suggestion</b>An assistant can propose a check through Atlassian MCP. A reviewer chooses whether to include it.</span>
+        </button>
+        <button aria-pressed="false" aria-controls="ticket-image" data-example="repair">
+          <span>03</span><span><b>Compare the runs</b>The added check fails on the original build. After the repair, the same four checks pass.</span>
+        </button>
+      </div>
+      <a href="https://www.youtube.com/watch?v=Pwy5kN16j0k&amp;t=38s">Watch the MCP workflow in Jira ↗</a>
+    </div>
+    <figure>
+      <div class="frame-top"><img src="/readycheck.svg" width="22" height="22" alt=""> ReadyCheck <small>Issue panel</small></div>
+      <a id="ticket-link" href="/docs/images/ticket-change.png" target="_blank" rel="noopener">
+        <img id="ticket-image" src="/docs/images/ticket-change.png" loading="lazy" alt="Out of date. No saved check verifies that Camp Mug returns.">
+      </a>
+      <figcaption><span aria-live="polite" id="ticket-caption">Ticket change · Sample Jira data</span> <a id="ticket-zoom" target="_blank" rel="noopener" href="/docs/images/ticket-change.png">Full image ↗</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="container paths" id="resources">
+  <div class="overline">Explore on your terms</div>
+  <h2>Try the workflow or plan a rollout</h2>
+  <div class="route-list">
+    <details id="examples"><summary>Try three sample sites<small>Shop, checkout and support desk</small></summary>
     <div class="example-heading">
       <h2>Explore the sample sites</h2>
       <p>Try the repaired shop, a checkout or a support desk. These fictional sites are separate from the simulation.</p>
@@ -2143,7 +2178,7 @@ button { font-family: inherit; cursor: pointer; }
       <div class="preview-deck" aria-label="Explore three fictional demo sites" role="region">
         <div class="preview-picks" role="group" aria-label="Choose a demo site"><button type="button" aria-controls="preview-0" aria-pressed="true">Field Supply</button><button type="button" aria-controls="preview-1" aria-pressed="false">Juniper</button><button type="button" aria-controls="preview-2" aria-pressed="false">Relay</button></div>
         <div class="preview-pane" id="preview-0">
-          <img src="/docs/images/fieldBefore.jpg" alt="Field Supply catalogue showing a backpack, Camp Mug and rain jacket" width="2160" height="1350" fetchpriority="high">
+          <img src="/docs/images/fieldBefore.jpg" alt="Field Supply catalogue showing a backpack, Camp Mug and rain jacket" width="2160" height="1350" loading="lazy">
           <a href="https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Field Supply demo in a new tab">
             <span><strong>Product filters</strong><small>Filter by availability, then restore all three products.</small></span><span>Open demo ↗</span>
           </a>
@@ -2161,129 +2196,10 @@ button { font-family: inherit; cursor: pointer; }
           </a>
         </div>
       </div>
-    <div class="proof-line">
-      <p><strong>4 checks passed in 52 seconds</strong>One hosted Field Supply run returned three replay screenshots to Jira.</p>
-      <p><strong>1 new requirement, 1 gap</strong>Requiring the shop to restore Camp Mug invalidated the approval. The four earlier passes stayed visible.</p>
-      <p><strong>4 Atlassian MCP tools verified</strong>Two suggestions arrived in Jira for review. Neither was approved or run. <a href="https://github.com/simandebvu/readycheck/blob/main/MCP-READONLY.md">Try MCP →</a></p>
-    </div>
-  </div>
-</section>
-
-<!-- ======================================================
-     THE PROBLEM
-     ====================================================== -->
-<section id="problem" class="section section-tinted">
-  <div class="container">
-    <div class="section-header reveal">
-      <div class="section-kicker">The problem</div>
-      <h2>A passing result can outlive the requirement.</h2>
-      <p class="section-lead">For a small software team, "ready for QA" still means hunting down the preview link, rereading the ticket, clicking through every acceptance line by hand, and pasting screenshots back into Jira—only to repeat all of it after the next edit.</p>
-    </div>
-
-    <div class="problem-grid">
-      <div class="contrast-card before spotlight-card reveal">
-        <span class="contrast-tag before">Without ReadyCheck</span>
-        <h3>Status columns hide stale proof</h3>
-        <div class="timeline-strip" id="tlBefore" aria-label="Animated timeline without ReadyCheck">
-          <div class="tl-node" data-tl="0">
-            <span class="tl-day">Mon</span>
-            <span class="tl-label">Manual QA</span>
-            <span class="tl-state">LGTM comment</span>
-          </div>
-          <div class="tl-node tl-warn" data-tl="1">
-            <span class="tl-day">Tue</span>
-            <span class="tl-label">Ticket edited</span>
-            <span class="tl-state">Scope shifts</span>
-          </div>
-          <div class="tl-node tl-danger" data-tl="2">
-            <span class="tl-day">Wed</span>
-            <span class="tl-label">Still "Passed"</span>
-            <span class="tl-state">Stale proof</span>
-          </div>
-          <div class="tl-node tl-danger" data-tl="3">
-            <span class="tl-day">Thu</span>
-            <span class="tl-label">Ships blind</span>
-            <span class="tl-state">Prod bug</span>
-          </div>
-        </div>
-        <ul class="contrast-list">
-          <li><span class="icon-circle">✕</span><span>A Jira status alone cannot tell you which requirements the browser checked.</span></li>
-          <li><span class="icon-circle">✕</span><span>After a fix or scope tweak, yesterday's "LGTM" comment sits on the ticket even though the wording changed.</span></li>
-          <li><span class="icon-circle">✕</span><span>Reviewers and coding agents both guess what was tested, where the preview lives, and whether evidence still counts.</span></li>
-        </ul>
-      </div>
-
-      <div class="contrast-card after spotlight-card reveal">
-        <span class="contrast-tag after">With ReadyCheck</span>
-        <h3>The approved Jira checks become the test</h3>
-        <div class="timeline-strip" id="tlAfter" aria-label="Animated timeline with ReadyCheck">
-          <div class="tl-node tl-good" data-tl="0">
-            <span class="tl-day">Mon</span>
-            <span class="tl-label">Browser run</span>
-            <span class="tl-state">Passed · v3</span>
-          </div>
-          <div class="tl-node tl-warn" data-tl="1">
-            <span class="tl-day">Tue</span>
-            <span class="tl-label">Ticket edited</span>
-            <span class="tl-state">Trigger fires</span>
-          </div>
-          <div class="tl-node tl-warn" data-tl="2">
-            <span class="tl-day">Instant</span>
-            <span class="tl-label">Out of date</span>
-            <span class="tl-state">Guard active</span>
-          </div>
-          <div class="tl-node tl-good" data-tl="3">
-            <span class="tl-day">Wed</span>
-            <span class="tl-label">Re-verified</span>
-            <span class="tl-state">Safe · v4</span>
-          </div>
-        </div>
-        <ul class="contrast-list">
-          <li><span class="icon-circle">✓</span><span>A person writes exact observable checks in Jira and approves that specific revision under their own name.</span></li>
-          <li><span class="icon-circle">✓</span><span>ReadyCheck runs a real browser against the preview site and returns pass/fail per check, browser actions, and a final-page screenshot.</span></li>
-          <li><span class="icon-circle">✓</span><span>If the ticket description changes after approval, the old approval and result are immediately marked <strong>Out of date</strong>.</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ======================================================
-     HOW IT WORKS + INTERACTIVE CHECK BUILDER
-     ====================================================== -->
-<section id="how-it-works" class="section">
-  <div class="container">
-    <div class="section-header center reveal">
-      <div class="section-kicker">How it works</div>
-      <h2>Four steps from acceptance line to verified ticket evidence</h2>
-      <p class="section-lead">No brittle selectors, no terminal setup for hosted runs, and no unapproved automation. A typical hosted run takes about a minute and a half.</p>
-    </div>
-
-    <div class="steps-grid">
-      <div class="step-card spotlight-card reveal">
-        <div class="step-num">1</div>
-        <h3>Write checks with minimal typing</h3>
-        <p>In the ReadyCheck panel, click extracted ticket-text chips or reuse starting-state chips to build exact checks in seconds—or let your coding agent suggest up to 12 checks via MCP.</p>
-      </div>
-      <div class="step-card spotlight-card reveal">
-        <div class="step-num">2</div>
-        <h3>Approve</h3>
-        <p>A person reads the checks, ticks the box, and approves them under their Jira name. Saving a draft is never approval.</p>
-      </div>
-      <div class="step-card spotlight-card reveal">
-        <div class="step-num">3</div>
-        <h3>Run in a browser</h3>
-        <p>Start a run from a ticket in the configured QA status. Playwright performs the approved actions in Chromium and compares what it sees with each expected outcome. Structured checks need no model call.</p>
-      </div>
-      <div class="step-card spotlight-card reveal">
-        <div class="step-num">4</div>
-        <h3>Visual proof on the ticket</h3>
-        <p>Review each result alongside the tested build. On supported runs, step through Replay to see what the browser saw before each action and after the last one.</p>
-      </div>
-    </div>
-
+    </details>
+    <details id="builder"><summary>Write a browser check<small>Interactive check builder</small></summary>
     <!-- Interactive Check Studio -->
-    <div class="check-studio reveal">
+    <div class="check-studio">
       <div>
         <div class="section-kicker">The three kinds of check</div>
         <h3>Plain sentences the browser can prove</h3>
@@ -2334,28 +2250,24 @@ button { font-family: inherit; cursor: pointer; }
           </div>
           <pre id="exampleChecksPre">See "3 products".
 From "3 products", click "Available only", then see "2 products".
-From "3 products", click "Available only", then no longer see "Camp Mug".
-From "2 products", click "Clear filter", then see "3 products".</pre>
+From "2 products", click "Clear filter", then see "3 products".
+From "2 products", click "Clear filter", then see "Camp Mug".</pre>
         </div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ======================================================
-     FEATURES BENTO GRID (With Live Interactive Micro-Demos)
-     ====================================================== -->
+    </details>
+    <details><summary>Explore the Jira features<small>Board, MCP and private runners</small></summary>
 <section id="features" class="section section-tinted">
   <div class="container">
-    <div class="section-header reveal">
+    <div class="section-header">
       <div class="section-kicker">Features</div>
-      <h2>Built for real Jira workflows—from solo prototypes to private networks</h2>
+      <h2>From the issue panel to your own runner</h2>
       <p class="section-lead">Every part of ReadyCheck is designed to make verification state unmistakable across tickets, boards, coding agents, and self-hosted runners.</p>
     </div>
 
     <div class="bento-grid">
       <!-- 1. ReadyCheck Board -->
-      <article class="bento-card span-7 spotlight-card reveal">
+      <article class="bento-card span-7 spotlight-card">
         <div class="bento-kicker">Project visibility · Jira Light &amp; Dark native</div>
         <h3>ReadyCheck Board</h3>
         <p>Every project gets a responsive ReadyCheck Board with an always-visible environment &amp; allowance bar, a clickable release health bar, instant ticket search, a one-click <em>"In Ready for QA"</em> filter, a persistent blocker review button, and a 4-tab slide-over Setup drawer.</p>
@@ -2397,7 +2309,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
       </article>
 
       <!-- 2. Out-of-date detection (Interactive!) -->
-      <article class="bento-card span-5 spotlight-card reveal">
+      <article class="bento-card span-5 spotlight-card">
         <div class="bento-kicker">Requirement drift guard</div>
         <h3>Out-of-date detection</h3>
         <p>If a ticket's description changes after approval, ReadyCheck flags the previous approval as out of date. Refresh an open panel to see the change. Approval expires after 24 hours by default.</p>
@@ -2417,7 +2329,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
       </article>
 
       <!-- 3. Rovo MCP tools for coding agents -->
-      <article id="mcp" class="bento-card span-6 spotlight-card reveal">
+      <article id="mcp" class="bento-card span-6 spotlight-card">
         <div class="bento-kicker">Agent-ready context</div>
         <h3>Rovo MCP tools for coding agents</h3>
         <p>An assistant can read ticket context, explain results, report project readiness and suggest checks. We verified all four tools through a direct MCP client on a Rovo-enabled Codegeist site. A person still saves and approves the plan in Jira. <a href="https://github.com/simandebvu/readycheck/blob/main/MCP-READONLY.md">Follow the MCP walkthrough →</a></p>
@@ -2441,7 +2353,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
       </article>
 
       <!-- 4. Your own runner -->
-      <article class="bento-card span-6 spotlight-card reveal">
+      <article class="bento-card span-6 spotlight-card">
         <div class="bento-kicker">Self-hosted option</div>
         <h3>Your own runner</h3>
         <p>Use GitHub Actions or Docker for dynamic apps and private staging. Structured checks need no model key. Choose how much evidence returns to Jira. Your own runner uses no hosted allowance.</p>
@@ -2468,7 +2380,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
       </article>
 
       <!-- 5. Audit trail, replay & trust chain -->
-      <article class="bento-card span-4 spotlight-card reveal">
+      <article class="bento-card span-4 spotlight-card">
         <div class="bento-kicker">Immutable evidence</div>
         <h3>Click-by-click replay &amp; trust chain</h3>
         <p>Every hosted run saves <em>"What the browser saw"</em>, an interactive <strong>Replay</strong> ringing each click or typed field, <em>"What the browser did"</em>, and an append-only version history—linked by a live Jira-to-browser trust chain.</p>
@@ -2484,7 +2396,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
       </article>
 
       <!-- 6. Test sign-in -->
-      <article class="bento-card span-4 spotlight-card reveal">
+      <article class="bento-card span-4 spotlight-card">
         <div class="bento-kicker">Authenticated previews</div>
         <h3>Test sign-in</h3>
         <p>Save a test account in Setup—sign-in page, username, password, and optional authenticator setup key. Test sign-in verifies the login without using a run. Secrets stay in Jira's encrypted storage and never touch the AI model.</p>
@@ -2500,7 +2412,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
       </article>
 
       <!-- 7. Setup drawer + Sites outside Vercel -->
-      <article class="bento-card span-4 spotlight-card reveal">
+      <article class="bento-card span-4 spotlight-card">
         <div class="bento-kicker">Works beyond Vercel</div>
         <h3>Slide-over Setup drawer &amp; site tokens</h3>
         <p>A 4-tab Setup drawer (<em>Checklist</em>, <em>Site &amp; Runner</em>, <em>Sign-in</em>, <em>Workflow &amp; More</em>) keeps configuration out of your way—with one-click path chips, a read-only summary for non-admins, and site tokens for any public HTTPS test site.</p>
@@ -2518,20 +2430,18 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
     </div>
   </div>
 </section>
-
-<!-- ======================================================
-     TRUST & SAFETY
-     ====================================================== -->
+    </details>
+    <details><summary>Review privacy and data handling<small>What leaves Jira</small></summary>
 <section id="trust" class="section trust-section">
   <div class="container">
-    <div class="section-header reveal">
+    <div class="section-header">
       <div class="section-kicker">Trust and safety</div>
       <h2>You decide what runs and when</h2>
       <p class="section-lead">ReadyCheck was engineered so humans keep control over approval, execution, credentials, and ticket transitions at every step.</p>
     </div>
 
     <div class="trust-layout">
-      <div class="guardrails-grid reveal">
+      <div class="guardrails-grid">
         <div class="guardrail-card spotlight-card">
           <h3>Human approval before every run</h3>
           <p>Review the exact saved version in Jira. Approval requires Edit Issues permission. A person must then start the browser check.</p>
@@ -2562,7 +2472,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
         </div>
       </div>
 
-      <aside class="data-boundary-card reveal">
+      <aside class="data-boundary-card">
         <h3>What leaves Jira</h3>
         <div class="boundary-group">
           <div class="boundary-group-title sent">Hosted checks and optional AI</div>
@@ -2587,13 +2497,11 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
     </div>
   </div>
 </section>
-
-<!-- ======================================================
-     FREE RUNS & 5-MINUTE QUICKSTART
-     ====================================================== -->
+    </details>
+    <details><summary>Set up your Jira site<small>Admin checklist and hosted run limits</small></summary>
 <section id="free-runs" class="section">
   <div class="container">
-    <div class="free-runs-banner reveal">
+    <div class="free-runs-banner">
       <div>
         <div class="section-kicker">Codegeist 2026 judging period</div>
         <h2>6 free hosted runs per eligible Jira site</h2>
@@ -2619,12 +2527,12 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
     </div>
 
     <!-- Interactive 5-Minute Try It Guide -->
-    <div id="try-it" class="quickstart-card reveal">
+    <div id="try-it" class="quickstart-card">
       <div class="quickstart-head">
         <div>
           <div class="section-kicker">Jira Cloud · Administrator setup</div>
           <h2 style="margin-bottom:8px">Install for your team</h2>
-          <p class="section-lead" style="font-size:0.98rem">A site administrator installs once for the team. Already invited? <a href="#team">Find the app in Jira.</a> To configure the browser you need both <b>Administer Jira</b> and <b>Administer Projects</b>. Seeing “You aren’t currently an admin of any sites”? <a href="#new">Start here instead.</a> Six free hosted runs per site for up to ten new sites, subject to shared capacity.</p>
+          <p class="section-lead" style="font-size:0.98rem">A site administrator installs once for the team. Already invited? <a href="#team">Find the app in Jira.</a> To configure the browser you need both <b>Administer Jira</b> and <b>Administer Projects</b>. Seeing “You aren’t currently an admin of any sites”? <a href="#new">Start here instead.</a> Six free hosted runs per site for up to ten new sites, subject to shared capacity through 5 February 2027 at 01:00 UTC.</p>
         </div>
         <div class="quickstart-progress" id="qsProgress" aria-live="polite">0 / 9 completed</div>
       </div>
@@ -2670,18 +2578,22 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
     </div>
   </div>
 </section>
+    </details>
+  </div>
+</section>
 
-<!-- ======================================================
-     FAQ
-     ====================================================== -->
 <section id="faq" class="section section-tinted">
   <div class="container-narrow">
-    <div class="section-header center reveal">
+    <div class="section-header center">
       <div class="section-kicker">FAQ</div>
-      <h2>Straight answers before you install</h2>
+      <h2>Questions before you install</h2>
     </div>
 
-    <div class="faq-list reveal">
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>What if Atlassian says I’m not an admin?<span class="faq-plus">+</span></summary>
+        <div class="faq-body"><p>You can <a href="#walkthrough">try the simulation</a> here. For the Jira app, ask the site administrator to install it and invite you to the project. <a href="#team">Find it in Jira</a>.</p></div>
+      </details>
       <details class="faq-item" open>
         <summary>Who is ReadyCheck for?<span class="faq-plus">+</span></summary>
         <div class="faq-body"><p>Software teams that track work in Jira and deploy a preview site before QA.</p></div>
@@ -2745,7 +2657,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
      ====================================================== -->
 <section class="final-cta">
   <div class="container">
-    <div class="final-cta-card reveal">
+    <div class="final-cta-card">
       <h2>See what your tests missed.</h2>
       <p>Try a simulated review without an account or set up your team’s Jira project.</p>
       <div class="final-cta-actions">
@@ -2761,10 +2673,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
 <footer class="site-footer">
   <div class="container footer-inner">
     <div style="display:flex;align-items:center;gap:10px">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="#1D5FD1"/>
-        <path d="M6.5 12.4l3.6 3.7 7.4-7.8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+      <img src="/readycheck.svg" width="22" height="22" alt="">
       <span>Built by <strong>Simakk</strong> for Atlassian Codegeist 2026</span>
     </div>
     <div class="footer-links">
@@ -2812,47 +2721,50 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
     });
   });
 
-  // 2. Scroll reveal observer
-  const reveals = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in-view');
-          io.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-    reveals.forEach(el => io.observe(el));
-  } else {
-    reveals.forEach(el => el.classList.add('in-view'));
-  }
-
-  // ======================================================
-  function openJiraPath() {
-    const target = document.querySelector(location.hash === '#team' ? '#team' : '#new');
-    if (location.hash === '#new' || location.hash === '#team') target.open = true;
-  }
-  window.addEventListener('hashchange',openJiraPath);
-  openJiraPath();
-  document.querySelectorAll('a[href="#new"],a[href="#team"]').forEach(a => {
-    a.addEventListener('click', () => document.querySelector(a.hash).open = true);
+  menuToggle.setAttribute('aria-controls', 'navLinks');
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && navLinks.classList.contains('open')) {
+      menuToggle.click();
+      menuToggle.focus();
+    }
   });
 
-  // 3B. RELEASE-WEEK ANIMATED TIMELINE (Problem section)
-  // ======================================================
-  const tlBeforeNodes = Array.from(document.querySelectorAll('#tlBefore .tl-node'));
-  const tlAfterNodes = Array.from(document.querySelectorAll('#tlAfter .tl-node'));
-  let tlStep = 0;
-  function tickTimeline() {
-    tlBeforeNodes.forEach((n, i) => n.classList.toggle('tl-active', i === tlStep));
-    tlAfterNodes.forEach((n, i) => n.classList.toggle('tl-active', i === tlStep));
-    tlStep = (tlStep + 1) % 4;
+  // Open every disclosure around a linked section before scrolling to it.
+  function revealTarget(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    for (let el = target; el; el = el.parentElement) {
+      if (el.tagName === 'DETAILS') el.open = true;
+    }
   }
-  tickTimeline();
-  setInterval(tickTimeline, 1650);
+  document.addEventListener('click', e => {
+    const link = e.target.closest('a[href^="#"]');
+    if (link) revealTarget(link.hash);
+  });
+  function followHash() {
+    if (!location.hash) return;
+    revealTarget(location.hash);
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+  window.addEventListener('hashchange', followHash);
+  followHash();
 
-  // ======================================================
+  const evidence = {
+    'ticket-change': ['Ticket change', 'Out of date. No saved check verifies that Camp Mug returns.'],
+    'review-check': ['Draft review', 'The reviewer included a fourth check for Camp Mug. The draft is still untested.'],
+    repair: ['Run comparison', 'The previous run failed one check. All four checks passed on the repaired build.']
+  };
+  const examples = document.querySelectorAll('[data-example]');
+  examples.forEach(button => button.addEventListener('click', () => {
+    const id = button.dataset.example;
+    examples.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    const image = document.getElementById('ticket-image');
+    image.src = '/docs/images/' + id + '.png';
+    image.alt = evidence[id][1];
+    document.getElementById('ticket-caption').textContent = evidence[id][0] + ' · Sample Jira data';
+    document.getElementById('ticket-link').href = document.getElementById('ticket-zoom').href = image.src;
+  }));
+
   // 3C. TACTILE CURSOR SPOTLIGHT ON CARDS
   // ======================================================
   document.querySelectorAll('.spotlight-card').forEach(card => {
@@ -2999,7 +2911,7 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
   const driftBannerText = document.getElementById('driftBannerText');
   const driftTag = document.getElementById('driftTag');
   let drifted = false;
-  let driftManual = false;
+
 
   function renderDrift() {
     driftTicketBox.classList.toggle('drifted', drifted);
@@ -3018,42 +2930,12 @@ From "2 products", click "Clear filter", then see "3 products".</pre>
   }
 
   driftToggleBtn.addEventListener('click', () => {
-    driftManual = true;
+
     drifted = !drifted;
     renderDrift();
   });
 
-  // Subtle TOTP code refresh + ambient Bento card animations
-  const totpCodes = ['482 910', '731 046', '195 628', '804 352'];
-  let totpIdx = 0;
-  const totpEl = document.getElementById('totpCode');
-  setInterval(() => {
-    totpIdx = (totpIdx + 1) % totpCodes.length;
-    totpEl.textContent = totpCodes[totpIdx];
-  }, 2600);
-
-  // Ambient live highlight cycling on Board rows, MCP tools, and Private Runner nodes
-  const boardRows = Array.from(document.querySelectorAll('.board-row'));
-  const mcpChips = Array.from(document.querySelectorAll('.mcp-tool-chip'));
-  const runnerNodes = Array.from(document.querySelectorAll('.p-node'));
-  let ambientTick = 0;
-  setInterval(() => {
-    ambientTick++;
-    boardRows.forEach((r, i) => r.classList.toggle('row-highlight', i === ambientTick % boardRows.length));
-    mcpChips.forEach((c, i) => c.classList.toggle('active-tool', i === ambientTick % mcpChips.length));
-    runnerNodes.forEach((n, i) => n.classList.toggle('pulse-green', i === ambientTick % runnerNodes.length));
-  }, 1500);
-
-  // Auto-toggle Drift Simulator periodically until user clicks it manually
-  setInterval(() => {
-    if (!driftManual) {
-      drifted = !drifted;
-      renderDrift();
-    }
-  }, 3600);
-
-  // ======================================================
-  // 6. INTERACTIVE 5-MINUTE QUICKSTART CHECKLIST
+  // Admin checklist
   // ======================================================
   const qsSteps = Array.from(document.querySelectorAll('.qs-step'));
   const qsProgress = document.getElementById('qsProgress');

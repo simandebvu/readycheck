@@ -5,35 +5,32 @@
 [![Latest release](https://img.shields.io/github/v/release/simandebvu/readycheck?label=release&color=1d4ed8)](https://github.com/simandebvu/readycheck/releases/latest)
 [![Jira Cloud](https://img.shields.io/badge/Jira-Cloud-0052CC?logo=jira&logoColor=white)](https://www.atlassian.com/software/jira)
 [![Built on Atlassian Forge](https://img.shields.io/badge/built%20on-Atlassian%20Forge-0052CC?logo=atlassian&logoColor=white)](https://developer.atlassian.com/platform/forge/)
-[![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-6554C0)](https://readycheck-two.vercel.app/)
-[![Website](https://img.shields.io/badge/website-readycheck--two.vercel.app-16a34a)](https://readycheck-two.vercel.app/)
+[![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-6554C0)](https://qa.simakk.co.za/)
+[![Website](https://img.shields.io/badge/website-qa.simakk.co.za-16a34a)](https://qa.simakk.co.za/)
 
-**Know when a passing test stops proving what the Jira ticket asks for.**
+**Three checks passed. Would you ship?**
 
-ReadyCheck flags outdated evidence when a ticket changes. Review the checks, approve a version and inspect the browser result alongside the requirement. [Try the two-run walkthrough](JUDGE-CHECKLIST.md).
+ReadyCheck helps software teams see which Jira requirements their browser tests missed. It keeps the approved checks, the tested build and the result together on the issue.
 
-**Three checks passed. The wrong products came back.** A count check missed a flask replacing a mug. In Jira, open **ReadyCheck Board → Replay the missing mug**. You can also [reproduce the substitution in local Chromium](JUDGE-CHECKLIST.md) without a hosted run.
+**[Try the five-step simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the 2:08 demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the Jira panel](https://qa.simakk.co.za/#how-it-works)
 
-![ReadyCheck walkthrough: a Jira ticket's three approved checks run in a browser on the Field Supply demo shop and all pass](docs/images/readycheck-walkthrough.png)
+Start without a Jira account. Review the sample shop, make a release decision and compare the results. The simulation runs in your browser with fictional data. It makes no Jira changes, calls no assistant and uses no hosted runs.
 
-<sub>The hosted shop exercise shows the correct catalogue. The [illustrated walkthrough](https://readycheck-two.vercel.app/) compares the broken and repaired builds.</sub>
+| Your situation | Where to start |
+| --- | --- |
+| New to Jira or seeing “You aren’t currently an admin of any sites” | [Read the beginner guide](https://qa.simakk.co.za/#new). An account alone does not give you a site to administer. |
+| Your team has installed ReadyCheck | [Find it in your project](https://qa.simakk.co.za/#team). Open **ReadyCheck Board** or choose **View app actions → ReadyCheck** on an issue. |
+| You administer a Jira Cloud site | [Install the judge copy](INSTALL.md#1-install-on-a-jira-cloud-site) and follow the [setup checklist](https://qa.simakk.co.za/#try-it). |
+| Evaluating the implementation | [Run the two-ticket exercise](JUDGE-CHECKLIST.md) or [verify the MCP tools](MCP-READONLY.md). |
 
-ReadyCheck is a Jira Cloud app built on Atlassian Forge. It is a Codegeist 2026 entry.
+## How it works in Jira
 
-It does one job cleanly:
+ReadyCheck is a Jira Cloud app built on Atlassian Forge for Codegeist 2026.
 
-1. **Draft checks once:** Ticket acceptance criteria are auto-drafted deterministically into structured checks (with optional AI drafting or coding-agent suggestions via MCP).
-2. **Approve in Jira:** A person reviews obligation-level coverage gaps and approves that exact version (approvals without explicit coverage confirmation remain labeled **Coverage unreviewed** rather than green **Passed**). Agents can never approve or start a run.
-3. **Score deterministically in Playwright (0 AI calls per run):** ReadyCheck opens the preview in a real Chromium browser and executes every approved check directly against privileged browser state—visible text, clicks, typed inputs, anchored hide/keep assertions, URL navigation (`URL contains`), zero JS console errors (`No console errors`), and zero HTTP 4xx/5xx responses (`No failed requests`)—with continuous milestone progress (`e.g. 8/8 · 100%`) and automatic failure diagnostics.
-4. **Review evidence and export checks.** Hosted runs without sign-in can include Replay screenshots. Signed-in and own-runner runs keep screenshots out of Jira. Refresh an open panel after editing the ticket to see **Out of date** while keeping earlier evidence. Select **Export Playwright test** to copy or download the saved checks as a Playwright spec, even before the first run.
-
-Updated 13 December 2026.
-
-## First time here?
-
-[Try the interactive release review](https://qa.simakk.co.za/#walkthrough) without a Jira account. The simulation uses sample products and never starts a hosted run.
-
-**Seeing “You aren’t currently an admin of any sites”?** Ask your team to invite you to an existing Jira project with ReadyCheck installed. [Find ReadyCheck inside Jira](https://qa.simakk.co.za/#team). Only site administrators should follow the installation link.
+1. **Draft checks.** Turn the ticket’s acceptance criteria into browser checks. Write them yourself or review suggestions from optional AI drafting or an MCP assistant.
+2. **Approve a version.** A person reviews the checks and approves that version in Jira. Manual requirements stay visible as gaps. Starting a run is a separate decision.
+3. **Run the checks.** Playwright executes structured checks in Chromium without a model call. A pass only applies to what was checked on that build.
+4. **Compare evidence.** A ticket edit marks previous approval out of date. Review the new requirement and export the approved checks as Playwright code. Supported hosted runs can include replay screenshots. Signed-in runs and team-operated runners keep screenshots out of Jira.
 
 ## What a judge gets
 
@@ -48,9 +45,9 @@ The live shop is fixed. Check the three counts, then add the missing mug require
 
 [Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&product=jira)
 
-1. Install with the link above. Open a Jira project, then open **ReadyCheck Board** in the project's Apps menu.
-2. In Setup, click **Use the ReadyCheck demo shop**. It fills in a public sample catalogue called Field Supply. Click **Save preview**.
-3. Under **Ticket status for QA**, pick the status that means ready for QA. Click **Save status**.
+1. A site administrator installs once. Open **ReadyCheck Board** in project navigation. Choose the **Judge copy** if two versions appear.
+2. Choose **Set up a live Jira test** in a new project, or **Use the ReadyCheck demo shop** in manual setup. Save the Field Supply preview.
+3. Under **Setup → Workflow & More**, choose an existing Jira status for QA and click **Save status**.
 4. Click **Connect ReadyCheck's browser**.
 5. Create the synthetic Ticket A in [the judge checklist](JUDGE-CHECKLIST.md). Copy its description and open ReadyCheck.
 6. Choose **Review three sample checks** if offered. Confirm that the counts are 3, 2 and 3.
