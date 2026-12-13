@@ -39,10 +39,10 @@
   const stepLabels = ['1. Gap', '2. Suggest', '3. Approve', '4. Fail', '5. Pass'];
   const states = [
     ['Out of date', 'Ticket edited — review checks', 'The last run passed all 3 checks. They verified the count, but none checked which products returned.', 'Review 1 agent suggestion'],
-    ['Pending review', 'Include the missing check?', 'An agent proposed this check through Atlassian MCP. You decide whether to add it.', 'Approve 4 checks'],
+    ['Pending review', 'Include the missing check?', 'An AI assistant suggested a check. Select it if it verifies the new requirement. In Jira you save, review and approve separately.', 'Approve 4 checks'],
     ['Approved', '4 checks approved', 'Approval saved in this demo. Replay the original build to test the new requirement.', 'Replay original build'],
     ['1 failed', '3 of 4 checks passed', 'The count was correct. The browser found Hiking Flask in place of Camp Mug.', 'Replay repaired build'],
-    ['Passed', '4 of 4 checks passed', 'The same four checks passed on the repaired build. Camp Mug returned when the filter was cleared.', 'Restart demo']
+    ['Passed', '4 of 4 checks passed', 'The count stayed at three even when a flask replaced the mug. Checking the product name caught the bug and verified the fix.', 'Restart demo']
   ];
   const tests = ['Open catalogue → 3 products', 'Available only → 2 products', 'Clear filter → 3 products', 'Clear filter → Camp Mug is visible'];
 
@@ -82,7 +82,7 @@
     stepper.innerHTML = stepLabels
       .map((label, i) => {
         const cls = i === step ? 'is-now' : i < step ? 'is-done' : '';
-        return `<button type="button" class="sim-step-pill ${cls}" data-jump-step="${i}" aria-current="${i === step ? 'step' : 'false'}">${label}</button>`;
+        return `<button type="button" class="sim-step-pill ${cls}" data-jump-step="${i}" ${i > step ? 'disabled' : ''} aria-current="${i === step ? 'step' : 'false'}">${label}</button>`;
       })
       .join('');
   }
@@ -90,7 +90,7 @@
   stepper?.addEventListener('click', e => {
     const btn = e.target.closest('[data-jump-step]');
     if (!btn) return;
-    render(Number(btn.dataset.jumpStep), false);
+    render(Number(btn.dataset.jumpStep));
   });
 
   function render(index, focus = true) {
@@ -112,6 +112,7 @@
         <summary>${step < 2 ? 'Previous checks · 3 passed' : step === 2 ? 'Approved checks' : 'Browser results'}</summary>
         ${checks.map((check, i) => `<div class="result">${check}<b data-status="${status(i)}">${status(i)}</b></div>`).join('')}
       </details>
+      ${step === 4 ? '<div class="recap"><b>Try another task</b><a href="#exercise" data-practice="3">Investigate SAVE10 →</a><a href="#exercise" data-practice="2">Write a cart check →</a><a href="#start">Get started in Jira →</a></div>' : ''}
       <div class="actions"><button id="next" ${step === 1 ? 'disabled' : ''}>${action}</button>
       ${step ? '<button id="back">Back</button>' : ''}</div>`;
 
@@ -134,6 +135,9 @@
     if (e.target.id === 'next') render((step + 1) % states.length);
     if (e.target.id === 'back') render(step - 1);
   };
+  document.getElementById('heroAction').addEventListener('click', e => {
+    if (e.currentTarget.hash === '#walkthrough') render(0, false);
+  });
   find('#restart').onclick = () => render(0);
   render(0, false);
 })();

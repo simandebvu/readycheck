@@ -432,7 +432,9 @@
 
 @media (max-width: 1180px) {
   .issue { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .issue > .ticket { display: none; }
+  .issue > .ticket { grid-column:1/-1; border-bottom:1px solid var(--line); }
+  .ticket .info { display:none; }
+  .issue > .rcpanel { border-left:0; }
 }
 @media (max-width: 960px) {
   .toolbar > i, .search { display: none; }
@@ -443,4 +445,21 @@
   .issue > * + * { border-left: 0; border-top: 1px solid var(--line); }
   .issue > * { padding: 18px; }
   #walkthrough .guide strong { display: none; }
+}
+#walkthrough .sim-step-pill:disabled {cursor:default;opacity:.75}
+#review .recap a:first-of-type {
+  justify-self:start;
+  background:var(--mint);
+  color:var(--obsidian);
+  border-radius:8px;
+  padding:12px 16px;
+  font-weight:700;
+  margin:4px 0;
+  text-decoration:none;
+}
+#review[data-step="4"] #next {
+  background:transparent;
+  color:var(--obsidian-body);
+  box-shadow:none;
+  padding:0;
 }

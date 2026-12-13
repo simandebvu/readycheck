@@ -109,9 +109,23 @@
     }
   };
 
+  const results = {
+    'SHOP-42': ['Open catalogue · 3 products', 'Available only · 2 products', 'Clear filter · 3 products'],
+    'SHOP-148': ['Add Trail Backpack to cart', 'Find the Promo code field', 'Enter SAVE10', 'Expected “Code SAVE10 applied” but saw “Invalid coupon”'],
+    'SHOP-139': ['Open cart · Your cart is empty', 'Find Browse catalogue', 'Browse catalogue · 3 products']
+  };
   const heroBtns = Array.from(document.querySelectorAll('[data-hero-ticket]'));
   const heroPanel = document.getElementById('heroPanel');
   if (heroBtns.length && heroPanel) {
+    const report = document.getElementById('ticketResult');
+    const inspect = document.getElementById('inspectResult');
+    const action = document.getElementById('heroAction');
+    function expand(open) {
+      report.hidden = !open;
+      inspect.setAttribute('aria-expanded', String(open));
+      inspect.textContent = open ? 'Hide results' : 'Inspect results';
+    }
+    inspect.onclick = () => expand(report.hidden);
     const winKey = document.getElementById('heroWinKey');
     const winTitle = document.getElementById('heroWinTitle');
     const metaKey = document.getElementById('heroMetaKey');
@@ -132,6 +146,13 @@
         b.classList.toggle('is-on', on);
         b.setAttribute('aria-selected', String(on));
       });
+      expand(false);
+      report.innerHTML = '<b>' + id + ' · Sample results</b><ol>' + results[id].map((line,i) =>
+        '<li>' + (data.tone === 'fail' && i === 3 ? 'Failed' : 'Passed') + ' · ' + line + '</li>').join('') + '</ol>';
+      action.href = id === 'SHOP-42' ? '#walkthrough' : '#exercise';
+      action.textContent = {'SHOP-42':'Review SHOP-42','SHOP-148':'Investigate SAVE10','SHOP-139':'Write the cart check'}[id];
+      if (id === 'SHOP-42') delete action.dataset.practice;
+      else action.dataset.practice = id === 'SHOP-148' ? '3' : '2';
       winKey.textContent = id;
       winTitle.textContent = data.title;
       metaKey.textContent = data.metaKey;
@@ -152,6 +173,7 @@
       }
     }
 
+    selectHeroTicket('SHOP-42');
     heroBtns.forEach(b => b.addEventListener('click', () => selectHeroTicket(b.dataset.heroTicket)));
   }
 
@@ -535,4 +557,126 @@
     );
     reveals.forEach(el => io.observe(el));
   }
+})();
+
+// Practice uses fictional examples only. Answers stay in memory for this visit.
+(() => {
+  const lessons = [
+    {
+      title: 'Find ReadyCheck', context: 'Your team installed ReadyCheck. A teammate sends you a Jira ticket about a missing product. ReadyCheck opens inside Jira.',
+      question: 'Where would you look for the checks on this ticket?',
+      options: ['Install the app again', 'View app actions → ReadyCheck'],
+      answer: 1, hint: 'A site admin already installed it for the team. Look inside the ticket.',
+      why: 'The ticket panel shows checks for one task. ReadyCheck Board shows results across the project.',
+      link: '#team', action: 'Find the board'
+    },
+    {
+      title: 'Catch a missing requirement', context: 'The ticket now says that clearing a filter must restore Camp Mug. Three checks passed, but they only counted products.',
+      question: 'Which result would prove the new requirement?',
+      options: ['Camp Mug appears after clearing the filter', 'The page shows three products'],
+      answer: 0, hint: 'Three products could include the wrong item. Which item must return?',
+      why: 'Counting items cannot establish which ones returned. The original pass is out of date.',
+      link: '#walkthrough', action: 'Try the five-step demo'
+    },
+    {
+      title: 'Write a browser check', context: 'The empty cart has a “Browse catalogue” link. Clicking it should show “3 products”. Complete the check with the exact visible text.',
+      question: 'What should the browser see after the click?',
+      expected: '3 products', hint: 'Use the number and the word exactly as shown in the ticket, without quotation marks.',
+      why: 'The check connects a starting state, an action and an observable result.',
+      link: '#checks', action: 'Build a check of your own'
+    },
+    {
+      title: 'Read a failed result', context: 'SHOP-148 · The shopper enters SAVE10. The browser expects “Code SAVE10 applied” but sees “Invalid coupon”. Three other checks passed.',
+      question: 'What should you report?',
+      options: ['The checkout is ready because most checks passed', 'SAVE10 was rejected. Share the expected and observed messages.'],
+      answer: 1, hint: 'One failed requirement still matters. Look at the message the shopper saw.',
+      why: 'The result shows exactly what failed. The cause still needs investigation.',
+      link: '#samples', action: 'Explore sample sites'
+    },
+    {
+      title: 'Review an AI suggestion', context: 'An assistant proposes a check through Atlassian MCP, a connection between an assistant and Jira. It suggests checking only the product count again.',
+      question: 'The ticket names Camp Mug. What do you do?',
+      options: ['Reject the duplicate and review a check for Camp Mug', 'Approve the suggestion because the assistant wrote it'],
+      answer: 0, hint: 'Compare the suggestion with the requirement. It still misses the product name.',
+      why: 'A person chooses what to save and approve. Running the browser is a separate decision.',
+      link: '#how-it-works', action: 'See the Jira panel'
+    },
+    {
+      title: 'Set up a first run', context: 'Your site admin installed ReadyCheck. You want to practise with the team before using any hosted runs.',
+      question: 'Which board action uses recorded evidence?',
+      options: ['Run browser check → Start the check', 'Replay the missing mug'],
+      answer: 1, hint: 'Starting a live check uses a run. Look for the recorded replay.',
+      why: 'For live setup, an admin connects the browser and selects a QA status. Your first live test uses the repaired shop.',
+      link: '#try-it', action: 'Open the setup checklist'
+    }
+  ];
+  const menu = document.getElementById('lessons');
+  const card = document.getElementById('exercise');
+  const count = document.getElementById('learn-count');
+  const done = new Set();
+  let current = 0;
+  function progress() {
+    count.textContent = done.size + ' of ' + lessons.length + ' completed this visit';
+    menu.innerHTML = lessons.map((l,i) =>
+      `<button type="button" data-lesson="${i}" aria-pressed="${current === i}"><span>${done.has(i) ? '✓' : '0'+(i+1)}</span>${l.title}</button>`).join('');
+  }
+  function show(i, focus = true) {
+    current = i;
+    progress();
+    const l = lessons[i];
+    card.innerHTML = `<span class="eyebrow">Lesson 0${i+1} / 06</span>
+      <p>${l.context}</p><h3 id="question" class="h3">${l.question}</h3>
+      <form>${l.expected ?
+        '<label>From “Your cart is empty”, click “Browse catalogue”, then see <input required maxlength="40" autocomplete="off" aria-label="Expected text" placeholder="Visible text"></label><button class="btn btn--primary">Check answer</button>' :
+        l.options.map((text,n) => `<button class="answer" type="button" data-answer="${n}">${text}</button>`).join('')}</form>
+      <p role="status"></p><div class="follow"><a href="${l.link}">${l.action} →</a></div>`;
+    const form = card.querySelector('form');
+    const feedback = card.querySelector('[role=status]');
+    function check(ok) {
+      feedback.textContent = ok ? 'Correct. ' + l.why : l.hint;
+      feedback.dataset.correct = String(ok);
+      if (!ok) { feedback.scrollIntoView({block:'nearest'}); return; }
+      done.add(i);
+      progress();
+      const next = lessons.findIndex((_,j) => !done.has(j));
+      form.hidden = true;
+      const button = document.createElement('button');
+      button.className = 'btn btn--primary';
+      button.textContent = next < 0 ? 'Finish practice' : 'Next · ' + lessons[next].title;
+      button.onclick = () => next < 0 ? finish() : show(next);
+      card.querySelector('.follow').prepend(button);
+      button.focus({preventScroll:true});
+      button.scrollIntoView({block:'nearest'});
+    }
+    form.onsubmit = e => {
+      e.preventDefault();
+      check(form.querySelector('input').value.trim() === l.expected);
+    };
+    form.querySelectorAll('[data-answer]').forEach(b => {
+      b.onclick = () => check(Number(b.dataset.answer) === l.answer);
+    });
+    if (focus) position();
+  }
+  function position() {
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:'nearest'});
+  }
+  function finish() {
+    current = -1;
+    progress();
+    card.innerHTML = `<span class="eyebrow">6 of 6 complete</span><h3 id="question" class="h3">Try a fresh ticket in Jira</h3>
+      <p>Open ReadyCheck Board → Replay the missing mug → Juniper delivery threshold. Double the quantity. Can you identify both outcomes that need checking?</p>
+      <div class="follow"><a href="#team">Find ReadyCheck in Jira →</a><a href="#walkthrough">Practise without Jira →</a><button type="button">Reset lessons</button></div>`;
+    card.querySelector('button').onclick = () => { done.clear(); show(0); };
+    position();
+  }
+  menu.onclick = e => {
+    const b = e.target.closest('[data-lesson]');
+    if (b) show(Number(b.dataset.lesson));
+  };
+  document.addEventListener('click', event => {
+    const link = event.target.closest('[data-practice]');
+    if (link) show(Number(link.dataset.practice), false);
+  });
+  show(0, false);
 })();
