@@ -1,2379 +1,493 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReadyCheck for Jira · See what passing tests missed</title>
-<meta name="description" content="Compare Jira requirements with browser results. Review a changed Jira ticket in a five-step interactive demo. No account required.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReadyCheck: browser checks for Jira tickets</title>
+<meta name="description" content="A Jira app that runs the checks you approve in a real browser and flags the result when the ticket changes. Try the five-step demo without an account.">
 <link rel="canonical" href="https://qa.simakk.co.za/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ReadyCheck">
 <meta property="og:url" content="https://qa.simakk.co.za/">
-<meta property="og:title" content="ReadyCheck for Jira · See what passing tests missed">
-<meta property="og:description" content="Compare Jira requirements with browser results. Review a changed Jira ticket in a five-step interactive demo. No account required.">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="ReadyCheck for Jira · See what passing tests missed">
-<meta name="twitter:description" content="Compare Jira requirements with browser results. Review a changed Jira ticket in a five-step interactive demo. No account required.">
+<meta property="og:title" content="ReadyCheck: browser checks for Jira tickets">
+<meta property="og:description" content="Approved checks, a real browser run and an out-of-date flag when the ticket changes.">
+<meta property="og:image" content="https://qa.simakk.co.za/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ReadyCheck: browser checks for Jira tickets">
+<meta name="twitter:description" content="Approved checks, a real browser run and an out-of-date flag when the ticket changes.">
 <link rel="icon" type="image/svg+xml" href="/readycheck.svg">
+<meta name="theme-color" content="#ffffff">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/system.css">
+<link rel="stylesheet" href="/assets/ui/cards.css">
+<link rel="stylesheet" href="/assets/motion/motion.css">
+<link rel="stylesheet" href="/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/assets/layout/layout.css">
+<link rel="stylesheet" href="/assets/icons/icon.css">
 <style>
 :root {
-  --bg: #ffffff;
-  --surface: #f8fafd;
-  --surface-2: #f1f5fb;
-  --surface-elevated: #ffffff;
-  --ink: #0f172a;
-  --ink-secondary: #475569;
-  --ink-muted: #64748b;
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.15);
-
-  --brand: #1d5fd1;
-  --brand-hover: #174eb0;
-  --brand-soft: #eaf1fe;
-  --brand-glow: rgba(29, 95, 209, 0.16);
-
-  --green: #0d8a55;
-  --green-bright: #10b981;
-  --green-soft: #e7f8f0;
-
-  --amber: #c26d07;
-  --amber-bright: #f59e0b;
-  --amber-soft: #fef5e4;
-
-  --coral: #d93f3f;
-  --coral-soft: #fdecec;
-
-  --navy: #0b1324;
-  --navy-surface: #131f38;
-  --navy-border: rgba(255, 255, 255, 0.1);
-
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
-  --radius-pill: 999px;
-
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05), 0 16px 40px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.08), 0 32px 80px rgba(29, 95, 209, 0.12);
-
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-
-html {
-  scroll-padding-top:78px;
-  scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  color: var(--ink);
-  background: var(--bg);
-  line-height: 1.6;
-  overflow-x: hidden;
-}
-
-a {
-  color: var(--brand);
-  text-decoration: none;
-}
-
-a:hover { text-decoration: underline; }
-
-img, svg { display: block; max-width: 100%; }
-
-button { font-family: inherit; cursor: pointer; }
-
-/* Container */
-.container {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-.container-narrow {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-/* Buttons */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 22px;
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  font-size: 0.95rem;
-  line-height: 1;
-  border: 1px solid transparent;
-  transition: transform 0.2s var(--ease-out-expo), box-shadow 0.25s ease, background 0.2s ease, border-color 0.2s ease;
-  text-decoration: none !important;
-  white-space: nowrap;
-}
-
-.btn:active { transform: translateY(1px) scale(0.99); }
-
-.btn-primary {
-  background: var(--brand);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(29, 95, 209, 0.22), 0 10px 24px rgba(29, 95, 209, 0.22);
-}
-
-.btn-primary:hover {
-  background: var(--brand-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(29, 95, 209, 0.28), 0 14px 32px rgba(29, 95, 209, 0.28);
-}
-
-.btn-secondary {
-  background: #fff;
-  color: var(--ink);
-  border-color: var(--border-strong);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-.btn-secondary:hover {
-  background: var(--surface);
-  border-color: rgba(15, 23, 42, 0.28);
-  transform: translateY(-1px);
-}
-
-.btn-sm {
-  padding: 9px 16px;
-  font-size: 0.87rem;
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--ink-secondary);
-  padding: 9px 14px;
-  font-size: 0.87rem;
-}
-
-.btn-ghost:hover {
-  background: var(--surface-2);
-  color: var(--ink);
-}
-
-/* Mobile menu button */
-.overline { color:var(--brand); font:600 .77rem/1.5 var(--font-mono); text-transform:uppercase; letter-spacing:.08em; margin-bottom:18px; }
-.preview-deck { background:white; border:1px solid #ccd9ec; border-radius:18px; box-shadow:0 22px 54px -22px #173f7e55,0 4px 12px #173f7e09; overflow:hidden; }
-.preview-picks { display:flex; background:#f7faff; padding:0 15px; gap:20px; border-bottom:1px solid var(--border); }
-.preview-picks button { padding:15px 2px 12px; border:0; border-bottom:3px solid transparent; background:none; font-weight:600; font-size:.89rem; color:var(--ink-secondary); }
-.preview-picks button[aria-pressed=true] { color:var(--brand); border-color:currentColor; }
-.preview-picks button:hover { color:var(--brand); }
-.preview-pane img { width:100%; aspect-ratio:1.6; height:auto; object-fit:cover; object-position:top; }
-.preview-pane a { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:17px 20px; border-top:1px solid var(--border); font-size:.91rem; font-weight:600; }
-.preview-pane small { display:block; font-size:.82rem; font-weight:400; color:var(--ink-secondary); }
-.preview-pane a>span:last-child { white-space:nowrap; }
-.preview-pane strong { color:var(--ink); }
-.example-heading { margin:64px 0 26px; text-align:center; }
-.example-heading h2 { font:800 clamp(1.7rem,3vw,2.6rem)/1.15 var(--font-display); letter-spacing:-.035em; text-wrap:balance; }
-.example-heading p { color:var(--ink-secondary); margin:14px auto 0; max-width:64ch; }
-@media(max-width:1024px) {
- .preview-deck { width:min(100%,640px); }
- .bento-card.span-6 { grid-column:span 12; }
-}
-@media(max-width:700px) {
- .container,.container-narrow { padding-inline:16px; }
- .preview-picks { justify-content:space-around; gap:3px; padding:0 6px; }
- .preview-picks button { font-size:.8rem; }
- .preview-pane a { padding:12px; font-size:.82rem; }
- .preview-pane small { font-size:.75rem; }
- .example-heading { margin-top:40px; }
-}
-
-/* ======================================================
-   SECTIONS & SHARED TYPOGRAPHY
-   ====================================================== */
-.section {
-  padding: 96px 0;
-  position: relative;
-}
-
-.section-tinted {
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-
-.section-header {
-  max-width: 720px;
-  margin-bottom: 52px;
-}
-
-.section-header.center {
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
-}
-
-.section-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brand);
-  margin-bottom: 12px;
-}
-
-.section h2 {
-  font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.032em;
-  margin: 0 0 16px;
-  color: var(--ink);
-}
-
-.section-lead {
-  font-size: 1.08rem;
-  line-height: 1.65;
-  color: var(--ink-secondary);
-  margin: 0;
-}
-
-/* Tactile cursor-following spotlight sheen on cards */
-.spotlight-card {
-  position: relative;
-}
-
-.spotlight-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(380px circle at var(--mx, -400px) var(--my, -400px), rgba(29, 95, 209, 0.075), transparent 60%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.spotlight-card:hover::before {
-  opacity: 1;
-}
-
-.spotlight-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.guardrail-card.spotlight-card::before {
-  background: radial-gradient(340px circle at var(--mx, -400px) var(--my, -400px), rgba(125, 211, 252, 0.14), transparent 60%);
-}
-
-/* Interactive Check Builder Studio */
-.check-studio {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: 32px;
-  box-shadow: var(--shadow-md);
-  display: grid;
-  grid-template-columns: 1fr 1.15fr;
-  gap: 32px;
-  align-items: center;
-}
-
-.check-studio h3 {
-  font-family: var(--font-display);
-  font-size: 1.42rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0 0 10px;
-}
-
-.check-studio p {
-  color: var(--ink-secondary);
-  font-size: 0.95rem;
-  margin: 0 0 20px;
-}
-
-.check-type-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.check-tab {
-  text-align: left;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  transition: all 0.22s var(--ease-out-expo);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.check-tab:hover {
-  border-color: rgba(29, 95, 209, 0.35);
-  background: #fff;
-}
-
-.check-tab.active {
-  background: var(--brand-soft);
-  border-color: var(--brand);
-  box-shadow: 0 4px 14px rgba(29, 95, 209, 0.12);
-}
-
-.check-tab-title {
-  font-weight: 700;
-  font-size: 0.92rem;
-  color: var(--ink);
-  display: block;
-}
-
-.check-tab-desc {
-  font-size: 0.8rem;
-  color: var(--ink-secondary);
-  display: block;
-  margin-top: 2px;
-}
-
-.check-tab-arrow {
-  color: var(--brand);
-  font-weight: 700;
-  opacity: 0.4;
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-
-.check-tab.active .check-tab-arrow {
-  opacity: 1;
-  transform: translateX(3px);
-}
-
-.studio-preview {
-  background: var(--navy);
-  color: #f8fafc;
-  border-radius: 20px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: relative;
-  overflow: hidden;
-}
-
-.studio-preview::before {
-  content: "";
-  position: absolute;
-  top: -80px;
-  right: -60px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.28), transparent 70%);
-  pointer-events: none;
-}
-
-.studio-label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #94a3b8;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.syntax-box {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  padding: 16px;
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: #e2e8f0;
-  min-height: 76px;
-  transition: border-color 0.25s ease, background 0.25s ease;
-}
-
-.syntax-box.refused {
-  border-color: rgba(248, 113, 113, 0.65);
-  background: rgba(217, 63, 63, 0.14);
-}
-
-/* Interactive live check sandbox inputs */
-.sandbox-inputs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 8px;
-}
-
-.sandbox-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.sandbox-field label {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #94a3b8;
-}
-
-.sandbox-field input {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 8px;
-  padding: 7px 10px;
-  color: #ffffff;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.sandbox-field input:focus {
-  border-color: #7dd3fc;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.sandbox-guard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 0.75rem;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.28);
-  color: #a7f3d0;
-  transition: all 0.25s ease;
-}
-
-.sandbox-guard.blocked {
-  background: rgba(217, 63, 63, 0.18);
-  border-color: rgba(248, 113, 113, 0.5);
-  color: #fecaca;
-}
-
-.sandbox-test-btn {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  font-size: 0.71rem;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-
-.sandbox-test-btn:hover { background: rgba(255, 255, 255, 0.2); }
-
-.syntax-kw { color: #7dd3fc; font-weight: 600; }
-.syntax-str { color: #6ee7b7; }
-
-.example-bundle {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-  padding: 14px 16px;
-}
-
-.example-bundle-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  font-size: 0.78rem;
-  color: #cbd5e1;
-  font-weight: 600;
-}
-
-.copy-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 7px;
-  transition: background 0.2s ease;
-}
-
-.copy-btn:hover { background: rgba(255, 255, 255, 0.18); }
-
-.example-bundle pre {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.65;
-  color: #cbd5e1;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* ======================================================
-   BENTO CAPABILITIES GRID (Animated Micro-Demos)
-   ====================================================== */
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 20px;
-}
-
-.bento-card {
-  grid-column: span 6;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 28px;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  transition: transform 0.28s var(--ease-out-expo), box-shadow 0.28s ease, border-color 0.28s ease;
-  overflow: hidden;
-  position: relative;
-}
-
-.bento-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
-  border-color: rgba(29, 95, 209, 0.24);
-}
-
-.bento-card.span-7 { grid-column: span 7; }
-.bento-card.span-5 { grid-column: span 5; }
-.bento-card.span-4 { grid-column: span 4; }
-.bento-card.span-8 { grid-column: span 8; }
-
-.bento-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--brand);
-}
-
-.bento-card h3 {
-  font-family: var(--font-display);
-  font-size: 1.28rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-
-.bento-card p {
-  margin: 0;
-  font-size: 0.93rem;
-  color: var(--ink-secondary);
-  line-height: 1.58;
-}
-
-.bento-visual {
-  margin-top: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px;
-}
-
-/* Micro-demo 1: ReadyCheck Board */
-.board-env-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 10px;
-  padding: 6px 10px;
-  margin-bottom: 8px;
-  border-radius: 8px;
-  background: #fff;
-  border: 1px solid var(--border);
-  font-size: 0.72rem;
-  color: var(--ink-secondary);
-}
-.board-env-strip .env-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-  color: var(--green);
-}
-.board-env-strip .env-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green-bright);
-}
-.board-health-bar {
-  display: flex;
-  height: 7px;
-  border-radius: 999px;
-  overflow: hidden;
-  gap: 2px;
-  margin-bottom: 10px;
-  background: var(--surface-2);
-}
-.board-health-bar span { display: block; height: 100%; }
-.bh-pass { background: var(--green-bright); }
-.bh-info { background: var(--brand); }
-.bh-warn { background: var(--amber-bright); }
-.bh-fail { background: var(--coral); }
-.bh-gray { background: #cbd5e1; }
-.chain-mini {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-.chain-pill {
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--green-soft);
-  color: var(--green);
-}
-.chain-pill.is-blue { background: var(--brand-soft); color: var(--brand); }
-.chain-arrow { color: var(--ink-muted); font-weight: 700; }
-
-.board-buckets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.bucket-pill {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.bucket-count {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 0.74rem;
-}
-
-.b-red { background: var(--coral-soft); color: var(--coral); }
-.b-amber { background: var(--amber-soft); color: var(--amber); }
-.b-blue { background: var(--brand-soft); color: var(--brand); }
-.b-green { background: var(--green-soft); color: var(--green); }
-.b-gray { background: var(--surface-2); color: var(--ink-muted); }
-
-.board-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.board-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  font-size: 0.78rem;
-}
-
-.board-row strong { font-family: var(--font-mono); font-size: 0.74rem; color: var(--ink-muted); }
-
-/* Micro-demo 2: Interactive Drift Simulator */
-.drift-demo {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.drift-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.drift-toggle {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 5px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: #fff;
-  color: var(--ink);
-  transition: all 0.2s ease;
-}
-
-.drift-toggle:hover {
-  border-color: var(--amber);
-  color: var(--amber);
-}
-
-.drift-ticket-box {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 0.8rem;
-  color: var(--ink-secondary);
-  transition: all 0.3s ease;
-}
-
-.drift-ticket-box.drifted {
-  border-color: rgba(245, 158, 11, 0.55);
-  background: #fffdf7;
-}
-
-.drift-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 11px;
-  border-radius: 9px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  background: var(--green-soft);
-  color: var(--green);
-  transition: all 0.3s ease;
-}
-
-.drift-banner.drifted {
-  background: var(--amber-soft);
-  color: var(--amber);
-}
-
-/* Micro-demo 3: Rovo MCP */
-.mcp-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.mcp-tools-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mcp-tool-chip {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: #fff;
-  border: 1px solid var(--border);
-  color: var(--ink);
-  transition: all 0.3s var(--ease-out-expo);
-}
-
-.mcp-tool-chip.active-tool {
-  background: var(--brand-soft);
-  border-color: var(--brand);
-  color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(29, 95, 209, 0.12);
-  transform: translateY(-1px);
-}
-
-.runner-pulse-track {
-  position: relative;
-  width: 48px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(29, 95, 209, 0.16);
-  overflow: hidden;
-  margin-top: 2px;
-}
-
-.runner-pulse-dot {
-  position: absolute;
-  top: 0;
-  left: -14px;
-  width: 16px;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand), var(--green-bright));
-  animation: runnerSlide 1.8s ease-in-out infinite;
-}
-
-@keyframes runnerSlide {
-  0% { left: -16px; }
-  100% { left: 100%; }
-}
-
-.p-node {
-  background: #fff;
-  border: 1px solid rgba(13, 138, 85, 0.22);
-  border-radius: 8px;
-  padding: 6px 8px;
-  text-align: center;
-  flex: 1;
-  transition: box-shadow 0.35s ease, border-color 0.35s ease;
-}
-
-.p-node.pulse-green {
-  border-color: var(--green-bright);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
-}
-
-.board-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  font-size: 0.78rem;
-  transition: border-color 0.35s ease, background 0.35s ease, transform 0.35s var(--ease-out-expo);
-}
-
-.board-row.row-highlight {
-  border-color: rgba(29, 95, 209, 0.38);
-  background: #f5f9ff;
-  transform: translateX(3px);
-}
-
-.mcp-suggestion-card {
-  background: #fff;
-  border: 1px dashed rgba(29, 95, 209, 0.42);
-  border-radius: 11px;
-  padding: 11px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.mcp-sug-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.74rem;
-}
-
-.mcp-tag {
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-}
-
-.mcp-lock {
-  color: var(--ink-muted);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Micro-demo 4: Own Runner Network Perimeter */
-.runner-diagram {
-  display: grid;
-  grid-template-columns: 1.2fr auto 0.85fr;
-  align-items: center;
-  gap: 10px;
-}
-
-.perimeter-box {
-  border: 1.5px dashed rgba(13, 138, 85, 0.45);
-  background: #f3fbf7;
-  border-radius: 12px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.perimeter-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--green);
-}
-
-.perimeter-nodes {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.p-node {
-  background: #fff;
-  border: 1px solid rgba(13, 138, 85, 0.22);
-  border-radius: 8px;
-  padding: 6px 8px;
-  text-align: center;
-  flex: 1;
-}
-
-.runner-arrow {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.67rem;
-  font-weight: 700;
-  color: var(--brand);
-  text-align: center;
-}
-
-.jira-target-box {
-  background: #fff;
-  border: 1px solid rgba(29, 95, 209, 0.25);
-  border-radius: 12px;
-  padding: 10px;
-  text-align: center;
-  font-size: 0.74rem;
-}
-
-.jira-target-box strong {
-  display: block;
-  color: var(--brand);
-  font-size: 0.72rem;
-  margin-top: 3px;
-}
-
-/* Micro-demo 5: Vault & Rotating TOTP */
-.vault-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 11px 13px;
-}
-
-.totp-digits {
-  font-family: var(--font-mono);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--brand);
-  background: var(--brand-soft);
-  padding: 5px 10px;
-  border-radius: 8px;
-}
-
-/* Micro-demo 6: Setup checklist + site token */
-.setup-mini-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.setup-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.setup-chip .dot-ok {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--green-soft);
-  color: var(--green);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.62rem;
-  font-weight: 800;
-}
-
-.token-line {
-  margin-top: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.73rem;
-  background: #0f172a;
-  color: #cbd5e1;
-  padding: 8px 11px;
-  border-radius: 9px;
-  overflow-x: auto;
-}
-
-.token-line .hl { color: #6ee7b7; }
-
-/* ======================================================
-   TRUST & SAFETY (Deep Navy Authority Section)
-   ====================================================== */
-.trust-section {
-  background: var(--navy);
-  color: #f8fafc;
-  position: relative;
-  overflow: hidden;
-}
-
-.trust-section::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(720px 420px at 15% 10%, rgba(29, 95, 209, 0.25), transparent 70%),
-    radial-gradient(620px 380px at 85% 90%, rgba(16, 185, 129, 0.14), transparent 70%);
-  pointer-events: none;
-}
-
-.trust-section .section-kicker { color: #7dd3fc; }
-.trust-section h2 { color: #ffffff; }
-.trust-section .section-lead { color: #cbd5e1; }
-
-.trust-layout {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 28px;
-  align-items: start;
-}
-
-.guardrails-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.guardrail-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--navy-border);
-  border-radius: 16px;
-  padding: 18px;
-  transition: background 0.25s ease, border-color 0.25s ease;
-}
-
-.guardrail-card:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(125, 211, 252, 0.35);
-}
-
-.guardrail-card.full { grid-column: span 2; }
-
-.guardrail-card h3 {
-  font-family: var(--font-display);
-  font-size: 0.96rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.guardrail-card p {
-  margin: 0;
-  font-size: 0.86rem;
-  color: #cbd5e1;
-  line-height: 1.55;
-}
-
-.data-boundary-card {
-  background: rgba(19, 31, 56, 0.92);
-  border: 1px solid rgba(125, 211, 252, 0.22);
-  border-radius: 22px;
-  padding: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.data-boundary-card h3 {
-  font-family: var(--font-display);
-  font-size: 1.18rem;
-  font-weight: 800;
-  margin: 0;
-  color: #ffffff;
-}
-
-.boundary-group {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--navy-border);
-  border-radius: 14px;
-  padding: 14px 16px;
-}
-
-.boundary-group-title {
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 10px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.boundary-group-title.sent { color: #7dd3fc; }
-.boundary-group-title.blocked { color: #6ee7b7; }
-
-.boundary-group ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.85rem;
-  color: #e2e8f0;
-}
-
-.boundary-group li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.trust-foot {
-  font-size: 0.84rem;
-  color: #94a3b8;
-  margin: 0;
-}
-
-.trust-foot a { color: #7dd3fc; font-weight: 600; }
-
-/* ======================================================
-   FREE RUNS + 5-MINUTE TRY IT GUIDE
-   ====================================================== */
-.free-runs-banner {
-  background: linear-gradient(135deg, #f0f6ff 0%, #ffffff 55%, #edfbf4 100%);
-  border: 1px solid rgba(29, 95, 209, 0.2);
-  border-radius: var(--radius-xl);
-  padding: 36px;
-  box-shadow: var(--shadow-md);
-  display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
-  gap: 32px;
-  align-items: center;
-  margin-bottom: 64px;
-}
-
-.free-runs-banner h2 {
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
-  font-weight: 800;
-  letter-spacing: -0.028em;
-  margin: 0 0 12px;
-}
-
-.free-runs-banner p {
-  margin: 0 0 16px;
-  color: var(--ink-secondary);
-}
-
-.free-runs-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 9px;
-  font-size: 0.91rem;
-  color: var(--ink-secondary);
-}
-
-.free-runs-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-}
-
-.runs-meter-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.runs-meter-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.runs-meter-big {
-  font-family: var(--font-display);
-  font-size: 2.35rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--ink);
-  line-height: 1;
-}
-
-.runs-meter-big span {
-  font-size: 1.05rem;
-  color: var(--ink-muted);
-  font-weight: 600;
-}
-
-.runs-dots {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-}
-
-.runs-dot {
-  height: 10px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--brand), #3b82f6);
-}
-
-.runs-meter-note {
-  font-size: 0.8rem;
-  color: var(--ink-secondary);
-  line-height: 1.5;
-}
-
-/* Interactive 5-minute Checklist */
-.quickstart-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: 36px;
-  box-shadow: var(--shadow-sm);
-}
-
-.quickstart-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-bottom: 28px;
-}
-
-.quickstart-progress {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--brand);
-  background: var(--brand-soft);
-  padding: 6px 13px;
-  border-radius: var(--radius-pill);
-}
-
-.quickstart-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.qs-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-.qs-step:hover {
-  border-color: rgba(29, 95, 209, 0.32);
-  background: #ffffff;
-}
-
-.qs-step.done {
-  background: #f4fcf8;
-  border-color: rgba(16, 185, 129, 0.35);
-}
-
-.qs-check {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  border: 1.5px solid #cbd5e1;
-  background: #fff;
-  color: var(--ink-muted);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-  transition: all 0.2s var(--ease-spring);
-}
-
-.qs-step.done .qs-check {
-  background: var(--green-bright);
-  border-color: var(--green-bright);
-  color: #fff;
-}
-
-.qs-text {
-  font-size: 0.9rem;
-  color: var(--ink-secondary);
-  line-height: 1.5;
-}
-
-.qs-text strong { color: var(--ink); }
-
-.qs-step.full-span { grid-column: span 2; }
-
-/* ======================================================
-   FAQ ACCORDION
-   ====================================================== */
-.faq-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.faq-item {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.faq-item[open] {
-  border-color: rgba(29, 95, 209, 0.28);
-  box-shadow: var(--shadow-sm);
-}
-
-.faq-item summary {
-  list-style: none;
-  padding: 20px 24px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.03rem;
-  color: var(--ink);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.faq-item summary::-webkit-details-marker { display: none; }
-
-.faq-plus {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--brand);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-  transition: transform 0.25s var(--ease-out-expo), background 0.2s ease;
-}
-
-.faq-item[open] .faq-plus {
-  transform: rotate(45deg);
-  background: var(--brand-soft);
-}
-
-.faq-body {
-  padding: 0 24px 22px;
-  color: var(--ink-secondary);
-  font-size: 0.95rem;
-  line-height: 1.65;
-}
-
-.faq-body p { margin: 0; }
-.faq-body code {
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-  background: var(--surface-2);
-  padding: 2px 6px;
-  border-radius: 5px;
-  color: var(--ink);
-}
-
-.site-footer {
-  border-top: 1px solid var(--border);
-  padding: 40px 0 56px;
-  background: #ffffff;
-  font-size: 0.9rem;
-  color: var(--ink-muted);
-}
-
-.footer-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.footer-links a {
-  color: var(--ink-secondary);
-  font-weight: 500;
-}
-
-.footer-links a:hover { color: var(--brand); }
-
-/* ======================================================
-   RESPONSIVE BREAKPOINTS
-   ====================================================== */
-@media (max-width: 1024px) {
-  .check-studio { grid-template-columns: 1fr; }
-  .trust-layout { grid-template-columns: 1fr; }
-  .free-runs-banner { grid-template-columns: 1fr; }
-  .bento-card,
-  .bento-card.span-7,
-  .bento-card.span-5,
-  .bento-card.span-4,
-  .bento-card.span-8 { grid-column: span 12; }
-}
-
-@media (max-width: 768px) {
-  .section { padding: 64px 0; }
-  .guardrails-grid { grid-template-columns: 1fr; }
-  .guardrail-card.full { grid-column: span 1; }
-  .quickstart-list { grid-template-columns: 1fr; }
-  .qs-step.full-span { grid-column: span 1; }
-  .shop-grid { grid-template-columns: 1fr; }
-  .board-buckets { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .bucket-pill { padding:6px; }
-  .footer-inner, .mcp-sug-head, .stage-pills { flex-wrap:wrap; }
-  .bento-card { min-width:0; }
-  .qs-text { overflow-wrap:anywhere; }
-  .runner-diagram { grid-template-columns: 1fr; }
-  .free-runs-banner { padding: 26px 22px; }
-  .quickstart-card { padding: 24px 20px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
+  --p-bg: #ffffff; --p-surface: #f4f4f4; --p-ink: #111111; --p-muted: #6b6b6b;
+  --p-accent: #1a4be0; --p-accent-ink: #ffffff; --p-action: #1a4be0; --p-action-ink: #ffffff;
+  --p-inv-bg: #111111; --p-inv-surface: #1e1e1e; --p-inv-ink: #ffffff; --p-inv-muted: #9a9a9a;
+  --p-inv-accent: #ffffff; --p-inv-accent-ink: #111111; --p-inv-action: #ffffff; --p-inv-action-ink: #111111;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
 }
 </style>
+<link rel="stylesheet" href="/assets/ui/base.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/assets/moments/moments.js">
+<link rel="modulepreload" href="/assets/moments/lib.js">
+<link rel="modulepreload" href="/assets/moments/word-highlight/moment.js">
 <link rel="stylesheet" href="/walkthrough.css">
 <script defer src="/walkthrough.js"></script>
+<link rel="stylesheet" href="/landing.css">
 </head>
-<body id="hero">
-<header class="mast">
-  <a class="wordmark" href="#hero"><img src="/readycheck.svg" alt="" width="31" height="31">ReadyCheck</a>
-  <nav aria-label="Main"><a href="#walkthrough">Interactive demo</a><a href="#how-it-works">How it works</a><a href="#resources">Resources</a><a href="https://github.com/simandebvu/readycheck">GitHub ↗</a></nav>
-  <a class="install" href="#start">Use in Jira <span>→</span></a>
+<body>
+<!-- type: software
+     deal: hero centred, nav nav-centre, close close-word, footer footer-statement, rhythm space, buttons solid,
+     mark: the client's own logo (readycheck.svg) in place of the dealt arc, ground sand
+     palette white-link-blue (the dealt card-pastels pink and soot-lime clash with the blue ReadyCheck logo tile;
+     its blue accent is the logo's own blue), type geist
+     moments: word-highlight in #promise; the hero window's ticket loop -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><img class="nav__img" src="/readycheck.svg" alt="" width="28" height="28"><span class="nav__name">ReadyCheck</span></a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#walkthrough">Demo</a></div>
+      <div class="nav__item"><a class="nav__link" href="#checks">Checks</a></div>
+      <div class="nav__item"><a class="nav__link" href="#features">Features</a></div>
+      <div class="nav__item"><a class="nav__link" href="#privacy">Privacy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#install">Install in Jira</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
 </header>
-<main>
-<section class="showcase">
-  <div class="pitch">
-    <h1>Your tests passed. <em>What did they miss?</em></h1>
-    <p>ReadyCheck flags changes to a Jira ticket and shows your team exactly what the last browser run verified.</p>
-    <div class="choices">
-      <a class="primary" href="#walkthrough">Try the demo <span>↓</span></a>
-      <a href="https://www.youtube.com/watch?v=Pwy5kN16j0k"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 6v8l6-4z" fill="currentColor"/></svg> Watch video <small>2:08</small></a>
-    </div>
-  </div>
-  <section id="walkthrough" aria-label="Interactive Jira simulation">
-    <div class="guide"><strong>Jira simulation</strong><span>Sample data · No login</span><div id="progress"></div><button id="restart">↺ Restart</button></div>
-    <div class="workspace">
-      <!-- The Jira shell is illustrative. Only ReadyCheck and evidence controls are interactive. -->
-      <div class="toolbar" aria-hidden="true">
-        <i data-icon="panel"></i><i data-icon="apps"></i>
-        <b class="jira"><svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1868db"/><path fill="white" d="M10 4h10v10a4 4 0 0 1-4-4V8h-2a4 4 0 0 1-4-4M6 8h9v9a4 4 0 0 1-4-4v-1h-1a4 4 0 0 1-4-4M3 12h7v8a4 4 0 0 1-4-4 4 4 0 0 1-3-4"/></svg>Jira</b>
-        <span class="search"><i data-icon="search"></i> Search</span><span class="create">＋ Create</span>
-        <i data-icon="bell"></i><i data-icon="help"></i><span class="avatar">JS</span>
+<main id="top">
+
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#install"><span>6 free hosted runs per Jira site</span><span class="muted">Until 5 February 2027</span></a>
+        <h1 id="hero-h">Browser checks for every Jira ticket</h1>
+        <p class="hero__lead">ReadyCheck runs the checks you approve in a real browser, links each result to the ticket text, and marks it out of date when that text changes.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#install">Install in Jira<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#walkthrough">Try the demo</a></div>
       </div>
-      <div class="issue">
-        <aside class="rail" aria-hidden="true">
-          <span><i data-icon="user"></i>For you</span>
-          <span><i data-icon="recent"></i>Recent</span>
-          <span><i data-icon="star"></i>Starred</span>
-          <span><i data-icon="apps"></i>Apps</span>
-          <span><i data-icon="layers"></i>Plans</span>
-          <span><i data-icon="space"></i>Spaces</span>
-          <small>Recent</small>
-          <span class="active"><i data-icon="bag"></i>Field Supply</span>
-          <span><i data-icon="filter"></i>Filters</span>
-          <span><i data-icon="dash"></i>Dashboards</span>
-        </aside>
-        <div class="ticket">
-          <div class="crumb">Spaces　/　<i data-icon="bag"></i> Field Supply　/　<i data-icon="task"></i> SHOP-42</div>
-          <h2>Verify catalogue counts after clearing filters</h2>
-          <h3>Description</h3>
-          <p>The page shows 3 products. “Available only” shows 2. “Clear filter” shows 3 again. <mark>Clearing the filter also restores Camp Mug.</mark></p>
-          <h3 class="appname"><img width="20" height="20" src="/readycheck.svg" alt="">ReadyCheck <span aria-hidden="true">•••</span></h3>
-          <div id="review" tabindex="-1" aria-live="polite"></div>
-        </div>
-        <div class="context">
-          <div class="fields">
-            <b class="status">In review</b>
-            <div class="info">
-              <strong>⌄　Details</strong>
-              <div>Assignee <span><b class="avatar">JS</b> Jo Silva</span></div>
-              <div>Priority <span><b class="equal">=</b> Medium</span></div>
-              <div>Sprint <span>Sprint 12</span></div>
+      <div class="hero__window" role="img" aria-label="A Jira ticket whose description changed after approval. ReadyCheck marks the last browser run out of date because no saved check verifies that Camp Mug returns.">
+        <div class="ly-piece rc-win" aria-hidden="true">
+          <div class="rc-win__bar"><span class="rc-win__dots"><i></i><i></i><i></i></span><span><b>SHOP-42</b><span class="rc-win__t"> · Verify catalogue counts after clearing filters</span></span><span class="sp"></span><span>Field Supply · In review</span></div>
+          <div class="rc-win__body">
+            <div class="rc-list">
+              <div class="rc-list__q">Field Supply tickets</div>
+              <div class="rc-t is-on"><b>SHOP-42</b><span>Catalogue counts after clearing filters</span><em class="st st--warn">Out of date</em></div>
+              <div class="rc-t"><b>SHOP-148</b><span>Promo code discount applies on cart</span><em class="st st--fail">Failed</em></div>
+              <div class="rc-t"><b>SHOP-139</b><span>Empty cart banner links back to catalogue</span><em class="st st--pass">Passed</em></div>
+            </div>
+            <div class="rc-panel" data-ly-steps="900">
+              <div class="rc-desc">The page shows 3 products. “Available only” shows 2. “Clear filter” shows 3 again. <mark>Clearing the filter also restores Camp Mug.</mark></div>
+              <div class="rc-tool" data-step>Comparing the edited ticket with the approved checks</div>
+              <div class="rc-flag" data-step><span class="st st--warn">Out of date</span><b>No saved check verifies that Camp Mug returns.</b><small>Last run: 3 of 3 checks passed</small></div>
+              <div class="rc-acts" data-step><span>Review checks</span><span>View replay</span></div>
             </div>
           </div>
-          <div class="capture">
-            <strong>Browser evidence</strong>
-            <button id="expand" aria-label="Enlarge browser evidence"><img id="shot" alt="Field Supply catalogue after clearing the filter" src="/forge/static/example/fieldSwapped.jpg"><span>⤢</span></button>
-            <div id="frames" role="group" aria-label="Replay frames"></div>
-            <p id="caption" aria-live="polite"></p>
-          </div>
         </div>
       </div>
-    </div>
-    <dialog aria-labelledby="photoTitle"><form method="dialog"><strong id="photoTitle"></strong><button>Close ×</button></form><div class="zoom"><img alt="Full catalogue capture"></div></dialog>
-    <noscript>Enable JavaScript to review the sample checks or watch the linked Jira video.</noscript>
+    </div></div>
   </section>
-</section>
-<section id="how-it-works" class="inside">
-  <div class="container inside-grid">
-    <div class="inside-copy" id="problem">
-      <div class="overline">Inside ReadyCheck</div>
-      <h2>From a ticket edit to a verified fix</h2>
-      <p>A product owner changes the ticket after QA signs off. Select a step to see what the reviewer sees in Jira.</p>
-      <div class="story-steps" role="group" aria-label="Choose a Jira panel example">
-        <button aria-pressed="true" aria-controls="ticket-image" data-example="ticket-change">
-          <span>01</span><span><b>Spot the gap</b>The old checks verified a count. The ticket now requires a specific product.</span>
-        </button>
-        <button aria-pressed="false" aria-controls="ticket-image" data-example="review-check">
-          <span>02</span><span><b>Review the suggestion</b>An assistant can propose a check through Atlassian MCP. A reviewer chooses whether to include it.</span>
-        </button>
-        <button aria-pressed="false" aria-controls="ticket-image" data-example="repair">
-          <span>03</span><span><b>Compare the runs</b>The added check fails on the original build. After the repair, the same four checks pass.</span>
-        </button>
-      </div>
-      <a href="https://www.youtube.com/watch?v=Pwy5kN16j0k&amp;t=38s">Watch the MCP workflow in Jira ↗</a>
-    </div>
-    <figure>
-      <div class="frame-top"><img src="/readycheck.svg" width="22" height="22" alt=""> ReadyCheck <small>Issue panel</small></div>
-      <a id="ticket-link" href="/docs/images/ticket-change.png" target="_blank" rel="noopener">
-        <img id="ticket-image" src="/docs/images/ticket-change.png" loading="lazy" alt="Out of date. No saved check verifies that Camp Mug returns.">
-      </a>
-      <figcaption><span aria-live="polite" id="ticket-caption">Ticket change · Sample Jira data</span> <a id="ticket-zoom" target="_blank" rel="noopener" href="/docs/images/ticket-change.png">Full image ↗</a></figcaption>
-    </figure>
-  </div>
-</section>
 
-    <section class="rc-start container" id="start">
-      <h2>Get started in Jira</h2>
-      <div class="rc-paths">
-        <details id="new">
-          <summary><small>No site or admin access?</small>New to Jira</summary>
-          <p>Jira is a shared workspace for tracking work. A ticket describes one task. ReadyCheck opens inside Jira, so there’s no separate desktop app to find.</p>
-          <p>If Atlassian says you aren’t an admin of any sites, stop at that screen. Ask your team for an invitation to a Jira project with ReadyCheck installed. You can try the demo here without signing up.</p>
-          <p>If you want your own workspace, <a href="https://www.atlassian.com/software/jira/free">create a free Jira site</a> first. You can then install ReadyCheck as its administrator.</p>
-          <p><a href="#walkthrough">Try the demo →</a> · <a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the demo</a></p>
-        </details>
-        <details id="team">
-          <summary><small>Already in a Jira project?</small>Find ReadyCheck in Jira</summary>
-          <p>Open your team’s Jira project. Look for <b>ReadyCheck Board</b> in project navigation. If it’s missing, try <b>+ → Apps → ReadyCheck Board</b> or ask a project admin to add it.</p>
-          <p>On an individual ticket, open <b>View app actions → ReadyCheck</b>. Look for “Judge copy” if you see two versions. You need issue edit permission to change or approve checks.</p>
-          <p><a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the Jira walkthrough →</a></p>
-        </details>
-        <a href="#try-it"><small>I’m a Jira Cloud site admin</small>Install for my team</a>
-      </div>
-    </section>
-
-<section class="container paths" id="resources">
-  <div class="overline">Resources</div>
-  <h2>Tools and setup guides</h2>
-  <div class="route-list">
-    <details id="examples"><summary>Try three sample sites<small>Shop, checkout and support desk</small></summary>
-    <div class="example-heading">
-      <h2>Explore the sample sites</h2>
-      <p>Try the repaired shop, a checkout or a support desk. These fictional sites are separate from the simulation.</p>
-    </div>
-      <div class="preview-deck" aria-label="Explore three fictional demo sites" role="region">
-        <div class="preview-picks" role="group" aria-label="Choose a demo site"><button type="button" aria-controls="preview-0" aria-pressed="true">Field Supply</button><button type="button" aria-controls="preview-1" aria-pressed="false">Juniper</button><button type="button" aria-controls="preview-2" aria-pressed="false">Relay</button></div>
-        <div class="preview-pane" id="preview-0">
-          <img src="/docs/images/fieldBefore.jpg" alt="Field Supply catalogue showing a backpack, Camp Mug and rain jacket" width="2160" height="1350" loading="lazy">
-          <a href="https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Field Supply demo in a new tab">
-            <span><strong>Product filters</strong><small>Filter by availability, then restore all three products.</small></span><span>Open demo ↗</span>
-          </a>
-        </div>
-        <div class="preview-pane" id="preview-1" hidden>
-          <img src="/docs/images/juniperApplied.jpg" alt="Juniper cart with a discount code applied" width="2160" height="1350" loading="lazy">
-          <a href="https://readycheck-auj9lov34-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Juniper demo in a new tab">
-            <span><strong>Test checkout</strong><small>Add a product and apply the SAVE10 discount.</small></span><span>Open demo ↗</span>
-          </a>
-        </div>
-        <div class="preview-pane" id="preview-2" hidden>
-          <img src="/docs/images/relayInbox.jpg" alt="Relay support inbox with an open customer conversation" width="2160" height="1350" loading="lazy">
-          <a href="https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/" target="_blank" rel="noopener" aria-label="Open Relay demo in a new tab">
-            <span><strong>Support desk</strong><small>Find a request and resolve it with a note.</small></span><span>Open demo ↗</span>
-          </a>
+  <section class="section" id="walkthrough" aria-labelledby="walk-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid grid--top walk-head">
+        <h2 id="walk-h" class="span-5">Review a changed ticket in five steps</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>The ticket gained a requirement after QA signed off. Add the missing check, approve it, then replay the old and repaired builds. No account or login needed.</p>
+          <a class="link" href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Watch the 2:08 video</a>
         </div>
       </div>
-    </details>
-    <details id="builder"><summary>Write a browser check<small>Interactive check builder</small></summary>
-    <!-- Interactive Check Studio -->
-    <div class="check-studio">
-      <div>
-        <div class="section-kicker">The three kinds of check</div>
-        <h3>Plain sentences the browser can prove</h3>
-        <p>The <strong>"Add a check"</strong> picker inside Jira writes all three patterns for you. Just use the exact text as it appears on your preview page.</p>
-        <div class="check-type-tabs" role="tablist" aria-label="Check types">
-          <button class="check-tab active" data-check-tab="see" type="button">
-            <div>
-              <span class="check-tab-title">Page shows</span>
-              <span class="check-tab-desc">Verify exact copy, headings, or counts visible on the page.</span>
-            </div>
-            <span class="check-tab-arrow">→</span>
-          </button>
-          <button class="check-tab" data-check-tab="click" type="button">
-            <div>
-              <span class="check-tab-title">Click, then shows</span>
-              <span class="check-tab-desc">Start from visible state, click a button or link, confirm the result.</span>
-            </div>
-            <span class="check-tab-arrow">→</span>
-          </button>
-          <button class="check-tab" data-check-tab="fill" type="button">
-            <div>
-              <span class="check-tab-title">Type, then shows</span>
-              <span class="check-tab-desc">Fill a named field with fictional test input, confirm what appears.</span>
-            </div>
-            <span class="check-tab-arrow">→</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="studio-preview">
-        <div class="studio-label">
-          <span>Live check sandbox</span>
-          <span id="studioKindLabel">Page shows</span>
-        </div>
-        <div class="sandbox-inputs" id="sandboxInputs"></div>
-        <div class="syntax-box" id="studioSyntaxBox">
-          <span class="syntax-kw">See</span> <span class="syntax-str">"Pack for your next adventure."</span>.
-        </div>
-        <div class="sandbox-guard" id="sandboxGuard">
-          <span id="sandboxGuardText">✓ Valid observable check · Ready for human approval</span>
-          <button class="sandbox-test-btn" id="testUnsafeBtn" type="button">Try unsafe field ("password")</button>
-        </div>
-
-        <div class="example-bundle">
-          <div class="example-bundle-head">
-            <span>Example checks for the built-in Field Supply demo shop</span>
-            <button class="copy-btn" id="copyExampleBtn" type="button">Copy 4 checks</button>
+      <div class="sim">
+        <div class="guide"><strong>Jira simulation</strong><div id="progress"></div><button id="restart" type="button">Restart</button></div>
+        <div class="workspace ui">
+          <!-- The Jira shell is illustrative. Only ReadyCheck and evidence controls are interactive. -->
+          <div class="toolbar" aria-hidden="true">
+            <i data-icon="panel"></i><i data-icon="apps"></i>
+            <b class="jira"><svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1868db"/><path fill="white" d="M10 4h10v10a4 4 0 0 1-4-4V8h-2a4 4 0 0 1-4-4M6 8h9v9a4 4 0 0 1-4-4v-1h-1a4 4 0 0 1-4-4M3 12h7v8a4 4 0 0 1-4-4 4 4 0 0 1-3-4"/></svg>Jira</b>
+            <span class="search"><i data-icon="search"></i> Search</span>
+            <i data-icon="bell"></i><i data-icon="help"></i><span class="avatar">JS</span>
           </div>
-          <pre id="exampleChecksPre">See "3 products".
+          <div class="issue">
+            <div class="ticket">
+              <div class="crumb"><i data-icon="bag"></i> Field Supply　/　<i data-icon="task"></i> SHOP-42</div>
+              <p class="ticket__title">Verify catalogue counts after clearing filters</p>
+              <p class="wlabel">Description</p>
+              <p>The page shows 3 products. “Available only” shows 2. “Clear filter” shows 3 again. <mark>Clearing the filter also restores Camp Mug.</mark></p>
+              <div class="info">
+                <div>Status <span><b class="status">In review</b></span></div>
+                <div>Assignee <span><b class="avatar">JS</b> Jo Silva</span></div>
+                <div>Sprint <span>Sprint 12</span></div>
+              </div>
+            </div>
+            <div class="rcpanel">
+              <p class="appname wlabel"><img width="18" height="18" src="/readycheck.svg" alt="" loading="lazy">ReadyCheck</p>
+              <div id="review" tabindex="-1" aria-live="polite"></div>
+            </div>
+            <div class="capture">
+              <p class="wlabel">Browser evidence</p>
+              <button id="expand" type="button" aria-label="Enlarge browser evidence"><img id="shot" alt="Field Supply catalogue after clearing the filter" src="/docs/images/web/sim-fieldSwapped.webp" width="640" height="400" loading="lazy"><span aria-hidden="true">⤢</span></button>
+              <div id="frames" role="group" aria-label="Replay frames"></div>
+              <p id="caption" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+        <dialog aria-labelledby="photoTitle"><form method="dialog"><strong id="photoTitle"></strong><button>Close</button></form><div class="zoom"><img alt="Full catalogue capture"></div></dialog>
+        <noscript>Turn on JavaScript to step through the sample checks, or watch the linked Jira video.</noscript>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how-it-works" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <div class="section-head">
+            <h2 id="how-h">The ReadyCheck panel inside a Jira ticket</h2>
+            <p>A product owner edits the ticket after QA signs off. Each step shows what the reviewer then sees.</p>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Jira panel examples">
+            <button class="tab" role="tab" id="tab-1" aria-selected="true" aria-controls="tp-1 sc-1">Spot the gap</button>
+            <button class="tab" role="tab" id="tab-2" aria-selected="false" aria-controls="tp-2 sc-2" tabindex="-1">Review a suggestion</button>
+            <button class="tab" role="tab" id="tab-3" aria-selected="false" aria-controls="tp-3 sc-3" tabindex="-1">Compare the runs</button>
+          </div>
+          <div class="tab-panels">
+            <div role="tabpanel" id="tp-1" aria-labelledby="tab-1"><p>The old checks verified a count. The ticket now requires a specific product, so the panel says no saved check covers it.</p></div>
+            <div role="tabpanel" id="tp-2" aria-labelledby="tab-2" hidden><p>An assistant can propose a check through Atlassian MCP. A reviewer chooses whether to include it before anything runs.</p></div>
+            <div role="tabpanel" id="tp-3" aria-labelledby="tab-3" hidden><p>The added check fails on the original build. After the repair, the same four checks pass.</p><a class="link" href="https://www.youtube.com/watch?v=Pwy5kN16j0k&amp;t=38s">Watch the MCP workflow in Jira</a></div>
+          </div>
+        </div>
+        <div class="frame frame--split span-6 start-7 tour-frame">
+          <div class="stage stage--fade-b">
+            <img id="sc-1" class="tour-shot" src="/docs/images/web/ticket-change.webp" srcset="/docs/images/web/ticket-change-560.webp 560w, /docs/images/web/ticket-change.webp 960w" sizes="(max-width: 1023px) 70vw, 460px" width="960" height="1239" loading="lazy" alt="ReadyCheck panel: out of date. No saved check verifies that Camp Mug returns.">
+            <img id="sc-2" class="tour-shot" src="/docs/images/web/review-check.webp" srcset="/docs/images/web/review-check-560.webp 560w, /docs/images/web/review-check.webp 960w" sizes="(max-width: 1023px) 70vw, 460px" width="960" height="1239" alt="ReadyCheck draft review: the reviewer included a fourth check for Camp Mug." loading="lazy" hidden>
+            <img id="sc-3" class="tour-shot tour-shot--wide" src="/docs/images/web/repair.webp" srcset="/docs/images/web/repair-560.webp 560w, /docs/images/web/repair.webp 960w" sizes="(max-width: 1023px) 70vw, 460px" width="960" height="563" alt="Run comparison: the previous run failed one check and all four passed on the repaired build." loading="lazy" hidden>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="checks" aria-labelledby="checks-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <div class="section-head">
+            <h2 id="checks-h">Checks written as sentences a browser can prove</h2>
+            <p>Checks read visible text, clicks, typed input, URLs, console errors and failed requests. A standalone “Must not see” check is not supported yet.</p>
+          </div>
+          <ul class="rows kinds">
+            <li><span class="rows__name">Page shows</span><p>Exact copy, a heading or a count on the page.</p></li>
+            <li><span class="rows__name">Click, then shows</span><p>Start from what is visible, click a button or link, confirm the result.</p></li>
+            <li><span class="rows__name">Type, then shows</span><p>Fill a named field with fictional input, confirm what appears.</p></li>
+          </ul>
+        </div>
+        <div class="span-6 start-7 ui ui-studio studio" aria-label="Check builder">
+          <div class="studio__bar">
+            <div class="studio__kinds" role="group" aria-label="Kind of check">
+              <button class="check-tab active" data-check-tab="see" type="button" aria-pressed="true">Page shows</button>
+              <button class="check-tab" data-check-tab="click" type="button" aria-pressed="false">Click, then shows</button>
+              <button class="check-tab" data-check-tab="fill" type="button" aria-pressed="false">Type, then shows</button>
+            </div>
+          </div>
+          <div class="studio__body">
+            <div class="sandbox-inputs" id="sandboxInputs"></div>
+            <div class="syntax-box" id="studioSyntaxBox"><span class="syntax-kw">See</span> <span class="syntax-str">"Pack for your next adventure."</span>.</div>
+            <div class="sandbox-guard" id="sandboxGuard">
+              <span id="sandboxGuardText">Valid check · ready for approval in Jira</span>
+              <button class="sandbox-test-btn" id="testUnsafeBtn" type="button">Try a password field</button>
+            </div>
+            <div class="example-bundle">
+              <div class="example-bundle-head"><span>Four checks for the Field Supply demo shop</span><button class="copy-btn" id="copyExampleBtn" type="button">Copy 4 checks</button></div>
+              <pre id="exampleChecksPre">See "3 products".
 From "3 products", click "Available only", then see "2 products".
 From "2 products", click "Clear filter", then see "3 products".
 From "2 products", click "Clear filter", then see "Camp Mug".</pre>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    </details>
-    <details><summary>Explore the Jira features<small>Board, MCP and private runners</small></summary>
-<section id="features" class="section section-tinted">
-  <div class="container">
-    <div class="section-header">
-      <div class="section-kicker">Features</div>
-      <h2>From the issue panel to your own runner</h2>
-      <p class="section-lead">Every part of ReadyCheck is designed to make verification state unmistakable across tickets, boards, coding agents, and self-hosted runners.</p>
+  </section>
+
+  <section class="section statement" id="promise" data-moment="word-highlight" aria-label="What ReadyCheck never does">
+    <div class="wrap">
+      <p class="t-label">What ReadyCheck never does</p>
+      <p class="mo-wh__text">Installing ReadyCheck, saving checks, connecting the browser and agent calls never start a run. A person approves the exact saved checks first, and ReadyCheck never changes a ticket’s status, moves work to <strong>Done</strong> or merges code.</p>
     </div>
+  </section>
 
-    <div class="bento-grid">
-      <!-- 1. ReadyCheck Board -->
-      <article class="bento-card span-7 spotlight-card">
-        <div class="bento-kicker">Project visibility · Jira Light &amp; Dark native</div>
-        <h3>ReadyCheck Board</h3>
-        <p>Every project gets a responsive ReadyCheck Board with an always-visible environment &amp; allowance bar, a clickable release health bar, instant ticket search, a one-click <em>"In Ready for QA"</em> filter, a persistent blocker review button, and a 4-tab slide-over Setup drawer.</p>
-        <div class="bento-visual">
-          <div class="board-env-strip">
-            <span class="env-live"><span class="env-dot" aria-hidden="true"></span>Browser connected · field-supply.vercel.app</span>
-            <span>QA: <strong>Ready for QA</strong> · <strong>6 of 6</strong> runs left</span>
-          </div>
-          <div class="board-health-bar" aria-hidden="true">
-            <span class="bh-pass" style="width:45%"></span>
-            <span class="bh-info" style="width:15%"></span>
-            <span class="bh-warn" style="width:15%"></span>
-            <span class="bh-fail" style="width:5%"></span>
-            <span class="bh-gray" style="width:20%"></span>
-          </div>
-          <div class="board-buckets">
-            <div class="bucket-pill"><span>Failed</span><span class="bucket-count b-red">1</span></div>
-            <div class="bucket-pill"><span>Out of date</span><span class="bucket-count b-amber">2</span></div>
-            <div class="bucket-pill"><span>Needs approval</span><span class="bucket-count b-blue">3</span></div>
-            <div class="bucket-pill"><span>Ready to run</span><span class="bucket-count b-blue">1</span></div>
-            <div class="bucket-pill"><span>No checks yet</span><span class="bucket-count b-gray">4</span></div>
-            <div class="bucket-pill"><span>Passed</span><span class="bucket-count b-green">9</span></div>
-          </div>
-          <div class="board-rows">
-            <div class="board-row">
-              <span><strong>SHOP-148</strong> Promo code discount applies on cart · <em>4 checks · v2</em></span>
-              <span class="bucket-count b-red">Failed</span>
-            </div>
-            <div class="board-row">
-              <span><strong>SHOP-142</strong> Filter demo shop catalogue by availability · <em>3 checks · v3</em></span>
-              <span class="bucket-count b-amber">Out of date</span>
-            </div>
-            <div class="board-row">
-              <span><strong>SHOP-139</strong> Empty cart banner links back to catalogue · <em>3 checks · v2</em></span>
-              <span class="bucket-count b-green">Passed · v2</span>
-            </div>
-          </div>
+  <section class="section g2" id="features" aria-labelledby="features-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="features-h">ReadyCheck beyond the ticket panel. <span class="muted">A board, agents, runners and sign-in.</span></h2>
         </div>
-      </article>
-
-      <!-- 2. Out-of-date detection (Interactive!) -->
-      <article class="bento-card span-5 spotlight-card">
-        <div class="bento-kicker">Requirement drift guard</div>
-        <h3>Out-of-date detection</h3>
-        <p>If a ticket's description changes after approval, ReadyCheck flags the previous approval as out of date. Refresh an open panel to see the change. Approval expires after 24 hours by default.</p>
-        <div class="bento-visual drift-demo">
-          <div class="drift-header">
-            <span style="font-family:var(--font-mono);font-size:0.74rem;font-weight:700;color:var(--ink-muted)">SHOP-142 · Description</span>
-            <button class="drift-toggle" id="driftToggleBtn" type="button">Simulate ticket edit</button>
-          </div>
-          <div class="drift-ticket-box" id="driftTicketBox">
-            Clear filter restores three products.
-          </div>
-          <div class="drift-banner" id="driftBanner">
-            <span id="driftBannerText">✓ Approved · rev v3 (valid 24h)</span>
-            <span style="font-family:var(--font-mono);font-size:0.7rem" id="driftTag">CURRENT</span>
-          </div>
-        </div>
-      </article>
-
-      <!-- 3. Rovo MCP tools for coding agents -->
-      <article id="mcp" class="bento-card span-6 spotlight-card">
-        <div class="bento-kicker">Agent-ready context</div>
-        <h3>Rovo MCP tools for coding agents</h3>
-        <p>An assistant can read ticket context, explain results, report project readiness and suggest checks. We verified all four tools through a direct MCP client on a Rovo-enabled Codegeist site. A person still saves and approves the plan in Jira. <a href="https://github.com/simandebvu/readycheck/blob/main/MCP-READONLY.md">Follow the MCP walkthrough →</a></p>
-        <div class="bento-visual mcp-flow">
-          <div class="mcp-tools-row">
-            <span class="mcp-tool-chip">rc-mcp-context</span>
-            <span class="mcp-tool-chip">rc-mcp-explain</span>
-            <span class="mcp-tool-chip">rc-mcp-project-readiness</span>
-            <span class="mcp-tool-chip">rc-mcp-suggest-checks</span>
-          </div>
-          <div class="mcp-suggestion-card">
-            <div class="mcp-sug-head">
-              <span class="mcp-tag">Suggested by agent</span>
-              <span class="mcp-lock">🔒 Approve &amp; Run: Human only</span>
-            </div>
-            <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--ink)">
-              From "2 products", click "Clear filter", then see "3 products".
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <!-- 4. Your own runner -->
-      <article class="bento-card span-6 spotlight-card">
-        <div class="bento-kicker">Self-hosted option</div>
-        <h3>Your own runner</h3>
-        <p>Use GitHub Actions or Docker for dynamic apps and private staging. Structured checks need no model key. Choose how much evidence returns to Jira. Your own runner uses no hosted allowance.</p>
-        <div class="bento-visual">
-          <div class="runner-diagram">
-            <div class="perimeter-box">
-              <span class="perimeter-label">Your Private Network (Docker)</span>
-              <div class="perimeter-nodes">
-                <div class="p-node">Playwright<br>Browser</div>
-                <span>⇄</span>
-                <div class="p-node">Private<br>preview</div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Shows every ticket’s state on one board</h3>
+            <p>ReadyCheck Board lists failed, out-of-date and passed tickets, with the runs left on the site above them.</p>
+            <div class="panel feat-panel">
+              <div class="feat board-mini">
+                <div class="board-env"><span class="env-dot" aria-hidden="true"></span>Browser connected · field-supply.vercel.app<span class="sp"></span>6 of 6 runs left</div>
+                <div class="board-health" aria-hidden="true"><span class="bh-pass" style="width:45%"></span><span class="bh-info" style="width:15%"></span><span class="bh-warn" style="width:15%"></span><span class="bh-fail" style="width:5%"></span><span class="bh-gray" style="width:20%"></span></div>
+                <div class="board-row"><span><b>SHOP-148</b> Promo code discount applies on cart</span><em class="st st--fail">Failed</em></div>
+                <div class="board-row"><span><b>SHOP-142</b> Filter catalogue by availability</span><em class="st st--warn">Out of date</em></div>
+                <div class="board-row"><span><b>SHOP-139</b> Empty cart banner links back to catalogue</span><em class="st st--pass">Passed · v2</em></div>
               </div>
             </div>
-            <div class="runner-arrow">
-              <span>Result only</span>
-              <div class="runner-pulse-track" aria-hidden="true"><div class="runner-pulse-dot"></div></div>
+          </article>
+          <article class="card card--row card--open span-6" id="mcp">
+            <h3>Lets agents suggest browser checks</h3>
+            <p>Four Rovo MCP tools read ticket context and suggest checks. A person still saves and approves the plan in Jira.</p>
+            <div class="panel feat-panel">
+              <div class="feat mcp-mini">
+                <div class="chips"><code>rc-mcp-context</code><code>rc-mcp-explain</code><code>rc-mcp-project-readiness</code><code>rc-mcp-suggest-checks</code></div>
+                <div class="sugg"><div class="sugg__head"><span>Suggested by agent</span><span>Approve and run: people only</span></div><code>From "2 products", click "Clear filter", then see "3 products".</code></div>
+              </div>
             </div>
-            <div class="jira-target-box">
-              Jira Ticket
-              <strong>Verified by your runner</strong>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <!-- 5. Audit trail, replay & trust chain -->
-      <article class="bento-card span-4 spotlight-card">
-        <div class="bento-kicker">Immutable evidence</div>
-        <h3>Click-by-click replay &amp; trust chain</h3>
-        <p>Every hosted run saves <em>"What the browser saw"</em>, an interactive <strong>Replay</strong> ringing each click or typed field, <em>"What the browser did"</em>, and an append-only version history—linked by a live Jira-to-browser trust chain.</p>
-        <div class="bento-visual">
-          <div class="chain-mini" aria-label="Jira to browser trust chain">
-            <span class="chain-pill">Ticket unchanged</span>
-            <span class="chain-arrow">→</span>
-            <span class="chain-pill is-blue">Approved v2</span>
-            <span class="chain-arrow">→</span>
-            <span class="chain-pill">Browser passed</span>
-          </div>
-        </div>
-      </article>
-
-      <!-- 6. Test sign-in -->
-      <article class="bento-card span-4 spotlight-card">
-        <div class="bento-kicker">Authenticated previews</div>
-        <h3>Test sign-in</h3>
-        <p>Save a test account in Setup—sign-in page, username, password, and optional authenticator setup key. Test sign-in verifies the login without using a run. Secrets stay in Jira's encrypted storage and never touch the AI model.</p>
-        <div class="bento-visual">
-          <div class="vault-box">
-            <div>
-              <div style="font-size:0.74rem;font-weight:700;color:var(--ink)">Jira Encrypted Vault</div>
-              <div style="font-size:0.72rem;color:var(--ink-muted)">Only 6-digit code sent</div>
-            </div>
-            <div class="totp-digits" id="totpCode">482 910</div>
-          </div>
-        </div>
-      </article>
-
-      <!-- 7. Setup drawer + Sites outside Vercel -->
-      <article class="bento-card span-4 spotlight-card">
-        <div class="bento-kicker">Works beyond Vercel</div>
-        <h3>Slide-over Setup drawer &amp; site tokens</h3>
-        <p>A 4-tab Setup drawer (<em>Checklist</em>, <em>Site &amp; Runner</em>, <em>Sign-in</em>, <em>Workflow &amp; More</em>) keeps configuration out of your way—with one-click path chips, a read-only summary for non-admins, and site tokens for any public HTTPS test site.</p>
-        <div class="bento-visual">
-          <div class="setup-mini-list">
-            <span class="setup-chip"><span class="dot-ok">✓</span> Preview site</span>
-            <span class="setup-chip"><span class="dot-ok">✓</span> Sign-in</span>
-            <span class="setup-chip"><span class="dot-ok">✓</span> Runner</span>
-            <span class="setup-chip"><span class="dot-ok">✓</span> QA status</span>
-            <span class="setup-chip"><span class="dot-ok">✓</span> First check</span>
-          </div>
-          <div class="token-line">/readycheck-fixture.json → { "owners": [<span class="hl">"rc1_..."</span>] }</div>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-    </details>
-    <details><summary>Review privacy and data handling<small>What leaves Jira</small></summary>
-<section id="trust" class="section trust-section">
-  <div class="container">
-    <div class="section-header">
-      <div class="section-kicker">Trust and safety</div>
-      <h2>You decide what runs and when</h2>
-      <p class="section-lead">ReadyCheck was engineered so humans keep control over approval, execution, credentials, and ticket transitions at every step.</p>
-    </div>
-
-    <div class="trust-layout">
-      <div class="guardrails-grid">
-        <div class="guardrail-card spotlight-card">
-          <h3>Human approval before every run</h3>
-          <p>Review the exact saved version in Jira. Approval requires Edit Issues permission. A person must then start the browser check.</p>
-        </div>
-        <div class="guardrail-card spotlight-card">
-          <h3>Nothing runs silently</h3>
-          <p>Installing ReadyCheck, saving checks, connecting the browser, and MCP agent calls never trigger a browser run.</p>
-        </div>
-        <div class="guardrail-card spotlight-card">
-          <h3>You own ticket status</h3>
-          <p>ReadyCheck never changes a ticket's status, never moves work to Done, and never merges code.</p>
-        </div>
-        <div class="guardrail-card spotlight-card">
-          <h3>Test accounts &amp; fictional data only</h3>
-          <p>Hosted runs are built for public test sites with fictional data. Checks that fill password, card, key, secret, or token fields are refused.</p>
-        </div>
-        <div class="guardrail-card spotlight-card">
-          <h3>Explicit site consent</h3>
-          <p>For hosted runs, use a public static HTTPS preview with <code>/readycheck-fixture.json</code> and no external scripts. Use your own runner for private or dynamic apps.</p>
-        </div>
-        <div class="guardrail-card spotlight-card">
-          <h3>Bounded runs, zero retries</h3>
-          <p>A run stops if the browser cannot start within 30 seconds or exceeds 10 minutes. Stopped runs are never automatically retried.</p>
-        </div>
-        <div class="guardrail-card full spotlight-card">
-          <h3>Encrypted sign-in secrets</h3>
-          <p>Test passwords and authenticator keys live in Jira's encrypted Forge secret storage and are never sent to the AI model. The authenticator key stays in Jira; only a single 6-digit code is generated when needed.</p>
+          </article>
         </div>
       </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Runs browser checks on your runner</h3>
+          <p>GitHub Actions or Docker reach private staging. Structured checks need no model key and use no hosted allowance.</p>
+          <div class="panel feat-panel">
+            <div class="feat runner-mini">
+              <div class="perim"><span class="perim__label"><img loading="lazy" src="/assets/icons/github-actions.svg" alt="" width="18" height="18"><img loading="lazy" src="/assets/icons/docker.svg" alt="" width="22" height="16">Your private network</span><div class="perim__nodes"><span class="node"><img loading="lazy" src="/assets/icons/playwright.svg" alt="" width="24" height="18">Playwright</span><span class="pulse" aria-hidden="true"></span><span class="node">Private preview</span></div></div>
+              <div class="arrow"><span>Result only</span></div>
+              <div class="node node--jira">Jira ticket<b>Verified by your runner</b></div>
+            </div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Signs the browser in for tests</h3>
+          <p>Save a sign-in page, username, password and optional authenticator key. Secrets stay in Jira’s encrypted storage.</p>
+          <div class="panel feat-panel">
+            <div class="feat vault-mini">
+              <div class="vault-row"><span>Sign-in page</span><code>/login</code></div>
+              <div class="vault-row"><span>Username</span><code>qa-tester</code></div>
+              <div class="vault-row"><span>Password</span><code>••••••••••</code></div>
+              <div class="vault-row vault-row--code"><span>Authenticator code sent to the run</span><code>482 910</code></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
 
-      <aside class="data-boundary-card">
-        <h3>What leaves Jira</h3>
-        <div class="boundary-group">
-          <div class="boundary-group-title sent">Hosted checks and optional AI</div>
-          <ul>
-            <li><span>•</span><span>Approved checks, ticket &amp; site IDs, approval metadata, and preview URL to ReadyCheck's hosted service.</span></li>
-            <li><span>•</span><span>Structured Playwright checks can run without an AI call. Optional AI drafting sends ticket text and visible preview text to Claude Sonnet to suggest checks.</span></li>
-            <li><span>•</span><span>MCP returns the requested ticket context and results to your authorized client. Use fictional test data.</span></li>
+  <section class="section" id="samples" aria-labelledby="samples-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="samples-h">Three sample sites for browser checks</h2>
+        <p>Fictional sites, separate from the simulation: a shop, a checkout and a support desk.</p>
+      </div>
+      <div class="grid">
+        <a class="card card--open sample span-4" href="https://readycheck-dy9dsd15k-simandebvus-projects.vercel.app/">
+          <div class="sample__shot"><img class="frame__img" src="/docs/images/web/fieldBefore.webp" srcset="/docs/images/web/fieldBefore-320.webp 320w, /docs/images/web/fieldBefore.webp 880w" sizes="(max-width: 639px) 128px, (max-width: 1023px) 50vw, 410px" width="880" height="550" alt="Field Supply catalogue showing a backpack, Camp Mug and a rain jacket" loading="lazy"></div>
+          <h3>Field Supply shop with filters</h3>
+          <p>Filter by availability, then restore all three products.</p>
+        </a>
+        <a class="card card--open sample span-4" href="https://readycheck-auj9lov34-simandebvus-projects.vercel.app/">
+          <div class="sample__shot"><img class="frame__img" src="/docs/images/web/juniperApplied.webp" srcset="/docs/images/web/juniperApplied-320.webp 320w, /docs/images/web/juniperApplied.webp 880w" sizes="(max-width: 639px) 128px, (max-width: 1023px) 50vw, 410px" width="880" height="550" alt="Juniper cart with a discount code applied" loading="lazy"></div>
+          <h3>Juniper checkout with the SAVE10 code</h3>
+          <p>Add a product and apply the SAVE10 discount.</p>
+        </a>
+        <a class="card card--open sample span-4" href="https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/">
+          <div class="sample__shot"><img class="frame__img" src="/docs/images/web/relayInbox.webp" srcset="/docs/images/web/relayInbox-320.webp 320w, /docs/images/web/relayInbox.webp 880w" sizes="(max-width: 639px) 128px, (max-width: 1023px) 50vw, 410px" width="880" height="550" alt="Relay support inbox with an open customer conversation" loading="lazy"></div>
+          <h3>Relay support desk</h3>
+          <p>Find a request and resolve it with a note.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="privacy" aria-labelledby="privacy-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-6">
+          <div class="section-head">
+            <h2 id="privacy-h">What leaves Jira, and what never does</h2>
+            <p>Hosted runs are for public test sites with fictional data.</p>
+          </div>
+          <ul class="rows guard">
+            <li><span class="rows__name">Approval before every run</span><p>Approving needs Edit Issues permission, and a person then starts the check.</p></li>
+            <li><span class="rows__name">Bounded runs, no retries</span><p>A run stops if the browser cannot start in 30 seconds or runs past 10 minutes.</p></li>
+            <li><span class="rows__name">Unsafe fields refused</span><p>Checks that fill password, card, key, secret or token fields are refused.</p></li>
           </ul>
+          <a class="link" href="/privacy.html">Read the privacy notice</a>
         </div>
-
-        <div class="boundary-group">
-          <div class="boundary-group-title blocked">Screenshots and credentials</div>
-          <ul>
-            <li><span>•</span><span>The final-page screenshot is never sent to the AI model.</span></li>
-            <li><span>•</span><span>Saved test passwords, authenticator setup keys, and 6-digit codes are never sent to the AI model.</span></li>
-            <li><span>•</span><span>Runs using a saved test account omit screenshots.</span></li>
-          </ul>
+        <div class="span-6 start-7 boundary">
+          <svg class="flow flow--h" viewBox="0 0 560 210" role="img" aria-label="Approved checks go from Jira to ReadyCheck's hosted service, which runs them in a browser. Only optional drafting text reaches the AI model. Screenshots and saved secrets never do.">
+            <g class="flow__box"><rect x="1" y="20" width="130" height="56" rx="10"/><text x="66" y="54">Jira</text></g>
+            <g class="flow__box"><rect x="205" y="20" width="150" height="56" rx="10"/><text x="280" y="54">Hosted service</text></g>
+            <g class="flow__box"><rect x="429" y="20" width="130" height="56" rx="10"/><text x="494" y="54">Browser</text></g>
+            <g class="flow__box flow__box--ai"><rect x="205" y="140" width="150" height="56" rx="10"/><text x="280" y="174">AI model</text></g>
+            <path class="flow__line" d="M131 48H205M355 48H429"/>
+            <path class="flow__line flow__line--opt" d="M66 76V168H205"/>
+            <text class="flow__note" x="76" y="126">Optional drafting text</text>
+            <path class="flow__block" d="M455 140l30 30m0-30l-30 30"/>
+            <text class="flow__note" x="400" y="200">No screenshots or secrets</text>
+            <circle class="flow__dot" r="4"><animateMotion dur="3s" repeatCount="indefinite" path="M131 48H429"/></circle>
+          </svg>
+          <svg class="flow flow--v" viewBox="0 0 342 300" role="img" aria-label="Approved checks go from Jira to ReadyCheck's hosted service, which runs them in a browser. Only optional drafting text reaches the AI model. Screenshots and saved secrets never do.">
+            <g class="flow__box"><rect x="1" y="1" width="190" height="48" rx="10"/><text x="96" y="30">Jira</text></g>
+            <g class="flow__box"><rect x="1" y="84" width="190" height="48" rx="10"/><text x="96" y="113">Hosted service</text></g>
+            <g class="flow__box"><rect x="1" y="167" width="190" height="48" rx="10"/><text x="96" y="196">Browser</text></g>
+            <g class="flow__box flow__box--ai"><rect x="1" y="250" width="190" height="48" rx="10"/><text x="96" y="279">AI model</text></g>
+            <path class="flow__line" d="M96 49V84M96 132V167"/>
+            <path class="flow__line flow__line--opt" d="M191 25H290V274H191"/>
+            <text class="flow__note" x="214" y="140">Optional</text>
+            <text class="flow__note" x="214" y="158">drafting text</text>
+            <path class="flow__block" d="M222 180l20 20m0-20l-20 20"/>
+            <text class="flow__note" x="206" y="226">No screenshots</text>
+            <text class="flow__note" x="206" y="244">or secrets</text>
+            <circle class="flow__dot" r="4"><animateMotion dur="3s" repeatCount="indefinite" path="M96 49V167"/></circle>
+          </svg>
+          <div class="card boundary__group">
+            <h3 class="boundary__title boundary__title--sent">Sent from Jira for hosted runs and optional AI</h3>
+            <ul>
+              <li>Approved checks, ticket and site IDs, approval metadata and the preview URL, to ReadyCheck’s hosted service.</li>
+              <li>Optional AI drafting sends ticket text and visible preview text to Claude Sonnet to suggest checks. Structured checks need no AI call.</li>
+            </ul>
+          </div>
+          <div class="card boundary__group">
+            <h3 class="boundary__title boundary__title--kept">Kept in Jira, never sent to the AI model</h3>
+            <ul>
+              <li>The final-page screenshot.</li>
+              <li>Saved test passwords, authenticator setup keys and 6-digit codes. They stay in Jira’s encrypted Forge secret storage.</li>
+              <li>Runs that sign in with a test account store no screenshot.</li>
+            </ul>
+          </div>
         </div>
-
-        <p class="trust-foot">Full detail on storage, retention, and deletion is documented in the <a href="/privacy.html">privacy notice</a>.</p>
-      </aside>
-    </div>
-  </div>
-</section>
-    </details>
-    <details><summary>Set up your Jira site<small>Admin checklist and hosted run limits</small></summary>
-<section id="free-runs" class="section">
-  <div class="container">
-    <div class="free-runs-banner">
-      <div>
-        <div class="section-kicker">Codegeist 2026 judging period</div>
-        <h2>6 free hosted runs per eligible Jira site</h2>
-        <p>Evaluate ReadyCheck end to end in minutes—no terminal, API key, or payment details needed. Subject to shared capacity through <strong>5 February 2027 01:00 UTC</strong>.</p>
-        <ul class="free-runs-list">
-          <li><span style="color:var(--brand);font-weight:800">✓</span><span>Live counter on the ticket panel and Setup: <code>Runs left on this Jira site: N of 6</code>.</span></li>
-          <li><span style="color:var(--brand);font-weight:800">✓</span><span>Available for up to 10 new Jira sites within a shared budget; if exhausted, ReadyCheck tells you clearly and starts nothing.</span></li>
-          <li><span style="color:var(--brand);font-weight:800">✓</span><span>At 2 or fewer runs left, <em>"Need more runs? Ask for more"</em> prepares a ready-made request you can email to <a href="mailto:info@simakk.co.za">info@simakk.co.za</a>.</span></li>
-          <li><span style="color:var(--brand);font-weight:800">✓</span><span>Each started run uses one allowance; any refusal before a run starts uses none.</span></li>
-        </ul>
       </div>
+    </div>
+  </section>
 
-      <div class="runs-meter-card">
-        <div class="runs-meter-label">Hosted site allowance</div>
-        <div class="runs-meter-big">6 <span>of 6 runs</span></div>
-        <div class="runs-dots" aria-hidden="true">
-          <span class="runs-dot"></span><span class="runs-dot"></span><span class="runs-dot"></span>
-          <span class="runs-dot"></span><span class="runs-dot"></span><span class="runs-dot"></span>
+  <section class="section g2" id="install" aria-labelledby="install-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="grid grid--top">
+          <div class="span-5 stack-6">
+            <div class="section-head">
+              <h2 id="install-h">Install ReadyCheck for your Jira site</h2>
+              <p>A Jira Cloud site administrator installs once for the team. Configuring the browser needs both Administer Jira and Administer Projects.</p>
+            </div>
+            <a class="btn btn--secondary install-go" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Open the Atlassian install page</a>
+          </div>
+          <div class="card span-6 start-7 allowance">
+            <p class="t-label muted">Codegeist 2026 judging period</p>
+            <p class="allowance__big">6 <span>free hosted runs per eligible Jira site</span></p>
+            <div class="ui ui-counter" role="img" aria-label="The ReadyCheck panel counter: runs left on this Jira site, 6 of 6">
+              <img loading="lazy" src="/assets/icons/jira.svg" alt="" width="24" height="24"><span>Runs left on this Jira site</span><b>6 of 6</b>
+              <span class="runs-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+            <ul class="rows allowance__rows">
+              <li><p>For up to 10 new Jira sites from a shared budget, through 5 February 2027 at 01:00 UTC. If the budget runs out, ReadyCheck says so and starts nothing.</p></li>
+              <li><p>Each started run uses one. A refusal before a run starts uses none, and the panel counter above counts down.</p></li>
+              <li><p>With 2 or fewer left, “Ask for more” prepares an email to <a href="mailto:info@simakk.co.za">info@simakk.co.za</a>. The built-in Field Supply shop is ready for your first run.</p></li>
+            </ul>
+          </div>
         </div>
-        <div class="runs-meter-note">Includes the built-in <strong>Field Supply</strong> demo shop so you can run your first real browser verification immediately after install.</div>
-        <a class="btn btn-primary" style="width:100%" href="#try-it">View admin setup</a>
+      </div>
+      <div class="group">
+        <div class="grid grid--top">
+          <div class="span-5 stack-6">
+            <h3 class="steps-h">Your first browser run in 9 steps</h3>
+            <p class="steps-progress" id="qsProgress" aria-live="polite">0 of 9 done</p>
+            <div class="paths">
+              <div id="new" class="path"><h3>No Jira site or admin access?</h3><p>If Atlassian says you aren’t an admin of any sites, ask your team to invite you to a Jira project with ReadyCheck, or <a href="https://www.atlassian.com/software/jira/free">create a free Jira site</a> and install it yourself.</p></div>
+              <div id="team" class="path"><h3>Already in a Jira project?</h3><p>Open <b>ReadyCheck Board</b> in project navigation, or <b>View app actions → ReadyCheck</b> on a ticket. Look for “Judge copy” if you see two versions.</p></div>
+            </div>
+          </div>
+          <ol class="steps span-6 start-7 ui ui-checklist" id="qsList" aria-label="Setup checklist">
+            <li class="qs-step" data-step="1"><button type="button" class="qs-check" aria-label="Mark step 1 done" aria-pressed="false">1</button><div><a href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install ReadyCheck in Jira</a>. Choose your site and review permissions.</div></li>
+            <li class="qs-step" data-step="2"><button type="button" class="qs-check" aria-label="Mark step 2 done" aria-pressed="false">2</button><div>Open <b>ReadyCheck Board</b>, select <b>Set up a live Jira test</b> and save the Field Supply preview.</div></li>
+            <li class="qs-step" data-step="3"><button type="button" class="qs-check" aria-label="Mark step 3 done" aria-pressed="false">3</button><div>Click <b>Connect ReadyCheck’s browser</b>. Connecting starts no runs.</div></li>
+            <li class="qs-step" data-step="4"><button type="button" class="qs-check" aria-label="Mark step 4 done" aria-pressed="false">4</button><div>In <b>Setup → Workflow &amp; More</b>, choose a QA status and select <b>Save status</b>.</div></li>
+            <li class="qs-step" data-step="5"><button type="button" class="qs-check" aria-label="Mark step 5 done" aria-pressed="false">5</button><div>Create a synthetic ticket in that status using <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md">Ticket A</a>.</div></li>
+            <li class="qs-step" data-step="6"><button type="button" class="qs-check" aria-label="Mark step 6 done" aria-pressed="false">6</button><div>Open <b>View app actions → ReadyCheck</b> (pick “Judge copy” if you see two) and select <b>Review three sample checks</b>.</div></li>
+            <li class="qs-step" data-step="7"><button type="button" class="qs-check" aria-label="Mark step 7 done" aria-pressed="false">7</button><div>Save the three count checks, compare them with the ticket and approve.</div></li>
+            <li class="qs-step" data-step="8"><button type="button" class="qs-check" aria-label="Mark step 8 done" aria-pressed="false">8</button><div>Select <b>Run browser check</b>, then <b>Start the check</b>. Open <b>View replay</b>.</div></li>
+            <li class="qs-step" data-step="9"><button type="button" class="qs-check" aria-label="Mark step 9 done" aria-pressed="false">9</button><div>Add “Clearing the filter also restores Camp Mug” to the description, save, refresh and look for <b>Out of date</b>.</div></li>
+          </ol>
+        </div>
       </div>
     </div>
+  </section>
 
-    <!-- Interactive 5-Minute Try It Guide -->
-    <div id="try-it" class="quickstart-card">
-      <div class="quickstart-head">
-        <div>
-          <div class="section-kicker">Jira Cloud · Administrator setup</div>
-          <h2 style="margin-bottom:8px">Install for your team</h2>
-          <p class="section-lead" style="font-size:0.98rem">A site administrator installs once for the team. Already invited? <a href="#team">Find the app in Jira.</a> To configure the browser you need both <b>Administer Jira</b> and <b>Administer Projects</b>. Seeing “You aren’t currently an admin of any sites”? <a href="#new">Start here instead.</a> Six free hosted runs per site for up to ten new sites, subject to shared capacity through 5 February 2027 at 01:00 UTC.</p>
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-4">
+          <h2 id="faq-h">Questions before you install</h2>
+          <p class="faq-note">Anything else goes to the team that built it.</p>
+          <a class="link" href="mailto:info@simakk.co.za">Email Simakk support</a>
         </div>
-        <div class="quickstart-progress" id="qsProgress" aria-live="polite">0 / 9 completed</div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>What if Atlassian says I’m not an admin?</h3><p>Try the demo on this page, then ask your site administrator to install the app and invite you.</p></div>
+          <div class="faq__item"><h3>Why not just run Playwright in GitHub Actions?</h3><p>ReadyCheck ties each run to an approved Jira revision and flags changed requirements. Checks export as Playwright tests.</p></div>
+          <div class="faq__item"><h3>Can I check a site that is not on Vercel?</h3><p>Yes, any public HTTPS test site without an IP address or custom port. List a site token from Setup in <code>/readycheck-fixture.json</code>.</p></div>
+          <div class="faq__item"><h3>What if I use up my 6 free runs?</h3><p>Ask for more at info@simakk.co.za or use your own runner. Paid plans are off during judging; the app is not yet on the Marketplace.</p></div>
+          <div class="faq__item"><h3>Has ReadyCheck been proven to save time?</h3><p>Not yet measured. The verified scope is the built-in demo shop; other sites and Test sign-in are not yet proven with production teams.</p></div>
+        </div>
       </div>
-
-      <ol class="quickstart-list" id="qsList">
-        <li class="qs-step" data-step="1">
-          <button type="button" class="qs-check" aria-label="Step 1 complete" aria-pressed="false">1</button>
-          <div class="qs-text"><a href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira"><strong>Install ReadyCheck in Jira</strong></a>. Choose your site and review permissions. Tickets get a ReadyCheck panel and the project gets ReadyCheck Board.</div>
-        </li>
-        <li class="qs-step" data-step="2">
-          <button type="button" class="qs-check" aria-label="Step 2 complete" aria-pressed="false">2</button>
-          <div class="qs-text">Open <strong>ReadyCheck Board</strong>. Select <strong>Set up a live Jira test</strong> and save the Field Supply preview.</div>
-        </li>
-        <li class="qs-step" data-step="3">
-          <button type="button" class="qs-check" aria-label="Step 3 complete" aria-pressed="false">3</button>
-          <div class="qs-text">Click <strong>Connect ReadyCheck’s browser</strong>. Connecting starts no runs.</div>
-        </li>
-        <li class="qs-step" data-step="4">
-          <button type="button" class="qs-check" aria-label="Step 4 complete" aria-pressed="false">4</button>
-          <div class="qs-text">In <strong>Setup → Workflow &amp; More</strong>, choose an existing QA status and select <strong>Save status</strong>.</div>
-        </li>
-        <li class="qs-step" data-step="5">
-          <button type="button" class="qs-check" aria-label="Step 5 complete" aria-pressed="false">5</button>
-          <div class="qs-text">Create a synthetic Jira ticket in that status using <a href="https://github.com/simandebvu/readycheck/blob/main/JUDGE-CHECKLIST.md">Ticket A</a>. Open ReadyCheck from <strong>View app actions</strong>.</div>
-        </li>
-        <li class="qs-step" data-step="6">
-          <button type="button" class="qs-check" aria-label="Step 6 complete" aria-pressed="false">6</button>
-          <div class="qs-text">Open <strong>View app actions → ReadyCheck</strong>. Select <strong>Review three sample checks</strong> or paste the three lines from Ticket A in the checklist.</div>
-        </li>
-        <li class="qs-step" data-step="7">
-          <button type="button" class="qs-check" aria-label="Step 7 complete" aria-pressed="false">7</button>
-          <div class="qs-text">Save the three count checks. Compare them with the ticket, leave full coverage unticked for this exercise and approve.</div>
-        </li>
-        <li class="qs-step" data-step="8">
-          <button type="button" class="qs-check" aria-label="Step 8 complete" aria-pressed="false">8</button>
-          <div class="qs-text">Select <strong>Run browser check</strong>, then <strong>Start the check</strong>. Open <strong>View replay</strong> to inspect the filter actions.</div>
-        </li>
-        <li class="qs-step full-span" data-step="9">
-          <button type="button" class="qs-check" aria-label="Step 9 complete" aria-pressed="false">9</button>
-          <div class="qs-text">Add “Clearing the filter also restores Camp Mug” to the ticket description. Save and refresh. Look for <strong>Out of date</strong> and compare the new requirement with the previous evidence.</div>
-        </li>
-      </ol>
     </div>
-  </div>
-</section>
-    </details>
-  </div>
-</section>
-
-<section id="faq" class="section section-tinted">
-  <div class="container-narrow">
-    <div class="section-header center">
-      <div class="section-kicker">FAQ</div>
-      <h2>Questions before you install</h2>
-    </div>
-
-    <div class="faq-list">
-      <details class="faq-item">
-        <summary>What if Atlassian says I’m not an admin?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>You can <a href="#walkthrough">try the demo</a> here. For the Jira app, ask the site administrator to install it and invite you to the project. <a href="#team">Find it in Jira</a>.</p></div>
-      </details>
-      <details class="faq-item">
-        <summary>Who is ReadyCheck for?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Software teams that track work in Jira and deploy a preview site before QA.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Why use ReadyCheck instead of just Playwright in GitHub Actions?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>ReadyCheck links each run to an approved Jira revision and flags changed requirements. Export checks as Playwright tests to run them in your own CI workflow.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Does ReadyCheck run anything when I install it?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>No. Installing, saving checks, connecting the browser, and MCP calls never start a run. A person must approve the exact saved checks in Jira before every run.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>What can a check test today?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Check visible text, clicks, typed input, URLs, console errors and failed requests. You can verify that a specific item disappears after an action. A standalone “Must not see” assertion is not supported yet.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>What happens when the ticket changes after approval?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>The approval is cancelled and the panel says "Out of date". The earlier result no longer counts for the new ticket text, and the checks need a fresh approval.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Can I check a site that is not on Vercel?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Yes. It must be a public HTTPS test site. Add the marker file <code>/readycheck-fixture.json</code>, create a site token in Setup and list it in that file, then click Check site. The address cannot be an IP address or use a custom port.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Can ReadyCheck sign in to my site?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Yes, with a test account saved in Setup plus an optional authenticator setup key. The password and key stay in encrypted secret storage in Jira and are never sent to the AI model. A run that signs in with a test account stores no screenshot. Use test accounts only.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Does a coding agent get to approve or run checks?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>No. Through MCP an agent can read a ticket's checks and suggest up to 12 checks. A suggestion requires Edit Issues permission on the ticket, and a person must still save and approve it. No MCP tool can approve checks or start a run.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>What happens if a run fails or stops?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>A failed check shows the expected and observed outcomes. If execution stops, inspect the reason before retrying. A confirmed rerun on the same build uses another hosted run.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>What if I use up my 6 free runs?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Ask for more at <a href="mailto:info@simakk.co.za">info@simakk.co.za</a>, or use your own runner to keep testing. Paid plans are not active during the judging period, and the app is not yet published on the Atlassian Marketplace.</p></div>
-      </details>
-
-      <details class="faq-item">
-        <summary>Has ReadyCheck been proven to save time?<span class="faq-plus">+</span></summary>
-        <div class="faq-body"><p>Customer time savings have not been measured yet. The verified browser scope is currently the built-in synthetic demo shop with explicit criteria; other sites and Test sign-in are available to try but not yet broadly proven across production teams.</p></div>
-      </details>
-    </div>
-  </div>
-</section>
-
-<!-- ======================================================
-     FINAL CALL TO ACTION
-     ====================================================== -->
+  </section>
 </main>
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <div style="display:flex;align-items:center;gap:10px">
-      <img src="/readycheck.svg" width="22" height="22" alt="">
-      <span>Built by <strong>Simakk</strong> for Atlassian Codegeist 2026</span>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Install ReadyCheck in Jira</h2><p class="t-lead">Six free hosted runs per site, for up to ten new sites, until 5 February 2027.</p></div>
+        <a class="btn btn--primary" href="#install">Install in Jira<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">ReadyCheck</p>
     </div>
-    <div class="footer-links">
-      <a href="https://github.com/simandebvu/readycheck">GitHub</a>
-      <a href="/privacy.html">Privacy</a>
-      <a href="https://github.com/simandebvu/readycheck/blob/main/CUSTOMER-TERMS.md">Terms</a>
-      <a href="mailto:info@simakk.co.za">Support</a>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <p class="footer__lede">Built by Simakk for Atlassian Codegeist 2026. Open source under Apache-2.0.</p>
+        </div>
+        <div class="span-2 start-7 footer__col"><h3>Product</h3><ul><li><a href="#walkthrough">Demo</a></li><li><a href="#checks">Checks</a></li><li><a href="#features">Features</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Setup</h3><ul><li><a href="#install">Install</a></li><li><a href="#samples">Sample sites</a></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="https://github.com/simandebvu/readycheck">GitHub</a></li><li><a href="https://www.youtube.com/watch?v=Pwy5kN16j0k">Video</a></li><li><a href="mailto:info@simakk.co.za">Support</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Simakk</span><span class="legal-links"><a href="/privacy.html">Privacy</a><a href="https://github.com/simandebvu/readycheck/blob/main/CUSTOMER-TERMS.md">Terms</a></span>
+        <span class="credits">Jira, Atlassian and Playwright are trademarks of their owners</span>
+      </div>
     </div>
   </div>
 </footer>
 
-<script>
-(function () {
-  const previewButtons = document.querySelectorAll('.preview-picks button');
-  previewButtons.forEach(button => button.addEventListener('click', () => {
-    previewButtons.forEach(choice => {
-      const selected = button === choice;
-      choice.setAttribute('aria-pressed', String(selected));
-      document.getElementById(choice.getAttribute('aria-controls')).hidden = !selected;
-    });
-  }));
-
-  // Open every disclosure around a linked section before scrolling to it.
-  function revealTarget(hash) {
-    const target = document.getElementById(hash.slice(1));
-    if (!target) return;
-    for (let el = target; el; el = el.parentElement) {
-      if (el.tagName === 'DETAILS') el.open = true;
-    }
-  }
-  document.addEventListener('click', e => {
-    const link = e.target.closest('a[href^="#"]');
-    if (link) revealTarget(link.hash);
-  });
-  function followHash() {
-    if (!location.hash) return;
-    revealTarget(location.hash);
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }
-  window.addEventListener('hashchange', followHash);
-  followHash();
-
-  const evidence = {
-    'ticket-change': ['Ticket change', 'Out of date. No saved check verifies that Camp Mug returns.'],
-    'review-check': ['Draft review', 'The reviewer included a fourth check for Camp Mug. The draft is still untested.'],
-    repair: ['Run comparison', 'The previous run failed one check. All four checks passed on the repaired build.']
-  };
-  const examples = document.querySelectorAll('[data-example]');
-  examples.forEach(button => button.addEventListener('click', () => {
-    const id = button.dataset.example;
-    examples.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
-    const image = document.getElementById('ticket-image');
-    image.src = '/docs/images/' + id + '.png';
-    image.alt = evidence[id][1];
-    document.getElementById('ticket-caption').textContent = evidence[id][0] + ' · Sample Jira data';
-    document.getElementById('ticket-link').href = document.getElementById('ticket-zoom').href = image.src;
-  }));
-
-  // 3C. TACTILE CURSOR SPOTLIGHT ON CARDS
-  // ======================================================
-  document.querySelectorAll('.spotlight-card').forEach(card => {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    }, { passive: true });
-  });
-
-  // ======================================================
-  // 4. INTERACTIVE LIVE CHECK SANDBOX + SAFETY GUARD
-  // ======================================================
-  const sandboxState = {
-    tab: 'see',
-    see: { text: 'Pack for your next adventure.' },
-    click: { before: '3 products', control: 'Available only', after: '2 products' },
-    fill: { before: 'Cart (1)', field: 'Promo code', value: 'SAVE10', after: 'Code SAVE10 applied' }
-  };
-
-  const sandboxSchema = {
-    see: {
-      label: 'Page shows',
-      fields: [{ key: 'text', label: 'Visible text' }]
-    },
-    click: {
-      label: 'Click, then shows',
-      fields: [
-        { key: 'before', label: 'Before text' },
-        { key: 'control', label: 'Button / link' },
-        { key: 'after', label: 'After text' }
-      ]
-    },
-    fill: {
-      label: 'Type, then shows',
-      fields: [
-        { key: 'before', label: 'Before text' },
-        { key: 'field', label: 'Field name' },
-        { key: 'value', label: 'Fictional value' },
-        { key: 'after', label: 'After text' }
-      ]
-    }
-  };
-
-  const sensitivePattern = /\b(password|passcode|passwd|card|credit|cvv|cvc|secret|token|api[-_\s]?key|key)\b/i;
-  const sandboxInputsEl = document.getElementById('sandboxInputs');
-  const studioSyntaxBox = document.getElementById('studioSyntaxBox');
-  const studioKindLabel = document.getElementById('studioKindLabel');
-  const sandboxGuard = document.getElementById('sandboxGuard');
-  const sandboxGuardText = document.getElementById('sandboxGuardText');
-  const testUnsafeBtn = document.getElementById('testUnsafeBtn');
-
-  function escHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
-
-  function renderSandboxOutput() {
-    const t = sandboxState.tab;
-    const v = sandboxState[t];
-    studioKindLabel.textContent = sandboxSchema[t].label;
-
-    let blocked = false;
-    if (t === 'see') {
-      studioSyntaxBox.innerHTML = `<span class="syntax-kw">See</span> <span class="syntax-str">"${escHtml(v.text)}"</span>.`;
-    } else if (t === 'click') {
-      studioSyntaxBox.innerHTML = `<span class="syntax-kw">From</span> <span class="syntax-str">"${escHtml(v.before)}"</span>, <span class="syntax-kw">click</span> <span class="syntax-str">"${escHtml(v.control)}"</span>, <span class="syntax-kw">then see</span> <span class="syntax-str">"${escHtml(v.after)}"</span>.`;
-    } else {
-      blocked = sensitivePattern.test(v.field);
-      studioSyntaxBox.innerHTML = `<span class="syntax-kw">From</span> <span class="syntax-str">"${escHtml(v.before)}"</span>, <span class="syntax-kw">fill</span> <span class="syntax-str">"${escHtml(v.field)}"</span> <span class="syntax-kw">with</span> <span class="syntax-str">"${escHtml(v.value)}"</span>, <span class="syntax-kw">then see</span> <span class="syntax-str">"${escHtml(v.after)}"</span>.`;
-    }
-
-    studioSyntaxBox.classList.toggle('refused', blocked);
-    sandboxGuard.classList.toggle('blocked', blocked);
-    if (blocked) {
-      sandboxGuardText.textContent = '✕ Refused by safety guard: checks cannot fill password, card, key, secret, or token fields.';
-      testUnsafeBtn.textContent = 'Restore safe field ("Promo code")';
-    } else {
-      sandboxGuardText.textContent = '✓ Valid observable check · Ready for human approval in Jira';
-      testUnsafeBtn.textContent = 'Try unsafe field ("password")';
-    }
-  }
-
-  function renderSandboxInputs() {
-    const t = sandboxState.tab;
-    const schema = sandboxSchema[t];
-    sandboxInputsEl.innerHTML = '';
-    schema.fields.forEach(f => {
-      const wrap = document.createElement('div');
-      wrap.className = 'sandbox-field';
-      const lab = document.createElement('label');
-      lab.textContent = f.label;
-      const inp = document.createElement('input');
-      inp.type = 'text';
-      inp.value = sandboxState[t][f.key];
-      inp.setAttribute('aria-label', f.label);
-      inp.addEventListener('input', () => {
-        sandboxState[t][f.key] = inp.value;
-        renderSandboxOutput();
-      });
-      wrap.appendChild(lab);
-      wrap.appendChild(inp);
-      sandboxInputsEl.appendChild(wrap);
-    });
-    renderSandboxOutput();
-  }
-
-  document.querySelectorAll('.check-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.check-tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      sandboxState.tab = tab.dataset.checkTab;
-      renderSandboxInputs();
-    });
-  });
-
-  testUnsafeBtn.addEventListener('click', () => {
-    const isCurrentlyBlocked = sandboxState.tab === 'fill' && sensitivePattern.test(sandboxState.fill.field);
-    sandboxState.tab = 'fill';
-    document.querySelectorAll('.check-tab').forEach(t => t.classList.toggle('active', t.dataset.checkTab === 'fill'));
-    sandboxState.fill.field = isCurrentlyBlocked ? 'Promo code' : 'Password';
-    sandboxState.fill.value = isCurrentlyBlocked ? 'SAVE10' : 'hunter2';
-    renderSandboxInputs();
-  });
-
-  renderSandboxInputs();
-
-  const copyExampleBtn = document.getElementById('copyExampleBtn');
-  const exampleChecksPre = document.getElementById('exampleChecksPre');
-  copyExampleBtn.addEventListener('click', () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(exampleChecksPre.textContent.trim()).then(() => {
-        copyExampleBtn.textContent = 'Copied!';
-        setTimeout(() => { copyExampleBtn.textContent = 'Copy 4 checks'; }, 1800);
-      });
-    }
-  });
-
-  // ======================================================
-  // 5. BENTO INTERACTIVE DRIFT SIMULATOR & ROTATING TOTP
-  // ======================================================
-  const driftToggleBtn = document.getElementById('driftToggleBtn');
-  const driftTicketBox = document.getElementById('driftTicketBox');
-  const driftBanner = document.getElementById('driftBanner');
-  const driftBannerText = document.getElementById('driftBannerText');
-  const driftTag = document.getElementById('driftTag');
-  let drifted = false;
-
-
-  function renderDrift() {
-    driftTicketBox.classList.toggle('drifted', drifted);
-    driftBanner.classList.toggle('drifted', drifted);
-    if (drifted) {
-      driftTicketBox.innerHTML = 'Clear filter restores three products. <strong style="color:var(--amber)">+ Camp Mug must return.</strong>';
-      driftBannerText.textContent = '! Out of date · Ticket changed after approval';
-      driftTag.textContent = 'RE-APPROVE';
-      driftToggleBtn.textContent = 'Reset example';
-    } else {
-      driftTicketBox.textContent = 'Clear filter restores three products.';
-      driftBannerText.textContent = '✓ Approved · rev v3 (valid 24h)';
-      driftTag.textContent = 'CURRENT';
-      driftToggleBtn.textContent = 'Simulate ticket edit';
-    }
-  }
-
-  driftToggleBtn.addEventListener('click', () => {
-
-    drifted = !drifted;
-    renderDrift();
-  });
-
-  // Admin checklist
-  // ======================================================
-  const qsSteps = Array.from(document.querySelectorAll('.qs-step'));
-  const qsProgress = document.getElementById('qsProgress');
-  qsSteps.forEach(step => {
-    step.addEventListener('click', event => {
-      if (event.target.closest('a')) return;
-      step.classList.toggle('done');
-      const numEl = step.querySelector('.qs-check');
-      numEl.setAttribute('aria-pressed', String(step.classList.contains('done')));
-      numEl.textContent = step.classList.contains('done') ? '✓' : step.dataset.step;
-      const doneCount = qsSteps.filter(s => s.classList.contains('done')).length;
-      qsProgress.textContent = `${doneCount} / ${qsSteps.length} completed`;
-    });
-  });
-})();
-</script>
+<script type="module" src="/assets/system.js"></script>
+<script type="module" src="/assets/motion/motion.js"></script>
+<script type="module" src="/assets/layout/layout.js"></script>
+<script src="/landing.js" defer></script>
 </body>
 </html>

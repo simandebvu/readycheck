@@ -33,7 +33,8 @@
   };
   let step = 0;
   function showFrame(key) {
-    find('#shot').src = '/forge/static/example/field' + key + '.jpg';
+    find('#shot').src = '/docs/images/web/sim-field' + key + '.webp';
+    find('#shot').dataset.full = '/forge/static/example/field' + key + '.jpg';
     find('#shot').alt = find('#caption').textContent = captures[key];
     frames.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.frame === key));
   }
@@ -48,7 +49,7 @@
       zoom.scrollLeft = zoom.scrollWidth * 0.59 - zoom.clientWidth / 2;
       zoom.scrollTop = 0;
     };
-    photo.src = find('#shot').src;
+    photo.src = find('#shot').dataset.full || find('#shot').src;
     dialog.showModal();
   };
 
@@ -69,7 +70,7 @@
     review.dataset.step = step;
     review.innerHTML = `
       <span class="badge">${badge}</span>
-      <h4>${title}</h4>
+      <p class="rv-title">${title}</p>
       <p>${text}</p>
       ${step === 0 ? '<div class="gap"><b>1 requirement gap</b>Camp Mug must return <strong>No matching check</strong></div>' : ''}
       ${step === 1 ? '<label class="proposal"><input type="checkbox">After “Clear filter”, verify that “Camp Mug” is visible.</label>' : ''}
