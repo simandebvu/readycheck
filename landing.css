@@ -610,7 +610,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .nav__drawer a:hover { background: rgba(255, 255, 255, 0.08); }
 .nav__drawer .btn { margin-top: 6px; }
 
-@media (max-width: 740px) {
+@media (max-width: 860px) {
   .nav { padding: 12px 16px 0; }
   .nav__links { display: none; }
   .nav__toggle { display: inline-flex; }
@@ -713,29 +713,33 @@ h1, h2, h3, h4, p { margin: 0; }
   gap: 12px;
 }
 
-.hero__telemetry {
-  margin-top: 26px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 20px;
-  font: 500 12px/1.4 var(--font-mono);
-  color: var(--obsidian-muted);
-  letter-spacing: 0.03em;
+.hero__actions > div {display:grid;gap:8px;min-width:174px}
+.hero__actions small {font-size:13px;color:var(--obsidian-body)}
+.hero__shortcuts,.admin-links,.share-guide {display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.hero__shortcuts {justify-content:center;margin-top:24px;font-size:14px}
+.hero__shortcuts a,.closing__top .lead a {color:var(--obsidian-ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--obsidian-muted)}
+.hero__shortcuts a:hover {color:var(--mint)}
+.routes .admin-links {margin-top:auto}
+.admin-quick {margin-top:28px}
+.admin-quick p {margin:10px 0 16px;color:var(--paper-body)}
+.admin-links a,.admin-quick summary {font-size:15px;font-weight:600;color:var(--cobalt);cursor:pointer}
+.admin-quick details {margin-top:18px}
+.share-guide {gap:8px}
+.share-guide input {flex:1;min-width:160px;background:white;border:1px solid var(--paper-line-strong);padding:10px;border-radius:8px;font:14px var(--font-text);color:var(--paper-ink)}
+#copy-admin-status {font-size:14px;color:var(--mint-deep)}
+@media(max-width:540px){
+  .hero__actions {gap:10px;width:100%;max-width:380px;align-items:start}
+  .hero__actions > div {min-width:0;flex:1;grid-template-rows:auto 1fr}
+  .hero__actions .btn {padding-inline:5px;font-size:14px;gap:5px}
+  .hero__actions small {font-size:12px}
+  .hero__shortcuts {font-size:13px;gap:12px}
 }
-.hero__telemetry span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+@media(max-width:385px){
+  .nav__shell {gap:6px}
+  .nav__logo {gap:6px;font-size:15px}
+  .nav.is-scrolled .nav__shell {padding-inline:7px}
 }
-.hero__telemetry i {
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--mint);
-  opacity: 0.75;
-}
+@media(max-width:350px){.nav__name {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 
 /* Interactive Hero Inspector Stage */
 .hero__stage {

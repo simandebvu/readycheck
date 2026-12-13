@@ -6,6 +6,26 @@
   /* ----------------------------------------------------------------------
      1. Adaptive Header Tone, Scroll-Spy & Mobile Drawer
      ---------------------------------------------------------------------- */
+  // Keep one Atlassian URL in the markup. Without JS, shortcuts lead to that installer.
+  const installer = document.getElementById('jira-installer');
+  document.querySelectorAll('[data-install]').forEach(link => {
+    link.href = installer.href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+  });
+  document.getElementById('copy-admin').addEventListener('click', async () => {
+    const field = document.querySelector('.share-guide input');
+    const status = document.getElementById('copy-admin-status');
+    try {
+      await navigator.clipboard.writeText(field.value);
+      status.textContent = 'Admin setup link copied.';
+    } catch {
+      field.focus();
+      field.select();
+      status.textContent = 'Select Copy to share the highlighted link.';
+    }
+  });
+
   const nav = document.getElementById('siteNav');
   const navProgress = document.getElementById('navProgress');
   const navLinks = Array.from(document.querySelectorAll('.nav__link'));

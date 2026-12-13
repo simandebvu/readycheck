@@ -39,11 +39,11 @@
       <a class="nav__link" href="#learn">Learn</a>
       <a class="nav__link" href="#features">Features</a>
       <a class="nav__link" href="#privacy">Privacy</a>
-      <a class="nav__link" href="#faq">Questions</a>
+      <a class="nav__link" href="#install">Admin setup</a>
     </nav>
     <div class="nav__actions">
-      <a class="nav__cta" href="#start">
-        <span>Get started</span>
+      <a class="nav__cta" data-install href="#install" title="Open Atlassian’s installer as a Jira Cloud site admin">
+        <span>Install in Jira</span>
         <svg class="btn-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5"/></svg>
       </a>
       <button class="nav__toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navDrawer" aria-label="Menu">
@@ -59,7 +59,8 @@
   <a href="#features">Features</a>
   <a href="#privacy">Privacy</a>
   <a href="#faq">Questions</a>
-  <a class="btn btn--primary" href="#start">Get started</a>
+  <a href="#team">Already installed?</a>
+  <a class="btn btn--primary" href="#install">Admin setup</a>
 </nav>
 
 <main id="top">
@@ -78,17 +79,22 @@
         <h1 class="h1" id="hero-h">Your tests passed. <span class="hero__accent">What changed?</span></h1>
         <p class="hero__lead">ReadyCheck flags when a Jira ticket changes after testing. Review what the old checks missed and verify the fix in a real browser.</p>
         <div class="hero__actions">
-          <a class="btn btn--primary" href="#walkthrough">
-            Try the demo
-            <svg class="btn-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5"/></svg>
-          </a>
-          <a class="btn btn--ghost-dark" href="#start">New to Jira? Start here</a>
+          <div>
+            <a class="btn btn--primary" href="#install" data-install aria-describedby="admin-note">
+              Install in Jira <span aria-hidden="true">↗</span>
+            </a>
+            <small id="admin-note">Jira site admins</small>
+          </div>
+          <div>
+            <a class="btn btn--ghost-dark" href="#walkthrough">Try the demo</a>
+            <small>No login required</small>
+          </div>
         </div>
-        <div class="hero__telemetry" aria-hidden="true">
-          <span><i></i>NO LOGIN FOR THE DEMO</span>
-          <span><i></i>SAMPLE JIRA TICKETS</span>
-          <span><i></i>NO SETUP REQUIRED</span>
-        </div>
+        <nav class="hero__shortcuts" aria-label="ReadyCheck shortcuts">
+          <a href="#team">Already installed?</a>
+          <a href="#install">Admin setup</a>
+          <a href="#new">New to Jira?</a>
+        </nav>
       </div>
 
       <div class="hero__stage">
@@ -224,17 +230,18 @@
           <a href="#learn" data-practice="0">Start the lessons →</a>
         </article>
         <article id="team">
-          <h3 class="h3">My team uses Jira</h3>
+          <h3 class="h3">Already installed?</h3>
           <p>ReadyCheck lives inside Jira. Open a ticket and choose <b>View app actions → ReadyCheck</b>. For team results, open <b>ReadyCheck Board</b> in project navigation.</p>
-          <details><summary>Find the guided replay</summary>
-            <p>On the board, choose <b>Replay the missing mug → Follow the three checks</b>. After the repair, try <b>Juniper delivery threshold</b>. Both use samples and consume no runs.</p>
-            <p>Board missing? Try <b>+ → Apps → ReadyCheck Board</b>. If you see two versions, choose <b>Judge copy</b>. Otherwise ask your site admin to confirm installation and invite you. Editing and approving checks requires issue edit access.</p>
+          <details><summary>Board missing or need access?</summary>
+            <p>In your project, choose <b>+ → Apps → ReadyCheck Board → Add to navigation</b>. If two versions appear, choose <b>Judge copy</b>. You need issue edit access to change or approve checks.</p>
+            <p>If the app is missing, <a href="#install">share the setup guide with your admin</a> and ask for a project invitation.</p>
+            <p>To practise, choose <b>Replay the missing mug → Follow the three checks</b> on the board. Then try <b>Juniper delivery threshold</b>. Neither uses live runs.</p>
           </details>
         </article>
         <article>
           <h3 class="h3">I manage a Jira site</h3>
           <p>A Jira Cloud site admin installs once for the team. To configure the browser, use an account with both <b>Administer Jira</b> and <b>Administer Projects</b>.</p>
-          <a href="#install">Open admin setup →</a>
+          <div class="admin-links"><a href="#install" data-install>Install in Jira ↗</a><a href="#try-it">Setup checklist →</a></div>
         </article>
       </div>
       <div id="learn">
@@ -653,14 +660,27 @@ From "2 products", click "Clear filter", then see "Camp Mug".</pre>
     <div class="wrap install-stack">
       <div class="split reveal">
         <div>
-          <span class="eyebrow">Get started</span>
-          <h2 class="h2" id="install-h">Install ReadyCheck for your Jira site</h2>
-          <p class="lead" style="margin-top:14px;">A Jira Cloud site administrator installs once for the team. Configuring the browser needs both Administer Jira and Administer Projects.</p>
+          <span class="eyebrow">Jira Cloud · Site admins</span>
+          <h2 class="h2" id="install-h">Install once for your team</h2>
+          <p class="lead" style="margin-top:14px;">Choose your site on Atlassian, review permissions and confirm. Installation starts no browser runs.</p>
           <div style="margin-top:26px;">
-            <a class="btn btn--primary" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">
-              Open the Atlassian install page
-              <svg class="btn-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5"/></svg>
+            <a id="jira-installer" class="btn btn--primary" target="_blank" rel="noopener" href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">
+              Install in Jira Cloud ↗
             </a>
+          </div>
+          <div class="admin-quick">
+            <h3 class="h3">After installation</h3>
+            <p>Open your project → <b>ReadyCheck Board</b> → <b>Set up a live Jira test</b>. To connect the browser, sign in with both <b>Administer Jira</b> and <b>Administer Projects</b>.</p>
+            <div class="admin-links"><a href="#try-it">First run checklist →</a><a href="#team">Find the app →</a></div>
+            <details>
+              <summary>Need your site admin to install it?</summary>
+              <p>Share this guide so they can review the setup and open Atlassian’s permission screen.</p>
+              <div class="share-guide">
+                <input aria-label="Admin setup link" value="https://qa.simakk.co.za/#install" readonly>
+                <button type="button" class="btn btn--secondary btn--sm" id="copy-admin">Copy link</button>
+              </div>
+              <span role="status" id="copy-admin-status"></span>
+            </details>
           </div>
         </div>
 
@@ -696,7 +716,7 @@ From "2 products", click "Clear filter", then see "Camp Mug".</pre>
         </div>
 
         <ol class="steps" id="qsList" aria-label="Setup checklist">
-          <li class="qs-step" data-step="1"><button type="button" class="qs-check" aria-label="Mark step 1 done" aria-pressed="false">1</button><div><a href="https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&amp;product=jira">Install ReadyCheck in Jira</a>. Choose your site and review permissions.</div></li>
+          <li class="qs-step" data-step="1"><button type="button" class="qs-check" aria-label="Mark step 1 done" aria-pressed="false">1</button><div><a href="#install" data-install>Install ReadyCheck in Jira</a>. Choose your site and review permissions.</div></li>
           <li class="qs-step" data-step="2"><button type="button" class="qs-check" aria-label="Mark step 2 done" aria-pressed="false">2</button><div>Open <b>ReadyCheck Board</b>, select <b>Set up a live Jira test</b> and save the Field Supply preview.</div></li>
           <li class="qs-step" data-step="3"><button type="button" class="qs-check" aria-label="Mark step 3 done" aria-pressed="false">3</button><div>Click <b>Connect ReadyCheck’s browser</b>. Connecting starts no runs.</div></li>
           <li class="qs-step" data-step="4"><button type="button" class="qs-check" aria-label="Mark step 4 done" aria-pressed="false">4</button><div>In <b>Setup → Workflow &amp; More</b>, choose a QA status and select <b>Save status</b>.</div></li>
@@ -742,9 +762,9 @@ From "2 products", click "Clear filter", then see "Camp Mug".</pre>
       <div>
         <span class="eyebrow">Ready to verify</span>
         <h2 class="h2" id="close-h">Install ReadyCheck in Jira</h2>
-        <p class="lead" style="margin-top:10px;">Six free hosted runs per site, for up to ten new sites, until 5 February 2027.</p>
+        <p class="lead" style="margin-top:10px;">Jira Cloud site admins can install for the whole team. <a href="#install">Review setup and run limits →</a></p>
       </div>
-      <a class="btn btn--mint" href="#install">
+      <a class="btn btn--mint" href="#install" data-install>
         Install in Jira
         <svg class="btn-arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5"/></svg>
       </a>
