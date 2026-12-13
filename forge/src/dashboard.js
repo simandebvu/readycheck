@@ -599,6 +599,10 @@ var init_requirement_notes = __esm({
 });
 
 // forge/src/execution/presentation.mjs
+function suggestionSentence(check) {
+  const text = typeof check?.text === "string" ? check.text.trim() : "";
+  return text && text.length <= 2e3 ? text : "";
+}
 function approvalExpiryHoursOf(raw) {
   if (raw === 0 || raw === "0") return 0;
   const n = Number(raw);
@@ -693,10 +697,11 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
   }
   async function loadSummary(issue) {
     await assertPrivacyActive(store4);
-    const events = await history(issue.id);
-    const current = events.at(-1);
-    const sourceHash = issueFingerprint(issue);
-    return { issue, sourceHash, revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, execution: "DISABLED" };
+    const [events, saved] = await Promise.all([history(issue.id), Promise.resolve().then(() => store4.get(suggestionKey(issue.id))).catch(() => null)]);
+    const current = events.at(-1), sourceHash = issueFingerprint(issue);
+    const proposal = formatSuggestion(saved, sourceHash);
+    const pendingCount = proposal && !proposal.stale ? new Set(proposal.checks.map(suggestionSentence).filter((text) => text && !current?.mission?.criteria?.includes(text))).size : 0;
+    return { issue, sourceHash, pendingCount, revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, execution: "DISABLED" };
   }
   function formatSuggestion(saved, sourceHash) {
     if (!saved || !Array.isArray(saved.checks)) return null;
@@ -4244,7 +4249,8 @@ var ACTION_REQ = /\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?
 var NEGATED_VISIBILITY = /\b(?:not|cannot|can't|doesn't|don't|shouldn't|mustn't|won't)\s+(?:show|display|reveal|appear|be\s+(?:shown|visible|displayed|revealed))\b/i;
 function unsupportedProhibition(text) {
   const prose = normQuotes(text).replace(/"[^"]*"/g, '""');
-  return /\bnever\b/i.test(prose) || /\b(?:not|cannot|\w+n't)\s+(?:hide|remove|exclude|disappear)\b/i.test(prose) || NEGATED_VISIBILITY.test(prose) && !/\b(?:not|cannot|\w+n't)\s+(?:(?:show|display|reveal)\s+""|(?:appear|be\s+(?:shown|visible|displayed|revealed))\b)/i.test(prose);
+  const remainder = prose.replace(/\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s+""/gi, " ").replace(/""\s+(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|shown|visible|revealed)\b/gi, " ");
+  return /\b(?:never|not|cannot|\w+n't|leaves? out|keeps? hidden)\b/i.test(remainder);
 }
 var HIDE_REQ = /\b(?:hid(?:e|es|den|ing)|remov(?:e|es|ed|ing)|disappear(?:s|ed|ing)?|no\s+longer|gone|absent|not\s+shown|not\s+visible|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|without)\b/i;
 var CLEAR_REQ = /\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|all\s+products|full\s+(?:catalogue|catalog|list)|back\s+to\s+(?:all|\d+))\b/i;
@@ -4561,8 +4567,9 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = 
   const latestJob = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision) ?? null;
   const activeJob = latestJob?.status === "RUNNING" && !latestJob.result ? latestJob : null;
   const currentHosted = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision && j.result) ?? null;
-  let latestVerdict = null, latestMode = null, latestAt = null, latestSummary = "", latestPreviewUrl = "";
+  let testedBuild = "", latestVerdict = null, latestMode = null, latestAt = null, latestSummary = "", latestPreviewUrl = "";
   if (currentHosted && (!currentInstant || Date.parse(currentHosted.result.completedAt ?? currentHosted.startedAt) >= Date.parse(currentInstant.at))) {
+    testedBuild = String(currentHosted.build ?? "").slice(0, 10);
     latestVerdict = currentHosted.result.verdict;
     latestMode = currentHosted.mode;
     latestAt = currentHosted.result.completedAt ?? currentHosted.startedAt;
@@ -4617,6 +4624,8 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = 
     checksVersion: reviewState?.checksVersion ?? checksVersionOf(reviewState?.history ?? [], reviewState?.revision),
     criteriaCount: current?.mission?.criteria?.length ?? 0,
     criteria: reviewStatus === "APPROVED" && Array.isArray(current?.mission?.criteria) ? current.mission.criteria.slice(0, 12) : [],
+    testedBuild,
+    pendingCount: reviewState?.pendingCount ?? 0,
     latestProvenance: currentHosted?.result?.provenance ?? null,
     coverage,
     coverageReviewed,

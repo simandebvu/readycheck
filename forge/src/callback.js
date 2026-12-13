@@ -572,6 +572,10 @@ var init_requirement_notes = __esm({
 });
 
 // forge/src/execution/presentation.mjs
+function suggestionSentence(check) {
+  const text = typeof check?.text === "string" ? check.text.trim() : "";
+  return text && text.length <= 2e3 ? text : "";
+}
 function approvalExpiryHoursOf(raw) {
   if (raw === 0 || raw === "0") return 0;
   const n = Number(raw);
@@ -659,10 +663,11 @@ function createReviewService({ store: store4, readIssue, canEdit, executionMode 
   }
   async function loadSummary(issue) {
     await assertPrivacyActive(store4);
-    const events = await history(issue.id);
-    const current = events.at(-1);
-    const sourceHash = issueFingerprint(issue);
-    return { issue, sourceHash, revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, execution: "DISABLED" };
+    const [events, saved] = await Promise.all([history(issue.id), Promise.resolve().then(() => store4.get(suggestionKey(issue.id))).catch(() => null)]);
+    const current = events.at(-1), sourceHash = issueFingerprint(issue);
+    const proposal = formatSuggestion(saved, sourceHash);
+    const pendingCount = proposal && !proposal.stale ? new Set(proposal.checks.map(suggestionSentence).filter((text) => text && !current?.mission?.criteria?.includes(text))).size : 0;
+    return { issue, sourceHash, pendingCount, revision: events.length, checksVersion: checksVersionOf(events), checksVersions: checksVersions(events), status: statusOf(current, issue) === "APPROVED" && current.executionMode !== executionMode() ? "MODE_CHANGED" : statusOf(current, issue), current: current ?? null, history: events, execution: "DISABLED" };
   }
   function formatSuggestion(saved, sourceHash) {
     if (!saved || !Array.isArray(saved.checks)) return null;

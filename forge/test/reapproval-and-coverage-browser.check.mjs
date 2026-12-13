@@ -227,7 +227,7 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
 
   // 6. Build identifier matches the source version.
   const buildId=await page.locator('#rc-build-id').innerText();
-  assert.equal(buildId,`Build ${UI_VERSION}-test1234`);
+  assert.equal(buildId,`ReadyCheck UI ${UI_VERSION}-test1234`);
  }finally{
   await browser.close();
  }
@@ -304,7 +304,7 @@ test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved
   await page.locator('.rc-compare').waitFor();
   if(process.env.RC_REVIEW_DIR)await page.screenshot({path:process.env.RC_REVIEW_DIR+'/failure.png'});
   assert.deepEqual(await page.locator('.rc-compare dd').allTextContents(),['1 product','2 products']);
-  await page.getByRole('button',{name:'View failure'}).click();
+  await page.getByRole('button',{name:'Show failed step'}).click();
   assert.match(await page.locator('#rc-title').innerText(),/Available only showed 2 products · expected 1 product/);
   assert.match(await page.locator('#rc-replay-cap').innerText(),/final page/);
   await page.locator('#rc-replay-prev').click();
@@ -313,7 +313,7 @@ test('KAN-5 compares evidence, jumps to the right frame and reconciles the saved
   assert.equal(await page.locator('#rc-replay-zoom').getAttribute('aria-pressed'),'true');
   await page.locator('#rc-replay-next').click();
   assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 2 of 2');
-  await page.locator('[data-result-status] [data-jump-frame]').click();
+  assert.equal(await page.locator('[data-result-status] [data-jump-frame]').count(),0);
   assert.equal(await page.locator('#rc-replay-count').innerText(),'Frame 2 of 2');
   await page.locator('#rc-coverage-map summary').click();
   assert.doesNotMatch(await page.locator('#rc-coverage-map').innerText(),/No saved check matches/);
@@ -526,8 +526,15 @@ test('a changed requirement adds an outcome to the original click and leaves app
   await page.locator('#edit').click();
   const gap=page.locator('[data-criterion]').filter({hasText:'Build a check'});
   assert.equal(await gap.count(),1);
-  assert.ok(await gap.evaluate(e=>e===document.activeElement));
-  await gap.click();
+  assert.ok(await page.locator('#builder-after').evaluate(e=>e===document.activeElement));
+  await page.locator('#builder-after').fill('Hiking Flask');
+  await page.locator('#builder-add').click();
+  assert.match(await page.locator('.rc-notice.is-warning').innerText(),/still uncovered.*Camp Mug/);
+  assert.equal(await page.locator('#rc-unresolved').innerText(),'1 unresolved');
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'wrong-product.png'});
+  await page.locator('#cancel').click();
+  await page.getByRole('button',{name:'Discard draft'}).click();
+  await page.getByRole('button',{name:'Add missing outcome'}).click();
   assert.equal(await page.locator('#builder-before').inputValue(),'2 products');
   assert.equal(await page.locator('#builder-control').inputValue(),'Clear filter');
   assert.equal(await page.locator('#builder-after').inputValue(),'Camp Mug');
@@ -537,6 +544,7 @@ test('a changed requirement adds an outcome to the original click and leaves app
   assert.equal(await page.locator('#builder-before').inputValue(),'');
   await page.locator('#switch-action').click();
   await page.locator('#builder-add').click();
+  assert.match(await page.locator('.rc-notice').innerText(),/Requirement linked/);
   assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
   assert.equal(await page.getByText(/browser does not click twice/).count(),1);
@@ -558,9 +566,16 @@ test('pending MCP outcomes update draft coverage immediately without changing th
   await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
   const edit=page.locator('#edit');
-  assert.equal(await edit.innerText(),'Review the checks');
-  assert.ok((await page.getByText(/1 more check suggested/).innerText()).includes('“Review the checks”'));
+  assert.equal(await edit.innerText(),'Review 1 agent suggestion');
+  assert.match(await page.locator('.rc-agent-summary').innerText(),/Camp Mug/);
   await edit.click();
+  const keep=page.getByRole('checkbox',{name:'Keep check 4'});
+  assert.equal(await keep.isChecked(),false);
+  assert.ok(await keep.evaluate(el=>el===document.activeElement));
+  assert.ok(await page.locator('#save').isDisabled());
+  assert.equal(await page.locator('#rc-unresolved').innerText(),'1 unresolved');
+  await keep.check();
+  assert.ok(await page.locator('#save').isEnabled());
   assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
   assert.equal(await page.locator('[data-criterion]').count(),0);
@@ -569,8 +584,9 @@ test('pending MCP outcomes update draft coverage immediately without changing th
   assert.equal(await page.locator('#rc-saved-checks').evaluate(el=>el.open),false);
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'proposal.png'});
   assert.ok(await page.locator('.rc-proposal').evaluate(e=>e.getBoundingClientRect().bottom<=e.closest('.rc-editor-workspace').getBoundingClientRect().bottom));
-  const keep=page.getByRole('checkbox',{name:'Keep check 4'});
   await keep.uncheck();
+  await page.locator('#rc-unresolved').click();
+  assert.ok(await page.locator('[data-criterion]').evaluate(el=>el===document.activeElement));
   assert.match(await page.locator('.rc-proposal-source').innerText(),/Excluded/);
   assert.equal(await page.locator('#save').innerText(),'Save 3 checks');
   assert.equal(await page.locator('#rc-unresolved').innerText(),'1 unresolved');
@@ -584,5 +600,27 @@ test('pending MCP outcomes update draft coverage immediately without changing th
    assert.equal(await page.locator('[data-criterion]').count(),hasGap?1:0,control);
   }
   assert.ok(calls.every(n=>n==='review.load'));
+ }finally{await browser.close();}
+});
+
+test('own runner verdicts stay in approved order without inventing page observations',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage();page.setDefaultTimeout(4000);
+  const state=makeKan2State();
+  state.current.at=state.readiness.checkedAt;
+  const job=state.execution.jobs[0];
+  job.location='OWN_RUNNER';delete job.screenshot;
+  job.result={...job.result,verdict:'FAILED',reason:'2 of 3 checks passed',evidence:['FAILED: check 2','PASSED: check 1','PASSED: check 3']};
+  await page.exposeFunction('testInvoke',async()=>({ok:true,data:state}));
+  await page.setContent('<main id="app"></main>');
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  await page.locator('#rc-runner-order summary').click();
+  const rows=await page.locator('#rc-runner-order li').allInnerTexts();
+  assert.equal(rows.length,3);
+  assert.match(rows[0],/3 products[\s\S]*pass/i);
+  assert.match(rows[1],/Trail Backpack[\s\S]*fail/i);
+  assert.match(rows[2],/Available only[\s\S]*pass/i);
+  assert.equal(await page.locator('#rc-runner-order img').count(),0);
  }finally{await browser.close();}
 });

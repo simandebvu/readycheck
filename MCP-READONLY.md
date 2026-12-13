@@ -28,7 +28,7 @@ An assistant connected through Atlassian's MCP endpoint can read a ticket's chec
   - `No console errors.` and `No failed requests.` Confirm zero browser console/page errors and zero HTTP 4xx/5xx responses across the entire run from privileged Playwright telemetry.
 - The value in a fill check is typed into the preview page and stored as part of the check, so use harmless test data. A fill whose field name looks like a password, card, security code, API key, secret or token field is refused with “Remove this fill check. A run never types into a password, card, key, secret or token field.” The browser runner applies the same name pattern and never offers such fields to a run.
 - A new suggestion replaces the previous one for that ticket. A suggestion written for an older version of the ticket text is not shown to the reviewer.
-- In the panel, suggested checks appear in the tick list with a “Suggested by agent: NAME” tag. A `Must not see` suggestion arrives unticked, because a browser run cannot confirm it yet. The reviewer keeps or unticks each one, saves a version and approves it. Only an approved version can run.
+- In the panel, suggested checks appear in the tick list with a “Suggested by agent: NAME” tag. For an existing plan, new agent checks start unticked. Select **Review 1 agent suggestion** and tick **Include in draft** to add the outcome. A `Must not see` suggestion arrives unticked, because a browser run cannot confirm it yet. The reviewer keeps or unticks each one, saves a version and approves it. Only an approved version can run.
 - A suggestion is not a version. It is not in the version history, it changes no status, and there is no path from this tool to save, approve or run.
 - Stored with a suggestion: the check sentences, the agent name supplied, the invoking user's Atlassian account ID, the time and the ticket fingerprint. The account ID is not returned to MCP clients or shown in the panel. See PRIVACY.md.
 
@@ -55,11 +55,11 @@ codex mcp login readycheck-judge \
 
 The override is per command; login alone does not create a permanent server configuration. Reuse the endpoint/alias and four-tool allowlist in your chosen client. Do not start an agent conversation merely to test connectivity.
 
-## Review a changed requirement in 9.56
+## Review a changed requirement
 
-Use a synthetic issue with the four saved Field Supply checks. Append “Clearing the filter also restores Camp Mug.” to the Jira description. Ask your connected assistant to use `rc-mcp-context` and `rc-mcp-explain` for the issue. Look for `STALE`, the uncovered sentence in `gaps` and a proposed outcome for check 4. The proposal is a hint for human review. Ambiguous actions may have no proposal.
+Use a synthetic issue with the three saved Field Supply count checks. Append “Clearing the filter also restores Camp Mug.” to the Jira description. Ask your connected assistant to use `rc-mcp-context` and `rc-mcp-explain` for the issue. Look for `STALE`, the uncovered sentence in `gaps` and a proposed fourth check on the same Clear filter action. The proposal is a hint for human review. Ambiguous actions may have no proposal.
 
-To try the handoff on a test issue, open **Review the checks → Suggest checks with Atlassian MCP**. The prompt asks the assistant to explain the gap and suggest a check. A suggestion replaces any earlier pending proposal. Use **Check for suggestions** and inspect the proposed check in Jira before saving. The intended line is `From "2 products", click "Clear filter", then see "Camp Mug".` The assistant cannot approve or execute it.
+To try the handoff on a test issue, open the editor with **Add missing outcome** or **Review the checks**, then expand **Suggest checks with Atlassian MCP**. The prompt asks the assistant to explain the gap and suggest a check. A suggestion replaces any earlier pending proposal. Use **Check for suggestions** and inspect the proposed check in Jira before saving. The intended line is `From "2 products", click "Clear filter", then see "Camp Mug".` The assistant cannot approve or execute it.
 
 The board’s recorded MCP scenario illustrates the steps without contacting an assistant. The live tool verification below covers the earlier installation. The new gap response has separate local regression coverage.
 

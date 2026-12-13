@@ -3,7 +3,7 @@ import {issueFingerprint,makeMission} from '../../../runner/integration/core.mjs
 import {parseSuggestedChecks,cleanAgentName,onlyExampleChecks} from './check-shapes.mjs';
 import {draftChecksFromTicket} from './ticket-draft.mjs';
 import {checksVersionOf,checksVersions} from './version.mjs';
-import {APPROVAL_HOURS,approvalLapsed} from '../execution/presentation.mjs';
+import {APPROVAL_HOURS,approvalLapsed,suggestionSentence} from '../execution/presentation.mjs';
 export {checksVersionOf,checksVersions};
 export const LIMIT=50;
 // One mutable slot per issue. A suggestion is not a version: it is never part of
@@ -56,7 +56,14 @@ export function createReviewService({store,readIssue,canEdit,executionMode=()=> 
   return {issue,sourceHash,agentSuggestion:formatSuggestion(savedSuggestion,sourceHash),revision:events.length,checksVersion:checksVersionOf(events),checksVersions:checksVersions(events),status:statusOf(current,issue)==='APPROVED'&&current.executionMode!==executionMode()?'MODE_CHANGED':statusOf(current,issue),current:current??null,history:events,canEdit:editable,execution:'DISABLED'};
  }
  // Board read path: reuses the issue already fetched by project search so loading N rows does not issue 2*N extra Jira API calls.
- async function loadSummary(issue){await assertPrivacyActive(store);const events=await history(issue.id);const current=events.at(-1);const sourceHash=issueFingerprint(issue);return {issue,sourceHash,revision:events.length,checksVersion:checksVersionOf(events),checksVersions:checksVersions(events),status:statusOf(current,issue)==='APPROVED'&&current.executionMode!==executionMode()?'MODE_CHANGED':statusOf(current,issue),current:current??null,history:events,execution:'DISABLED'};}
+ async function loadSummary(issue){
+  await assertPrivacyActive(store);
+  const [events,saved]=await Promise.all([history(issue.id),Promise.resolve().then(()=>store.get(suggestionKey(issue.id))).catch(()=>null)]);
+  const current=events.at(-1),sourceHash=issueFingerprint(issue);
+  const proposal=formatSuggestion(saved,sourceHash);
+  // Expose only the number of distinct additions to the current ticket.
+  const pendingCount=proposal&&!proposal.stale?new Set(proposal.checks.map(suggestionSentence).filter(text=>text&&!current?.mission?.criteria?.includes(text))).size:0;
+  return {issue,sourceHash,pendingCount,revision:events.length,checksVersion:checksVersionOf(events),checksVersions:checksVersions(events),status:statusOf(current,issue)==='APPROVED'&&current.executionMode!==executionMode()?'MODE_CHANGED':statusOf(current,issue),current:current??null,history:events,execution:'DISABLED'};}
  // The panel sees the proposal and who (which agent name) sent it, never an account id.
  function formatSuggestion(saved,sourceHash){
   if(!saved||!Array.isArray(saved.checks))return null;

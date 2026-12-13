@@ -5,7 +5,7 @@ import {classify,planRecords,eraseRecords,requiresReview} from '../src/privacy/r
 import {BOARD_LIMIT,extractSprintName,extractFixVersions,classifyIssueRow,summarizeBoard,createDashboardService} from '../src/dashboard/service.mjs';
 import {boardState,orderedRunBlockers,partialDraftLines,addCheckToPartialItem,isPartialItemDone,evidenceProfile,friendlyLoadError} from '../src/execution/presentation.mjs';
 import {setupSteps} from '../src/dashboard/setup-steps.mjs';
-import {createReviewService} from '../src/review/service.mjs';
+import {createReviewService,suggestionKey} from '../src/review/service.mjs';
 import {EXAMPLE_CHECKS} from '../src/review/check-shapes.mjs';
 
 test('panel-added-v1 markers are classified as erasable CONTENT with zero unknown records',async()=>{
@@ -242,7 +242,7 @@ test('UI clears builderError on load-sample, aligns Board visuals with coverage/
  assert.match(app,/\{key:'WAITING_NEW_BUILD',n:waiting,cls:'rc-seg-wait',label:'New build needed'\}/);
  assert.match(app,/\{key:'LAPSED_PASSED',n:lapsed,cls:'rc-seg-lapsed',label:'Approval expired'\}/);
  assert.match(app,/count\('WAITING_NEW_BUILD',c\.waitingNewBuild\?\?0,'New build needed','info'\)/);
- assert.match(app,/count\('PARTIAL_PASS',activeScopeRows\.filter\(r=>matchesFilter\(r,'PARTIAL_PASS'\)\)\.length,'Coverage gaps','warn'\)/);
+ assert.match(app,/count\('PARTIAL_PASS',activeScopeRows\.filter\(r=>matchesFilter\(r,'PARTIAL_PASS'\)\)\.length,'Tickets with gaps','warn'\)/);
  assert.match(app,/count\('UNREVIEWED_PASS',c\.unreviewedPassed\?\?0,'Coverage unreviewed','warn'\)/);
  assert.match(app,/toggle-open-only/,'provides explicit Hide Done / Open only toggle while keeping bar and filters aligned');
  assert.match(app,/Set QA status in Setup/);
@@ -438,6 +438,14 @@ test('failed review or execution reads return LOAD_ERROR instead of NOT_STARTED 
  const reviewSvc=createReviewService({store,readIssue:async()=>{jiraCalls++;return issues[0];},canEdit:async()=>{jiraCalls++;return true;},clock:()=>'2026-12-10T09:00:00.000Z'});
  const s=await reviewSvc.loadSummary(issues[0]);
  assert.equal(s.status,'EMPTY');
+ const check={kind:'SEE',text:'See "Camp Mug".'};
+ const proposal={sourceHash:s.sourceHash,checks:[check,check]};
+ data.set(suggestionKey(issues[0].id),proposal);
+ const summary=await reviewSvc.loadSummary(issues[0]);
+ assert.equal(summary.pendingCount,1);
+ assert.ok(!JSON.stringify(summary).includes(check.text));
+ data.set(suggestionKey(issues[0].id),{...proposal,sourceHash:'old'});
+ assert.equal((await reviewSvc.loadSummary(issues[0])).pendingCount,0);
  assert.equal(jiraCalls,0,'loadSummary avoids per-row Jira REST calls');
 });
 

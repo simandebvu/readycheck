@@ -178,6 +178,15 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
   };
   await checkFrame('Swapped');
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'demo.png'});
+  await button('Replay from start').click();await checkFrame('Before');
+  await dialog.locator('[data-stage="1"]').click();await checkFrame('Repaired');
+  await button('Follow the three checks').click();
+  await button('See the Jira edit').click();
+  await button('Review the proposed outcome').click();
+  assert.match(await dialog.innerText(),/1 · Read Jira context/);
+  await dialog.locator('[data-stage="3"]').click();
+  assert.match(await dialog.innerText(),/A count cannot prove identity/);
+  await dialog.locator('[data-stage="0"]').click();await checkFrame('Swapped');
   await button('Previous').click();await checkFrame('Available');
   await button('Previous').click();await checkFrame('Before');
   await button('Next').click();await checkFrame('Available');
@@ -191,8 +200,19 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
     assert.equal(await dialog.locator('li').count(),2);
     for(const name of ['Explain results','Show suggestions','Review in Jira'])await button(name).click();
     assert.match(await dialog.innerText(),/4 · Human review/);
+    assert.equal(await dialog.getByLabel('Include check 4 in draft').isChecked(),false);
+    assert.match(await dialog.innerText(),/3 in draft · 1 unresolved/);
+    assert.ok(await dialog.locator('[data-continue]').isDisabled());
+    await dialog.getByLabel('Include check 4 in draft').check();
+    await dialog.locator('[data-continue]').click();await checkFrame('Swapped');
+    await button('Compare repair').click();await checkFrame('Repaired');
    }
   }
+  assert.equal(await dialog.locator('.rc-story').isVisible(),false);
+  await dialog.getByLabel('Total shows $160').check();
+  assert.match(await dialog.innerText(),/Still unchecked — Standard delivery is free/);
+  await dialog.getByLabel('Standard delivery is free').check();
+  assert.match(await dialog.innerText(),/Both outcomes drafted/);
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'detached'});
   assert.ok(await explore.evaluate(el=>el===document.activeElement));
@@ -217,14 +237,16 @@ test('stale evidence is historical, never a green current result',async()=>{
  try{
   const page=await browser.newPage();page.setDefaultTimeout(5000);
   const common={jiraStatus:'QA',criteriaCount:4,latestVerdict:'PASSED',latestSummary:'4 of 4 checks passed',coverage:'REVIEWED',coverageReviewed:true,reviewStatus:'APPROVED',bucket:'VERIFIED_PASSED'};
-  const rows=[{...common,key:'RC-1',title:'Restore the catalogue',reviewStatus:'STALE',bucket:'STALE',detectedGapCount:1,firstGap:'Clearing the filter also restores Camp Mug.'},
-   {...common,key:'RC-2',title:'Product search'},
+  const rows=[{...common,pendingCount:1,key:'RC-1',title:'Restore the catalogue',reviewStatus:'STALE',bucket:'STALE',detectedGapCount:1,firstGap:'Clearing the filter also restores Camp Mug.'},
+   {...common,testedBuild:'7f05fb298a',key:'RC-2',title:'Product search'},
    {...common,key:'RC-3',title:'Edited target',bucket:'AWAITING_APPROVAL',approvalMoved:true,approvalLapsed:true}];
   const board={projectKey:'RC',hostedSetup:{state:'CONNECTED_PAUSED',executionEnabled:true,remainingRuns:4,limit:6},config:{defaultPreviewUrl:DEMO_PREVIEWS[0].url,qaStatus:'QA'},permissions:{canConfigure:true},counts:{...counts,total:3,stale:1,verifiedPassed:1,notStarted:0},rows,blockers:[],shipConfidence:'BLOCKED',generatedAt:new Date().toISOString()};
   await page.exposeFunction('testInvoke',async()=>({ok:true,data:board}));
   await page.setContent('<main id="app" class="dashboard-main"></main>');await page.addStyleTag({content:css});await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
   const row=n=>page.locator('[data-row-issue="RC-'+n+'"]');
-  assert.match(await row(1).innerText(),/Out of date · 1 coverage gap[\s\S]*Camp Mug[\s\S]*Previous result/);
+  assert.match(await row(1).innerText(),/Camp Mug[\s\S]*Previous result · 4 of 4 checks passed[\s\S]*1 gap[\s\S]*Out of date/);
+  assert.match(await row(1).innerText(),/Review 1 suggestion/);
+  assert.match(await row(2).innerText(),/Tested 7f05fb298a · Compare with release candidate/);
   assert.match(await row(3).innerText(),/Settings changed/);
   for(const n of [1,3])assert.equal(await row(n).locator('.is-pass').count(),0);
   assert.equal(await row(2).locator('dd.is-pass .rc-result-main').count(),1);

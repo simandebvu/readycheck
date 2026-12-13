@@ -1,10 +1,19 @@
 # ReadyCheck — install and testing guide
 
-Updated 12 December 2026.
+Updated 13 December 2026.
 
 ReadyCheck connects a Jira ticket's approved acceptance checks to real browser evidence and marks prior clearance **Out of date** whenever the ticket changes.
 
 **Hosted runs are enabled for the Codegeist judging period** (until 5 February 2027 01:00 UTC): every Jira Cloud site that installs ReadyCheck gets **6 free hosted runs** with no terminal, API key, or payment details required. Human approval in Jira remains mandatory before every run.
+
+## Choose your pilot
+
+| Target | Who sets it up | What Jira receives |
+|---|---|---|
+| Demo shop or compatible public static HTTPS preview | Project administrator connects the hosted browser | Results and replay when captured |
+| React, Vue, Next.js or private staging | An engineer pairs and maintains a runner with network access | Verdicts or selected observations. Screenshots and sessions stay on the runner |
+
+Open the remaining-run count for quota details. On the judge allowance, hosted runs pause at zero. With two or fewer remaining you can request more by email. Additional runs require manual review.
 
 ## 1. Install on a Jira Cloud site
 
@@ -16,7 +25,7 @@ ReadyCheck connects a Jira ticket's approved acceptance checks to real browser e
 
 ## Explore without setup
 
-Open **ReadyCheck Board → Replay the missing mug**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance.
+Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug → Follow the three checks**. Follow **See the Jira edit → Review the proposed outcome → Explain results → Show suggestions → Review in Jira**. Three checks leave Camp Mug unresolved. Tick **Include check 4 in draft**, then choose **See recorded failure after approval → Compare repair**. The same four checks go from 3/4 to 4/4. Select **Replay from start** to inspect the frames. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs.
 
 On a new project, **Set up a live Jira test** opens a guide with a sample ticket and three count checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
 

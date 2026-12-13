@@ -113,11 +113,11 @@ function confidenceOf(c){
 // Distinguishes current readiness, historical passes whose approval lapsed, and coverage so the headline never contradicts rows.
 function headline(board,r=board.counts,total=board.counts.total,confidence=board.shipConfidence){
  const partial=r.partialPassed??0,unreviewed=r.unreviewedPassed??0,bothBlock=r.newBuildAndApprove??0,lapsed=r.lapsedPassed??0,err=r.loadError??0;
- const passed=r.total?`${r.verifiedPassed} of ${plural(r.total,'open ticket')} ready`:'No open tickets to check';
+ const passed=r.total?`Reviewed passes · ${r.verifiedPassed} of ${plural(r.total,'open ticket')}`:'No open tickets to check';
  const partialPill=r.verifiedPassed===0&&partial>0&&unreviewed===0?['Coverage gaps','warn']:r.verifiedPassed===0&&unreviewed>0&&partial===0?['Coverage unreviewed','warn']:r.verifiedPassed===0&&(partial>0||unreviewed>0)?['Coverage incomplete','warn']:err>0?['Incomplete data','warn']:['In progress','info'];
  const unverifiedPill=err>0?['Incomplete data','warn']:bothBlock>0?['New build + approve','warn']:partial>0?['Coverage gaps','warn']:lapsed>0?['Approval expired','warn']:['0 ready','neutral'];
  return ({
-  HIGH:{pill:['Reviewed passes','pass'],title:passed},
+  HIGH:{pill:['Checks passed','pass'],title:passed},
   PARTIAL:{pill:partialPill,title:passed},
   BLOCKED:{pill:['Needs attention','warn'],title:passed},
   UNVERIFIED:{pill:unverifiedPill,title:total?'No open tickets have a current reviewed pass':'No tickets to show yet'}
@@ -215,7 +215,7 @@ function render({preserveSearch=false}={}){
      ${count('NOT_CONFIRMED',c.notConfirmed,'Not confirmed','warn')}
      ${count('LOAD_ERROR',c.loadError??0,'Couldn’t load','warn')}
      ${count('NEW_BUILD_AND_APPROVE',bothBlock,'New build + approve','warn')}
-     ${count('PARTIAL_PASS',activeScopeRows.filter(r=>matchesFilter(r,'PARTIAL_PASS')).length,'Coverage gaps','warn')}
+     ${count('PARTIAL_PASS',activeScopeRows.filter(r=>matchesFilter(r,'PARTIAL_PASS')).length,'Tickets with gaps','warn')}
      ${count('LAPSED_PASSED',activeScopeRows.filter(r=>matchesFilter(r,'LAPSED_PASSED')).length,'Approval expired','warn')}
      ${count('AWAITING_APPROVAL',needsApproval,'Needs approval','warn')}
      ${count('RUNNING',c.running??0,'Running','info')}
@@ -258,6 +258,7 @@ function render({preserveSearch=false}={}){
  const left=board.allowance,ownMode0=board.ownRunner?.available===true&&board.ownRunner?.config?.executionMode==='OWN_RUNNER';
  const runsLeftLine=!ownMode0&&left&&Number.isSafeInteger(left.remaining)&&Number.isSafeInteger(left.limit)&&left.limit>0?`Runs left on this Jira site: ${left.remaining} of ${left.limit}`:'';
  // Shown with 2 or fewer free runs left, zero included. It opens a box here; it sends nothing.
+ const allowanceHelp=left?.period==='UTC_MONTH'?'Hosted runs reset monthly on the first day of the month (UTC).':left?.scope==='SUBSCRIPTION'||left?.billingStatus?'Your subscription determines the next allocation.':'At zero, hosted runs pause. With two or fewer left, you can request more by email. Requests are reviewed manually.';
  const more=runsLeftLine?askForMore({allowance:left,own:ownMode0}):null;
  const moreBoxHtml=more&&askMoreOpen?`
    <div class="rc-pairing" role="region" aria-label="Ask for more runs">
@@ -288,7 +289,7 @@ function render({preserveSearch=false}={}){
   return 'next ticket without saved checks';
  })():'';
  const firstWhy=first?`Priority #1 · ${first.key}: ${firstPriorityReason}`:'';
- const primaryAction=ready&&first?`<button class="primary" ${searchQuery?'hidden':''} data-issue="${esc(first.key)}" title="${esc(firstWhy)}">${attention.length?`Review blocker ${esc(first.key)}`:firstAct?.kind==='in_app'&&firstAct.action==='issue'?`${esc(firstAct.label)} (${esc(first.key)})`:`Review ${esc(first.key)}`}</button>`:'';
+ const primaryAction=ready&&first?`<button class="primary" ${searchQuery?'hidden':''} data-issue="${esc(first.key)}" title="${esc(firstWhy)}">${first.pendingCount&&first.bucket==='STALE'?`Review ${plural(first.pendingCount,'suggestion')} (${esc(first.key)})`:attention.length?`Review blocker ${esc(first.key)}`:firstAct?.kind==='in_app'&&firstAct.action==='issue'?`${esc(firstAct.label)} (${esc(first.key)})`:`Review ${esc(first.key)}`}</button>`:'';
  // One sign-in block with two options. A saved test account is used instead of a saved sign-in link (customer/admission.mjs).
  // The password and authenticator key are write-only: the page never receives them.
  const account=board.testAccount??null,savedLink=board.config?.signInPath??'';
@@ -502,7 +503,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     </details>
    </div>
    <div class="rc-env-right">
-    ${runsLeftLine?`<span class="rc-allowance-badge${more?' is-low':''}" id="rc-env-runs">${esc(runsLeftLine)}</span>`:savedMode==='OWN_RUNNER'?'<span class="muted">Own runner</span>':''}
+    ${runsLeftLine?`<details class="rc-quota"><summary id="rc-env-runs" class="rc-allowance-badge${more?' is-low':''}">${esc(runsLeftLine)}</summary><p>${allowanceHelp}</p></details>`:savedMode==='OWN_RUNNER'?'<span class="muted">Own runner</span>':''}
     ${more&&!showSettings?`<button class="link" id="ask-more" aria-expanded="${askMoreOpen}">Ask for more</button>`:''}
    </div>
   </div>
@@ -592,7 +593,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
       ${fitSelectorHtml(true)}
       <div class="section-head"><strong>Setup checklist (${stepSum.done-optionalLeft} of ${stepSum.total-optionalLeft} required steps done${optionalLeft?`, ${optionalLeft} optional step not set`:''})</strong><span class="muted">Click any step to jump straight to it</span></div>
       ${stepsHtml}
-      ${runsLeftLine?`<div class="rc-drawer-card"><div class="section-head"><strong>Hosted run allowance</strong><span class="rc-allowance-badge${more?' is-low':''}" id="rc-runs-left">${esc(runsLeftLine)}</span></div>${moreHtml}</div>`:''}
+      ${runsLeftLine?`<div class="rc-drawer-card"><div class="section-head"><strong>Hosted run allowance</strong><span class="rc-allowance-badge${more?' is-low':''}" id="rc-runs-left">${esc(runsLeftLine)}</span></div><p>${allowanceHelp}</p>${moreHtml}</div>`:''}
      </div>
      <div class="rc-drawer-panel" role="tabpanel" data-panel="runner" ${setupTab==='runner'?'':'hidden'}>
       ${locationHtml(false)}
@@ -619,7 +620,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   const start=(pageNum-1)*PAGE_SIZE,visible=list.slice(start,start+PAGE_SIZE);
   if(!list.length)return `<div class="rc-empty-board"><p class="muted">No tickets match this filter.</p>${filter!=='ALL'||qaOnly||openOnly||scoped||searchQuery?'<button id="reset-filters">Reset filters</button>':''}</div>`;
   const pager=totalPages>1?`<div class="rc-pager" role="navigation" aria-label="Ticket pages"><span class="muted">Showing ${start+1}\u2013${Math.min(start+PAGE_SIZE,list.length)} of ${list.length}</span><div class="actions"><button type="button" id="page-prev" ${pageNum<=1?'disabled':''}>Previous</button><span class="muted">Page ${pageNum} of ${totalPages}</span><button type="button" id="page-next" ${pageNum>=totalPages?'disabled':''}>Next</button></div></div>`:'';
-  return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col">Review status</th><th scope="col">Next action</th></tr></thead><tbody>
+  return `<div class="table-wrap"><table class="board-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Jira status</th><th scope="col"><span class="rc-status-heading">Review status</span><span class="rc-fact-head" aria-hidden="true"><span>Checks</span><span>Coverage</span><span>Approval</span></span></th><th scope="col">Next action</th></tr></thead><tbody>
    ${visible.map(r=>{const version=r.checksVersion??r.revision,inQa=!qaMissing&&r.jiraStatus===savedQa,act=rowNextAction(r,{qaStatus:savedQa,qaMissing}),nextAct=nextActionForRow(r,{qaStatus:savedQa,qaMissing});
     const gaps=Number(r.detectedGapCount??0)||Number(r.notCoveredCount??0)||0;
     const subParts=r.loadError
@@ -631,7 +632,9 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
      ?`<span class="rc-result-main">${esc(r.lastKnownSummary?`Last loaded: ${resultSummary(r.lastKnownSummary)}`:'Couldn’t load saved checks or results')}</span><span class="rc-version">${esc(r.lastKnownBadge?`${r.lastKnownBadge} · Refresh to try again`:'Refresh to try again')}</span>`
      :r.bucket==='RUNNING'?`<span class="rc-result-main">${r.executionPhase==='QUEUED'?'Waiting for your runner':r.executionPhase==='EXECUTING'?'Your runner is executing the checks':'Browser check in progress'}</span>${r.latestSummary?`<span class="rc-version">Previous result: ${esc(resultSummary(r.latestSummary))}</span>`:''}`
      :r.latestSummary?`<span class="rc-result-main">${esc(resultSummary(r.latestSummary))}</span><span class="rc-version">${esc([r.latestMode==='FORGE_INSTANT_PREVIEW'?'Quick page check':'',r.latestAt?shortWhen(r.latestAt):''].filter(Boolean).join(' · '))}</span>`:r.sameBuildTested&&r.repeatBuild?`<span class="rc-result-main">Tested on build ${esc(r.repeatBuild)}</span><span class="rc-version">Ready to rerun or test a new build</span>`:`<span class="muted">${r.criteriaCount?'Not run yet':'—'}</span>`;
-    const nextActionCell=act.kind==='in_app'
+    const nextActionCell=r.pendingCount>0&&act.action==='issue'&&r.bucket!=='FAILED'
+     ?`<button class="rc-row-action" data-issue="${esc(r.key)}">Review ${plural(r.pendingCount,'suggestion')} →</button>`
+     :act.kind==='in_app'
      ?(act.action==='refresh'
       ?`<button type="button" class="rc-row-action" data-row-refresh="true" title="${esc(act.title)}">${esc(nextAct)} ↻</button>`
       :`<button type="button" class="rc-row-action" data-issue="${esc(r.key)}" title="${esc(act.title)}">${esc(r.reviewStatus==='STALE'&&gaps?'Review gap'+(gaps===1?'':'s'):nextAct)} →</button>`)
@@ -641,24 +644,24 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     const outdated=r.reviewStatus==='STALE'||r.bucket==='STALE'||r.approvalLapsed||r.approvalMoved;
     const reviewed=!outdated&&!gaps&&!r.examplesOnly&&r.bucket==='VERIFIED_PASSED'&&r.reviewStatus==='APPROVED'&&r.coverage==='REVIEWED';
     const checksTone=r.loadError?'warn':r.bucket==='FAILED'?'fail':r.bucket==='RUNNING'?'info':r.latestVerdict==='PASSED'?(reviewed?'pass':'neutral'):r.latestVerdict==='FAILED'||r.latestVerdict==='BLOCKED'?'fail':r.latestSummary?'warn':'neutral';
-    const covText=r.loadError?'Unavailable':gaps?plural(gaps,'gap'):r.examplesOnly?'Demo only':r.coverage==='REVIEWED'?'Confirmed':r.criteriaCount?'Not confirmed':'No checks';
+    const covText=r.loadError?'Unavailable':gaps?plural(gaps,'gap'):r.examplesOnly?'Demo only':outdated&&r.coverage==='REVIEWED'?'Prior review':r.coverage==='REVIEWED'?'Confirmed':r.criteriaCount?'Not confirmed':'No checks';
     const covTone=r.loadError||gaps||r.examplesOnly?'warn':r.coverage==='REVIEWED'?(reviewed?'pass':'neutral'):r.criteriaCount?'warn':'neutral';
     const appText=r.loadError?'Unavailable':r.approvalMoved?'Settings changed':r.reviewStatus==='STALE'||r.bucket==='STALE'?'Out of date':r.approvalLapsed?'Approval expired':r.reviewStatus==='APPROVED'?'Current':r.criteriaCount?'Needed':'Not started';
     const appTone=r.loadError||r.approvalMoved||r.approvalLapsed||r.reviewStatus==='STALE'?'warn':r.reviewStatus==='APPROVED'?(reviewed?'pass':'neutral'):r.criteriaCount?'warn':'neutral';
     const historical=outdated&&!r.loadError&&r.bucket!=='RUNNING'&&r.bucket!=='FAILED';
-    const past=historical?`<div class="rc-past">
-      <strong>${esc(appText)}${gaps?' · '+esc(plural(gaps,'coverage gap')):''}</strong>
-      ${r.firstGap?`<span>${esc(r.firstGap)}</span>`:''}
-      <span class="muted">${r.latestSummary?`Previous result · ${esc(resultSummary(r.latestSummary))}${r.latestAt?' · '+esc(shortWhen(r.latestAt)):''}`:'Review required before running'}</span>
-     </div>`:'';
+    const past=r.latestSummary?`Previous result · ${esc(resultSummary(r.latestSummary))}${r.latestAt?' · '+esc(shortWhen(r.latestAt)):''}`:'Review required before running';
+    const expiry=r.approvalLapsed&&!r.approvalMoved&&savedExpiry&&appText==='Approval expired'
+     ?`<span class="rc-version">${esc(approvalExpiryLabel(savedExpiry))} elapsed</span>`:'';
     return `<tr class="rc-row-clickable" data-row-issue="${esc(r.key)}">
      <td><div class="rc-ticket"><button class="link issue-link" data-issue="${esc(r.key)}">${esc(r.key)}</button><div class="rc-ticket-body"><span class="rc-ticket-title" title="${esc(r.title)}">${esc(r.title)}</span><span class="rc-row-sub">${esc(subParts.join(' · '))}</span></div></div></td>
      <td data-label="Jira status"><span class="pill ${inQa?'pill-qa':'pill-neutral'}" title="${esc(statusTip)}">${inQa?'<span class="rc-qa-dot" aria-hidden="true"></span>':''}${esc(r.jiraStatus)}</span></td>
-     <td data-label="Review status">${historical?past:`<dl class="rc-readiness-facts" aria-label="${esc(r.key)} review status">
-      <div><dt>Checks</dt><dd class="is-${checksTone}">${latestHtml}</dd></div>
+     <td data-label="Review status">${gaps&&r.firstGap?`<div class="rc-gap-detail">${esc(r.firstGap)}</div>`:''}<dl class="rc-readiness-facts${historical?' rc-past':''}" aria-label="${esc(r.key)} review status">
+      <div><dt>Checks</dt><dd class="is-${historical?'neutral':checksTone}">${historical?past:latestHtml}</dd></div>
       <div><dt>Coverage</dt><dd class="is-${covTone}"><span class="rc-fact-badge is-${covTone}">${esc(covText)}</span></dd></div>
-      <div><dt>Approval</dt><dd class="is-${appTone}"><span class="rc-fact-badge is-${appTone}">${esc(appText)}</span></dd></div>
-     </dl>`}</td>
+      <div><dt>Approval</dt><dd class="is-${appTone}"><span class="rc-fact-badge is-${appTone}">${esc(appText)}</span>${expiry}</dd></div>
+     </dl>
+      ${r.testedBuild||reviewed?`<div class="rc-tested">${historical?'Previous build':r.bucket==='RUNNING'?'Last tested':'Tested'} <code>${esc(r.testedBuild||'build unknown')}</code>${reviewed?' · Compare with release candidate':''}</div>`:''}
+      ${r.pendingCount>0&&(act.action!=='issue'||r.bucket==='FAILED')?`<span class="rc-suggestion-count">${plural(r.pendingCount,'pending suggestion')}</span>`:''}</td>
      <td data-label="Next action">${nextActionCell}</td>
     </tr>`;}).join('')}
   </tbody></table></div>${pager}`;
@@ -698,11 +701,11 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
     <div class="rc-hero-right">
      <div class="rc-hero-actions">
       ${primaryAction}
-      ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
+      ${scopedRows.some(r=>Array.isArray(r.criteria)&&r.criteria.length)?`<button class="link" id="copy-release-suite" ${busy?'disabled':''}>Export tests</button>`:''}
       ${!showSettings?`<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps?`<span class="rc-badge-count">${remainingSteps}</span>`:''}</button>`:''}
       <button data-explore>Replay the missing mug</button>
 
-      <button id="refresh" ${busy?'disabled':''}>Refresh</button>
+      <button class="link" id="refresh" ${busy?'disabled':''}>Refresh</button>
      </div>
 
     </div>
@@ -710,14 +713,14 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
    <div class="rc-board-context">
     <details id="rc-scope-info"><summary>What counts as ready?</summary>
      <button class="link" id="workflow-example">See workflow example</button>
-     <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Earlier evidence remains available after expiry.</p>
+     <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Compare each tested build with your release candidate. Earlier evidence remains available after expiry.</p>
    <div class="rc-distribution"><span>Main status per ticket</span>${healthBarHtml(activeScopeCounts)}<span>Filters can overlap</span></div>
      <p>Each bar segment counts one primary status per ticket. Filters include overlapping issues. ${countLine} · Updates automatically</p>
      ${heroNote(rc,openOnly)?`<p>${esc(heroNote(rc,openOnly))}</p>`:''}
     </details>
     ${envBarHtml}
    </div>
-  </header>`:`<div class="rc-env-bar" aria-label="Project overview"><span class="muted">${countLine} · Updates automatically · Updated ${esc(when(board.generatedAt))}</span><button id="refresh" ${busy?'disabled':''}>Refresh</button></div>`}
+  </header>`:`<div class="rc-env-bar" aria-label="Project overview"><span class="muted">${countLine} · Updates automatically · Updated ${esc(when(board.generatedAt))}</span><button class="link" id="refresh" ${busy?'disabled':''}>Refresh</button></div>`}
 
   ${loadFailure?`<div class="rc-warnbox rc-load-error-banner" role="alert"><div class="section-head"><strong>Couldn’t refresh the board. Showing the last loaded data.</strong><button type="button" id="retry-refresh" ${busy?'disabled':''}>Try again</button></div><p>${esc(loadFailure.summary)}</p>${loadFailure.detail?`<details class="rc-fold"><summary>Technical details</summary><p class="source">${esc(loadFailure.detail)}</p></details>`:''}</div>`:''}
   ${notice&&!showSettings?`<p role="status" class="rc-notice">${esc(notice)}</p>`:''}
@@ -750,7 +753,7 @@ const deterministicEnvLines=p=>[`READYCHECK_URL=${p.url}`,`READYCHECK_PAIRING_CO
   </section>
 
   <footer class="rc-board-footer">
-   <span class="rc-build-id muted" id="rc-build-id" data-build="${esc(uiBuildId())}">Build ${esc(uiBuildId())}</span>
+   <span class="rc-build-id muted" id="rc-build-id" data-build="${esc(uiBuildId())}">ReadyCheck UI ${esc(uiBuildId())}</span>
   </footer>
   ${setupDrawerHtml}
  `;

@@ -15,3 +15,12 @@ test('polarity is bound to the outcome, not a quoted control',()=>{
 test('a final observation cannot prove a continuous prohibition',()=>{
  for(const check of [positive,negative])assert.notEqual(status('Clicking "Clear filter" should never display "Camp Mug".',check),'matched');
 });
+test('unknown negative outcomes cannot borrow a positive check',()=>{
+ for(const phrase of ['must not return','should not restore','must not include','must not bring back','must not list','shouldn’t restore','keeps hidden','leaves out']){
+  const text='Clicking “Clear filter” '+phrase+' “Camp Mug”.';
+  for(const check of [positive,negative])assert.equal(status(text,check),'unchecked',text);
+ }
+ assert.notEqual(status('Clicking "Clear filter" must not show "Camp Mug" and must not return "Hiking Flask".',negative),'matched');
+ assert.notEqual(status('Clicking "Clear filter" shows "Camp Mug".',negative),'matched');
+ assert.equal(status('Clicking "Clear filter" shows "Not available".',positive.replace('Camp Mug','Not available')),'matched');
+});

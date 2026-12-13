@@ -66,8 +66,9 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
  const latestJob=hostedJobs.slice().reverse().find(j=>j.missionVersion===missionVersion&&j.approvalRevision===reviewState?.revision)??null;
  const activeJob=latestJob?.status==='RUNNING'&&!latestJob.result?latestJob:null;
  const currentHosted=hostedJobs.slice().reverse().find(j=>j.missionVersion===missionVersion&&j.approvalRevision===reviewState?.revision&&j.result)??null;
- let latestVerdict=null,latestMode=null,latestAt=null,latestSummary='',latestPreviewUrl='';
+ let testedBuild='',latestVerdict=null,latestMode=null,latestAt=null,latestSummary='',latestPreviewUrl='';
  if(currentHosted&&(!currentInstant||Date.parse(currentHosted.result.completedAt??currentHosted.startedAt)>=Date.parse(currentInstant.at))){
+  testedBuild=String(currentHosted.build??'').slice(0,10);
   latestVerdict=currentHosted.result.verdict;
   latestMode=currentHosted.mode;
   latestAt=currentHosted.result.completedAt??currentHosted.startedAt;
@@ -128,6 +129,8 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
   checksVersion:reviewState?.checksVersion??checksVersionOf(reviewState?.history??[],reviewState?.revision),
   criteriaCount:current?.mission?.criteria?.length??0,
   criteria:reviewStatus==='APPROVED'&&Array.isArray(current?.mission?.criteria)?current.mission.criteria.slice(0,12):[],
+  testedBuild,
+  pendingCount:reviewState?.pendingCount??0,
   latestProvenance:currentHosted?.result?.provenance??null,
   coverage,
   coverageReviewed,

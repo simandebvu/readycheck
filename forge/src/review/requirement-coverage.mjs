@@ -94,8 +94,12 @@ const ACTION_REQ=/\b(?:click(?:s|ed|ing)?|press(?:es|ed|ing)?|tap(?:s|ped|ping)?
 const NEGATED_VISIBILITY=/\b(?:not|cannot|can't|doesn't|don't|shouldn't|mustn't|won't)\s+(?:show|display|reveal|appear|be\s+(?:shown|visible|displayed|revealed))\b/i;
 function unsupportedProhibition(text){
  const prose=normQuotes(text).replace(/"[^"]*"/g,'""');
- return /\bnever\b/i.test(prose)||(/\b(?:not|cannot|\w+n't)\s+(?:hide|remove|exclude|disappear)\b/i.test(prose))||
-  (NEGATED_VISIBILITY.test(prose)&&!/\b(?:not|cannot|\w+n't)\s+(?:(?:show|display|reveal)\s+""|(?:appear|be\s+(?:shown|visible|displayed|revealed))\b)/i.test(prose));
+ // Consume only negations that extractObligations binds to a specific label.
+ // An unknown negative clause must not inherit a positive quoted outcome.
+ const remainder=prose
+  .replace(/\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s+""/gi,' ')
+  .replace(/""\s+(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|shown|visible|revealed)\b/gi,' ');
+ return /\b(?:never|not|cannot|\w+n't|leaves? out|keeps? hidden)\b/i.test(remainder);
 }
 const HIDE_REQ=/\b(?:hid(?:e|es|den|ing)|remov(?:e|es|ed|ing)|disappear(?:s|ed|ing)?|no\s+longer|gone|absent|not\s+shown|not\s+visible|exclud(?:e|es|ed|ing)|omit(?:s|ted|ting)?|without)\b/i;
 const CLEAR_REQ=/\b(?:clear(?:s|ed|ing)?|reset(?:s|ting)?|restor(?:e|es|ed|ing)|uncheck(?:s|ed|ing)?|undo|all\s+products|full\s+(?:catalogue|catalog|list)|back\s+to\s+(?:all|\d+))\b/i;

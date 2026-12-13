@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-12 December 2026 · UI 9.58.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+13 December 2026 · UI 9.60.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 ## Start here · Three checks passed on the wrong products
 
@@ -8,7 +8,9 @@ Use a test project with one ReadyCheck installation. If two panels appear, use t
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-Open **ReadyCheck Board → Replay the missing mug**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards).
+Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug → Follow the three checks**. Follow **See the Jira edit → Review the proposed outcome → Explain results → Show suggestions → Review in Jira**. Three checks leave Camp Mug unresolved. Tick **Include check 4 in draft**, then choose **See recorded failure after approval → Compare repair**. The same four checks go from 3/4 to 4/4. Select **Replay from start** to inspect the frames. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards).
+
+The installed replay uses archived frames. The local experiment hashes its own HTML, so its build IDs can differ. Compare the failed assertion and verify that the first two runs share a build.
 
 To reproduce the substitution independently with Node 22 or newer, run these commands from the repository root.
 
@@ -46,7 +48,7 @@ Save, review all three checks, confirm coverage if accurate, approve and start t
 
 Return to the first test ticket and add “Clearing the filter also restores Camp Mug.” to its Jira description. Save the description, refresh if needed and check for **Out of date** on the panel and board. Choose **View previous evidence** to see why the earlier result no longer applies. A person must review the updated checks before another run.
 
-Select **Compare with previous checks** to see each current requirement beside its earlier check. Select **Review the checks**, then **Build a check** for the missing requirement. Confirm the shared click and choose **Add verification**. The new check should read `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
+Select **Compare with previous checks** to see each current requirement beside its earlier check. Select **Add missing outcome**. If several requirements changed, select **Review the checks** and **Build a check** beside the missing requirement. Confirm the shared click and choose **Add verification**. The new check should read `From "2 products", click "Clear filter", then see "Camp Mug".` The two Clear filter outcomes should share one action. Save the revised plan and inspect **Version history**. Approve only after review. Select **Export Playwright test** to inspect it without another hosted run.
 
 ## Ticket B · Deliberate failure
 

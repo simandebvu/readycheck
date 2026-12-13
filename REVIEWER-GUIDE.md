@@ -1,6 +1,6 @@
 # ReadyCheck reviewer guide
 
-12 December 2026 · UI 9.58.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
+13 December 2026 · UI 9.60.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
 
 **Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. Read the missing requirement beside the previous build and select **View previous evidence** to inspect the historical run. For a current pass, compare the build with your release candidate before making a decision.
 
@@ -8,7 +8,7 @@
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-Open **ReadyCheck Board → Replay the missing mug**. Select **Failed** and **Passed** to compare the same four checks. Use **Previous** and **Next** to replay each catalogue. The other scenarios cover changed requirements, a coverage gap, pending MCP suggestions and an untested ticket. These recorded examples need no setup, edit no Jira data and use no allowance. For a side-by-side summary, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards). Select **Compare the same four checks on both builds**. Three products came back, but a flask replaced the mug. See which assertion caught the substitution. The second example shows a signed-in support desk. This example uses no run. To test the app yourself, use the [two-run checklist](JUDGE-CHECKLIST.md) with your own Jira test tickets.
+Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug → Follow the three checks**. Follow **See the Jira edit → Review the proposed outcome → Explain results → Show suggestions → Review in Jira**. Three checks leave Camp Mug unresolved. Tick **Include check 4 in draft**, then choose **See recorded failure after approval → Compare repair**. The same four checks go from 3/4 to 4/4. Select **Replay from start** to inspect the frames. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs. For a side-by-side summary, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards). Select **Compare the same four checks on both builds**. Three products came back, but a flask replaced the mug. See which assertion caught the substitution. The second example shows a signed-in support desk. This example uses no run. To test the app yourself, use the [two-run checklist](JUDGE-CHECKLIST.md) with your own Jira test tickets.
 
 ## Technological implementation
 
@@ -23,7 +23,7 @@ Inspect **Checks**, **Coverage** and **Approval** separately. An earlier pass ca
 
 In **Version history**, compare the current plan with its superseded approval. Use the arrows in the editor to move a check and verify its page state. **Export Playwright test** works before the first run.
 
-On a failure, compare the expectation and browser observation. When available, select **See result** beside a check to inspect the outcome and use Zoom in for small text. A frame can reference multiple check numbers. Use **Edit** beside a check to change a draft. For a recorded omission with an existing match, review that match before saving a new version. Historical reviews stay intact.
+On a failure, compare the expectation and browser observation. Select **Show failed step** for the first failure when a result frame exists. For other checks, select **See result** when available to inspect the outcome and use Zoom in for small text. A frame can reference multiple check numbers. Use **Edit** beside a check to change a draft. For a recorded omission with an existing match, review that match before saving a new version. Historical reviews stay intact.
 
 ## Potential impact
 
