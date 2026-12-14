@@ -1,6 +1,6 @@
 # ReadyCheck reviewer guide
 
-13 December 2026 · UI 9.62.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
+14 December 2026 · UI 9.63.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
 
 **Can I still trust yesterday’s passing test after someone changes the Jira ticket?** ReadyCheck keeps the approved checks, tested build and browser evidence on the issue. Changing the description flags earlier approval and evidence as **Out of date**. Read the missing requirement beside the previous build and select **View previous evidence** to inspect the historical run. For a current pass, compare the build with your release candidate before making a decision.
 
@@ -12,7 +12,7 @@ The simulation uses sample data. To verify the Forge app, use the installed Jira
 
 If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
 
-Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug → Follow the three checks**. Follow **See the Jira edit → Review the proposed outcome → Explain results → Show suggestions → Review in Jira**. Three checks leave Camp Mug unresolved. Tick **Include check 4 in draft**, then choose **See recorded failure after approval → Compare repair**. The same four checks go from 3/4 to 4/4. Select **Replay from start** to inspect the frames. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs. For a side-by-side summary, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards). Select **Compare the same four checks on both builds**. Three products came back, but a flask replaced the mug. See which assertion caught the substitution. The second example shows a signed-in support desk. This example uses no run. To test the app yourself, use the [two-run checklist](JUDGE-CHECKLIST.md) with your own Jira test tickets.
+Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug**. Decide whether the three passing counts are enough. Select **See the Jira edit**, tick **Include check 4 in draft**, then select **Compare recorded runs**. The same four checks go from 3/4 to 4/4. Use **Inspect failure frames → Replay from start** for the evidence or **Explore examples → MCP suggestions** for the illustrated tool sequence. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs. For a side-by-side summary, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards). Select **Compare the same four checks on both builds**. Three products came back, but a flask replaced the mug. See which assertion caught the substitution. The second example shows a signed-in support desk. This example uses no run. To test the app yourself, use the [two-run checklist](JUDGE-CHECKLIST.md) with your own Jira test tickets.
 
 ## Technological implementation
 

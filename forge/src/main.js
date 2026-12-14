@@ -299,6 +299,8 @@ function draft(){return {criteria:keptChecks(),assumptions:lines(ed.assumptions)
 function saveProblem(s){
  const n=keptChecks().length;
  if(!s.canEdit)return 'You need the Edit Issues permission on this ticket to save checks.';
+ const pending=!dirty&&s.current?.mission?.criteria?.length&&ed?.kind==='CLICK_THEN_SEE'&&openItem(ed.fromCriterion);
+ if(pending&&relatedClick(pending.text,keptChecks().map(line=>parseCheck(line))))return 'Add the outcome to your draft or choose Change requirement before saving.';
  if(!dirty&&s.current?.mission?.criteria?.length&&ed?.rows.some(r=>r.source==='agent'&&!r.ai))return 'Choose an outcome to include or edit the draft before saving.';
  if(ed?.editingRow)return 'Apply or cancel the check edit before saving.';
  if(n<1)return 'Keep or add at least one check.';
@@ -759,7 +761,7 @@ function render(){
  const sharedOutcome=editor&&sharesPreviousAction([...keptChecks(),canonicalCheck(ed.kind,ed.vals)],keptChecks().length);
  const reuse=fromCriterion&&ed.kind==='CLICK_THEN_SEE'&&relatedClick(fromCriterion.text,keptChecks().map(line=>parseCheck(line)));
  const reusing=reuse&&ed.vals.before===reuse.before&&ed.vals.control===reuse.control;
- const pickerHtml=()=>`
+ const builderHtml=()=>`
   <section class="rc-box rc-dashed ${reusing?'rc-attach':''}" aria-labelledby="rc-builder-h">
    <div class="rc-head">
     <h3 id="rc-builder-h">${reusing?'Add an outcome':'Add a check'}</h3>
@@ -791,6 +793,7 @@ function render(){
    <datalist id="rc-candidates">${candidates.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
    ${ed.builderError&&!ed.invalidField?`<p id="builder-error" class="error" role="alert">${esc(ed.builderError)}</p>`:''}
   </section>`;
+ const pickerHtml=()=>!fromCriterion&&ed.outcomeAdded&&!ed.ownWords?`<details class="rc-fold" id="extra-check" ${ed.builderError||ed.moreChecks?'open':''}><summary>Add another check</summary>${builderHtml()}</details>`:builderHtml();
  // AI draft checks. Shown only when the site has them switched on (s.aiDraft is absent otherwise), to someone who
  // can edit, on a ticket with acceptance criteria, and not while a draft is already in the list.
  const ai=editor&&s.canEdit&&s.aiDraft?.enabled===true?s.aiDraft:null;
@@ -1332,7 +1335,7 @@ function render(){
  syncPolling(Boolean(currentRun)&&!hasResult&&!editor);
  on('open-board',()=>{const url=boardUrl();if(url)router.open(url);});
  on('show-worked-example',()=>openWorkflowExample('Back to your check'));
- on('return-to-builder',()=>{document.getElementById('rc-builder-h')?.scrollIntoView?.({block:'start'});(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();});
+ on('return-to-builder',()=>{const fold=document.getElementById('extra-check');if(fold)fold.open=true;document.getElementById('rc-builder-h')?.scrollIntoView?.({block:'start'});(document.getElementById('builder-'+BUILDER_FIELDS[ed.kind][0]?.[0])??document.getElementById('builder-add'))?.focus();});
  on('nav-board',()=>{const url=boardUrl();if(url)router.navigate(url);});
  on('check-external',async()=>{await perform(async()=>{external=await call('external');});});
  const enterEdit=()=>{dirty=false;editing=true;acknowledged=false;coverageConfirmed=false;reapproving=false;ed=null;notice='';noticeIsError=false;testExport=null;};
@@ -1540,6 +1543,12 @@ function render(){
   }else if(crit&&criterionDone(crit)){
    say(`Check added. Requirement linked in this draft. ${count} ready to save.`);
   }else say(`Check added. ${count} ready to save. Saving comes before approval and running.`);
+  if(reusing&&crit&&!remaining.length&&criterionDone(crit)){
+   ed.outcomeAdded=true;ed.moreChecks=false;
+   dirty=true;render();
+   document.getElementById('save')?.focus();
+   return;
+  }
   dirty=true;render();
   // From a completed single criterion, move on to the next one still open; when remaining obligations stay missing, focus the prefilled builder.
   const next=(unresolved&&app.querySelector(`[data-criterion="${unresolved.id}"]`))||!isPartialCrit&&!stillHasMissing&&crit&&app.querySelector('[data-criterion]');
@@ -1563,6 +1572,8 @@ function render(){
   (nextEmpty?document.getElementById('builder-'+nextEmpty):document.getElementById('builder-add'))?.focus();
  };
  on('builder-add',addFromBuilder);
+ const extraCheck=document.getElementById('extra-check');
+ if(extraCheck)extraCheck.ontoggle=()=>{if(ed&&extraCheck.isConnected)ed.moreChecks=extraCheck.open;};
  for(const b of app.querySelectorAll('[data-move]'))b.onclick=()=>{
   const rows=shownRows(),i=rows.findIndex(r=>r.id===Number(b.dataset.row)),other=rows[i+Number(b.dataset.move)];
   if(i<0||!other)return;

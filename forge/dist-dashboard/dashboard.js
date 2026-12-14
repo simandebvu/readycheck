@@ -6228,9 +6228,9 @@ var frames = [
 ];
 function firstSteps(canConfigure, available) {
   return `<section class="rc-first" aria-label="Start with ReadyCheck">
-  <h2>Three checks passed. Where\u2019s the mug?</h2>
-  <p>The count returned to three, but a flask replaced the mug. Replay the bug or use the fixed shop to see a Jira edit invalidate an earlier pass.</p>
-  <p class="muted">Use the hosted browser for the demo shop or public static HTML. For React, Vue, Next.js or private staging, an engineer connects your own runner. Screenshots stay on that runner.</p>
+  <h2>Three checks passed. Would you ship?</h2>
+  <p>A shopper clears a filter. Three products return. Review what the browser actually checked, or try the repaired shop on a Jira ticket.</p>
+  <p class="muted">Use the hosted browser for the demo shop or public static HTML. For React, Vue, Next.js or private staging, an engineer connects your own runner. Jira receives verdicts or text evidence without screenshots.</p>
   <div class="rc-paths">
    <button type="button" data-explore>Replay the missing mug</button>
    <button type="button" id="rc-live" ${!canConfigure || !available ? "disabled" : ""}>Set up a live Jira test</button>
@@ -6244,24 +6244,81 @@ function openDemo() {
   const dialog = document.createElement("dialog");
   dialog.className = "rc-review-dialog rc-workflow-demo rc-tour";
   dialog.setAttribute("aria-labelledby", "rc-tour-title");
-  dialog.style.top = Math.max(12, (trigger?.getBoundingClientRect().top ?? 12) + window.scrollY - 70) + "px";
-  dialog.innerHTML = `<div class="rc-dialog-head"><h2 id="rc-tour-title">Demo board</h2><button type="button" class="link" data-start-story>Follow the three checks</button><button type="button" data-return>Back to project</button></div>
+  dialog.style.top = Math.max(8, window.scrollY) + "px";
+  dialog.innerHTML = `<div class="rc-dialog-head"><h2 id="rc-tour-title">Demo board</h2><button type="button" class="link" data-library>Explore examples</button><button type="button" data-return>Back to project</button></div>
+  <section class="rc-ship-review" aria-live="polite"></section>
+  <div data-examples hidden>
+  <button type="button" class="link" data-start-story>Follow the three checks</button>
   <p class="rc-demo-label">Recorded examples \xB7 Synthetic data \xB7 No Jira changes or runs</p>
   <div class="rc-story" aria-label="How the bug was caught">
-   <button type="button" data-stage="3">Count only <span class="rc-product before"></span><b>Camp Mug \xB7 3 products</b>Reference item \xB7 3/3 passed</button>
+   <button type="button" data-stage="3">Count only <span class="rc-product swapped"></span><b>3 products \xB7 3/3 passed</b>Item identity unchecked</button>
    <button type="button" data-stage="0">Identity checked <span class="rc-product swapped"></span><b>Hiking Flask \xB7 3 products</b>After Clear filter \xB7 3/4 passed</button>
    <button type="button" data-stage="1">After repair <span class="rc-product repaired"></span><b>Camp Mug \xB7 3 products</b>Same checks \xB7 4/4 passed</button>
   </div>
   <div class="rc-tour-grid"><div class="rc-scenarios" role="group" aria-label="Six scenarios">
   ${examples.map(([label, title, tone], i) => `<button type="button" data-case="${i}"><span class="pill pill-${tone}">${label}</span><span>${title}</span></button>`).join("")}
-  </div><section aria-label="Scenario details" aria-live="polite"></section></div>`;
-  const detail = dialog.querySelector("section"), choices = [...dialog.querySelectorAll("[data-case]")];
+  </div><section aria-label="Scenario details" aria-live="polite"></section></div></div>`;
+  const story = dialog.querySelector(".rc-ship-review"), library = dialog.querySelector("[data-examples]");
+  const toggle = dialog.querySelector("[data-library]");
+  function decision(step2) {
+    const repaired = step2 === 2;
+    const title = ["3 checks passed. Would you ship?", "What did the checks miss?", "Same four checks. Different result."][step2];
+    const source = repaired ? "Recorded Chromium runs \xB7 Same four checks on both builds" : "Recorded Chromium frame \xB7 Original build d6a1e531eb";
+    story.innerHTML = `<h3 tabindex="-1">${title}</h3>
+   <div class="rc-ship-review-grid">
+    ${repaired ? `<div class="rc-comparison">
+     <div><span class="rc-product swapped"></span><strong>Hiking Flask</strong><span class="pill pill-fail">3/4 passed</span><small>d6a1e531eb</small></div>
+     <div><span class="rc-product repaired"></span><strong>Camp Mug</strong><span class="pill pill-pass">4/4 passed</span><small>58ab1a8684</small></div></div>` : `<figure><img src="./example/fieldSwapped.jpg" alt="After Clear filter, three products include Hiking Flask"><figcaption>After Clear filter \xB7 3 products</figcaption></figure>`}
+    <div class="rc-verdict">
+    ${step2 === 0 ? `<span class="pill pill-pass">3 of 3 count checks passed</span>
+     <ol><li>Open catalogue \xB7 3 products</li><li>Available only \xB7 2 products</li><li>Clear filter \xB7 3 products</li></ol>
+     <button class="primary" data-edit>See the Jira edit</button>` : step2 === 1 ? `<strong>Added in Jira \xB7 Out of date</strong>
+     <blockquote>Clearing the filter also restores Camp Mug.</blockquote>
+     <p>Atlassian MCP proposal \xB7 Check the item after the same click.</p>
+     <label><input type="checkbox"> Include check 4 in draft</label>
+     <p role="status">3 in draft \xB7 Item identity unchecked</p>
+     <button class="primary" disabled data-compare>Compare recorded runs</button>` : `<strong>Both builds showed 3 products.</strong>
+     <p>Check 4 caught the substitution. Only the repaired build restored Camp Mug.</p>
+     <p>Keep the original release on hold. The repaired build meets this requirement.</p>
+     <button class="primary" data-frames>Inspect failure frames</button> <button class="link" data-reset>Start over</button>`}
+    </div>
+   </div>
+   <p class="muted">${source}</p>`;
+    if (step2 === 0) story.querySelector("[data-edit]").onclick = () => decision(1);
+    if (step2 === 1) {
+      const box = story.querySelector("input"), compare = story.querySelector("[data-compare]");
+      box.onchange = () => {
+        compare.disabled = !box.checked;
+        story.querySelector("[role=status]").textContent = box.checked ? "4 in draft \xB7 Untested until approved and run" : "3 in draft \xB7 Item identity unchecked";
+      };
+      compare.onclick = () => decision(2);
+    }
+    if (repaired) {
+      story.querySelector("[data-frames]").onclick = () => showLibrary(true);
+      story.querySelector("[data-reset]").onclick = () => decision(0);
+    }
+    dialog.scrollTop = 0;
+    if (dialog.open) story.querySelector("h3").focus({ preventScroll: true });
+  }
+  function showLibrary(open) {
+    story.hidden = open;
+    library.hidden = !open;
+    dialog.querySelector("[data-intro]").hidden = open;
+    toggle.textContent = open ? "Back to decision" : "Explore examples";
+    if (open) {
+      select(0);
+      choices[0].focus({ preventScroll: true });
+    } else story.querySelector("h3").focus({ preventScroll: true });
+    dialog.scrollTop = 0;
+  }
+  toggle.onclick = () => showLibrary(library.hidden);
+  const detail = library.querySelector("section"), choices = [...dialog.querySelectorAll("[data-case]")];
   const stages = [...dialog.querySelectorAll("[data-stage]")];
   for (const button of stages) button.onclick = () => select(Number(button.dataset.stage));
   function select(i) {
     dialog.scrollTop = 0;
     dialog.querySelector(".rc-story").hidden = i === 5;
-    dialog.querySelector(".rc-demo-label").textContent = i === 5 ? "Delivery exercise \xB7 Synthetic data \xB7 No Jira changes or runs" : "Recorded examples \xB7 Synthetic data \xB7 No Jira changes or runs";
+    library.querySelector(".rc-demo-label").textContent = i === 5 ? "Delivery exercise \xB7 Synthetic data \xB7 No Jira changes or runs" : "Recorded examples \xB7 Synthetic data \xB7 No Jira changes or runs";
     for (const button of stages) button.setAttribute("aria-pressed", String(Number(button.dataset.stage) === i));
     choices.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
     const [, title, , result, explanation, source] = examples[i];
@@ -6345,8 +6402,9 @@ function openDemo() {
     dialog.remove();
     if (trigger?.isConnected) trigger.focus();
   }, { once: true });
+  story.insertAdjacentHTML("beforebegin", '<p class="rc-demo-label" data-intro>Recorded demo \xB7 Illustrated MCP proposal \xB7 No Jira changes or live runs</p>');
   document.body.append(dialog);
-  select(0);
+  decision(0);
   dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -7211,9 +7269,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.62.0";
+var UI_VERSION = "9.63.0";
 function uiBuildId() {
-  const hash = "7571d47c" ? "7571d47c" : "dev";
+  const hash = "65afb2f2" ? "65afb2f2" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7295,6 +7353,29 @@ var setupTab = "checklist";
 var accountNote = null;
 var accountDraft = null;
 var PAGE_SIZE = 20;
+var contextKey = "";
+var returnIssue = "";
+var queueKey = () => `readycheck.queue:${contextKey}:${board.projectKey}`;
+function openTicket(key) {
+  try {
+    sessionStorage.setItem(queueKey(), JSON.stringify({ until: Date.now() + 15 * 60 * 1e3, key, filter, qaOnly, openOnly, sprintFilter, versionFilter, searchQuery, pageNum }));
+  } catch {
+  }
+  (import_bridge.router.navigate ?? import_bridge.router.open)(`/browse/${key}`);
+}
+function resumeQueue() {
+  try {
+    const key = queueKey(), state = JSON.parse(sessionStorage.getItem(key));
+    sessionStorage.removeItem(key);
+    if (!state || !(state.until > Date.now()) || !board.rows.some((row) => row.key === state.key)) return;
+    if (state.filter !== "ALL" && state.filter !== "SUGGESTIONS" && !Object.hasOwn(BUCKET_META, state.filter)) return;
+    if (![state.sprintFilter, state.versionFilter, state.searchQuery].every((v) => typeof v === "string")) return;
+    if (typeof state.openOnly !== "boolean" || typeof state.qaOnly !== "boolean" || !Number.isSafeInteger(state.pageNum) || state.pageNum < 1) return;
+    ({ filter, qaOnly, openOnly, sprintFilter, versionFilter, searchQuery, pageNum } = state);
+    returnIssue = state.key;
+  } catch {
+  }
+}
 var signInChoice = null;
 var linkNote = null;
 var linkDraft = null;
@@ -7404,6 +7485,7 @@ function heroNote(c, hidingDone = false) {
 function matchesFilter(row, key) {
   const primary = boardState(row);
   if (key === "ALL") return true;
+  if (key === "SUGGESTIONS") return row.pendingCount > 0;
   if (key === "PARTIAL_PASS") return primary === key || row.notCoveredCount > 0 || row.detectedGapCount > 0 || row.coverage === "PARTIAL";
   if (key === "LAPSED_PASSED") return primary === key || Boolean(row.approvalLapsed && !row.approvalMoved);
   if (key === "APPROVED_PENDING_CHECK") return primary === key || primary === "NEEDS_BROWSER";
@@ -7488,6 +7570,7 @@ function render({ preserveSearch = false } = {}) {
     <div class="rc-counts" role="group" aria-label="Filter tickets by ReadyCheck status">
      ${count("ALL", c.total, openOnly ? "All open" : "All", "")}
      ${count("FAILED", c.failed, "Failed", "fail")}
+     ${count("SUGGESTIONS", activeScopeRows.filter((r) => r.pendingCount > 0).length, "Agent suggestions", "info")}
      ${count("STALE", c.stale, "Out of date", "warn")}
      ${count("NOT_CONFIRMED", c.notConfirmed, "Not confirmed", "warn")}
      ${count("LOAD_ERROR", c.loadError ?? 0, "Couldn\u2019t load", "warn")}
@@ -7501,7 +7584,7 @@ function render({ preserveSearch = false } = {}) {
      ${count("UNREVIEWED_PASS", c.unreviewedPassed ?? 0, "Coverage unreviewed", "warn")}
      ${count("NOT_STARTED", c.notStarted, "No checks", "")}
      ${count("VERIFIED_PASSED", c.verifiedPassed, "Reviewed pass", "pass")}
-     ${c.total > 1 ? '<span class="muted rc-overlap">Tickets can appear in multiple filters.</span>' : ""}
+     ${c.total > 1 ? '<span class="muted rc-overlap">Filters overlap.</span>' : ""}
     </div>`;
   };
   const savedQa = qaStatusOf(board);
@@ -7510,13 +7593,21 @@ function render({ preserveSearch = false } = {}) {
     const i = ORDER.indexOf(boardState(r));
     return i < 0 ? ORDER.length : i;
   };
-  const filterRows = () => {
-    const q = searchQuery.trim().toLowerCase();
+  const reasons = /* @__PURE__ */ new Map();
+  for (const row of [...openScoped].sort((a, b) => rank(a) - rank(b))) {
+    const label = bucketLabel(row);
+    reasons.set(label, (reasons.get(label) ?? 0) + 1);
+  }
+  const summary = [...reasons].map(([label, n]) => n + " " + (label === "No checks" ? "without checks" : label.toLowerCase())).join(" \xB7 ");
+  const ticketHeading = (n) => n === activeScopeRows.length ? `Tickets (${n})` : `Viewing ${n} of ${activeScopeRows.length}`;
+  const filterRows = (query = searchQuery) => {
+    const q = query.trim().toLowerCase();
     return activeScopeRows.filter((r) => matchesFilter(r, filter)).filter((r) => !qaOnly || r.jiraStatus === savedQa).filter((r) => !q || `${r.key} ${r.title} ${r.assignee ?? ""} ${r.jiraStatus ?? ""} ${r.sprint ?? ""} ${(r.fixVersions ?? []).join(" ")}`.toLowerCase().includes(q)).map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((x) => x[0]);
   };
   const rows = filterRows();
   const qaReadyCount = activeScopeRows.filter((r) => r.jiraStatus === savedQa).length;
-  const attention = [...rows.filter((r) => r.bucket === "FAILED"), ...rows.filter((r) => r.bucket === "STALE")];
+  const queue = searchQuery ? filterRows("") : rows;
+  const attention = [...queue.filter((r) => r.bucket === "FAILED"), ...queue.filter((r) => r.bucket === "STALE")];
   const count = (key, n, label, tone) => n === 0 && key !== "ALL" && filter !== key ? "" : `<button class="rc-count ${tone ? "is-" + tone : ""}${n === 0 ? " is-zero" : ""}" data-filter="${key}" aria-pressed="${filter === key}"><span class="rc-count-label">${esc2(label)}</span><span class="rc-count-num">${n}</span></button>`;
   const setup = onboardingState(board), hasPreview = Boolean(board.config?.defaultPreviewUrl);
   const ready = isSetUp(board);
@@ -7540,7 +7631,7 @@ function render({ preserveSearch = false } = {}) {
   const STEP_WORDS = { done: "Done", todo: "To do", attention: "Needs attention", optional: "Optional" };
   const stepAction = (s) => !s.action ? "" : s.go?.issue ? `<button class="link rc-step-action" data-issue="${esc2(s.go.issue)}">${esc2(s.action)}</button>` : s.go?.focus ? `<button class="link rc-step-action" data-step-focus="${esc2(s.go.focus)}">${esc2(s.action)}</button>` : `<span class="rc-step-action">${esc2(s.action)}</span>`;
   const stepsHtml = `<ol class="rc-checklist" aria-label="Setup checklist">${steps2.map((s) => `<li class="rc-check-item is-${s.state}"><span class="rc-check-mark" aria-hidden="true"></span><div class="rc-check-head"><span class="rc-check-title">${esc2(s.title)}</span><span class="rc-check-state">${STEP_WORDS[s.state]}</span></div><span class="rc-check-status">${esc2(s.status)}</span>${stepAction(s)}</li>`).join("")}</ol>`;
-  const byNeed = rows.map((r, i) => [r, i]).filter(([r]) => boardState(r) !== "VERIFIED_PASSED").sort((a, b) => rank(a[0]) - rank(b[0]) || (a[0].jiraStatus === savedQa ? 0 : 1) - (b[0].jiraStatus === savedQa ? 0 : 1) || a[1] - b[1]).map((x) => x[0]);
+  const byNeed = queue.map((r, i) => [r, i]).filter(([r]) => boardState(r) !== "VERIFIED_PASSED").sort((a, b) => rank(a[0]) - rank(b[0]) || (a[0].jiraStatus === savedQa ? 0 : 1) - (b[0].jiraStatus === savedQa ? 0 : 1) || a[1] - b[1]).map((x) => x[0]);
   const first = attention[0] ?? byNeed[0] ?? null;
   const firstAct = first ? rowNextAction(first, { qaStatus: savedQa, qaMissing: board.qaStatusInProject === false }) : null;
   const firstPriorityReason = first ? (() => {
@@ -7555,7 +7646,7 @@ function render({ preserveSearch = false } = {}) {
     return "next ticket without saved checks";
   })() : "";
   const firstWhy = first ? `Priority #1 \xB7 ${first.key}: ${firstPriorityReason}` : "";
-  const primaryAction = ready && first ? `<button class="primary" ${searchQuery ? "hidden" : ""} data-issue="${esc2(first.key)}" title="${esc2(firstWhy)}">${first.pendingCount && first.bucket === "STALE" ? `Review ${plural(first.pendingCount, "suggestion")} (${esc2(first.key)})` : attention.length ? `Review blocker ${esc2(first.key)}` : firstAct?.kind === "in_app" && firstAct.action === "issue" ? `${esc2(firstAct.label)} (${esc2(first.key)})` : `Review ${esc2(first.key)}`}</button>` : "";
+  const primaryAction = ready && first ? `<button class="primary" ${searchQuery ? "hidden" : ""} data-issue="${esc2(first.key)}" title="${esc2(firstWhy)}">${first.pendingCount && first.bucket === "STALE" ? `Review ${plural(first.pendingCount, "suggestion")} (${esc2(first.key)})` : attention.length ? `${first.bucket === "FAILED" ? "Review failure" : "Review edit"} ${esc2(first.key)}` : firstAct?.kind === "in_app" && firstAct.action === "issue" ? `${esc2(firstAct.label)} (${esc2(first.key)})` : `Review ${esc2(first.key)}`}</button>` : "";
   const account = board.testAccount ?? null, savedLink = board.config?.signInPath ?? "";
   const signInShown = signInChoice ?? (account ? "ACCOUNT" : savedLink ? "LINK" : "ACCOUNT");
   const own = board.ownRunner?.available ? board.ownRunner : null, ownCfg = own?.config ?? {}, ownMode = ownDraftMode ?? ownCfg.executionMode ?? "HOSTED";
@@ -7645,7 +7736,9 @@ function render({ preserveSearch = false } = {}) {
     ${fitSelectorHtml(false)}
     ${activeFit?.mode === "OWN_RUNNER" || ownMode === "OWN_RUNNER" ? `<details class="rc-fold rc-handoff">
      <summary>Example Jira result and setup request</summary>
-     <p><strong>Example \xB7 Failed</strong> \xB7 Clear filter \xB7 Expected \u201CCamp Mug\u201D. The text was missing after the click.</p>
+     <p><strong>Private support desk \xB7 Sample result</strong></p>
+     <p>5 of 6 passed. Check 4 could not confirm \u201CStatus: Resolved\u201D after resolving the invoice request. After the repair, the same six checks passed.</p>
+     <p class="muted">Recorded local browser test with simulated Jira delivery. A verdict-only policy shows the check number and result without page text.</p>
      <p>Text evidence depends on your runner settings. Screenshots and sign-in files stay on your runner.</p>
      <blockquote id="runner-request">Please connect a ReadyCheck runner to our test preview using GitHub Actions or Docker. Allow only the required test origins, keep any sign-in session on the runner and verify a synthetic ticket in Jira. Let us know which text evidence can be shared.</blockquote>
      <button type="button" data-copy-guide="runner-request">Copy setup request</button>
@@ -7922,7 +8015,7 @@ function render({ preserveSearch = false } = {}) {
   </section>` : "";
   app.innerHTML = `
 
-  ${judgeCopy ? '<div class="rc-installation">Judge copy \xB7 Separate checks and settings</div>' : ""}
+  ${judgeCopy && !ready ? '<div class="rc-installation">Judge copy \xB7 Separate checks and settings</div>' : ""}
   ${!ready ? firstSteps(canConfigure, setup.hostedState !== "UNAVAILABLE") : ""}
   ${liveGuide ? guide : ""}
 
@@ -7931,20 +8024,20 @@ function render({ preserveSearch = false } = {}) {
     <div class="rc-hero-copy">
      <div class="rc-brand">${pill2(head.pill[0], head.pill[1])}${scopeSummary ? pill2(scopeSummary, "info") : ""}<span class="muted">Updated ${esc2(when(board.generatedAt))}</span></div>
      <h1>${esc2(head.title)}</h1>
+     ${summary ? `<p class="rc-priorities" aria-label="Primary status of open tickets">${esc2(summary)}</p>` : ""}
     </div>
     <div class="rc-hero-right">
      <div class="rc-hero-actions">
       ${primaryAction}
-      ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button class="link" id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
-      ${!showSettings ? `<button id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
       <button data-explore>Replay the missing mug</button>
-
-      <button class="link" id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
      </div>
-
     </div>
    </div>
    <div class="rc-board-context">
+      ${judgeCopy ? '<span title="Separate checks and settings">Judge copy</span>' : ""}
+      ${!showSettings ? `<button class="link" id="toggle-settings" aria-expanded="false">Setup${remainingSteps ? `<span class="rc-badge-count">${remainingSteps}</span>` : ""}</button>` : ""}
+      ${scopedRows.some((r) => Array.isArray(r.criteria) && r.criteria.length) ? `<button class="link" id="copy-release-suite" ${busy ? "disabled" : ""}>Export tests</button>` : ""}
+      <button class="link" id="refresh" ${busy ? "disabled" : ""}>Refresh</button>
     <details id="rc-scope-info"><summary>What counts as ready?</summary>
      <button class="link" id="workflow-example">See workflow example</button>
      <p>A reviewed pass requires passing checks, confirmed coverage and current approval. Compare each tested build with your release candidate. Earlier evidence remains available after expiry.</p>
@@ -7952,7 +8045,7 @@ function render({ preserveSearch = false } = {}) {
      <p>Each bar segment counts one primary status per ticket. Filters include overlapping issues. ${countLine} \xB7 Updates automatically</p>
      ${heroNote(rc, openOnly) ? `<p>${esc2(heroNote(rc, openOnly))}</p>` : ""}
     </details>
-    ${envBarHtml}
+    <details class="rc-run-details" ${more || showSettings ? "open" : ""}><summary>Runner &amp; allowance${more ? " \xB7 Low" : ""}</summary>${envBarHtml}</details>
    </div>
   </header>` : `<div class="rc-env-bar" aria-label="Project overview"><span class="muted">${countLine} \xB7 Updates automatically \xB7 Updated ${esc2(when(board.generatedAt))}</span><button class="link" id="refresh" ${busy ? "disabled" : ""}>Refresh</button></div>`}
 
@@ -7979,7 +8072,7 @@ function render({ preserveSearch = false } = {}) {
       ${sprints.length ? `<label for="filter-sprint" class="sr-only">Filter by sprint</label><select id="filter-sprint" class="rc-scope-select" aria-label="Filter by sprint"><option value="ALL">All sprints</option>${sprints.map((s) => `<option value="${esc2(s)}" ${sprintFilter === s ? "selected" : ""}>${esc2(s)}</option>`).join("")}</select>` : ""}
       ${fixVersions.length ? `<label for="filter-version" class="sr-only">Filter by release</label><select id="filter-version" class="rc-scope-select" aria-label="Filter by release"><option value="ALL">All releases</option>${fixVersions.map((v) => `<option value="${esc2(v)}" ${versionFilter === v ? "selected" : ""}>Release ${esc2(v)}</option>`).join("")}</select>` : ""}
      </div>
-     <h2 id="rc-tickets-h" class="muted">Tickets (${rows.length})</h2>
+     <h2 id="rc-tickets-h" class="muted">${ticketHeading(rows.length)}</h2>
     </div>
    </div>
 
@@ -8017,13 +8110,13 @@ function render({ preserveSearch = false } = {}) {
     });
     for (const b of region.querySelectorAll("[data-issue]")) b.onclick = (e) => {
       e.stopPropagation();
-      import_bridge.router.navigate(`/browse/${b.dataset.issue}`);
+      openTicket(b.dataset.issue);
     };
     for (const b of region.querySelectorAll("[data-row-refresh]")) b.onclick = (e) => {
       e.stopPropagation();
       load();
     };
-    for (const tr of region.querySelectorAll("[data-row-issue]")) tr.onclick = () => import_bridge.router.navigate(`/browse/${tr.dataset.rowIssue}`);
+    for (const tr of region.querySelectorAll("[data-row-issue]")) tr.onclick = () => openTicket(tr.dataset.rowIssue);
   };
   const updateTableOnly = () => {
     const nextRows = filterRows();
@@ -8032,7 +8125,7 @@ function render({ preserveSearch = false } = {}) {
     const region = document.getElementById("board-table-region");
     if (region) region.innerHTML = tableRegionHtml(nextRows);
     const heading = document.getElementById("rc-tickets-h");
-    if (heading) heading.textContent = `Tickets (${nextRows.length})`;
+    if (heading) heading.textContent = ticketHeading(nextRows.length);
     const clearBtn = document.getElementById("clear-search");
     if (clearBtn) clearBtn.hidden = !searchQuery;
     bindTableRegion();
@@ -8089,7 +8182,7 @@ function render({ preserveSearch = false } = {}) {
       setupTab = tabForFocus(nextStep.go.focus);
       pendingFocus = nextStep.go.focus;
     } else if (nextStep?.go?.issue) {
-      import_bridge.router.navigate(`/browse/${nextStep.go.issue}`);
+      openTicket(nextStep.go.issue);
       return;
     } else setupTab = "checklist";
     render();
@@ -8210,7 +8303,7 @@ function render({ preserveSearch = false } = {}) {
   });
   for (const b of app.querySelectorAll(".rc-hero [data-issue], .rc-checklist [data-issue], .card-elevated [data-issue]")) b.onclick = (e) => {
     e.stopPropagation();
-    (import_bridge.router.navigate ?? import_bridge.router.open)(`/browse/${b.dataset.issue}`);
+    openTicket(b.dataset.issue);
   };
   for (const b of app.querySelectorAll("[data-signin-choice]")) b.onclick = () => {
     signInChoice = b.dataset.signinChoice;
@@ -8751,7 +8844,7 @@ window.addEventListener("keydown", (e) => {
 });
 function deferBackgroundLoad() {
   const field = document.getElementById("cfg-preview");
-  return busy || showSettings || document.hidden || document.querySelector(".rc-tour[open]") || field && field.value !== field.defaultValue || Boolean(document.activeElement?.closest('[aria-label="ReadyCheck setup"]'));
+  return busy || showSettings || document.hidden || document.querySelector(".rc-tour[open],.rc-board-context details[open]:not(.rc-run-details),.rc-run-details:focus-within") || field && field.value !== field.defaultValue || Boolean(document.activeElement?.closest('[aria-label="ReadyCheck setup"]'));
 }
 async function load({ background = false } = {}) {
   if (loading || refreshFrozen || background && deferBackgroundLoad()) return;
@@ -8776,6 +8869,7 @@ async function load({ background = false } = {}) {
     }
     board = next;
     loadFailure = null;
+    if (!previous) resumeQueue();
   } catch (e) {
     if (refreshFrozen || background && deferBackgroundLoad()) return;
     const err = friendlyLoadError(e?.message);
@@ -8795,6 +8889,12 @@ async function load({ background = false } = {}) {
   const focusState = background && focused?.id ? { id: focused.id, start: focused.selectionStart, end: focused.selectionEnd } : null;
   const scroll = { x: window.scrollX, y: window.scrollY };
   render({ preserveSearch: background });
+  if (returnIssue) {
+    const row = [...app.querySelectorAll("[data-row-issue]")].find((tr) => tr.dataset.rowIssue === returnIssue);
+    row?.querySelector(".issue-link")?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: "nearest" });
+    returnIssue = "";
+  }
   if (background) {
     const el = focusState && document.getElementById(focusState.id);
     if (el) {
@@ -8820,7 +8920,9 @@ window.addEventListener("pagehide", stopBoardRefresh);
 window.addEventListener("pageshow", startBoardRefresh);
 var judgeCopy = false;
 try {
-  judgeCopy = String((await import_bridge.view.getContext?.())?.localId ?? "").includes("83212451-da57-4dad-8dff-67739c26869d");
+  const ctx = await import_bridge.view.getContext?.();
+  contextKey = [ctx?.cloudId, ctx?.accountId, ctx?.localId].join(":");
+  judgeCopy = String(ctx?.localId ?? "").includes("83212451-da57-4dad-8dff-67739c26869d");
 } catch {
 }
 try {

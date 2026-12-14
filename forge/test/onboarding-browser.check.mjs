@@ -171,13 +171,31 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'start.png'});
   await explore.click();
   const dialog=page.getByRole('dialog',{name:'Demo board'});
-  const photo=dialog.locator('img');
+  const photo=dialog.locator('img:visible');
   const checkFrame=async name=>{
    await photo.evaluate(img=>img.decode());
    assert.match(await photo.getAttribute('src'),new RegExp(name+'.jpg$'));
   };
   await checkFrame('Swapped');
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'demo.png'});
+  assert.match(await dialog.innerText(),/3 checks passed. Would you ship/);
+  assert.doesNotMatch(await dialog.innerText(),/Hiking Flask|4 of 4 checks passed/);
+  assert.ok((await photo.boundingBox()).width>200);
+  await button('See the Jira edit').click();
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'review.png'});
+  const compare=button('Compare recorded runs');
+  assert.ok(await compare.isDisabled());
+  const proposal=dialog.getByRole('checkbox',{name:'Include check 4 in draft'});
+  await proposal.check();
+  assert.match(await dialog.innerText(),/4 in draft · Untested/);
+  await proposal.uncheck();
+  assert.ok(await compare.isDisabled());
+  await proposal.check();
+  await compare.click();
+  assert.match(await dialog.innerText(),/3\/4 passed/);
+  assert.match(await dialog.innerText(),/4\/4 passed/);
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'compare.png'});
+  await button('Inspect failure frames').click();
   await button('Replay from start').click();await checkFrame('Before');
   await dialog.locator('[data-stage="1"]').click();await checkFrame('Repaired');
   await button('Follow the three checks').click();
@@ -251,5 +269,43 @@ test('stale evidence is historical, never a green current result',async()=>{
   for(const n of [1,3])assert.equal(await row(n).locator('.is-pass').count(),0);
   assert.equal(await row(2).locator('dd.is-pass .rc-result-main').count(),1);
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'board.png'});
+ }finally{await browser.close();}
+});
+
+test('return from a proposal restores the filtered queue once in the same tab',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:800,height:500}});
+  page.setDefaultTimeout(4000);
+  const rows=[
+   {key:'APP-1',title:'Other task',jiraStatus:'QA',bucket:'NOT_STARTED'},
+   {key:'APP-2',title:'Restore mug',jiraStatus:'QA',bucket:'STALE',reviewStatus:'STALE',detectedGapCount:1,pendingCount:1}
+  ];
+  const data={projectKey:'APP',permissions:{canConfigure:true},config:{defaultPreviewUrl:DEMO_PREVIEWS[0].url,qaStatus:'QA'},rows,counts:{...counts,total:2,stale:1},blockers:[],generatedAt:new Date().toISOString()};
+  await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<main id="app" class="dashboard-main"></main>'}));
+  await page.exposeFunction('testInvoke',()=>({ok:true,data}));
+  let path='';
+  await page.exposeFunction('testOpen',p=>{path=p;});
+  const load=async()=>{
+   await page.goto('https://local.invalid/board');
+   await page.addStyleTag({content:css});
+   await page.addScriptTag({type:'module',content:bundled.outputFiles[0].text});
+   await page.locator('#board-search').waitFor();
+  };
+  await load();
+  await page.locator('[data-filter="SUGGESTIONS"]').click();
+  await page.locator('#board-search').fill('mug');
+  assert.equal(await page.locator('#rc-tickets-h').innerText(),'Viewing 1 of 2');
+  await page.locator('.rc-hero-actions [data-issue]').waitFor({state:'hidden'});
+  await page.locator('.rc-row-action').click();
+  assert.equal(path,'/browse/APP-2');
+  await load();
+  assert.equal(await page.locator('#board-search').inputValue(),'mug');
+  assert.equal(await page.locator('[data-filter="SUGGESTIONS"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-row-issue]').count(),1);
+  await page.locator('#clear-search').click();
+  assert.equal(await page.locator('.rc-hero-actions [data-issue]').getAttribute('data-issue'),'APP-2');
+  await load();
+  assert.equal(await page.locator('[data-row-issue]').count(),2);
  }finally{await browser.close();}
 });

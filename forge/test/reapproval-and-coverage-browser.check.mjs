@@ -539,6 +539,7 @@ test('a changed requirement adds an outcome to the original click and leaves app
   assert.equal(await page.locator('#builder-control').inputValue(),'Clear filter');
   assert.equal(await page.locator('#builder-after').inputValue(),'Camp Mug');
   assert.ok(await page.locator('#builder-add').evaluate(b=>b.getBoundingClientRect().bottom<=b.closest('.rc-editor-workspace').getBoundingClientRect().bottom));
+  assert.ok(await page.locator('#save').isDisabled());
   if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'builder.png'});
   await page.locator('#switch-action').click();
   assert.equal(await page.locator('#builder-before').inputValue(),'');
@@ -546,6 +547,8 @@ test('a changed requirement adds an outcome to the original click and leaves app
   await page.locator('#builder-add').click();
   assert.match(await page.locator('.rc-notice').innerText(),/Requirement linked/);
   assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
+  assert.ok(await page.locator('#save').evaluate(el=>el===document.activeElement));
+  assert.equal(await page.locator('#builder-add').isVisible(),false);
   assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
   assert.equal(await page.getByText(/browser does not click twice/).count(),1);
   assert.ok(calls.every(n=>n==='review.load'));

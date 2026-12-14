@@ -34,7 +34,7 @@ To save settings or connect the browser, the same account needs both **Administe
 
 ## Replay the example after installation
 
-Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug → Follow the three checks**. Follow **See the Jira edit → Review the proposed outcome → Explain results → Show suggestions → Review in Jira**. Three checks leave Camp Mug unresolved. Tick **Include check 4 in draft**, then choose **See recorded failure after approval → Compare repair**. The same four checks go from 3/4 to 4/4. Select **Replay from start** to inspect the frames. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs.
+Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug**. Decide whether the three passing counts are enough. Select **See the Jira edit**, tick **Include check 4 in draft**, then select **Compare recorded runs**. The same four checks go from 3/4 to 4/4. Use **Inspect failure frames → Replay from start** for the evidence or **Explore examples → MCP suggestions** for the illustrated tool sequence. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs.
 
 On a new project, **Set up a live Jira test** opens a guide with a sample ticket and three count checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
 

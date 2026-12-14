@@ -1406,3 +1406,35 @@ dialog.rc-evidence-viewer { position: absolute; margin: 0 auto; bottom: auto; wi
  .rc-status-heading,.rc-readiness-facts dt { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 .rc-tour .rc-dialog-head { flex-wrap:wrap; gap:6px; }
+
+/* Keep the decision and its evidence together in a Jira project tab. */
+.rc-tour .rc-ship-review[hidden], .rc-tour [data-examples][hidden] { display:none; }
+.rc-tour .rc-ship-review h3 { margin:10px 0 14px; font-size:clamp(19px,3vw,25px); line-height:1.2; letter-spacing:-.025em; }
+.rc-ship-review-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,1fr); gap:20px; align-items:center; }
+.rc-tour .rc-ship-review figure { margin:0; }
+.rc-tour .rc-ship-review figcaption,.rc-ship-review > .muted { margin:6px 0 0; font-size:12px; }
+.rc-ship-review img { box-sizing:border-box; border-radius:6px; }
+.rc-verdict ol { padding-left:20px; line-height:1.8; }
+.rc-verdict p { margin:8px 0; }
+.rc-verdict label { display:flex; align-items:center; gap:6px; font-weight:600; cursor:pointer; }
+.rc-verdict [role=status] { font-size:12px; color:var(--rc-muted); }
+.rc-comparison { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.rc-comparison > div { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }
+.rc-comparison small { font-family:monospace; }
+@media(max-width:620px){
+ .rc-ship-review-grid { grid-template-columns:1fr; gap:10px; }
+ .rc-ship-review-grid .rc-verdict { order:-1; }
+}
+
+.rc-tour { padding:16px; }
+.rc-tour .rc-dialog-head { top:-16px; margin:-16px -16px 8px; padding:10px 16px; }
+.rc-tour .rc-ship-review figure img { max-height:230px; }
+.rc-hero .rc-priorities { font-size:13px; margin:2px 0; }
+.rc-hero .rc-board-context { gap:5px 14px; }
+.rc-hero .rc-board-context details[open] { order:1; }
+.rc-hero .rc-board-context .link { font-size:12px; }
+.rc-hero .rc-hero-copy { flex-basis:310px; }
+.rc-hero .rc-hero-actions { gap:6px; }
+@media(max-width:620px){
+ .rc-tour .rc-ship-review figure img { max-height:145px; }
+}
