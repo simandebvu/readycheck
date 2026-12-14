@@ -1,3 +1,4 @@
+import {manualReason} from './review/manual-review.mjs';
 import {relatedClick} from './review/behavior-intent.mjs';
 import {DEMO_PREVIEWS,fieldStarter} from './shared/demos.mjs';
 import {readableEvidence,earlierFailure} from './shared/evidence-language.mjs';
@@ -621,7 +622,7 @@ function render(){
   const seen=new Set(),rows=items.map(item=>{
    const related=[...item.matchedChecks,...item.reviewMatches];
    const note=item.recordedNotCovered?'Marked uncovered · review required'
-    :item.status==='needs_person'?'Manual review required'
+    :item.status==='needs_person'?'Manual review required. '+(item.reason||NEEDS_PERSON_NOTE)
     :item.status==='partial'?'Missing · '+item.missingObligations.join(', ')
     :item.status==='unchecked'?'No matching check':'';
    const checks=related.map(c=>{
@@ -749,7 +750,7 @@ function render(){
   <section aria-labelledby="rc-crit-h">
    <h3 id="rc-crit-h">Acceptance criteria in the ticket</h3>
    <ol class="rc-list rc-crit">${ed.criteria.map((c,i)=>{const done=criterionDone(c),on=ed.fromCriterion===c.id,mapped=Array.isArray(c.matchedChecks)?c.matchedChecks.filter(mc=>kept(mc.check)):[],missing=Array.isArray(c.missingObligations)?c.missingObligations:[];return `<li class="${done?'is-done':''}${on?' is-active':''}">
-     <span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(c.text)}${c.partial&&!done&&missing.length?`<span class="rc-obs">Partly matched (${mapped.map(mc=>'#'+mc.num).join(', ')}) · Not checked: ${esc(missing.join(', '))}</span>`:''}</span>
+     <span class="rc-num" aria-hidden="true">${i+1}</span><span class="rc-grow">${esc(c.text)}${!done&&manualReason(c.text)?`<span class="rc-obs">${esc(manualReason(c.text))}</span>`:''}${c.partial&&!done&&missing.length?`<span class="rc-obs">Partly matched (${mapped.map(mc=>'#'+mc.num).join(', ')}) · Not checked: ${esc(missing.join(', '))}</span>`:''}</span>
      ${c.recorded&&c.reviewMatches?.length?`<button type="button" data-reconcile="${c.id}">Use saved ${c.reviewMatches.length===1?'check':'checks'} ${c.reviewMatches.map(m=>'#'+m.num).join(', ')}</button>`:done?`<span class="pill pill-info">${esc(mapped.length>1||(mapped.length&&!c.check)?`Draft ${mapped.map(mc=>'#'+mc.num).join(', ')} · untested`:CRITERION_DONE)}</span>`:needsPerson(c.text)?`<span class="pill pill-neutral" title="${esc(NEEDS_PERSON_NOTE)}">${esc(NEEDS_PERSON_TAG)}</span>`:`<button type="button" data-criterion="${c.id}" aria-pressed="${on}" aria-label="${esc(CRITERION_BUTTON+': '+c.text)}" ${busy?'disabled':''}>${esc(CRITERION_BUTTON)}</button>`}
     </li>`;}).join('')}</ol>
    ${ed.criteria.some(c=>!criterionDone(c)&&needsPerson(c.text))?`<p class="muted">${esc(NEEDS_PERSON_TAG)}: ${esc(NEEDS_PERSON_NOTE)}</p>`:''}
@@ -1021,7 +1022,7 @@ function render(){
   const hasCoverageGap=gapTotal>0;
   const needsCoverageReview=verdict==='PASSED'&&!checksFromExamples(s.current)&&s.current?.coverageReviewed!==true;
   if(!expired&&verdict==='PASSED'&&!hasCoverageGap&&!needsCoverageReview)return '';
-  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(g.reviewMatches?.length?'Previously marked uncovered · '+g.text:gapLine(g.text,g.missingObligations))}</span>${g.status==='needs_person'?' '+esc(g.reason||NEEDS_PERSON_NOTE):s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>${g.reviewMatches?.length?'Review match':'Add check'}</button>`:''}</li>`).join('');
+  const gapItems=coverageGaps.slice(0,4).map(g=>`<li><span>${esc(g.reviewMatches?.length?'Previously marked uncovered · '+g.text:gapLine(g.text,g.missingObligations))}</span>${g.status==='needs_person'?'. '+esc(g.reason||NEEDS_PERSON_NOTE):s.canEdit?` <button type="button" class="link" data-fix-gap="${esc(g.text)}" ${g.missingObligations?.length?`data-fix-missing="${esc(g.missingObligations[0])}"`:''} ${busy?'disabled':''}>${g.reviewMatches?.length?'Review match':'Add check'}</button>`:''}</li>`).join('');
   if(verdict!=='PASSED'){
    const failure=perCheck?.find(r=>r.status==='FAILED');
    const shape=failure&&parseCheck(failure.criterion);

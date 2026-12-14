@@ -1,6 +1,6 @@
 # ReadyCheck | Two-run judge checklist
 
-14 December 2026 · UI 9.63.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+14 December 2026 · UI 9.64.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 **[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
 

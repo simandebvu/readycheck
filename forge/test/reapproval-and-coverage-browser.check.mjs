@@ -673,3 +673,29 @@ test('manual restrictions remain visible on a historical pass and block the cove
   assert.equal(await page.locator('#ack-coverage').count(),0);
  }finally{await browser.close();}
 });
+
+test('a visible control label cannot prove that the control is disabled',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:480,height:720}});
+  page.setDefaultTimeout(4500);
+  const state=makeKan2State();
+  state.issue.description='The "Available only" button is disabled.';
+  state.current.coverageReviewed=true;
+  state.current.mission.criteria=['See "Available only".'];
+  const job=state.execution.jobs[0];
+  job.result.evidence=['PASSED: See "Available only".'];
+  job.result.reason='1 of 1 check passed';
+  await page.exposeFunction('testInvoke',()=>({ok:true,data:state}));
+  await page.setContent('<main id="app"></main>');
+  await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+  await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+  assert.match(await page.locator('#rc-attention').innerText(),/control accepts interaction/);
+  if(process.env.RC_FINISH_SHOT)await page.screenshot({path:process.env.RC_FINISH_SHOT,fullPage:true});
+  assert.equal(await page.locator('[data-fix-gap]').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('#reapprove').click();
+  assert.match(await page.locator('#rc-coverage-blocked-note').innerText(),/1 manual review needed/);
+  assert.equal(await page.locator('#ack-coverage').count(),0);
+ }finally{await browser.close();}
+});
