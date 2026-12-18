@@ -1,6 +1,6 @@
 # ReadyCheck reviewer guide
 
-[See both live Jira verdicts and replay frames](evidence/rsr-1/) · Original 3/4 → repair 4/4
+[Live Jira evidence · 3/4 → 4/4](evidence/rsr-1/) · [Data flow and permissions](DATA-FLOW.md)
 
 18 December 2026 · UI 9.68.0 · [Install](INSTALL.md) · [Try the workflow](JUDGE-CHECKLIST.md)
 

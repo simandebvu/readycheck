@@ -1,6 +1,6 @@
 # ReadyCheck — install and testing guide
 
-[See both live Jira verdicts and replay frames](evidence/rsr-1/) · Original 3/4 → repair 4/4
+[Live Jira evidence · 3/4 → 4/4](evidence/rsr-1/) · [Data flow and permissions](DATA-FLOW.md)
 
 Updated 18 December 2026.
 

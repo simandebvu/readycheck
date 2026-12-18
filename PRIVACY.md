@@ -1,6 +1,8 @@
 # ReadyCheck privacy notice
 
-Updated 14 December 2026. ReadyCheck is a synthetic-testing prototype from Simakk. Contact: info@simakk.co.za. This notice covers the automatic hosted customer flow and the separate legacy judge path. The customer flow is installed in production. For the Codegeist 2026 review period, which ends on 5 February 2027 at 01:00 UTC, a new installation may start up to six hosted runs within the publisher's shared budget, and the publisher may grant a named installation more on request. When that period or budget ends, hosted execution is disabled again. The operations update adds the hosted cleanup and retention behavior described below. Neither this notice nor installation authorizes a test. MCP client access requires separate site authorization.
+Updated 18 December 2026. ReadyCheck is a synthetic-testing prototype from Simakk. Contact: info@simakk.co.za. This notice covers the automatic hosted customer flow and the separate legacy judge path. The customer flow is installed in production. For the Codegeist 2026 review period, which ends on 5 February 2027 at 01:00 UTC, a new installation may start up to six hosted runs within the publisher's shared budget, and the publisher may grant a named installation more on request. When that period or budget ends, hosted execution is disabled again. The operations update adds the hosted cleanup and retention behavior described below. Neither this notice nor installation authorizes a test. MCP client access requires separate site authorization.
+
+[Data flow diagram and judge app permissions](DATA-FLOW.md)
 
 ## Jira data and permissions
 
@@ -8,7 +10,7 @@ The Forge app reads selected Jira issues, including title, description, status a
 
 An issue-update listener receives Jira events. It checks for an existing ReadyCheck review before reading updated issue content as the app and recording stale evidence notices. This background processing does not run a browser or model.
 
-The app requests read:jira-work, write:jira-work and storage:app. These scopes are broader than selected issues. Saving or approving criteria requires Jira Edit Issues permission. Shared project settings require global Jira administrator (ADMINISTER) and Administer Projects permission for the target project, checked server-side. Explicit user-requested evidence comments use the user's Jira permissions. MCP does not remove the Forge app's write scope.
+The app requests read:jira-work, write:jira-work, storage:app and report:personal-data. The reporting scope supports scheduled personal data reporting to Atlassian. These scopes are broader than selected issues. Saving or approving criteria requires Jira Edit Issues permission. Shared project settings require global Jira administrator (ADMINISTER) and Administer Projects permission for the target project, checked server-side. Explicit user-requested evidence comments use the user's Jira permissions. MCP does not remove the Forge app's write scope.
 
 ## Storage and retention
 
@@ -26,7 +28,7 @@ A site administrator must enable MCP exposure and users must authorize their cli
 
 ## Network diagnostics and optional execution
 
-ReadyCheck uses api.github.com, raw.githubusercontent.com, *.vercel.app and the publisher-hosted remote readycheck-api.simakk.co.za. Read-only diagnostics retrieve public repository, preview contract and HTML data; they do not send ticket descriptions or criteria. They do not test the browser journey. Where the publisher has switched on checks for sites outside *.vercel.app, the Jira app still contacts only the hosts named here; such a site is fetched by the publisher-hosted service, as described under “Sites outside *.vercel.app”. Instant HTML execution remains hard-disabled. Hosted execution is enabled only for the review period stated above, with up to six lifetime runs for an installation unless the publisher grants more. Outside that period execution is disabled and no run allowances are assigned. Customer limits are installation-wide lifetime run counts, separate from the shared spending budget; existing historical reservations are retained.
+The Codegeist judge app can fetch *.vercel.app previews directly and uses the Simakk remote readycheck-api.simakk.co.za. Two dynamic web triggers support hosted callbacks and paired runners. The separate legacy configuration also allows api.github.com and raw.githubusercontent.com. Read-only diagnostics retrieve public repository, preview contract and HTML data; they do not send ticket descriptions or criteria. They do not test the browser journey. Where the publisher has switched on checks for sites outside *.vercel.app, the Jira app still contacts only the hosts named here; such a site is fetched by the publisher-hosted service, as described under “Sites outside *.vercel.app”. Instant HTML execution remains hard-disabled. Hosted execution is enabled only for the review period stated above, with up to six lifetime runs for an installation unless the publisher grants more. Outside that period execution is disabled and no run allowances are assigned. Customer limits are installation-wide lifetime run counts, separate from the shared spending budget; existing historical reservations are retained.
 
 ## Automatic hosted connection and customer runs
 
@@ -88,7 +90,7 @@ ReadyCheck receives only the result, limited by the evidence level the administr
 
 ## Optional legacy GitHub judge path and Anthropic processing
 
-The separate legacy judge path uses GitHub Actions to run Playwright against an explicitly allowed, pinned synthetic Vercel preview. A human must approve the exact criteria revision inside Jira, and an operator must separately enable a bounded run. Neither installation, saving criteria, Jira approval, MCP access nor this privacy notice enables execution by itself. The current judge workflow, Forge allowance and VPS gateway remain disabled.
+The Codegeist judge installation excludes this legacy integration. A team can still use its own paired runner in GitHub Actions. The separate legacy judge path uses GitHub Actions to run Playwright against an explicitly allowed, pinned synthetic Vercel preview. A human must approve the exact criteria revision inside Jira, and an operator must separately enable a bounded run. Neither installation, saving criteria, Jira approval, MCP access nor this privacy notice enables execution by itself. The current judge workflow, Forge allowance and VPS gateway remain disabled.
 
 When a run is separately authorized, GitHub receives the approved mission (including criteria, assumptions, questions and associated ticket metadata), issue and installation identifiers, approval/reviewer identifiers, timestamps, preview URL and build identifiers. Its runner reads the synthetic preview and collects visible page text, control labels, action history and observed outcomes. Browser observations can contain any information shown by the allowed page; use fictional data only. GitHub can also process workflow inputs, execution logs and returned results. This repository is public, so logged synthetic evidence and any deliberately published artifacts may be publicly accessible. Do not place confidential information in criteria, previews, logs or evidence.
 

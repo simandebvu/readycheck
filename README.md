@@ -70,7 +70,7 @@ For a deliberate failure on a second ticket and a requirement edit that invalida
 
 ## What a run sends where
 
-Use synthetic data and dedicated test accounts. ReadyCheck uses external services and does not qualify for the Runs on Atlassian badge.
+[See the data flow diagram and judge app permission audit](DATA-FLOW.md). Use synthetic data and dedicated test accounts. ReadyCheck uses external services and does not qualify for the Runs on Atlassian badge.
 
 | Path | What leaves Jira | What comes back |
 | --- | --- | --- |
