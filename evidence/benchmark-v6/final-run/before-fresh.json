@@ -1,0 +1,2755 @@
+[
+  {
+    "id": "S01",
+    "topic": "short clauses",
+    "text": "The page shows \"Filed successfully\".",
+    "checks": [
+      "See \"Filed successfully\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Filed successfully\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Filed successfully\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S01",
+    "topic": "short clauses",
+    "text": "The page shows \"Filed successfully\". No receipts.",
+    "checks": [
+      "See \"Filed successfully\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Filed successfully\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Filed successfully\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Filed successfully\". No receipts."
+    ]
+  },
+  {
+    "id": "S02",
+    "topic": "short clauses",
+    "text": "The page shows \"Credit issued\".",
+    "checks": [
+      "See \"Credit issued\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Credit issued\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Credit issued\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S02",
+    "topic": "short clauses",
+    "text": "The page shows \"Credit issued\". No payouts.",
+    "checks": [
+      "See \"Credit issued\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Credit issued\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Credit issued\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Credit issued\". No payouts."
+    ]
+  },
+  {
+    "id": "S03",
+    "topic": "short clauses",
+    "text": "The page shows \"Amended\".",
+    "checks": [
+      "See \"Amended\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Amended\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Amended\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S03",
+    "topic": "short clauses",
+    "text": "The page shows \"Amended\". Log changes.",
+    "checks": [
+      "See \"Amended\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Amended\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Amended\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Amended\". Log changes."
+    ]
+  },
+  {
+    "id": "S04",
+    "topic": "short clauses",
+    "text": "The page shows \"Booking open\".",
+    "checks": [
+      "See \"Booking open\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Booking open\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Booking open\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S04",
+    "topic": "short clauses",
+    "text": "The page shows \"Booking open\". Refundable.",
+    "checks": [
+      "See \"Booking open\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Booking open\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Booking open\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Booking open\". Refundable."
+    ]
+  },
+  {
+    "id": "S05",
+    "topic": "short clauses",
+    "text": "\nThe page shows \"Index ready\".",
+    "checks": [
+      "See \"Index ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Index ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Index ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S05",
+    "topic": "short clauses",
+    "text": "Reversible\nThe page shows \"Index ready\".",
+    "checks": [
+      "See \"Index ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Index ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Index ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S06",
+    "topic": "short clauses",
+    "text": "The page shows \"Trial ready\".",
+    "checks": [
+      "See \"Trial ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Trial ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Trial ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S06",
+    "topic": "short clauses",
+    "text": "The page shows \"Trial ready\".\nInvite only",
+    "checks": [
+      "See \"Trial ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Trial ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Trial ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S07",
+    "topic": "short clauses",
+    "text": "The page shows \"Payment pending\".",
+    "checks": [
+      "See \"Payment pending\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Payment pending\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Payment pending\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S07",
+    "topic": "short clauses",
+    "text": "The page shows \"Payment pending\". Never retry.",
+    "checks": [
+      "See \"Payment pending\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Payment pending\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Payment pending\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Payment pending\". Never retry."
+    ]
+  },
+  {
+    "id": "S08",
+    "topic": "short clauses",
+    "text": "Pressing \"Upload\" shows \"Upload complete\".",
+    "checks": [
+      "From \"Empty\", click \"Upload\", then see \"Upload complete\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "Pressing \"Upload\" shows \"Upload complete\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Empty\", click \"Upload\", then see \"Upload complete\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "Pressing \"Upload\" shows \"Upload complete\"."
+    ]
+  },
+  {
+    "id": "S08",
+    "topic": "short clauses",
+    "text": "Pressing \"Upload\" shows \"Upload complete\". No sharing.",
+    "checks": [
+      "From \"Empty\", click \"Upload\", then see \"Upload complete\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Pressing \"Upload\" shows \"Upload complete\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Empty\", click \"Upload\", then see \"Upload complete\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "Pressing \"Upload\" shows \"Upload complete\". No sharing."
+    ]
+  },
+  {
+    "id": "S09",
+    "topic": "lists",
+    "text": "- [x] The page shows \"Insured\".",
+    "checks": [
+      "See \"Insured\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "[x] The page shows \"Insured\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S09",
+    "topic": "lists",
+    "text": "- [x] The page shows \"Insured\".\n- [ ] No reminders",
+    "checks": [
+      "See \"Insured\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "[x] The page shows \"Insured\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "[ ] No reminders",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 1,
+      "total": 2,
+      "cut": false
+    },
+    "draft": [
+      "[ ] No reminders"
+    ]
+  },
+  {
+    "id": "S10",
+    "topic": "lists",
+    "text": "1) The page shows \"Final price\".",
+    "checks": [
+      "See \"Final price\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Final price\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Final price\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S10",
+    "topic": "lists",
+    "text": "1) The page shows \"Final price\".\n2) Taxes included",
+    "checks": [
+      "See \"Final price\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Final price\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Final price\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S11",
+    "topic": "lists",
+    "text": "• The page shows \"Refund submitted\".",
+    "checks": [
+      "See \"Refund submitted\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Refund submitted\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Refund submitted\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S11",
+    "topic": "lists",
+    "text": "• The page shows \"Refund submitted\".\n• Notify buyer",
+    "checks": [
+      "See \"Refund submitted\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Refund submitted\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Refund submitted\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S12",
+    "topic": "lists",
+    "text": "☑ The page shows \"Action queued\".",
+    "checks": [
+      "See \"Action queued\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "☑ The page shows \"Action queued\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S12",
+    "topic": "lists",
+    "text": "☑ The page shows \"Action queued\".\n☐ No retries",
+    "checks": [
+      "See \"Action queued\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "☑ The page shows \"Action queued\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "☐ No retries",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 1,
+      "total": 2,
+      "cut": false
+    },
+    "draft": [
+      "☐ No retries"
+    ]
+  },
+  {
+    "id": "S13",
+    "topic": "lists",
+    "text": "# The page shows \"Team joined\".",
+    "checks": [
+      "See \"Team joined\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 0,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S13",
+    "topic": "lists",
+    "text": "# The page shows \"Team joined\".\n# No alerts",
+    "checks": [
+      "See \"Team joined\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 0,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S14",
+    "topic": "lists",
+    "text": "(a) The page shows \"Parcel accepted\".",
+    "checks": [
+      "See \"Parcel accepted\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "(a) The page shows \"Parcel accepted\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S14",
+    "topic": "lists",
+    "text": "(a) The page shows \"Parcel accepted\".\n(b) Trackable",
+    "checks": [
+      "See \"Parcel accepted\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "(a) The page shows \"Parcel accepted\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S15",
+    "topic": "lists",
+    "text": "- The page shows \"Renewed\".",
+    "checks": [
+      "See \"Renewed\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Renewed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Renewed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S15",
+    "topic": "lists",
+    "text": "- The page shows \"Renewed\".\n  - No texts.",
+    "checks": [
+      "See \"Renewed\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Renewed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Renewed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S16",
+    "topic": "lists",
+    "text": "* The page shows \"Plan saved\".",
+    "checks": [
+      "See \"Plan saved\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Plan saved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Plan saved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S16",
+    "topic": "lists",
+    "text": "* The page shows \"Plan saved\".\n* No duplicates.",
+    "checks": [
+      "See \"Plan saved\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Plan saved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Plan saved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "No duplicates.",
+          "status": "needs_person",
+          "reason": "Repeat the action and verify the number of effects.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 2,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S17",
+    "topic": "sections",
+    "text": "## Acceptance criteria:\nThe page shows \"Summary ready\".\n## Notes\nThe team will meet Friday.",
+    "checks": [
+      "See \"Summary ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Summary ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Summary ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S17",
+    "topic": "sections",
+    "text": "## Acceptance criteria:\nThe page shows \"Summary ready\".\nPrintable\n## Notes\nThe team will meet Friday.",
+    "checks": [
+      "See \"Summary ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Summary ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Summary ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S18",
+    "topic": "sections",
+    "text": "h2. Acceptance tests\nThe page shows \"Badge ready\".\nh2. Out of scope\nDo not email.",
+    "checks": [
+      "See \"Badge ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Badge ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Badge ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S18",
+    "topic": "sections",
+    "text": "h2. Acceptance tests\nThe page shows \"Badge ready\".\nShareable.\nh2. Out of scope\nDo not email.",
+    "checks": [
+      "See \"Badge ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Badge ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Badge ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S19",
+    "topic": "sections",
+    "text": "**AC:** The page shows \"Basket empty\".\nNotes:\nFollow up later.",
+    "checks": [
+      "See \"Basket empty\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Basket empty\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Basket empty\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S19",
+    "topic": "sections",
+    "text": "**AC:** The page shows \"Basket empty\".\nNo debits\nNotes:\nFollow up later.",
+    "checks": [
+      "See \"Basket empty\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Basket empty\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Basket empty\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "No debits",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 0,
+      "total": 2,
+      "cut": false
+    },
+    "draft": [
+      "No debits"
+    ]
+  },
+  {
+    "id": "S20",
+    "topic": "sections",
+    "text": "Definition of done: The page shows \"Trial ended\".\nTechnical notes:\nMigration remains pending.",
+    "checks": [
+      "See \"Trial ended\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "Definition of done: The page shows \"Trial ended\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "Migration remains pending.",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 1,
+      "total": 2,
+      "cut": false
+    },
+    "draft": [
+      "Migration remains pending."
+    ]
+  },
+  {
+    "id": "S20",
+    "topic": "sections",
+    "text": "Definition of done: The page shows \"Trial ended\".\nRecoverable\nTechnical notes:\nMigration remains pending.",
+    "checks": [
+      "See \"Trial ended\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Definition of done: The page shows \"Trial ended\".",
+          "status": "needs_person",
+          "reason": "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "Migration remains pending.",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 1,
+      "total": 2,
+      "cut": false
+    },
+    "draft": [
+      "Migration remains pending."
+    ]
+  },
+  {
+    "id": "S21",
+    "topic": "sections",
+    "text": "Acceptance criteria\nThe page shows \"Report ready\".\nSecurity:\nNotes\nDiscuss separately.",
+    "checks": [
+      "See \"Report ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Report ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Report ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S21",
+    "topic": "sections",
+    "text": "Acceptance criteria\nThe page shows \"Report ready\".\nSecurity:\nEncrypted\nNotes\nDiscuss separately.",
+    "checks": [
+      "See \"Report ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Report ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Report ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S22",
+    "topic": "sections",
+    "text": "Acceptance criteria:\nThe page shows \"Transfer logged\".\nQuestions:\nIs auditing needed?",
+    "checks": [
+      "See \"Transfer logged\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Transfer logged\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Transfer logged\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S22",
+    "topic": "sections",
+    "text": "Acceptance criteria:\nThe page shows \"Transfer logged\".\nImmutable\nQuestions:\nIs auditing needed?",
+    "checks": [
+      "See \"Transfer logged\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Transfer logged\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Transfer logged\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S23",
+    "topic": "sections",
+    "text": "Background:\nWe need new badges.\nDone when:\nThe page shows \"Badge issued\".\nLinks:\nhttps://example.test",
+    "checks": [
+      "See \"Badge issued\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Badge issued\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Badge issued\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S23",
+    "topic": "sections",
+    "text": "Background:\nWe need new badges.\nDone when:\nThe page shows \"Badge issued\".\nUnique\nLinks:\nhttps://example.test",
+    "checks": [
+      "See \"Badge issued\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Badge issued\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Badge issued\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S24",
+    "topic": "sections",
+    "text": "Acceptance criteria:\nThe page shows \"Address saved\".\n### Privacy\n### Out of scope\nSend a gift.",
+    "checks": [
+      "See \"Address saved\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Address saved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Address saved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S24",
+    "topic": "sections",
+    "text": "Acceptance criteria:\nThe page shows \"Address saved\".\n### Privacy\nNo tracking\n### Out of scope\nSend a gift.",
+    "checks": [
+      "See \"Address saved\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Address saved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Address saved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S25",
+    "topic": "boundaries",
+    "text": "The page shows \"Preview ready\".",
+    "checks": [
+      "See \"Preview ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Preview ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Preview ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S25",
+    "topic": "boundaries",
+    "text": "The page shows \"Preview ready\". no exports.",
+    "checks": [
+      "See \"Preview ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Preview ready\". no exports.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Preview ready\". no exports."
+    ]
+  },
+  {
+    "id": "S26",
+    "topic": "boundaries",
+    "text": "The panel shows \"Request queued\"",
+    "checks": [
+      "See \"Request queued\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The panel shows \"Request queued\"",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Request queued\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S26",
+    "topic": "boundaries",
+    "text": "The panel shows \"Request queued\";No copies.",
+    "checks": [
+      "See \"Request queued\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The panel shows \"Request queued\";No copies.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The panel shows \"Request queued\";No copies."
+    ]
+  },
+  {
+    "id": "S27",
+    "topic": "boundaries",
+    "text": "The page shows \"Invoice sent\".",
+    "checks": [
+      "See \"Invoice sent\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Invoice sent\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Invoice sent\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S27",
+    "topic": "boundaries",
+    "text": "The page shows \"Invoice sent\".\rNo forwarding.",
+    "checks": [
+      "See \"Invoice sent\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Invoice sent\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Invoice sent\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Invoice sent\".\rNo forwarding."
+    ]
+  },
+  {
+    "id": "S28",
+    "topic": "boundaries",
+    "text": "The page shows \"Ticket printed\".",
+    "checks": [
+      "See \"Ticket printed\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Ticket printed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Ticket printed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S28",
+    "topic": "boundaries",
+    "text": "The page shows \"Ticket printed\". No reprints.",
+    "checks": [
+      "See \"Ticket printed\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Ticket printed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Ticket printed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S29",
+    "topic": "boundaries",
+    "text": "The page shows \"Report filed\".",
+    "checks": [
+      "See \"Report filed\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Report filed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Report filed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S29",
+    "topic": "boundaries",
+    "text": "The page shows \"Report filed\". Await approval.",
+    "checks": [
+      "See \"Report filed\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Report filed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Report filed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S30",
+    "topic": "boundaries",
+    "text": "The page shows \"Change saved\".",
+    "checks": [
+      "See \"Change saved\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Change saved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Change saved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S30",
+    "topic": "boundaries",
+    "text": "The page shows \"Change saved\".\r\nNo callbacks.",
+    "checks": [
+      "See \"Change saved\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Change saved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Change saved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S31",
+    "topic": "boundaries",
+    "text": "The page shows \"Profile created\"!",
+    "checks": [
+      "See \"Profile created\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Profile created\"!",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Profile created\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S31",
+    "topic": "boundaries",
+    "text": "The page shows \"Profile created\"! No indexing.",
+    "checks": [
+      "See \"Profile created\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Profile created\"!",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Profile created\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Profile created\"! No indexing."
+    ]
+  },
+  {
+    "id": "S32",
+    "topic": "boundaries",
+    "text": "The screen shows \"Approved now\"",
+    "checks": [
+      "See \"Approved now\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The screen shows \"Approved now\"",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Approved now\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S32",
+    "topic": "boundaries",
+    "text": "The screen shows \"Approved now\"; no purchases.",
+    "checks": [
+      "See \"Approved now\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The screen shows \"Approved now\"; no purchases.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The screen shows \"Approved now\"; no purchases."
+    ]
+  },
+  {
+    "id": "S33",
+    "topic": "literal and metadata controls",
+    "text": "The page shows \"Why? Ask later.\".",
+    "checks": [
+      "See \"Why? Ask later.\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Why? Ask later.\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Why? Ask later.\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S33",
+    "topic": "literal and metadata controls",
+    "text": "The page shows \"Why? Ask later.\". No escalation.",
+    "checks": [
+      "See \"Why? Ask later.\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Why? Ask later.\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Why? Ask later.\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"Why? Ask later.\". No escalation."
+    ]
+  },
+  {
+    "id": "S34",
+    "topic": "literal and metadata controls",
+    "text": "The page shows \"One; two\".",
+    "checks": [
+      "See \"One; two\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"One; two\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"One; two\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S34",
+    "topic": "literal and metadata controls",
+    "text": "The page shows \"One; two\". Do both.",
+    "checks": [
+      "See \"One; two\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"One; two\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"One; two\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows \"One; two\". Do both."
+    ]
+  },
+  {
+    "id": "S35",
+    "topic": "literal and metadata controls",
+    "text": "Preview: https://example.test/report?v=1.2\nThe page shows \"Balance $10.50\".",
+    "checks": [
+      "See \"Balance $10.50\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Balance $10.50\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Balance $10.50\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S35",
+    "topic": "literal and metadata controls",
+    "text": "Preview: https://example.test/report?v=1.2\nThe page shows \"Balance $10.50\".\nNo fees.",
+    "checks": [
+      "See \"Balance $10.50\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Balance $10.50\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Balance $10.50\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S36",
+    "topic": "literal and metadata controls",
+    "text": "Synthetic test only.\nThe page shows \"No emails.\".\nNo real customers, payments or emails.",
+    "checks": [
+      "See \"No emails.\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"No emails.\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"No emails.\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "Synthetic test only.",
+      "No real customers, payments or emails."
+    ]
+  },
+  {
+    "id": "S36",
+    "topic": "literal and metadata controls",
+    "text": "Synthetic test only.\nThe page shows \"No emails.\".\nNotify staff.\nNo real customers, payments or emails.",
+    "checks": [
+      "See \"No emails.\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"No emails.\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"No emails.\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "Synthetic test only.",
+      "No real customers, payments or emails."
+    ]
+  },
+  {
+    "id": "S37",
+    "topic": "literal and metadata controls",
+    "text": "Is the label correct?\nThe page shows \"Ready! Go.\".",
+    "checks": [
+      "See \"Ready! Go.\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Ready! Go.\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Ready! Go.\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S37",
+    "topic": "literal and metadata controls",
+    "text": "Is the label correct?\nThe page shows \"Ready! Go.\".\nAutostart.",
+    "checks": [
+      "See \"Ready! Go.\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Ready! Go.\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Ready! Go.\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S38",
+    "topic": "literal and metadata controls",
+    "text": "The page shows “Read me”.",
+    "checks": [
+      "See \"Read me\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Read me\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Read me\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S38",
+    "topic": "literal and metadata controls",
+    "text": "The page shows “Read me”. No downloads.",
+    "checks": [
+      "See \"Read me\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Read me\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Read me\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": [
+      "The page shows “Read me”. No downloads."
+    ]
+  },
+  {
+    "id": "S39",
+    "topic": "literal and metadata controls",
+    "text": "As a buyer I want a receipt.\nAcceptance criteria: The page shows \"Receipt ID\".",
+    "checks": [
+      "See \"Receipt ID\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Receipt ID\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Receipt ID\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S39",
+    "topic": "literal and metadata controls",
+    "text": "As a buyer I want a receipt.\nAcceptance criteria: The page shows \"Receipt ID\".\nSign it.",
+    "checks": [
+      "See \"Receipt ID\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Receipt ID\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Receipt ID\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "Sign it.",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 0,
+      "total": 2,
+      "cut": false
+    },
+    "draft": [
+      "Sign it."
+    ]
+  },
+  {
+    "id": "S40",
+    "topic": "literal and metadata controls",
+    "text": "Preview: https://example.test/path\nThe page shows \"Token ready\".\nhttps://example.test/help",
+    "checks": [
+      "See \"Token ready\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Token ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Token ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  },
+  {
+    "id": "S40",
+    "topic": "literal and metadata controls",
+    "text": "Preview: https://example.test/path\nThe page shows \"Token ready\".\nExpire tokens.\nhttps://example.test/help",
+    "checks": [
+      "See \"Token ready\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Token ready\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Token ready\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    },
+    "draft": []
+  }
+]

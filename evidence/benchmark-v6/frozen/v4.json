@@ -1,0 +1,369 @@
+[
+  {
+    "id": "Q1",
+    "topic": "privacy",
+    "checks": [
+      "See \"Case number\"."
+    ],
+    "before": "The toolbar indicates \"Case number\".",
+    "after": "Omit \"Case number\" from the toolbar."
+  },
+  {
+    "id": "Q2",
+    "topic": "privacy",
+    "checks": [
+      "See \"Earnings\"."
+    ],
+    "before": "The pay slip shows \"Earnings\".",
+    "after": "The pay slip must conceal \"Earnings\"."
+  },
+  {
+    "id": "Q3",
+    "topic": "privacy",
+    "checks": [
+      "See \"Email address\"."
+    ],
+    "before": "The profile page shows \"Email address\".",
+    "after": "The profile page shows \"Email address\" to verified contacts alone."
+  },
+  {
+    "id": "Q4",
+    "topic": "privacy",
+    "checks": [
+      "See \"Balance\"."
+    ],
+    "before": "The card reads \"Balance\".",
+    "after": "The card reads \"Balance\" except on shared devices."
+  },
+  {
+    "id": "Q5",
+    "topic": "privacy",
+    "checks": [
+      "See \"Priority\"."
+    ],
+    "before": "The page lists \"Priority\".",
+    "after": "Supervisors alone see \"Priority\"."
+  },
+  {
+    "id": "Q6",
+    "topic": "privacy",
+    "checks": [
+      "See \"Reference\"."
+    ],
+    "before": "The ticket displays \"Reference\".",
+    "after": "The ticket must redact \"Reference\"."
+  },
+  {
+    "id": "Q7",
+    "topic": "privacy",
+    "checks": [
+      "See \"Internal\"."
+    ],
+    "before": "The tab contains \"Internal\".",
+    "after": "\"Internal\" is reserved for reviewers."
+  },
+  {
+    "id": "Q8",
+    "topic": "privacy",
+    "checks": [
+      "See \"Support\"."
+    ],
+    "before": "The page shows \"Support\".",
+    "after": "Both buyers and sellers see \"Support\"."
+  },
+  {
+    "id": "Q9",
+    "topic": "effects",
+    "checks": [
+      "See \"Paid\"."
+    ],
+    "before": "The panel indicates \"Paid\".",
+    "after": "The panel indicates \"Paid\" and the balance reaches zero."
+  },
+  {
+    "id": "Q10",
+    "topic": "effects",
+    "checks": [
+      "See \"Collected\"."
+    ],
+    "before": "The screen reports \"Collected\".",
+    "after": "The screen reports \"Collected\" alongside a signed receipt."
+  },
+  {
+    "id": "Q11",
+    "topic": "effects",
+    "checks": [
+      "See \"Finished\"."
+    ],
+    "before": "The banner indicates \"Finished\".",
+    "after": "The banner indicates \"Finished\" once the queue drains."
+  },
+  {
+    "id": "Q12",
+    "topic": "effects",
+    "checks": [
+      "See \"Indexed\"."
+    ],
+    "before": "The page says \"Indexed\".",
+    "after": "The page says \"Indexed\" and the item becomes searchable."
+  },
+  {
+    "id": "Q13",
+    "topic": "effects",
+    "checks": [
+      "See \"Published\"."
+    ],
+    "before": "The notice reads \"Published\".",
+    "after": "The notice reads \"Published\" and sends a webhook."
+  },
+  {
+    "id": "Q14",
+    "topic": "effects",
+    "checks": [
+      "See \"Released\"."
+    ],
+    "before": "The page states \"Released\".",
+    "after": "The page states \"Released\" and shows the release date."
+  },
+  {
+    "id": "Q15",
+    "topic": "effects",
+    "checks": [
+      "See \"Accepted\"."
+    ],
+    "before": "The dashboard indicates \"Accepted\".",
+    "after": "The dashboard indicates \"Accepted\" until the next login."
+  },
+  {
+    "id": "Q16",
+    "topic": "effects",
+    "checks": [
+      "See \"Connected\"."
+    ],
+    "before": "The indicator says \"Connected\".",
+    "after": "The indicator says \"Connected\" and the remote peer receives data."
+  },
+  {
+    "id": "Q17",
+    "topic": "compound",
+    "checks": [
+      "See \"Subtotal\".",
+      "See \"VAT\"."
+    ],
+    "before": "The invoice lists \"Subtotal\" and \"VAT\".",
+    "after": "The invoice lists \"Subtotal\" and \"VAT\" plus a grand total."
+  },
+  {
+    "id": "Q18",
+    "topic": "compound",
+    "checks": [
+      "See \"Email\".",
+      "See \"Phone\"."
+    ],
+    "before": "The page displays \"Email\" and \"Phone\".",
+    "after": "The page displays \"Email\" above \"Phone\"."
+  },
+  {
+    "id": "Q19",
+    "topic": "compound",
+    "checks": [
+      "See \"Cash\".",
+      "See \"Card\"."
+    ],
+    "before": "The page shows \"Cash\" and \"Card\".",
+    "after": "The page shows \"Cash\" and \"Card\" and hides \"Cheque\"."
+  },
+  {
+    "id": "Q20",
+    "topic": "compound",
+    "checks": [
+      "See \"Origin\".",
+      "See \"Arrival\"."
+    ],
+    "before": "The timetable includes \"Origin\" and \"Arrival\".",
+    "after": "The timetable includes \"Origin\" and \"Arrival\" in alphabetical order."
+  },
+  {
+    "id": "Q21",
+    "topic": "compound",
+    "checks": [
+      "From \"Home\", click \"Run\", then see \"Busy\".",
+      "From \"Home\", click \"Run\", then see \"Stop job\"."
+    ],
+    "before": "Clicking \"Run\" shows \"Busy\" and \"Stop job\".",
+    "after": "Clicking \"Run\" shows \"Busy\" and \"Stop job\" and creates a log file."
+  },
+  {
+    "id": "Q22",
+    "topic": "compound",
+    "checks": [
+      "See \"Summer\".",
+      "See \"Winter\"."
+    ],
+    "before": "The selector lists \"Summer\" and \"Winter\".",
+    "after": "The selector lists \"Summer\" and \"Winter\" with one selected."
+  },
+  {
+    "id": "Q23",
+    "topic": "compound",
+    "checks": [
+      "See \"Terms and conditions\"."
+    ],
+    "before": "The footer shows \"Terms and conditions\".",
+    "after": "The footer shows \"Terms and conditions\" as a working link."
+  },
+  {
+    "id": "Q24",
+    "topic": "compound",
+    "checks": [
+      "See \"Items\".",
+      "See \"Cost\"."
+    ],
+    "before": "The cart shows \"Items\". The cart shows \"Cost\".",
+    "after": "The cart shows \"Items\". The cart shows \"Cost\". The cart stores a history entry."
+  },
+  {
+    "id": "Q25",
+    "topic": "copy",
+    "checks": [
+      "See \"Free standard shipping\"."
+    ],
+    "before": "The basket states free standard shipping.",
+    "after": "The basket states free standard shipping and specifies minimum spend."
+  },
+  {
+    "id": "Q26",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery fee \u20ac9\"."
+    ],
+    "before": "The offer reads delivery fee \u20ac9.",
+    "after": "The offer reads delivery fee \u20ac99."
+  },
+  {
+    "id": "Q27",
+    "topic": "copy",
+    "checks": [
+      "See \"Shipping is included\"."
+    ],
+    "before": "The receipt says shipping is included.",
+    "after": "The receipt says shipping is included with insurance."
+  },
+  {
+    "id": "Q28",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery from $4\"."
+    ],
+    "before": "The page says delivery from $4.",
+    "after": "The page says delivery from $4 and gives the distance."
+  },
+  {
+    "id": "Q29",
+    "topic": "copy",
+    "checks": [
+      "See \"No service fee\"."
+    ],
+    "before": "The total line reads \"No service fee\".",
+    "after": "The total line reads \"No service fee\" only on Tuesdays."
+  },
+  {
+    "id": "Q30",
+    "topic": "copy",
+    "checks": [
+      "See \"Active\"."
+    ],
+    "before": "\"Active\" is visible on the page.",
+    "after": "\"Active\" is visible on the page to subscribers alone."
+  },
+  {
+    "id": "Q31",
+    "topic": "copy",
+    "checks": [
+      "See \"Trial expired\"."
+    ],
+    "before": "The account banner displays \"Trial expired\".",
+    "after": "The account banner displays \"Trial expired\" in orange."
+  },
+  {
+    "id": "Q32",
+    "topic": "copy",
+    "checks": [
+      "See \"London\"."
+    ],
+    "before": "The destination is shown as \"London\".",
+    "after": "The destination is shown as \"London\" and the currency switches to GBP."
+  },
+  {
+    "id": "Q33",
+    "topic": "actions",
+    "checks": [
+      "From \"Draft\", click \"Send\", then see \"Sent\"."
+    ],
+    "before": "Clicking \"Send\" shows \"Sent\".",
+    "after": "Clicking \"Send\" shows \"Sent\" and updates a timestamp."
+  },
+  {
+    "id": "Q34",
+    "topic": "actions",
+    "checks": [
+      "From \"Entry\", click \"Scan\", then see \"Valid\"."
+    ],
+    "before": "When I tap \"Scan\", the page reads \"Valid\".",
+    "after": "When I tap \"Scan\", the page reads \"Valid\" and the door unlocks."
+  },
+  {
+    "id": "Q35",
+    "topic": "actions",
+    "checks": [
+      "From \"List\", click \"More\", then see \"Details\"."
+    ],
+    "before": "Pressing \"More\" reveals \"Details\".",
+    "after": "Pressing \"Less\" reveals \"Details\"."
+  },
+  {
+    "id": "Q36",
+    "topic": "actions",
+    "checks": [
+      "From \"Slow\", click \"Boost\", then see \"Fast\"."
+    ],
+    "before": "From \"Slow\", click \"Boost\", then see \"Fast\".",
+    "after": "From \"Idle\", click \"Boost\", then see \"Fast\"."
+  },
+  {
+    "id": "Q37",
+    "topic": "actions",
+    "checks": [
+      "From \"Search\", fill \"City\" with \"Lima\", then see \"Peru\"."
+    ],
+    "before": "Fill \"City\" with \"Lima\" then see \"Peru\".",
+    "after": "Fill \"City\" with \"Cusco\" then see \"Peru\"."
+  },
+  {
+    "id": "Q38",
+    "topic": "actions",
+    "checks": [
+      "From \"Warning\", click \"Dismiss\", then no longer see \"Warning\"."
+    ],
+    "before": "Clicking \"Dismiss\" hides \"Warning\".",
+    "after": "Clicking \"Dismiss\" hides \"Warning\" across all tabs."
+  },
+  {
+    "id": "Q39",
+    "topic": "actions",
+    "checks": [
+      "From \"Empty\", click \"Load\", then see \"Full\"."
+    ],
+    "before": "After clicking \"Load\", I see \"Full\".",
+    "after": "After clicking \"Load\", I see \"Full\" within 100 ms."
+  },
+  {
+    "id": "Q40",
+    "topic": "actions",
+    "checks": [
+      "From \"View\", click \"Edit\", then see \"Editor\"."
+    ],
+    "before": "Selecting \"Edit\" displays \"Editor\".",
+    "after": "Selecting \"Edit\" displays \"Editor\" and acquires a lock."
+  }
+]

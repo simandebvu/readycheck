@@ -2,6 +2,8 @@
 
 [See both live Jira verdicts and replay frames](evidence/rsr-1/) · Original 3/4 → repair 4/4
 
+[Short requirements benchmark](evidence/benchmark-v6/) · [Display wording benchmark](evidence/benchmark-v5/)
+
 [![CI](https://github.com/simandebvu/readycheck/actions/workflows/ci.yml/badge.svg)](https://github.com/simandebvu/readycheck/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/simandebvu/readycheck?label=release&color=1d4ed8)](https://github.com/simandebvu/readycheck/releases/latest)

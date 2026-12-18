@@ -1,6 +1,12 @@
 // Quoted UI text is evidence of a label, even when it names a role or action.
 // Conditions outside those labels need evidence beyond our browser primitives.
 const conditions=[
+ // A single visible result cannot establish the absence of side effects.
+ [/^no (?:e-?mails?|messages?|notifications?|alerts?|texts?|sms|webhooks?)[.!]?$/i,'Check the delivery log and the destination for unwanted messages.'],
+ [/^no (?:charges?|refunds?|debits?|payments?|transactions?)[.!]?$/i,'Inspect the transaction history for unexpected financial activity.'],
+ [/^no redirects?[.!]?$/i,'Review the navigation history for redirects, including intermediate pages.'],
+ [/^no substitutions?[.!]?$/i,'Compare the item identities before and after the action. A count alone cannot detect substitutions.'],
+ [/^(?:no|never|without)\s+[\w-]+[.!]?$/i,'Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.'],
  // Work with masked labels so wording inside a literal never sets polarity.
  [/\bsuppress(?:es|ed|ing)? ""|\b(?:leave|leaves|leaving|keep(?:s|ing)?) (?:the )?"" (?:off|out of|away from|hidden from)\b|\b(?:contains?|includes?|shows?|displays?|lists?|has|have|with) no (?:visible |trace of |mention of )?""|\bno "" (?:appears?|is visible|is shown|should appear|may appear)\b/i,'Inspect the specified view for the prohibited content. A positive text check would prove the opposite.'],
  [/\b(?:stor(?:e|es|ed|ing)|sav(?:e|es|ed|ing)|writ(?:e|es|ten|ing)|written|upload(?:s|ed|ing)?|back(?:s|ed|ing)? up|replicat(?:e|es|ed|ing))\b[^.!?;]{0,50}\b(?:remotely|offsite|off-site|remote|server|cloud|database|backup|bucket|repository)\b|\b(?:object storage|cloud storage)\b|\b(?:copy|record|file|backup|data)\b[^.!?;]{0,30}\b(?:stored|saved|uploaded|written|replicated)\b/i,'Verify the saved data at the destination. Reopen the stored copy and compare it with the source.'],

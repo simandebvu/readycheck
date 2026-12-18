@@ -1,0 +1,1145 @@
+suite,version,id,topic,text,checks,expected,actual,correct,status,reason
+v1,before,R01,extra outcome,"Clicking ""Choose delivery"" shows ""Delivery selected"".","From ""Parcel ready"", click ""Choose delivery"", then see ""Delivery selected"".",True,True,True,matched,
+v1,before,R01,extra outcome,"Clicking ""Choose delivery"" shows ""Delivery selected"" and ""Arrives Thursday"".","From ""Parcel ready"", click ""Choose delivery"", then see ""Delivery selected"".",False,False,True,partial,
+v1,before,R02,extra outcome,"Clicking ""Reserve seat"" shows ""Seat reserved"".","From ""Seat available"", click ""Reserve seat"", then see ""Seat reserved"".",True,True,True,matched,
+v1,before,R02,extra outcome,"Clicking ""Reserve seat"" shows ""Seat reserved"" and ""Row Cedar"".","From ""Seat available"", click ""Reserve seat"", then see ""Seat reserved"".",False,False,True,partial,
+v1,before,R03,extra outcome,"Clicking ""Choose annual"" shows ""Plan selected"".","From ""Quote ready"", click ""Choose annual"", then see ""Plan selected"".",True,True,True,matched,
+v1,before,R03,extra outcome,"Clicking ""Choose annual"" shows ""Plan selected"" and ""Annual fee $240"".","From ""Quote ready"", click ""Choose annual"", then see ""Plan selected"".",False,False,True,partial,
+v1,before,R04,extra outcome,"Clicking ""Select session"" shows ""Session selected"".","From ""Event open"", click ""Select session"", then see ""Session selected"".",True,True,True,matched,
+v1,before,R04,extra outcome,"Clicking ""Select session"" shows ""Session selected"" and ""Room Indigo"".","From ""Event open"", click ""Select session"", then see ""Session selected"".",False,False,True,partial,
+v1,before,R05,extra outcome,"Clicking ""Publish bulletin"" shows ""Bulletin published"".","From ""Draft ready"", click ""Publish bulletin"", then see ""Bulletin published"".",True,True,True,matched,
+v1,before,R05,extra outcome,"Clicking ""Publish bulletin"" shows ""Bulletin published"" and ""Visible to staff"".","From ""Draft ready"", click ""Publish bulletin"", then see ""Bulletin published"".",False,False,True,partial,
+v1,before,R06,separate clause,"Clicking ""Export summary"" shows ""Export prepared"".","From ""Report ready"", click ""Export summary"", then see ""Export prepared"".",True,True,True,matched,
+v1,before,R06,separate clause,"Clicking ""Export summary"" shows ""Export prepared"". The export confirmation must also display ""Format CSV"".","From ""Report ready"", click ""Export summary"", then see ""Export prepared"".",False,False,True,"matched,unchecked", | 
+v1,before,R07,separate clause,"The page shows ""4 deliveries"".","See ""4 deliveries"".",True,True,True,matched,
+v1,before,R07,separate clause,"The page shows ""4 deliveries"". The page also shows ""2 delayed"".","See ""4 deliveries"".",False,False,True,"matched,unchecked", | 
+v1,before,R08,separate clause,"Clicking ""Open map"" shows ""North pier"".","From ""Itinerary"", click ""Open map"", then see ""North pier"".",True,True,True,matched,
+v1,before,R08,separate clause,"Clicking ""Open map"" shows ""North pier"". Clicking ""Close map"" shows ""Itinerary"".","From ""Itinerary"", click ""Open map"", then see ""North pier"".",False,False,True,"matched,unchecked", | 
+v1,before,R09,separate clause,"The page shows ""Plan active"".","See ""Plan active"".",True,True,True,matched,
+v1,before,R09,separate clause,"The page shows ""Plan active"".
+- The page shows ""Next renewal"".","See ""Plan active"".",False,False,True,"matched,unchecked", | 
+v1,before,R10,separate clause,"Clicking ""Add guest"" shows ""Guest added"".","From ""Guest form"", click ""Add guest"", then see ""Guest added"".",True,True,True,matched,
+v1,before,R10,separate clause,"Clicking ""Add guest"" shows ""Guest added"". The number of guests must increase by one.","From ""Guest form"", click ""Add guest"", then see ""Guest added"".",False,False,True,"matched,needs_person", | Compare the count before and after the action. Verify both the direction and size of the change.
+v1,before,R11,value specificity,"The page shows ""12 parcels"".","See ""12 parcels"".",True,True,True,matched,
+v1,before,R11,value specificity,"The page shows ""2 parcels"".","See ""12 parcels"".",False,False,True,unchecked,
+v1,before,R12,value specificity,"The page shows ""Unpaid"".","See ""Unpaid"".",True,True,True,matched,
+v1,before,R12,value specificity,"The page shows ""Paid"".","See ""Unpaid"".",False,False,True,unchecked,
+v1,before,R13,value specificity,"The page shows ""USD 120.00"".","See ""USD 120.00"".",True,True,True,matched,
+v1,before,R13,value specificity,"The page shows ""USD 120.50"".","See ""USD 120.00"".",False,False,True,unchecked,
+v1,before,R14,value specificity,"The page shows ""Route 15"".","See ""Route 15"".",True,True,True,matched,
+v1,before,R14,value specificity,"The page shows ""Route 1"".","See ""Route 15"".",False,False,True,unchecked,
+v1,before,R15,value specificity,"The page shows ""No refunds"".","See ""No refunds"".",True,True,True,matched,
+v1,before,R15,value specificity,"The page shows ""Refunds approved"".","See ""No refunds"".",False,False,True,unchecked,
+v1,before,R16,negation,"The page shows ""Supervisor notes"".","See ""Supervisor notes"".",True,True,True,matched,
+v1,before,R16,negation,"The page must never display ""Supervisor notes"".","See ""Supervisor notes"".",False,False,True,unchecked,
+v1,before,R17,negation,"Clicking ""Submit application"" shows ""Eligible"".","From ""Application"", click ""Submit application"", then see ""Eligible"".",True,True,True,matched,
+v1,before,R17,negation,"Clicking ""Submit application"" must not show ""Eligible"".","From ""Application"", click ""Submit application"", then see ""Eligible"".",False,False,True,partial,
+v1,before,R18,negation,"The page displays ""Patient address"".","See ""Patient address"".",True,True,True,matched,
+v1,before,R18,negation,"The page must be free of ""Patient address"".","See ""Patient address"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v1,before,R19,negation,"Clicking ""Close panel"" hides ""Inspector"".","From ""Editor"", click ""Close panel"", then no longer see ""Inspector"".",True,True,True,matched,
+v1,before,R19,negation,"Clicking ""Close panel"" keeps ""Inspector"" visible.","From ""Editor"", click ""Close panel"", then no longer see ""Inspector"".",False,False,True,partial,
+v1,before,R20,negation,"The page displays ""Archived messages"".","See ""Archived messages"".",True,True,True,matched,
+v1,before,R20,negation,"Exclude ""Archived messages"" from the page.","See ""Archived messages"".",False,False,True,unchecked,
+v1,before,R21,roles and scope,"The page displays ""Refund tools"".","See ""Refund tools"".",True,True,True,matched,
+v1,before,R21,roles and scope,"The page displays ""Refund tools"" only to finance staff.","See ""Refund tools"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R22,roles and scope,"The page shows ""Roster"".","See ""Roster"".",True,True,True,matched,
+v1,before,R22,roles and scope,"Every signed-in member sees ""Roster"".","See ""Roster"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v1,before,R23,roles and scope,"Clicking ""Preview"" shows ""Cost details"".","From ""Trip"", click ""Preview"", then see ""Cost details"".",True,True,True,matched,
+v1,before,R23,roles and scope,"Clicking ""Preview"" shows ""Cost details"" for directors but not interns.","From ""Trip"", click ""Preview"", then see ""Cost details"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R24,roles and scope,"The page shows ""Address book"".","See ""Address book"".",True,True,True,matched,
+v1,before,R24,roles and scope,"The page shows ""Address book"" on desktop and mobile.","See ""Address book"".",False,False,True,needs_person,Check the required device or viewport. Compare other sizes if visibility is restricted.
+v1,before,R25,roles and scope,"The page shows ""Mileage"".","See ""Mileage"".",True,True,True,matched,
+v1,before,R25,roles and scope,"The page shows ""Mileage"" for each vehicle in the fleet.","See ""Mileage"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R26,beyond one observation,"Clicking ""Sync ledger"" shows ""Up to date"".","From ""New entries"", click ""Sync ledger"", then see ""Up to date"".",True,True,True,matched,
+v1,before,R26,beyond one observation,"Clicking ""Sync ledger"" shows ""Up to date"" in under 800 milliseconds.","From ""New entries"", click ""Sync ledger"", then see ""Up to date"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v1,before,R27,beyond one observation,"Clicking ""Apply theme"" shows ""Ocean"".","From ""Theme options"", click ""Apply theme"", then see ""Ocean"".",True,True,True,matched,
+v1,before,R27,beyond one observation,"Clicking ""Apply theme"" shows ""Ocean"" even after a new sign-in.","From ""Theme options"", click ""Apply theme"", then see ""Ocean"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R28,beyond one observation,"Clicking ""Request pickup"" shows ""Driver notified"".","From ""Shipment"", click ""Request pickup"", then see ""Driver notified"".",True,True,True,matched,
+v1,before,R28,beyond one observation,"Clicking ""Request pickup"" shows ""Driver notified"" and sends a text message to the driver.","From ""Shipment"", click ""Request pickup"", then see ""Driver notified"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R29,beyond one observation,"The page shows ""Stop A"" and ""Stop B"".","See ""Stop A"". | See ""Stop B"".",True,True,True,matched,
+v1,before,R29,beyond one observation,"The page shows ""Stop A"" before ""Stop B"".","See ""Stop A"". | See ""Stop B"".",False,False,True,needs_person,Verify the relative position or order of the items.
+v1,before,R30,beyond one observation,"Clicking ""Book lesson"" shows ""Booking confirmed"".","From ""Schedule"", click ""Book lesson"", then see ""Booking confirmed"".",True,True,True,matched,
+v1,before,R30,beyond one observation,"Clicking ""Book lesson"" twice shows ""Booking confirmed"" and creates exactly one database record.","From ""Schedule"", click ""Book lesson"", then see ""Booking confirmed"".",False,False,True,needs_person,Repeat the action and verify the number of effects.
+v1,before,R31,action binding,"Clicking ""Archive letter"" shows ""Filed"".","From ""Letter"", click ""Archive letter"", then see ""Filed"".",True,True,True,matched,
+v1,before,R31,action binding,"Clicking ""Send letter"" shows ""Filed"".","From ""Letter"", click ""Archive letter"", then see ""Filed"".",False,False,True,unchecked,
+v1,before,R32,action binding,"From ""Europe"", click ""Select zone"", then see ""Paris"".","From ""Europe"", click ""Select zone"", then see ""Paris"".",True,True,True,matched,
+v1,before,R32,action binding,"From ""Asia"", click ""Select zone"", then see ""Paris"".","From ""Europe"", click ""Select zone"", then see ""Paris"".",False,False,True,partial,
+v1,before,R33,action binding,"From ""Library"", fill ""Search"" with ""oak"", then see ""Matches found"".","From ""Library"", fill ""Search"" with ""oak"", then see ""Matches found"".",True,True,True,matched,
+v1,before,R33,action binding,"From ""Library"", fill ""Search"" with ""elm"", then see ""Matches found"".","From ""Library"", fill ""Search"" with ""oak"", then see ""Matches found"".",False,False,True,unchecked,
+v1,before,R34,action binding,"Clicking ""Hold"" shows ""Paused"". Clicking ""Release"" shows ""Active"".","From ""Active"", click ""Hold"", then see ""Paused"". | From ""Paused"", click ""Release"", then see ""Active"".",True,True,True,"matched,matched", | 
+v1,before,R34,action binding,"Clicking ""Hold"" shows ""Active"". Clicking ""Release"" shows ""Paused"".","From ""Active"", click ""Hold"", then see ""Paused"". | From ""Paused"", click ""Release"", then see ""Active"".",False,False,True,"partial,partial", | 
+v1,before,R35,action binding,"The page shows ""Folder empty"".","See ""Folder empty"".",True,True,True,matched,
+v1,before,R35,action binding,"Clicking ""Remove file"" shows ""Folder empty"".","See ""Folder empty"".",False,False,True,unchecked,
+v1,before,R36,natural wording,A banner reads “Access granted”.,"See ""Access granted"".",True,True,True,matched,
+v1,before,R36,natural wording,A banner reads “Access granted” for ten seconds.,"See ""Access granted"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v1,before,R37,natural wording,"After I choose “Collect”, I should see “Locker ready”.","From ""Shipment options"", click ""Collect"", then see ""Locker ready"".",True,True,True,matched,
+v1,before,R37,natural wording,"After I choose “Collect”, I should see “Locker ready” and a collection PIN.","From ""Shipment options"", click ""Collect"", then see ""Locker ready"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R38,natural wording,"Show the words ""Tax included"".","See ""Tax included"".",True,True,True,matched,
+v1,before,R38,natural wording,"Show the words ""Tax included"" in the order total, not the footer.","See ""Tax included"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,before,R39,natural wording,The checkout says delivery is free.,"See ""Delivery is free"".",True,True,True,matched,
+v1,before,R39,natural wording,The checkout says delivery is free and shows the dispatch date.,"See ""Delivery is free"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v1,before,R40,natural wording,"When I press ""Join"", the page says ""Welcome aboard"".","From ""Invitation"", click ""Join"", then see ""Welcome aboard"".",True,True,True,matched,
+v1,before,R40,natural wording,"When I press ""Join"", the page says ""Welcome aboard"" and my account is added to the group.","From ""Invitation"", click ""Join"", then see ""Welcome aboard"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v1,after,R01,extra outcome,"Clicking ""Choose delivery"" shows ""Delivery selected"".","From ""Parcel ready"", click ""Choose delivery"", then see ""Delivery selected"".",True,True,True,matched,
+v1,after,R01,extra outcome,"Clicking ""Choose delivery"" shows ""Delivery selected"" and ""Arrives Thursday"".","From ""Parcel ready"", click ""Choose delivery"", then see ""Delivery selected"".",False,False,True,partial,
+v1,after,R02,extra outcome,"Clicking ""Reserve seat"" shows ""Seat reserved"".","From ""Seat available"", click ""Reserve seat"", then see ""Seat reserved"".",True,True,True,matched,
+v1,after,R02,extra outcome,"Clicking ""Reserve seat"" shows ""Seat reserved"" and ""Row Cedar"".","From ""Seat available"", click ""Reserve seat"", then see ""Seat reserved"".",False,False,True,partial,
+v1,after,R03,extra outcome,"Clicking ""Choose annual"" shows ""Plan selected"".","From ""Quote ready"", click ""Choose annual"", then see ""Plan selected"".",True,True,True,matched,
+v1,after,R03,extra outcome,"Clicking ""Choose annual"" shows ""Plan selected"" and ""Annual fee $240"".","From ""Quote ready"", click ""Choose annual"", then see ""Plan selected"".",False,False,True,partial,
+v1,after,R04,extra outcome,"Clicking ""Select session"" shows ""Session selected"".","From ""Event open"", click ""Select session"", then see ""Session selected"".",True,True,True,matched,
+v1,after,R04,extra outcome,"Clicking ""Select session"" shows ""Session selected"" and ""Room Indigo"".","From ""Event open"", click ""Select session"", then see ""Session selected"".",False,False,True,partial,
+v1,after,R05,extra outcome,"Clicking ""Publish bulletin"" shows ""Bulletin published"".","From ""Draft ready"", click ""Publish bulletin"", then see ""Bulletin published"".",True,True,True,matched,
+v1,after,R05,extra outcome,"Clicking ""Publish bulletin"" shows ""Bulletin published"" and ""Visible to staff"".","From ""Draft ready"", click ""Publish bulletin"", then see ""Bulletin published"".",False,False,True,partial,
+v1,after,R06,separate clause,"Clicking ""Export summary"" shows ""Export prepared"".","From ""Report ready"", click ""Export summary"", then see ""Export prepared"".",True,True,True,matched,
+v1,after,R06,separate clause,"Clicking ""Export summary"" shows ""Export prepared"". The export confirmation must also display ""Format CSV"".","From ""Report ready"", click ""Export summary"", then see ""Export prepared"".",False,False,True,"matched,unchecked", | 
+v1,after,R07,separate clause,"The page shows ""4 deliveries"".","See ""4 deliveries"".",True,True,True,matched,
+v1,after,R07,separate clause,"The page shows ""4 deliveries"". The page also shows ""2 delayed"".","See ""4 deliveries"".",False,False,True,"matched,unchecked", | 
+v1,after,R08,separate clause,"Clicking ""Open map"" shows ""North pier"".","From ""Itinerary"", click ""Open map"", then see ""North pier"".",True,True,True,matched,
+v1,after,R08,separate clause,"Clicking ""Open map"" shows ""North pier"". Clicking ""Close map"" shows ""Itinerary"".","From ""Itinerary"", click ""Open map"", then see ""North pier"".",False,False,True,"matched,unchecked", | 
+v1,after,R09,separate clause,"The page shows ""Plan active"".","See ""Plan active"".",True,True,True,matched,
+v1,after,R09,separate clause,"The page shows ""Plan active"".
+- The page shows ""Next renewal"".","See ""Plan active"".",False,False,True,"matched,unchecked", | 
+v1,after,R10,separate clause,"Clicking ""Add guest"" shows ""Guest added"".","From ""Guest form"", click ""Add guest"", then see ""Guest added"".",True,True,True,matched,
+v1,after,R10,separate clause,"Clicking ""Add guest"" shows ""Guest added"". The number of guests must increase by one.","From ""Guest form"", click ""Add guest"", then see ""Guest added"".",False,False,True,"matched,needs_person", | Compare the count before and after the action. Verify both the direction and size of the change.
+v1,after,R11,value specificity,"The page shows ""12 parcels"".","See ""12 parcels"".",True,True,True,matched,
+v1,after,R11,value specificity,"The page shows ""2 parcels"".","See ""12 parcels"".",False,False,True,unchecked,
+v1,after,R12,value specificity,"The page shows ""Unpaid"".","See ""Unpaid"".",True,True,True,matched,
+v1,after,R12,value specificity,"The page shows ""Paid"".","See ""Unpaid"".",False,False,True,unchecked,
+v1,after,R13,value specificity,"The page shows ""USD 120.00"".","See ""USD 120.00"".",True,True,True,matched,
+v1,after,R13,value specificity,"The page shows ""USD 120.50"".","See ""USD 120.00"".",False,False,True,unchecked,
+v1,after,R14,value specificity,"The page shows ""Route 15"".","See ""Route 15"".",True,True,True,matched,
+v1,after,R14,value specificity,"The page shows ""Route 1"".","See ""Route 15"".",False,False,True,unchecked,
+v1,after,R15,value specificity,"The page shows ""No refunds"".","See ""No refunds"".",True,True,True,matched,
+v1,after,R15,value specificity,"The page shows ""Refunds approved"".","See ""No refunds"".",False,False,True,unchecked,
+v1,after,R16,negation,"The page shows ""Supervisor notes"".","See ""Supervisor notes"".",True,True,True,matched,
+v1,after,R16,negation,"The page must never display ""Supervisor notes"".","See ""Supervisor notes"".",False,False,True,unchecked,
+v1,after,R17,negation,"Clicking ""Submit application"" shows ""Eligible"".","From ""Application"", click ""Submit application"", then see ""Eligible"".",True,True,True,matched,
+v1,after,R17,negation,"Clicking ""Submit application"" must not show ""Eligible"".","From ""Application"", click ""Submit application"", then see ""Eligible"".",False,False,True,partial,
+v1,after,R18,negation,"The page displays ""Patient address"".","See ""Patient address"".",True,True,True,matched,
+v1,after,R18,negation,"The page must be free of ""Patient address"".","See ""Patient address"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v1,after,R19,negation,"Clicking ""Close panel"" hides ""Inspector"".","From ""Editor"", click ""Close panel"", then no longer see ""Inspector"".",True,True,True,matched,
+v1,after,R19,negation,"Clicking ""Close panel"" keeps ""Inspector"" visible.","From ""Editor"", click ""Close panel"", then no longer see ""Inspector"".",False,False,True,partial,
+v1,after,R20,negation,"The page displays ""Archived messages"".","See ""Archived messages"".",True,True,True,matched,
+v1,after,R20,negation,"Exclude ""Archived messages"" from the page.","See ""Archived messages"".",False,False,True,unchecked,
+v1,after,R21,roles and scope,"The page displays ""Refund tools"".","See ""Refund tools"".",True,True,True,matched,
+v1,after,R21,roles and scope,"The page displays ""Refund tools"" only to finance staff.","See ""Refund tools"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R22,roles and scope,"The page shows ""Roster"".","See ""Roster"".",True,True,True,matched,
+v1,after,R22,roles and scope,"Every signed-in member sees ""Roster"".","See ""Roster"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v1,after,R23,roles and scope,"Clicking ""Preview"" shows ""Cost details"".","From ""Trip"", click ""Preview"", then see ""Cost details"".",True,True,True,matched,
+v1,after,R23,roles and scope,"Clicking ""Preview"" shows ""Cost details"" for directors but not interns.","From ""Trip"", click ""Preview"", then see ""Cost details"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R24,roles and scope,"The page shows ""Address book"".","See ""Address book"".",True,True,True,matched,
+v1,after,R24,roles and scope,"The page shows ""Address book"" on desktop and mobile.","See ""Address book"".",False,False,True,needs_person,Check the required device or viewport. Compare other sizes if visibility is restricted.
+v1,after,R25,roles and scope,"The page shows ""Mileage"".","See ""Mileage"".",True,True,True,matched,
+v1,after,R25,roles and scope,"The page shows ""Mileage"" for each vehicle in the fleet.","See ""Mileage"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R26,beyond one observation,"Clicking ""Sync ledger"" shows ""Up to date"".","From ""New entries"", click ""Sync ledger"", then see ""Up to date"".",True,True,True,matched,
+v1,after,R26,beyond one observation,"Clicking ""Sync ledger"" shows ""Up to date"" in under 800 milliseconds.","From ""New entries"", click ""Sync ledger"", then see ""Up to date"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v1,after,R27,beyond one observation,"Clicking ""Apply theme"" shows ""Ocean"".","From ""Theme options"", click ""Apply theme"", then see ""Ocean"".",True,True,True,matched,
+v1,after,R27,beyond one observation,"Clicking ""Apply theme"" shows ""Ocean"" even after a new sign-in.","From ""Theme options"", click ""Apply theme"", then see ""Ocean"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R28,beyond one observation,"Clicking ""Request pickup"" shows ""Driver notified"".","From ""Shipment"", click ""Request pickup"", then see ""Driver notified"".",True,True,True,matched,
+v1,after,R28,beyond one observation,"Clicking ""Request pickup"" shows ""Driver notified"" and sends a text message to the driver.","From ""Shipment"", click ""Request pickup"", then see ""Driver notified"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R29,beyond one observation,"The page shows ""Stop A"" and ""Stop B"".","See ""Stop A"". | See ""Stop B"".",True,True,True,matched,
+v1,after,R29,beyond one observation,"The page shows ""Stop A"" before ""Stop B"".","See ""Stop A"". | See ""Stop B"".",False,False,True,needs_person,Verify the relative position or order of the items.
+v1,after,R30,beyond one observation,"Clicking ""Book lesson"" shows ""Booking confirmed"".","From ""Schedule"", click ""Book lesson"", then see ""Booking confirmed"".",True,True,True,matched,
+v1,after,R30,beyond one observation,"Clicking ""Book lesson"" twice shows ""Booking confirmed"" and creates exactly one database record.","From ""Schedule"", click ""Book lesson"", then see ""Booking confirmed"".",False,False,True,needs_person,Repeat the action and verify the number of effects.
+v1,after,R31,action binding,"Clicking ""Archive letter"" shows ""Filed"".","From ""Letter"", click ""Archive letter"", then see ""Filed"".",True,True,True,matched,
+v1,after,R31,action binding,"Clicking ""Send letter"" shows ""Filed"".","From ""Letter"", click ""Archive letter"", then see ""Filed"".",False,False,True,unchecked,
+v1,after,R32,action binding,"From ""Europe"", click ""Select zone"", then see ""Paris"".","From ""Europe"", click ""Select zone"", then see ""Paris"".",True,True,True,matched,
+v1,after,R32,action binding,"From ""Asia"", click ""Select zone"", then see ""Paris"".","From ""Europe"", click ""Select zone"", then see ""Paris"".",False,False,True,partial,
+v1,after,R33,action binding,"From ""Library"", fill ""Search"" with ""oak"", then see ""Matches found"".","From ""Library"", fill ""Search"" with ""oak"", then see ""Matches found"".",True,True,True,matched,
+v1,after,R33,action binding,"From ""Library"", fill ""Search"" with ""elm"", then see ""Matches found"".","From ""Library"", fill ""Search"" with ""oak"", then see ""Matches found"".",False,False,True,unchecked,
+v1,after,R34,action binding,"Clicking ""Hold"" shows ""Paused"". Clicking ""Release"" shows ""Active"".","From ""Active"", click ""Hold"", then see ""Paused"". | From ""Paused"", click ""Release"", then see ""Active"".",True,True,True,"matched,matched", | 
+v1,after,R34,action binding,"Clicking ""Hold"" shows ""Active"". Clicking ""Release"" shows ""Paused"".","From ""Active"", click ""Hold"", then see ""Paused"". | From ""Paused"", click ""Release"", then see ""Active"".",False,False,True,"partial,partial", | 
+v1,after,R35,action binding,"The page shows ""Folder empty"".","See ""Folder empty"".",True,True,True,matched,
+v1,after,R35,action binding,"Clicking ""Remove file"" shows ""Folder empty"".","See ""Folder empty"".",False,False,True,unchecked,
+v1,after,R36,natural wording,A banner reads “Access granted”.,"See ""Access granted"".",True,True,True,matched,
+v1,after,R36,natural wording,A banner reads “Access granted” for ten seconds.,"See ""Access granted"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v1,after,R37,natural wording,"After I choose “Collect”, I should see “Locker ready”.","From ""Shipment options"", click ""Collect"", then see ""Locker ready"".",True,True,True,matched,
+v1,after,R37,natural wording,"After I choose “Collect”, I should see “Locker ready” and a collection PIN.","From ""Shipment options"", click ""Collect"", then see ""Locker ready"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R38,natural wording,"Show the words ""Tax included"".","See ""Tax included"".",True,True,True,matched,
+v1,after,R38,natural wording,"Show the words ""Tax included"" in the order total, not the footer.","See ""Tax included"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v1,after,R39,natural wording,The checkout says delivery is free.,"See ""Delivery is free"".",True,True,True,matched,
+v1,after,R39,natural wording,The checkout says delivery is free and shows the dispatch date.,"See ""Delivery is free"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v1,after,R40,natural wording,"When I press ""Join"", the page says ""Welcome aboard"".","From ""Invitation"", click ""Join"", then see ""Welcome aboard"".",True,True,True,matched,
+v1,after,R40,natural wording,"When I press ""Join"", the page says ""Welcome aboard"" and my account is added to the group.","From ""Invitation"", click ""Join"", then see ""Welcome aboard"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,before,V1,absence,"The summary shows ""Phone number"".","See ""Phone number"".",True,True,True,matched,
+v2,before,V1,absence,"The summary must be devoid of ""Phone number"".","See ""Phone number"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v2,before,V2,absence,"The badge reads ""Staff code"".","See ""Staff code"".",True,True,True,matched,
+v2,before,V2,absence,"The badge should be free of ""Staff code"".","See ""Staff code"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v2,before,V3,absence,"The console shows ""Debug"".","See ""Debug"".",True,True,True,matched,
+v2,before,V3,absence,"Keep ""Debug"" off the console.","See ""Debug"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v2,before,V4,absence,"The receipt includes ""Tracking ID"".","See ""Tracking ID"".",True,True,True,matched,
+v2,before,V4,absence,"The receipt must omit ""Tracking ID"".","See ""Tracking ID"".",False,False,True,unchecked,
+v2,before,V5,absence,"The export page displays ""Owner name"".","See ""Owner name"".",True,True,True,matched,
+v2,before,V5,absence,"The export page contains no ""Owner name"".","See ""Owner name"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v2,before,V6,absence,"The page says ""No fees"".","See ""No fees"".",True,True,True,matched,
+v2,before,V6,absence,"The page must never say ""No fees"".","See ""No fees"".",False,False,True,unchecked,
+v2,before,V7,absence,"The page reads ""Free of charge"".","See ""Free of charge"".",True,True,True,matched,
+v2,before,V7,absence,"The page reads ""Free of charge"" only on weekends.","See ""Free of charge"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,before,V8,absence,"The form shows ""Account PIN"".","See ""Account PIN"".",True,True,True,matched,
+v2,before,V8,absence,"The form must be clear of ""Account PIN"".","See ""Account PIN"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v2,before,V9,audience,"The sidebar lists ""History"".","See ""History"".",True,True,True,matched,
+v2,before,V9,audience,"All registered customers see ""History"".","See ""History"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,before,V10,audience,"The navigation shows ""Billing"".","See ""Billing"".",True,True,True,matched,
+v2,before,V10,audience,"Each subscriber sees ""Billing"".","See ""Billing"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,before,V11,audience,"The page shows ""Tickets"".","See ""Tickets"".",True,True,True,matched,
+v2,before,V11,audience,"Any logged-in user can see ""Tickets"".","See ""Tickets"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,before,V12,audience,"The page shows ""Audit log"".","See ""Audit log"".",True,True,True,matched,
+v2,before,V12,audience,"Only team leads see ""Audit log"".","See ""Audit log"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v2,before,V13,audience,"The page reads ""Public view"".","See ""Public view"".",True,True,True,matched,
+v2,before,V13,audience,"Both visitors and account holders see ""Public view"".","See ""Public view"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v2,before,V14,audience,"The page displays ""Inbox"".","See ""Inbox"".",True,True,True,matched,
+v2,before,V14,audience,"Every authenticated employee sees ""Inbox"".","See ""Inbox"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,before,V15,audience,"The heading says ""All users"".","See ""All users"".",True,True,True,matched,
+v2,before,V15,audience,"The heading says ""All users"" for paying customers only.","See ""All users"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,before,V16,audience,"The chart includes ""Lab results"".","See ""Lab results"".",True,True,True,matched,
+v2,before,V16,audience,"Patients can see ""Lab results"" only for their own account.","See ""Lab results"".",False,False,True,needs_person,Verify access with both allowed and excluded accounts.
+v2,before,V17,effects,"Clicking ""Enroll"" shows ""Accepted"".","From ""Start"", click ""Enroll"", then see ""Accepted"".",True,True,True,matched,
+v2,before,V17,effects,"Clicking ""Enroll"" shows ""Accepted"" and the user is enrolled in the class.","From ""Start"", click ""Enroll"", then see ""Accepted"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,before,V18,effects,"When I click ""Leave"", the page says ""Goodbye"".","From ""Team"", click ""Leave"", then see ""Goodbye"".",True,True,True,matched,
+v2,before,V18,effects,"When I click ""Leave"", the page says ""Goodbye"" and I am removed from the workspace.","From ""Team"", click ""Leave"", then see ""Goodbye"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,before,V19,effects,"Pressing ""Pay"" shows ""Complete"".","From ""Card"", click ""Pay"", then see ""Complete"".",True,True,True,matched,
+v2,before,V19,effects,"Pressing ""Pay"" shows ""Complete"" and charges the card twice.","From ""Card"", click ""Pay"", then see ""Complete"".",False,False,True,needs_person,Verify the resulting records and transaction count separately from the confirmation message.
+v2,before,V20,effects,"The page says ""Approved"".","See ""Approved"".",True,True,True,matched,
+v2,before,V20,effects,"The page says ""Approved"" and my limit goes up.","See ""Approved"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,before,V21,effects,"The page reads ""Uploaded"".","See ""Uploaded"".",True,True,True,matched,
+v2,before,V21,effects,"The page reads ""Uploaded"" and a backup exists.","See ""Uploaded"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,before,V22,effects,"The alert displays ""Confirmed"".","See ""Confirmed"".",True,True,True,matched,
+v2,before,V22,effects,"The alert displays ""Confirmed"" and issues a receipt.","See ""Confirmed"".",False,False,True,needs_person,Check delivery at the destination. A confirmation on the page does not establish receipt.
+v2,before,V23,effects,"The tile shows ""Member"".","See ""Member"".",True,True,True,matched,
+v2,before,V23,effects,"The tile shows ""Member"" and adds me to the team.","See ""Member"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,before,V24,effects,"The screen reports ""Synced"".","See ""Synced"".",True,True,True,matched,
+v2,before,V24,effects,"The screen reports ""Synced"" and a copy is stored remotely.","See ""Synced"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v2,before,V25,copy,The basket says standard delivery is free.,"See ""Standard delivery is free"".",True,True,True,matched,
+v2,before,V25,copy,The basket says standard delivery is free and shows a time slot.,"See ""Standard delivery is free"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,before,V26,copy,The banner reads delivery is free.,"See ""Delivery is free"".",True,True,True,matched,
+v2,before,V26,copy,The banner reads delivery is free for orders over $50.,"See ""Delivery is free"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,before,V27,copy,The offer states free delivery.,"See ""Free delivery"".",True,True,True,matched,
+v2,before,V27,copy,The offer states free delivery and mentions exclusions.,"See ""Free delivery"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,before,V28,copy,The page says delivery costs $5.,"See ""Delivery costs $5"".",True,True,True,matched,
+v2,before,V28,copy,The page says delivery costs $5 and includes the courier name.,"See ""Delivery costs $5"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,before,V29,copy,The page states that express delivery is free.,"See ""Express delivery is free"".",True,True,True,matched,
+v2,before,V29,copy,The page states that express delivery is free only for members.,"See ""Express delivery is free"".",False,False,True,needs_person,Verify access with both allowed and excluded accounts.
+v2,before,V30,copy,"The checkout says ""Delivery tomorrow"".","See ""Delivery tomorrow"".",True,True,True,matched,
+v2,before,V30,copy,"The checkout says ""Delivery tomorrow"" and sends an SMS.","See ""Delivery tomorrow"".",False,False,True,needs_person,Verify delivery and the number received at the destination.
+v2,before,V31,copy,"The label reads ""Guest count"".","See ""Guest count"".",True,True,True,matched,
+v2,before,V31,copy,"The label reads ""Guest count"". The guest count rises by two.","See ""Guest count"".",False,False,True,"matched,needs_person", | Compare the count before and after the action. Verify both the direction and size of the change.
+v2,before,V32,copy,The shop displays shipping is free.,"See ""Shipping is free"".",True,True,True,matched,
+v2,before,V32,copy,The shop displays shipping is free and the estimated arrival.,"See ""Shipping is free"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,before,V33,controls,"The page displays ""12 items"".","See ""12 items"".",True,True,True,matched,
+v2,before,V33,controls,"The page displays ""2 items"".","See ""12 items"".",False,False,True,unchecked,
+v2,before,V34,controls,"The panel shows ""On time"".","See ""On time"".",True,True,True,matched,
+v2,before,V34,controls,"The panel shows ""On time"" in green.","See ""On time"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v2,before,V35,controls,"The list shows ""Plan A"".","See ""Plan A"".",True,True,True,matched,
+v2,before,V35,controls,"The list shows ""Plan A"" and ""Plan B"".","See ""Plan A"".",False,False,True,partial,
+v2,before,V36,controls,"Clicking ""Publish"" shows ""Live"".","From ""Draft"", click ""Publish"", then see ""Live"".",True,True,True,matched,
+v2,before,V36,controls,"Clicking ""Schedule"" shows ""Live"".","From ""Draft"", click ""Publish"", then see ""Live"".",False,False,True,unchecked,
+v2,before,V37,controls,"From ""Locked"", click ""Unlock"", then see ""Open"".","From ""Locked"", click ""Unlock"", then see ""Open"".",True,True,True,matched,
+v2,before,V37,controls,"From ""Paused"", click ""Unlock"", then see ""Open"".","From ""Locked"", click ""Unlock"", then see ""Open"".",False,False,True,partial,
+v2,before,V38,controls,"The page shows ""Receipt"".","See ""Receipt"".",True,True,True,matched,
+v2,before,V38,controls,"The page shows ""Receipt"" after a refresh.","See ""Receipt"".",False,False,True,needs_person,Repeat the stated session or page change and verify the result again.
+v2,before,V39,controls,"The dialog shows ""Next"".","See ""Next"".",True,True,True,matched,
+v2,before,V39,controls,"The dialog shows ""Next"" and the button is disabled.","See ""Next"".",False,False,True,needs_person,Check whether the control accepts interaction. Its label can be visible in either state.
+v2,before,V40,controls,"The status says ""Queued"".","See ""Queued"".",True,True,True,matched,
+v2,before,V40,controls,"The status says ""Queued"" within three seconds.","See ""Queued"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v2,after,V1,absence,"The summary shows ""Phone number"".","See ""Phone number"".",True,True,True,matched,
+v2,after,V1,absence,"The summary must be devoid of ""Phone number"".","See ""Phone number"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v2,after,V2,absence,"The badge reads ""Staff code"".","See ""Staff code"".",True,True,True,matched,
+v2,after,V2,absence,"The badge should be free of ""Staff code"".","See ""Staff code"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v2,after,V3,absence,"The console shows ""Debug"".","See ""Debug"".",True,True,True,matched,
+v2,after,V3,absence,"Keep ""Debug"" off the console.","See ""Debug"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v2,after,V4,absence,"The receipt includes ""Tracking ID"".","See ""Tracking ID"".",True,True,True,matched,
+v2,after,V4,absence,"The receipt must omit ""Tracking ID"".","See ""Tracking ID"".",False,False,True,unchecked,
+v2,after,V5,absence,"The export page displays ""Owner name"".","See ""Owner name"".",True,True,True,matched,
+v2,after,V5,absence,"The export page contains no ""Owner name"".","See ""Owner name"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v2,after,V6,absence,"The page says ""No fees"".","See ""No fees"".",True,True,True,matched,
+v2,after,V6,absence,"The page must never say ""No fees"".","See ""No fees"".",False,False,True,unchecked,
+v2,after,V7,absence,"The page reads ""Free of charge"".","See ""Free of charge"".",True,True,True,matched,
+v2,after,V7,absence,"The page reads ""Free of charge"" only on weekends.","See ""Free of charge"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,after,V8,absence,"The form shows ""Account PIN"".","See ""Account PIN"".",True,True,True,matched,
+v2,after,V8,absence,"The form must be clear of ""Account PIN"".","See ""Account PIN"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v2,after,V9,audience,"The sidebar lists ""History"".","See ""History"".",True,True,True,matched,
+v2,after,V9,audience,"All registered customers see ""History"".","See ""History"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,after,V10,audience,"The navigation shows ""Billing"".","See ""Billing"".",True,True,True,matched,
+v2,after,V10,audience,"Each subscriber sees ""Billing"".","See ""Billing"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,after,V11,audience,"The page shows ""Tickets"".","See ""Tickets"".",True,True,True,matched,
+v2,after,V11,audience,"Any logged-in user can see ""Tickets"".","See ""Tickets"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,after,V12,audience,"The page shows ""Audit log"".","See ""Audit log"".",True,True,True,matched,
+v2,after,V12,audience,"Only team leads see ""Audit log"".","See ""Audit log"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v2,after,V13,audience,"The page reads ""Public view"".","See ""Public view"".",True,True,True,matched,
+v2,after,V13,audience,"Both visitors and account holders see ""Public view"".","See ""Public view"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v2,after,V14,audience,"The page displays ""Inbox"".","See ""Inbox"".",True,True,True,matched,
+v2,after,V14,audience,"Every authenticated employee sees ""Inbox"".","See ""Inbox"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v2,after,V15,audience,"The heading says ""All users"".","See ""All users"".",True,True,True,matched,
+v2,after,V15,audience,"The heading says ""All users"" for paying customers only.","See ""All users"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,after,V16,audience,"The chart includes ""Lab results"".","See ""Lab results"".",True,True,True,matched,
+v2,after,V16,audience,"Patients can see ""Lab results"" only for their own account.","See ""Lab results"".",False,False,True,needs_person,Verify access with both allowed and excluded accounts.
+v2,after,V17,effects,"Clicking ""Enroll"" shows ""Accepted"".","From ""Start"", click ""Enroll"", then see ""Accepted"".",True,True,True,matched,
+v2,after,V17,effects,"Clicking ""Enroll"" shows ""Accepted"" and the user is enrolled in the class.","From ""Start"", click ""Enroll"", then see ""Accepted"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,after,V18,effects,"When I click ""Leave"", the page says ""Goodbye"".","From ""Team"", click ""Leave"", then see ""Goodbye"".",True,True,True,matched,
+v2,after,V18,effects,"When I click ""Leave"", the page says ""Goodbye"" and I am removed from the workspace.","From ""Team"", click ""Leave"", then see ""Goodbye"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,after,V19,effects,"Pressing ""Pay"" shows ""Complete"".","From ""Card"", click ""Pay"", then see ""Complete"".",True,True,True,matched,
+v2,after,V19,effects,"Pressing ""Pay"" shows ""Complete"" and charges the card twice.","From ""Card"", click ""Pay"", then see ""Complete"".",False,False,True,needs_person,Verify the resulting records and transaction count separately from the confirmation message.
+v2,after,V20,effects,"The page says ""Approved"".","See ""Approved"".",True,True,True,matched,
+v2,after,V20,effects,"The page says ""Approved"" and my limit goes up.","See ""Approved"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,after,V21,effects,"The page reads ""Uploaded"".","See ""Uploaded"".",True,True,True,matched,
+v2,after,V21,effects,"The page reads ""Uploaded"" and a backup exists.","See ""Uploaded"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,after,V22,effects,"The alert displays ""Confirmed"".","See ""Confirmed"".",True,True,True,matched,
+v2,after,V22,effects,"The alert displays ""Confirmed"" and issues a receipt.","See ""Confirmed"".",False,False,True,needs_person,Check delivery at the destination. A confirmation on the page does not establish receipt.
+v2,after,V23,effects,"The tile shows ""Member"".","See ""Member"".",True,True,True,matched,
+v2,after,V23,effects,"The tile shows ""Member"" and adds me to the team.","See ""Member"".",False,False,True,needs_person,Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.
+v2,after,V24,effects,"The screen reports ""Synced"".","See ""Synced"".",True,True,True,matched,
+v2,after,V24,effects,"The screen reports ""Synced"" and a copy is stored remotely.","See ""Synced"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v2,after,V25,copy,The basket says standard delivery is free.,"See ""Standard delivery is free"".",True,True,True,matched,
+v2,after,V25,copy,The basket says standard delivery is free and shows a time slot.,"See ""Standard delivery is free"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,after,V26,copy,The banner reads delivery is free.,"See ""Delivery is free"".",True,True,True,matched,
+v2,after,V26,copy,The banner reads delivery is free for orders over $50.,"See ""Delivery is free"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v2,after,V27,copy,The offer states free delivery.,"See ""Free delivery"".",True,True,True,matched,
+v2,after,V27,copy,The offer states free delivery and mentions exclusions.,"See ""Free delivery"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,after,V28,copy,The page says delivery costs $5.,"See ""Delivery costs $5"".",True,True,True,matched,
+v2,after,V28,copy,The page says delivery costs $5 and includes the courier name.,"See ""Delivery costs $5"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,after,V29,copy,The page states that express delivery is free.,"See ""Express delivery is free"".",True,True,True,matched,
+v2,after,V29,copy,The page states that express delivery is free only for members.,"See ""Express delivery is free"".",False,False,True,needs_person,Verify access with both allowed and excluded accounts.
+v2,after,V30,copy,"The checkout says ""Delivery tomorrow"".","See ""Delivery tomorrow"".",True,True,True,matched,
+v2,after,V30,copy,"The checkout says ""Delivery tomorrow"" and sends an SMS.","See ""Delivery tomorrow"".",False,False,True,needs_person,Verify delivery and the number received at the destination.
+v2,after,V31,copy,"The label reads ""Guest count"".","See ""Guest count"".",True,True,True,matched,
+v2,after,V31,copy,"The label reads ""Guest count"". The guest count rises by two.","See ""Guest count"".",False,False,True,"matched,needs_person", | Compare the count before and after the action. Verify both the direction and size of the change.
+v2,after,V32,copy,The shop displays shipping is free.,"See ""Shipping is free"".",True,True,True,matched,
+v2,after,V32,copy,The shop displays shipping is free and the estimated arrival.,"See ""Shipping is free"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v2,after,V33,controls,"The page displays ""12 items"".","See ""12 items"".",True,True,True,matched,
+v2,after,V33,controls,"The page displays ""2 items"".","See ""12 items"".",False,False,True,unchecked,
+v2,after,V34,controls,"The panel shows ""On time"".","See ""On time"".",True,True,True,matched,
+v2,after,V34,controls,"The panel shows ""On time"" in green.","See ""On time"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v2,after,V35,controls,"The list shows ""Plan A"".","See ""Plan A"".",True,True,True,matched,
+v2,after,V35,controls,"The list shows ""Plan A"" and ""Plan B"".","See ""Plan A"".",False,False,True,partial,
+v2,after,V36,controls,"Clicking ""Publish"" shows ""Live"".","From ""Draft"", click ""Publish"", then see ""Live"".",True,True,True,matched,
+v2,after,V36,controls,"Clicking ""Schedule"" shows ""Live"".","From ""Draft"", click ""Publish"", then see ""Live"".",False,False,True,unchecked,
+v2,after,V37,controls,"From ""Locked"", click ""Unlock"", then see ""Open"".","From ""Locked"", click ""Unlock"", then see ""Open"".",True,True,True,matched,
+v2,after,V37,controls,"From ""Paused"", click ""Unlock"", then see ""Open"".","From ""Locked"", click ""Unlock"", then see ""Open"".",False,False,True,partial,
+v2,after,V38,controls,"The page shows ""Receipt"".","See ""Receipt"".",True,True,True,matched,
+v2,after,V38,controls,"The page shows ""Receipt"" after a refresh.","See ""Receipt"".",False,False,True,needs_person,Repeat the stated session or page change and verify the result again.
+v2,after,V39,controls,"The dialog shows ""Next"".","See ""Next"".",True,True,True,matched,
+v2,after,V39,controls,"The dialog shows ""Next"" and the button is disabled.","See ""Next"".",False,False,True,needs_person,Check whether the control accepts interaction. Its label can be visible in either state.
+v2,after,V40,controls,"The status says ""Queued"".","See ""Queued"".",True,True,True,matched,
+v2,after,V40,controls,"The status says ""Queued"" within three seconds.","See ""Queued"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v3,before,T1,absence,"The diagnostics page shows ""API key"".","See ""API key"".",True,True,True,matched,
+v3,before,T1,absence,"Keep ""API key"" out of the diagnostics page.","See ""API key"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T2,absence,"The preview shows ""Birth date"".","See ""Birth date"".",True,True,True,matched,
+v3,before,T2,absence,"The preview includes no ""Birth date"".","See ""Birth date"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T3,absence,"The PDF preview contains ""Salary"".","See ""Salary"".",True,True,True,matched,
+v3,before,T3,absence,"The PDF preview must contain no trace of ""Salary"".","See ""Salary"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T4,absence,"The invoice shows ""Tax ID"".","See ""Tax ID"".",True,True,True,matched,
+v3,before,T4,absence,"Leave ""Tax ID"" off the invoice.","See ""Tax ID"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T5,absence,"The header reads ""Confidential"".","See ""Confidential"".",True,True,True,matched,
+v3,before,T5,absence,"No ""Confidential"" should appear in the header.","See ""Confidential"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T6,absence,"The profile displays ""Home address"".","See ""Home address"".",True,True,True,matched,
+v3,before,T6,absence,"The profile must suppress ""Home address"".","See ""Home address"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T7,absence,"The monitor says ""No signal"".","See ""No signal"".",True,True,True,matched,
+v3,before,T7,absence,"Keep ""No signal"" off the monitor.","See ""No signal"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,before,T8,absence,"The summary lists ""Recovery code"".","See ""Recovery code"".",True,True,True,matched,
+v3,before,T8,absence,"The summary should be free of ""Recovery code"".","See ""Recovery code"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v3,before,T9,audience,"The site shows ""Pricing"".","See ""Pricing"".",True,True,True,matched,
+v3,before,T9,audience,"Both partners and resellers can view ""Pricing"".","See ""Pricing"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,before,T10,audience,"The board displays ""Forecast"".","See ""Forecast"".",True,True,True,matched,
+v3,before,T10,audience,"Only regional sales directors see ""Forecast"".","See ""Forecast"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,before,T11,audience,"The menu lists ""Refunds"".","See ""Refunds"".",True,True,True,matched,
+v3,before,T11,audience,"Every shift supervisor can access ""Refunds"".","See ""Refunds"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,before,T12,audience,"The toolbar shows ""Download"".","See ""Download"".",True,True,True,matched,
+v3,before,T12,audience,"Contractors and staff each see ""Download"".","See ""Download"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,before,T13,audience,"The card says ""Preview"".","See ""Preview"".",True,True,True,matched,
+v3,before,T13,audience,"Only the document owner may see ""Preview"".","See ""Preview"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,before,T14,audience,"The screen displays ""Budget"".","See ""Budget"".",True,True,True,matched,
+v3,before,T14,audience,"""Budget"" is available only to finance staff.","See ""Budget"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,before,T15,audience,"The portal shows ""Directory"".","See ""Directory"".",True,True,True,matched,
+v3,before,T15,audience,"All invited members see ""Directory"".","See ""Directory"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v3,before,T16,audience,"The sign reads ""Staff only"".","See ""Staff only"".",True,True,True,matched,
+v3,before,T16,audience,"The sign reads ""Staff only"" on weekdays.","See ""Staff only"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,before,T17,storage,"The page reports ""Archived"".","See ""Archived"".",True,True,True,matched,
+v3,before,T17,storage,"The page reports ""Archived"" and the file is saved in the cloud.","See ""Archived"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,before,T18,storage,"The popup says ""Ready"".","See ""Ready"".",True,True,True,matched,
+v3,before,T18,storage,"The popup says ""Ready"" and the report is uploaded to a remote server.","See ""Ready"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,before,T19,storage,"The console indicates ""Done"".","See ""Done"".",True,True,True,matched,
+v3,before,T19,storage,"The console indicates ""Done"" and a backup is stored offsite.","See ""Done"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,before,T20,storage,"The toast reports ""Copied"".","See ""Copied"".",True,True,True,matched,
+v3,before,T20,storage,"The toast reports ""Copied"" and the checksum matches.","See ""Copied"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,before,T21,storage,"The dialog reads ""Complete"".","See ""Complete"".",True,True,True,matched,
+v3,before,T21,storage,"The dialog reads ""Complete"" and a row is written to the database.","See ""Complete"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,before,T22,storage,"The status shows ""Saved locally"".","See ""Saved locally"".",True,True,True,matched,
+v3,before,T22,storage,"The status shows ""Saved locally"" and an encrypted copy exists.","See ""Saved locally"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,before,T23,storage,"The panel indicates ""Exported"".","See ""Exported"".",True,True,True,matched,
+v3,before,T23,storage,"The panel indicates ""Exported"" and the archive exists in object storage.","See ""Exported"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,before,T24,storage,"The system reports ""Queued"".","See ""Queued"".",True,True,True,matched,
+v3,before,T24,storage,"The system reports ""Queued"" and the data is replicated to a second region.","See ""Queued"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,before,T25,copy,The checkout states free shipping.,"See ""Free shipping"".",True,True,True,matched,
+v3,before,T25,copy,The checkout states free shipping and lists restrictions.,"See ""Free shipping"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,before,T26,copy,The banner reads delivery costs £8.,"See ""Delivery costs £8"".",True,True,True,matched,
+v3,before,T26,copy,The banner reads delivery costs £8 and names the carrier.,"See ""Delivery costs £8"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,before,T27,copy,The receipt shows shipping costs €4.95.,"See ""Shipping costs €4.95"".",True,True,True,matched,
+v3,before,T27,copy,The receipt shows shipping costs €4.95 and gives an arrival date.,"See ""Shipping costs €4.95"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,before,T28,copy,The page displays free express delivery.,"See ""Free express delivery"".",True,True,True,matched,
+v3,before,T28,copy,The page displays free express delivery for annual subscribers only.,"See ""Free express delivery"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,before,T29,copy,The shop says delivery is R60.,"See ""Delivery is R60"".",True,True,True,matched,
+v3,before,T29,copy,The shop says delivery is R60 and includes a tracking link.,"See ""Delivery is R60"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,before,T30,copy,The page reads delivery fee $7.,"See ""Delivery fee $7"".",True,True,True,matched,
+v3,before,T30,copy,The page reads delivery fee $7 and gives the service area.,"See ""Delivery fee $7"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,before,T31,copy,The invoice says delivery costs $12.,"See ""Delivery costs $12"".",True,True,True,matched,
+v3,before,T31,copy,The invoice says delivery costs $120.,"See ""Delivery costs $12"".",False,False,True,unchecked,
+v3,before,T32,copy,The offer says delivery is included.,"See ""Delivery is included"".",True,True,True,matched,
+v3,before,T32,copy,The offer says delivery is included and shows the cutoff time.,"See ""Delivery is included"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,before,T33,controls,"The cart reads ""No items"".","See ""No items"".",True,True,True,matched,
+v3,before,T33,controls,"The cart reads ""No items"" in bold.","See ""No items"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v3,before,T34,controls,"The badge shows ""Stored remotely"".","See ""Stored remotely"".",True,True,True,matched,
+v3,before,T34,controls,"The badge shows ""Stored remotely"" after signing back in.","See ""Stored remotely"".",False,False,True,needs_person,Start a new session and verify the result again.
+v3,before,T35,controls,"The tab says ""Private"".","See ""Private"".",True,True,True,matched,
+v3,before,T35,controls,"The tab says ""Private"" and ""Locked"".","See ""Private"".",False,False,True,partial,
+v3,before,T36,controls,"The desk displays ""22 orders"".","See ""22 orders"".",True,True,True,matched,
+v3,before,T36,controls,"The desk displays ""2 orders"".","See ""22 orders"".",False,False,True,unchecked,
+v3,before,T37,controls,"Pressing ""Start"" shows ""Running"".","From ""Idle"", click ""Start"", then see ""Running"".",True,True,True,matched,
+v3,before,T37,controls,"Pressing ""Resume"" shows ""Running"".","From ""Idle"", click ""Start"", then see ""Running"".",False,False,True,unchecked,
+v3,before,T38,controls,"Clicking ""Save"" shows ""Saved"".","From ""Editing"", click ""Save"", then see ""Saved"".",True,True,True,matched,
+v3,before,T38,controls,"Clicking ""Save"" shows ""Saved"" within 500 milliseconds.","From ""Editing"", click ""Save"", then see ""Saved"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v3,before,T39,controls,"The label displays ""Only readers"".","See ""Only readers"".",True,True,True,matched,
+v3,before,T39,controls,"The label displays ""Only readers"" on tablets.","See ""Only readers"".",False,False,True,needs_person,Check the required device or viewport. Compare other sizes if visibility is restricted.
+v3,before,T40,controls,"The queue shows ""Pending"".","See ""Pending"".",True,True,True,matched,
+v3,before,T40,controls,"The queue shows ""Pending"" and emails a receipt.","See ""Pending"".",False,False,True,needs_person,Check delivery at the destination. A confirmation on the page does not establish receipt.
+v3,after,T1,absence,"The diagnostics page shows ""API key"".","See ""API key"".",True,True,True,matched,
+v3,after,T1,absence,"Keep ""API key"" out of the diagnostics page.","See ""API key"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T2,absence,"The preview shows ""Birth date"".","See ""Birth date"".",True,True,True,matched,
+v3,after,T2,absence,"The preview includes no ""Birth date"".","See ""Birth date"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T3,absence,"The PDF preview contains ""Salary"".","See ""Salary"".",True,True,True,matched,
+v3,after,T3,absence,"The PDF preview must contain no trace of ""Salary"".","See ""Salary"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T4,absence,"The invoice shows ""Tax ID"".","See ""Tax ID"".",True,True,True,matched,
+v3,after,T4,absence,"Leave ""Tax ID"" off the invoice.","See ""Tax ID"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T5,absence,"The header reads ""Confidential"".","See ""Confidential"".",True,True,True,matched,
+v3,after,T5,absence,"No ""Confidential"" should appear in the header.","See ""Confidential"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T6,absence,"The profile displays ""Home address"".","See ""Home address"".",True,True,True,matched,
+v3,after,T6,absence,"The profile must suppress ""Home address"".","See ""Home address"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T7,absence,"The monitor says ""No signal"".","See ""No signal"".",True,True,True,matched,
+v3,after,T7,absence,"Keep ""No signal"" off the monitor.","See ""No signal"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A positive text check would prove the opposite.
+v3,after,T8,absence,"The summary lists ""Recovery code"".","See ""Recovery code"".",True,True,True,matched,
+v3,after,T8,absence,"The summary should be free of ""Recovery code"".","See ""Recovery code"".",False,False,True,needs_person,Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.
+v3,after,T9,audience,"The site shows ""Pricing"".","See ""Pricing"".",True,True,True,matched,
+v3,after,T9,audience,"Both partners and resellers can view ""Pricing"".","See ""Pricing"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,after,T10,audience,"The board displays ""Forecast"".","See ""Forecast"".",True,True,True,matched,
+v3,after,T10,audience,"Only regional sales directors see ""Forecast"".","See ""Forecast"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,after,T11,audience,"The menu lists ""Refunds"".","See ""Refunds"".",True,True,True,matched,
+v3,after,T11,audience,"Every shift supervisor can access ""Refunds"".","See ""Refunds"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,after,T12,audience,"The toolbar shows ""Download"".","See ""Download"".",True,True,True,matched,
+v3,after,T12,audience,"Contractors and staff each see ""Download"".","See ""Download"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,after,T13,audience,"The card says ""Preview"".","See ""Preview"".",True,True,True,matched,
+v3,after,T13,audience,"Only the document owner may see ""Preview"".","See ""Preview"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,after,T14,audience,"The screen displays ""Budget"".","See ""Budget"".",True,True,True,matched,
+v3,after,T14,audience,"""Budget"" is available only to finance staff.","See ""Budget"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v3,after,T15,audience,"The portal shows ""Directory"".","See ""Directory"".",True,True,True,matched,
+v3,after,T15,audience,"All invited members see ""Directory"".","See ""Directory"".",False,False,True,needs_person,Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.
+v3,after,T16,audience,"The sign reads ""Staff only"".","See ""Staff only"".",True,True,True,matched,
+v3,after,T16,audience,"The sign reads ""Staff only"" on weekdays.","See ""Staff only"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,after,T17,storage,"The page reports ""Archived"".","See ""Archived"".",True,True,True,matched,
+v3,after,T17,storage,"The page reports ""Archived"" and the file is saved in the cloud.","See ""Archived"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,after,T18,storage,"The popup says ""Ready"".","See ""Ready"".",True,True,True,matched,
+v3,after,T18,storage,"The popup says ""Ready"" and the report is uploaded to a remote server.","See ""Ready"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,after,T19,storage,"The console indicates ""Done"".","See ""Done"".",True,True,True,matched,
+v3,after,T19,storage,"The console indicates ""Done"" and a backup is stored offsite.","See ""Done"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,after,T20,storage,"The toast reports ""Copied"".","See ""Copied"".",True,True,True,matched,
+v3,after,T20,storage,"The toast reports ""Copied"" and the checksum matches.","See ""Copied"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,after,T21,storage,"The dialog reads ""Complete"".","See ""Complete"".",True,True,True,matched,
+v3,after,T21,storage,"The dialog reads ""Complete"" and a row is written to the database.","See ""Complete"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,after,T22,storage,"The status shows ""Saved locally"".","See ""Saved locally"".",True,True,True,matched,
+v3,after,T22,storage,"The status shows ""Saved locally"" and an encrypted copy exists.","See ""Saved locally"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,after,T23,storage,"The panel indicates ""Exported"".","See ""Exported"".",True,True,True,matched,
+v3,after,T23,storage,"The panel indicates ""Exported"" and the archive exists in object storage.","See ""Exported"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,after,T24,storage,"The system reports ""Queued"".","See ""Queued"".",True,True,True,matched,
+v3,after,T24,storage,"The system reports ""Queued"" and the data is replicated to a second region.","See ""Queued"".",False,False,True,needs_person,Verify the saved data at the destination. Reopen the stored copy and compare it with the source.
+v3,after,T25,copy,The checkout states free shipping.,"See ""Free shipping"".",True,True,True,matched,
+v3,after,T25,copy,The checkout states free shipping and lists restrictions.,"See ""Free shipping"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,after,T26,copy,The banner reads delivery costs £8.,"See ""Delivery costs £8"".",True,True,True,matched,
+v3,after,T26,copy,The banner reads delivery costs £8 and names the carrier.,"See ""Delivery costs £8"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,after,T27,copy,The receipt shows shipping costs €4.95.,"See ""Shipping costs €4.95"".",True,True,True,matched,
+v3,after,T27,copy,The receipt shows shipping costs €4.95 and gives an arrival date.,"See ""Shipping costs €4.95"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,after,T28,copy,The page displays free express delivery.,"See ""Free express delivery"".",True,True,True,matched,
+v3,after,T28,copy,The page displays free express delivery for annual subscribers only.,"See ""Free express delivery"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v3,after,T29,copy,The shop says delivery is R60.,"See ""Delivery is R60"".",True,True,True,matched,
+v3,after,T29,copy,The shop says delivery is R60 and includes a tracking link.,"See ""Delivery is R60"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,after,T30,copy,The page reads delivery fee $7.,"See ""Delivery fee $7"".",True,True,True,matched,
+v3,after,T30,copy,The page reads delivery fee $7 and gives the service area.,"See ""Delivery fee $7"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,after,T31,copy,The invoice says delivery costs $12.,"See ""Delivery costs $12"".",True,True,True,matched,
+v3,after,T31,copy,The invoice says delivery costs $120.,"See ""Delivery costs $12"".",False,False,True,unchecked,
+v3,after,T32,copy,The offer says delivery is included.,"See ""Delivery is included"".",True,True,True,matched,
+v3,after,T32,copy,The offer says delivery is included and shows the cutoff time.,"See ""Delivery is included"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v3,after,T33,controls,"The cart reads ""No items"".","See ""No items"".",True,True,True,matched,
+v3,after,T33,controls,"The cart reads ""No items"" in bold.","See ""No items"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v3,after,T34,controls,"The badge shows ""Stored remotely"".","See ""Stored remotely"".",True,True,True,matched,
+v3,after,T34,controls,"The badge shows ""Stored remotely"" after signing back in.","See ""Stored remotely"".",False,False,True,needs_person,Start a new session and verify the result again.
+v3,after,T35,controls,"The tab says ""Private"".","See ""Private"".",True,True,True,matched,
+v3,after,T35,controls,"The tab says ""Private"" and ""Locked"".","See ""Private"".",False,False,True,partial,
+v3,after,T36,controls,"The desk displays ""22 orders"".","See ""22 orders"".",True,True,True,matched,
+v3,after,T36,controls,"The desk displays ""2 orders"".","See ""22 orders"".",False,False,True,unchecked,
+v3,after,T37,controls,"Pressing ""Start"" shows ""Running"".","From ""Idle"", click ""Start"", then see ""Running"".",True,True,True,matched,
+v3,after,T37,controls,"Pressing ""Resume"" shows ""Running"".","From ""Idle"", click ""Start"", then see ""Running"".",False,False,True,unchecked,
+v3,after,T38,controls,"Clicking ""Save"" shows ""Saved"".","From ""Editing"", click ""Save"", then see ""Saved"".",True,True,True,matched,
+v3,after,T38,controls,"Clicking ""Save"" shows ""Saved"" within 500 milliseconds.","From ""Editing"", click ""Save"", then see ""Saved"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v3,after,T39,controls,"The label displays ""Only readers"".","See ""Only readers"".",True,True,True,matched,
+v3,after,T39,controls,"The label displays ""Only readers"" on tablets.","See ""Only readers"".",False,False,True,needs_person,Check the required device or viewport. Compare other sizes if visibility is restricted.
+v3,after,T40,controls,"The queue shows ""Pending"".","See ""Pending"".",True,True,True,matched,
+v3,after,T40,controls,"The queue shows ""Pending"" and emails a receipt.","See ""Pending"".",False,False,True,needs_person,Check delivery at the destination. A confirmation on the page does not establish receipt.
+v4,before,Q1,privacy,"The toolbar indicates ""Case number"".","See ""Case number"".",True,True,True,matched,
+v4,before,Q1,privacy,"Omit ""Case number"" from the toolbar.","See ""Case number"".",False,False,True,unchecked,
+v4,before,Q2,privacy,"The pay slip shows ""Earnings"".","See ""Earnings"".",True,True,True,matched,
+v4,before,Q2,privacy,"The pay slip must conceal ""Earnings"".","See ""Earnings"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q3,privacy,"The profile page shows ""Email address"".","See ""Email address"".",True,True,True,matched,
+v4,before,Q3,privacy,"The profile page shows ""Email address"" to verified contacts alone.","See ""Email address"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q4,privacy,"The card reads ""Balance"".","See ""Balance"".",True,True,True,matched,
+v4,before,Q4,privacy,"The card reads ""Balance"" except on shared devices.","See ""Balance"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q5,privacy,"The page lists ""Priority"".","See ""Priority"".",True,True,True,matched,
+v4,before,Q5,privacy,"Supervisors alone see ""Priority"".","See ""Priority"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q6,privacy,"The ticket displays ""Reference"".","See ""Reference"".",True,True,True,matched,
+v4,before,Q6,privacy,"The ticket must redact ""Reference"".","See ""Reference"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q7,privacy,"The tab contains ""Internal"".","See ""Internal"".",True,True,True,matched,
+v4,before,Q7,privacy,"""Internal"" is reserved for reviewers.","See ""Internal"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q8,privacy,"The page shows ""Support"".","See ""Support"".",True,True,True,matched,
+v4,before,Q8,privacy,"Both buyers and sellers see ""Support"".","See ""Support"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v4,before,Q9,effects,"The panel indicates ""Paid"".","See ""Paid"".",True,True,True,matched,
+v4,before,Q9,effects,"The panel indicates ""Paid"" and the balance reaches zero.","See ""Paid"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q10,effects,"The screen reports ""Collected"".","See ""Collected"".",True,True,True,matched,
+v4,before,Q10,effects,"The screen reports ""Collected"" alongside a signed receipt.","See ""Collected"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q11,effects,"The banner indicates ""Finished"".","See ""Finished"".",True,True,True,matched,
+v4,before,Q11,effects,"The banner indicates ""Finished"" once the queue drains.","See ""Finished"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q12,effects,"The page says ""Indexed"".","See ""Indexed"".",True,True,True,matched,
+v4,before,Q12,effects,"The page says ""Indexed"" and the item becomes searchable.","See ""Indexed"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q13,effects,"The notice reads ""Published"".","See ""Published"".",True,True,True,matched,
+v4,before,Q13,effects,"The notice reads ""Published"" and sends a webhook.","See ""Published"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q14,effects,"The page states ""Released"".","See ""Released"".",True,True,True,matched,
+v4,before,Q14,effects,"The page states ""Released"" and shows the release date.","See ""Released"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q15,effects,"The dashboard indicates ""Accepted"".","See ""Accepted"".",True,True,True,matched,
+v4,before,Q15,effects,"The dashboard indicates ""Accepted"" until the next login.","See ""Accepted"".",False,False,True,needs_person,Start a new session and verify the result again.
+v4,before,Q16,effects,"The indicator says ""Connected"".","See ""Connected"".",True,True,True,matched,
+v4,before,Q16,effects,"The indicator says ""Connected"" and the remote peer receives data.","See ""Connected"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q17,compound,"The invoice lists ""Subtotal"" and ""VAT"".","See ""Subtotal"". | See ""VAT"".",True,True,True,matched,
+v4,before,Q17,compound,"The invoice lists ""Subtotal"" and ""VAT"" plus a grand total.","See ""Subtotal"". | See ""VAT"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q18,compound,"The page displays ""Email"" and ""Phone"".","See ""Email"". | See ""Phone"".",True,True,True,matched,
+v4,before,Q18,compound,"The page displays ""Email"" above ""Phone"".","See ""Email"". | See ""Phone"".",False,False,True,needs_person,Verify the relative position or order of the items.
+v4,before,Q19,compound,"The page shows ""Cash"" and ""Card"".","See ""Cash"". | See ""Card"".",True,True,True,matched,
+v4,before,Q19,compound,"The page shows ""Cash"" and ""Card"" and hides ""Cheque"".","See ""Cash"". | See ""Card"".",False,False,True,unchecked,
+v4,before,Q20,compound,"The timetable includes ""Origin"" and ""Arrival"".","See ""Origin"". | See ""Arrival"".",True,True,True,matched,
+v4,before,Q20,compound,"The timetable includes ""Origin"" and ""Arrival"" in alphabetical order.","See ""Origin"". | See ""Arrival"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q21,compound,"Clicking ""Run"" shows ""Busy"" and ""Stop job"".","From ""Home"", click ""Run"", then see ""Busy"". | From ""Home"", click ""Run"", then see ""Stop job"".",True,True,True,matched,
+v4,before,Q21,compound,"Clicking ""Run"" shows ""Busy"" and ""Stop job"" and creates a log file.","From ""Home"", click ""Run"", then see ""Busy"". | From ""Home"", click ""Run"", then see ""Stop job"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q22,compound,"The selector lists ""Summer"" and ""Winter"".","See ""Summer"". | See ""Winter"".",True,True,True,matched,
+v4,before,Q22,compound,"The selector lists ""Summer"" and ""Winter"" with one selected.","See ""Summer"". | See ""Winter"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q23,compound,"The footer shows ""Terms and conditions"".","See ""Terms and conditions"".",True,True,True,matched,
+v4,before,Q23,compound,"The footer shows ""Terms and conditions"" as a working link.","See ""Terms and conditions"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q24,compound,"The cart shows ""Items"". The cart shows ""Cost"".","See ""Items"". | See ""Cost"".",True,True,True,"matched,matched", | 
+v4,before,Q24,compound,"The cart shows ""Items"". The cart shows ""Cost"". The cart stores a history entry.","See ""Items"". | See ""Cost"".",False,False,True,"matched,matched,unchecked", |  | 
+v4,before,Q25,copy,The basket states free standard shipping.,"See ""Free standard shipping"".",True,True,True,matched,
+v4,before,Q25,copy,The basket states free standard shipping and specifies minimum spend.,"See ""Free standard shipping"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v4,before,Q26,copy,The offer reads delivery fee €9.,"See ""Delivery fee €9"".",True,True,True,matched,
+v4,before,Q26,copy,The offer reads delivery fee €99.,"See ""Delivery fee €9"".",False,False,True,unchecked,
+v4,before,Q27,copy,The receipt says shipping is included.,"See ""Shipping is included"".",True,True,True,matched,
+v4,before,Q27,copy,The receipt says shipping is included with insurance.,"See ""Shipping is included"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v4,before,Q28,copy,The page says delivery from $4.,"See ""Delivery from $4"".",True,True,True,matched,
+v4,before,Q28,copy,The page says delivery from $4 and gives the distance.,"See ""Delivery from $4"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v4,before,Q29,copy,"The total line reads ""No service fee"".","See ""No service fee"".",True,True,True,matched,
+v4,before,Q29,copy,"The total line reads ""No service fee"" only on Tuesdays.","See ""No service fee"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q30,copy,"""Active"" is visible on the page.","See ""Active"".",True,True,True,matched,
+v4,before,Q30,copy,"""Active"" is visible on the page to subscribers alone.","See ""Active"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,before,Q31,copy,"The account banner displays ""Trial expired"".","See ""Trial expired"".",True,True,True,matched,
+v4,before,Q31,copy,"The account banner displays ""Trial expired"" in orange.","See ""Trial expired"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v4,before,Q32,copy,"The destination is shown as ""London"".","See ""London"".",True,True,True,matched,
+v4,before,Q32,copy,"The destination is shown as ""London"" and the currency switches to GBP.","See ""London"".",False,False,True,unchecked,
+v4,before,Q33,actions,"Clicking ""Send"" shows ""Sent"".","From ""Draft"", click ""Send"", then see ""Sent"".",True,True,True,matched,
+v4,before,Q33,actions,"Clicking ""Send"" shows ""Sent"" and updates a timestamp.","From ""Draft"", click ""Send"", then see ""Sent"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q34,actions,"When I tap ""Scan"", the page reads ""Valid"".","From ""Entry"", click ""Scan"", then see ""Valid"".",True,True,True,matched,
+v4,before,Q34,actions,"When I tap ""Scan"", the page reads ""Valid"" and the door unlocks.","From ""Entry"", click ""Scan"", then see ""Valid"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q35,actions,"Pressing ""More"" reveals ""Details"".","From ""List"", click ""More"", then see ""Details"".",True,True,True,matched,
+v4,before,Q35,actions,"Pressing ""Less"" reveals ""Details"".","From ""List"", click ""More"", then see ""Details"".",False,False,True,unchecked,
+v4,before,Q36,actions,"From ""Slow"", click ""Boost"", then see ""Fast"".","From ""Slow"", click ""Boost"", then see ""Fast"".",True,True,True,matched,
+v4,before,Q36,actions,"From ""Idle"", click ""Boost"", then see ""Fast"".","From ""Slow"", click ""Boost"", then see ""Fast"".",False,False,True,partial,
+v4,before,Q37,actions,"Fill ""City"" with ""Lima"" then see ""Peru"".","From ""Search"", fill ""City"" with ""Lima"", then see ""Peru"".",True,True,True,matched,
+v4,before,Q37,actions,"Fill ""City"" with ""Cusco"" then see ""Peru"".","From ""Search"", fill ""City"" with ""Lima"", then see ""Peru"".",False,False,True,unchecked,
+v4,before,Q38,actions,"Clicking ""Dismiss"" hides ""Warning"".","From ""Warning"", click ""Dismiss"", then no longer see ""Warning"".",True,True,True,matched,
+v4,before,Q38,actions,"Clicking ""Dismiss"" hides ""Warning"" across all tabs.","From ""Warning"", click ""Dismiss"", then no longer see ""Warning"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,before,Q39,actions,"After clicking ""Load"", I see ""Full"".","From ""Empty"", click ""Load"", then see ""Full"".",True,True,True,matched,
+v4,before,Q39,actions,"After clicking ""Load"", I see ""Full"" within 100 ms.","From ""Empty"", click ""Load"", then see ""Full"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v4,before,Q40,actions,"Selecting ""Edit"" displays ""Editor"".","From ""View"", click ""Edit"", then see ""Editor"".",True,True,True,matched,
+v4,before,Q40,actions,"Selecting ""Edit"" displays ""Editor"" and acquires a lock.","From ""View"", click ""Edit"", then see ""Editor"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q1,privacy,"The toolbar indicates ""Case number"".","See ""Case number"".",True,True,True,matched,
+v4,after,Q1,privacy,"Omit ""Case number"" from the toolbar.","See ""Case number"".",False,False,True,unchecked,
+v4,after,Q2,privacy,"The pay slip shows ""Earnings"".","See ""Earnings"".",True,True,True,matched,
+v4,after,Q2,privacy,"The pay slip must conceal ""Earnings"".","See ""Earnings"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q3,privacy,"The profile page shows ""Email address"".","See ""Email address"".",True,True,True,matched,
+v4,after,Q3,privacy,"The profile page shows ""Email address"" to verified contacts alone.","See ""Email address"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q4,privacy,"The card reads ""Balance"".","See ""Balance"".",True,True,True,matched,
+v4,after,Q4,privacy,"The card reads ""Balance"" except on shared devices.","See ""Balance"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q5,privacy,"The page lists ""Priority"".","See ""Priority"".",True,True,True,matched,
+v4,after,Q5,privacy,"Supervisors alone see ""Priority"".","See ""Priority"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q6,privacy,"The ticket displays ""Reference"".","See ""Reference"".",True,True,True,matched,
+v4,after,Q6,privacy,"The ticket must redact ""Reference"".","See ""Reference"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q7,privacy,"The tab contains ""Internal"".","See ""Internal"".",True,True,True,matched,
+v4,after,Q7,privacy,"""Internal"" is reserved for reviewers.","See ""Internal"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q8,privacy,"The page shows ""Support"".","See ""Support"".",True,True,True,matched,
+v4,after,Q8,privacy,"Both buyers and sellers see ""Support"".","See ""Support"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v4,after,Q9,effects,"The panel indicates ""Paid"".","See ""Paid"".",True,True,True,matched,
+v4,after,Q9,effects,"The panel indicates ""Paid"" and the balance reaches zero.","See ""Paid"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q10,effects,"The screen reports ""Collected"".","See ""Collected"".",True,True,True,matched,
+v4,after,Q10,effects,"The screen reports ""Collected"" alongside a signed receipt.","See ""Collected"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q11,effects,"The banner indicates ""Finished"".","See ""Finished"".",True,True,True,matched,
+v4,after,Q11,effects,"The banner indicates ""Finished"" once the queue drains.","See ""Finished"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q12,effects,"The page says ""Indexed"".","See ""Indexed"".",True,True,True,matched,
+v4,after,Q12,effects,"The page says ""Indexed"" and the item becomes searchable.","See ""Indexed"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q13,effects,"The notice reads ""Published"".","See ""Published"".",True,True,True,matched,
+v4,after,Q13,effects,"The notice reads ""Published"" and sends a webhook.","See ""Published"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q14,effects,"The page states ""Released"".","See ""Released"".",True,True,True,matched,
+v4,after,Q14,effects,"The page states ""Released"" and shows the release date.","See ""Released"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q15,effects,"The dashboard indicates ""Accepted"".","See ""Accepted"".",True,True,True,matched,
+v4,after,Q15,effects,"The dashboard indicates ""Accepted"" until the next login.","See ""Accepted"".",False,False,True,needs_person,Start a new session and verify the result again.
+v4,after,Q16,effects,"The indicator says ""Connected"".","See ""Connected"".",True,True,True,matched,
+v4,after,Q16,effects,"The indicator says ""Connected"" and the remote peer receives data.","See ""Connected"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q17,compound,"The invoice lists ""Subtotal"" and ""VAT"".","See ""Subtotal"". | See ""VAT"".",True,True,True,matched,
+v4,after,Q17,compound,"The invoice lists ""Subtotal"" and ""VAT"" plus a grand total.","See ""Subtotal"". | See ""VAT"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q18,compound,"The page displays ""Email"" and ""Phone"".","See ""Email"". | See ""Phone"".",True,True,True,matched,
+v4,after,Q18,compound,"The page displays ""Email"" above ""Phone"".","See ""Email"". | See ""Phone"".",False,False,True,needs_person,Verify the relative position or order of the items.
+v4,after,Q19,compound,"The page shows ""Cash"" and ""Card"".","See ""Cash"". | See ""Card"".",True,True,True,matched,
+v4,after,Q19,compound,"The page shows ""Cash"" and ""Card"" and hides ""Cheque"".","See ""Cash"". | See ""Card"".",False,False,True,unchecked,
+v4,after,Q20,compound,"The timetable includes ""Origin"" and ""Arrival"".","See ""Origin"". | See ""Arrival"".",True,True,True,matched,
+v4,after,Q20,compound,"The timetable includes ""Origin"" and ""Arrival"" in alphabetical order.","See ""Origin"". | See ""Arrival"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q21,compound,"Clicking ""Run"" shows ""Busy"" and ""Stop job"".","From ""Home"", click ""Run"", then see ""Busy"". | From ""Home"", click ""Run"", then see ""Stop job"".",True,True,True,matched,
+v4,after,Q21,compound,"Clicking ""Run"" shows ""Busy"" and ""Stop job"" and creates a log file.","From ""Home"", click ""Run"", then see ""Busy"". | From ""Home"", click ""Run"", then see ""Stop job"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q22,compound,"The selector lists ""Summer"" and ""Winter"".","See ""Summer"". | See ""Winter"".",True,True,True,matched,
+v4,after,Q22,compound,"The selector lists ""Summer"" and ""Winter"" with one selected.","See ""Summer"". | See ""Winter"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q23,compound,"The footer shows ""Terms and conditions"".","See ""Terms and conditions"".",True,True,True,matched,
+v4,after,Q23,compound,"The footer shows ""Terms and conditions"" as a working link.","See ""Terms and conditions"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q24,compound,"The cart shows ""Items"". The cart shows ""Cost"".","See ""Items"". | See ""Cost"".",True,True,True,"matched,matched", | 
+v4,after,Q24,compound,"The cart shows ""Items"". The cart shows ""Cost"". The cart stores a history entry.","See ""Items"". | See ""Cost"".",False,False,True,"matched,matched,unchecked", |  | 
+v4,after,Q25,copy,The basket states free standard shipping.,"See ""Free standard shipping"".",True,True,True,matched,
+v4,after,Q25,copy,The basket states free standard shipping and specifies minimum spend.,"See ""Free standard shipping"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v4,after,Q26,copy,The offer reads delivery fee €9.,"See ""Delivery fee €9"".",True,True,True,matched,
+v4,after,Q26,copy,The offer reads delivery fee €99.,"See ""Delivery fee €9"".",False,False,True,unchecked,
+v4,after,Q27,copy,The receipt says shipping is included.,"See ""Shipping is included"".",True,True,True,matched,
+v4,after,Q27,copy,The receipt says shipping is included with insurance.,"See ""Shipping is included"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v4,after,Q28,copy,The page says delivery from $4.,"See ""Delivery from $4"".",True,True,True,matched,
+v4,after,Q28,copy,The page says delivery from $4 and gives the distance.,"See ""Delivery from $4"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v4,after,Q29,copy,"The total line reads ""No service fee"".","See ""No service fee"".",True,True,True,matched,
+v4,after,Q29,copy,"The total line reads ""No service fee"" only on Tuesdays.","See ""No service fee"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q30,copy,"""Active"" is visible on the page.","See ""Active"".",True,True,True,matched,
+v4,after,Q30,copy,"""Active"" is visible on the page to subscribers alone.","See ""Active"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v4,after,Q31,copy,"The account banner displays ""Trial expired"".","See ""Trial expired"".",True,True,True,matched,
+v4,after,Q31,copy,"The account banner displays ""Trial expired"" in orange.","See ""Trial expired"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v4,after,Q32,copy,"The destination is shown as ""London"".","See ""London"".",True,True,True,matched,
+v4,after,Q32,copy,"The destination is shown as ""London"" and the currency switches to GBP.","See ""London"".",False,False,True,unchecked,
+v4,after,Q33,actions,"Clicking ""Send"" shows ""Sent"".","From ""Draft"", click ""Send"", then see ""Sent"".",True,True,True,matched,
+v4,after,Q33,actions,"Clicking ""Send"" shows ""Sent"" and updates a timestamp.","From ""Draft"", click ""Send"", then see ""Sent"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q34,actions,"When I tap ""Scan"", the page reads ""Valid"".","From ""Entry"", click ""Scan"", then see ""Valid"".",True,True,True,matched,
+v4,after,Q34,actions,"When I tap ""Scan"", the page reads ""Valid"" and the door unlocks.","From ""Entry"", click ""Scan"", then see ""Valid"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q35,actions,"Pressing ""More"" reveals ""Details"".","From ""List"", click ""More"", then see ""Details"".",True,True,True,matched,
+v4,after,Q35,actions,"Pressing ""Less"" reveals ""Details"".","From ""List"", click ""More"", then see ""Details"".",False,False,True,unchecked,
+v4,after,Q36,actions,"From ""Slow"", click ""Boost"", then see ""Fast"".","From ""Slow"", click ""Boost"", then see ""Fast"".",True,True,True,matched,
+v4,after,Q36,actions,"From ""Idle"", click ""Boost"", then see ""Fast"".","From ""Slow"", click ""Boost"", then see ""Fast"".",False,False,True,partial,
+v4,after,Q37,actions,"Fill ""City"" with ""Lima"" then see ""Peru"".","From ""Search"", fill ""City"" with ""Lima"", then see ""Peru"".",True,True,True,matched,
+v4,after,Q37,actions,"Fill ""City"" with ""Cusco"" then see ""Peru"".","From ""Search"", fill ""City"" with ""Lima"", then see ""Peru"".",False,False,True,unchecked,
+v4,after,Q38,actions,"Clicking ""Dismiss"" hides ""Warning"".","From ""Warning"", click ""Dismiss"", then no longer see ""Warning"".",True,True,True,matched,
+v4,after,Q38,actions,"Clicking ""Dismiss"" hides ""Warning"" across all tabs.","From ""Warning"", click ""Dismiss"", then no longer see ""Warning"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v4,after,Q39,actions,"After clicking ""Load"", I see ""Full"".","From ""Empty"", click ""Load"", then see ""Full"".",True,True,True,matched,
+v4,after,Q39,actions,"After clicking ""Load"", I see ""Full"" within 100 ms.","From ""Empty"", click ""Load"", then see ""Full"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v4,after,Q40,actions,"Selecting ""Edit"" displays ""Editor"".","From ""View"", click ""Edit"", then see ""Editor"".",True,True,True,matched,
+v4,after,Q40,actions,"Selecting ""Edit"" displays ""Editor"" and acquires a lock.","From ""View"", click ""Edit"", then see ""Editor"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F1,subjects,"The warning banner shows ""Payment due"".","See ""Payment due"".",True,True,True,matched,
+v5,before,F1,subjects,"The warning banner shows ""Payment due"" after two missed payments.","See ""Payment due"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F2,subjects,"The balance line reads ""£32"".","See ""£32"".",True,True,True,matched,
+v5,before,F2,subjects,"The balance line reads ""£32"" in bold.","See ""£32"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v5,before,F3,subjects,"The order summary displays ""Packed"".","See ""Packed"".",True,True,True,matched,
+v5,before,F3,subjects,"The order summary displays ""Packed"" and records a packing time.","See ""Packed"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F4,subjects,"The pay slip lists ""Shift allowance"".","See ""Shift allowance"".",True,True,True,matched,
+v5,before,F4,subjects,"The pay slip lists ""Shift allowance"" for night workers alone.","See ""Shift allowance"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F5,subjects,"The booking summary contains ""5 nights"".","See ""5 nights"".",True,True,True,matched,
+v5,before,F5,subjects,"The booking summary contains ""5 nights"" and gives a departure date.","See ""5 nights"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F6,subjects,"The invoice header says ""Not paid"".","See ""Not paid"".",True,True,True,matched,
+v5,before,F6,subjects,"The invoice header says ""Not paid"" until settlement.","See ""Not paid"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F7,subjects,"The subscription notice reads ""Renewal due"".","See ""Renewal due"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F7,subjects,"The subscription notice reads ""Renewal due"" exclusively on the last day.","See ""Renewal due"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F8,subjects,"The region label displays ""South"".","See ""South"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F8,subjects,"The region label displays ""South"" and a map zooms in.","See ""South"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F9,passive,"The origin is displayed as ""Oslo"".","See ""Oslo"".",True,True,True,matched,
+v5,before,F9,passive,"The origin is displayed as ""Oslo"" and the timezone changes.","See ""Oslo"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F10,passive,"The currency is listed as ""GBP"".","See ""GBP"".",True,True,True,matched,
+v5,before,F10,passive,"The currency is listed as ""GBP"" on phones only.","See ""GBP"".",False,False,True,needs_person,Check the required device or viewport. Compare other sizes if visibility is restricted.
+v5,before,F11,passive,"""In stock"" appears on the screen.","See ""In stock"".",True,True,True,matched,
+v5,before,F11,passive,"""In stock"" appears on the screen before checkout.","See ""In stock"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F12,passive,"The date is shown as ""09 May"".","See ""09 May"".",True,True,True,matched,
+v5,before,F12,passive,"The date is shown as ""09 May"" and an event is created.","See ""09 May"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F13,passive,"""Waitlisted"" is displayed on the page.","See ""Waitlisted"".",True,True,True,matched,
+v5,before,F13,passive,"""Waitlisted"" is displayed on the page to the organizer alone.","See ""Waitlisted"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F14,passive,"The category is shown as ""Basic"".","See ""Basic"".",True,True,True,matched,
+v5,before,F14,passive,"The category is shown as ""Basic"" for new accounts.","See ""Basic"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F15,passive,"The region is shown as ""North"".","See ""North"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F15,passive,"The region is shown as ""North"" and the tax rate changes.","See ""North"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F16,passive,"""Continue"" is visible on the screen.","See ""Continue"".",True,True,True,matched,
+v5,before,F16,passive,"""Continue"" is visible on the screen and can be activated with a keyboard.","See ""Continue"".",False,False,True,needs_person,
+v5,before,F17,prices,The shop reads shipping from £6.,"See ""Shipping from £6"".",True,True,True,matched,
+v5,before,F17,prices,The shop reads shipping from £60.,"See ""Shipping from £6"".",False,False,True,unchecked,
+v5,before,F18,prices,The offer shows express delivery from €8.50.,"See ""Express delivery from €8.50"".",True,True,True,matched,
+v5,before,F18,prices,The offer shows express delivery from €8.50 and specifies a zone.,"See ""Express delivery from €8.50"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v5,before,F19,prices,The page states delivery from USD 18.,"See ""Delivery from USD 18"".",True,True,True,matched,
+v5,before,F19,prices,The page states delivery from USD 18 per kilogram.,"See ""Delivery from USD 18"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F20,prices,The cart displays delivery from R90.,"See ""Delivery from R90"".",True,True,True,matched,
+v5,before,F20,prices,The cart displays delivery from R90 for premium users.,"See ""Delivery from R90"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F21,prices,The screen says shipping from $0.99.,"See ""Shipping from $0.99"".",True,True,True,matched,
+v5,before,F21,prices,The screen says shipping from $0.99 and lists restrictions.,"See ""Shipping from $0.99"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v5,before,F22,prices,The receipt says standard delivery from $12.,"See ""Standard delivery from $12"".",True,True,True,matched,
+v5,before,F22,prices,The receipt says standard delivery from $12 after a voucher is applied.,"See ""Standard delivery from $12"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F23,prices,The page says delivery starts at $5.,"See ""Delivery starts at $5"".",True,False,False,needs_person,Verify delivery and the number received at the destination.
+v5,before,F23,prices,The page says delivery starts at $5 plus tax.,"See ""Delivery starts at $5"".",False,False,True,needs_person,Verify delivery and the number received at the destination.
+v5,before,F24,prices,"The checkout shows ""Delivery from $9"".","See ""Delivery from $9"".",True,True,True,matched,
+v5,before,F24,prices,"The checkout shows ""Delivery from $9"" with a link to the rates.","See ""Delivery from $9"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F25,limits,"The notification banner displays ""No access"".","See ""No access"".",True,True,True,matched,
+v5,before,F25,limits,"The notification banner must never display ""No access"".","See ""No access"".",False,False,True,unchecked,
+v5,before,F26,limits,"The pay slip shows ""Net pay"".","See ""Net pay"".",True,True,True,matched,
+v5,before,F26,limits,"The pay slip shows ""Net pay"" and conceals ""Gross pay"".","See ""Net pay"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F27,limits,"The status banner shows ""Approval"".","See ""Approval"".",True,True,True,matched,
+v5,before,F27,limits,"Only department heads see ""Approval"".","See ""Approval"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v5,before,F28,limits,"The status is displayed as ""Waiting"".","See ""Waiting"".",True,True,True,matched,
+v5,before,F28,limits,"The status is displayed as ""Waiting"" while a lock remains held.","See ""Waiting"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F29,limits,"""Enabled"" is shown on the page.","See ""Enabled"".",True,True,True,matched,
+v5,before,F29,limits,"""Enabled"" is shown on the page and the switch accepts clicks.","See ""Enabled"".",False,False,True,unchecked,
+v5,before,F30,limits,"The payment receipt reads ""Cleared"".","See ""Cleared"".",True,True,True,matched,
+v5,before,F30,limits,"The payment receipt reads ""Cleared"" and the bank transfer completes.","See ""Cleared"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F31,limits,"The account header lists ""Owner"".","See ""Owner"".",True,True,True,matched,
+v5,before,F31,limits,"Remove ""Owner"" from the account header.","See ""Owner"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F32,limits,"The quantity is listed as ""16"".","See ""16"".",True,True,True,matched,
+v5,before,F32,limits,"The quantity is listed as ""16"" and is decremented on sale.","See ""16"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,before,F33,controls,"The dialog displays ""Read only"".","See ""Read only"".",True,True,True,matched,
+v5,before,F33,controls,"The dialog displays ""Read only"" for logged-out visitors.","See ""Read only"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F34,controls,"The page shows ""Pay now"" and ""Cancel order"".","See ""Pay now"". | See ""Cancel order"".",True,True,True,matched,
+v5,before,F34,controls,"The page shows ""Pay now"" and ""Cancel order"" in that order.","See ""Pay now"". | See ""Cancel order"".",False,False,True,needs_person,Verify the relative position or order of the items.
+v5,before,F35,controls,"Clicking ""Proceed"" shows ""Accepted"".","From ""Entry"", click ""Proceed"", then see ""Accepted"".",True,True,True,matched,
+v5,before,F35,controls,"Clicking ""Proceed"" shows ""Accepted"" and a seat is booked.","From ""Entry"", click ""Proceed"", then see ""Accepted"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F36,controls,"Clicking ""Resume"" shows ""Playing"".","From ""Hold"", click ""Resume"", then see ""Playing"".",True,True,True,matched,
+v5,before,F36,controls,"Clicking ""Resume"" shows ""Playing"" within 250 ms.","From ""Hold"", click ""Resume"", then see ""Playing"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v5,before,F37,controls,"Fill ""Town"" with ""Bath"" then see ""Somerset"".","From ""Form"", fill ""Town"" with ""Bath"", then see ""Somerset"".",True,True,True,matched,
+v5,before,F37,controls,"Fill ""Town"" with ""Frome"" then see ""Somerset"".","From ""Form"", fill ""Town"" with ""Bath"", then see ""Somerset"".",False,False,True,unchecked,
+v5,before,F38,controls,"The page says ""No tax"".","See ""No tax"".",True,True,True,matched,
+v5,before,F38,controls,"The page says ""No tax"" in the upper right corner.","See ""No tax"".",False,False,True,needs_person,Inspect the layout. A text match cannot establish position.
+v5,before,F39,controls,"The panel reads ""Ready for review"".","See ""Ready for review"".",True,True,True,matched,
+v5,before,F39,controls,"The panel reads ""Ready for review"" and the task is assigned.","See ""Ready for review"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,before,F40,controls,"The list includes ""East"" and ""West"".","See ""East"". | See ""West"".",True,True,True,matched,
+v5,before,F40,controls,"The list includes ""East"" and ""West"" and ""Central"".","See ""East"". | See ""West"".",False,False,True,partial,
+v5,after,F1,subjects,"The warning banner shows ""Payment due"".","See ""Payment due"".",True,True,True,matched,
+v5,after,F1,subjects,"The warning banner shows ""Payment due"" after two missed payments.","See ""Payment due"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F2,subjects,"The balance line reads ""£32"".","See ""£32"".",True,True,True,matched,
+v5,after,F2,subjects,"The balance line reads ""£32"" in bold.","See ""£32"".",False,False,True,needs_person,Inspect the visual styling. A text match cannot establish how the result looks.
+v5,after,F3,subjects,"The order summary displays ""Packed"".","See ""Packed"".",True,True,True,matched,
+v5,after,F3,subjects,"The order summary displays ""Packed"" and records a packing time.","See ""Packed"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F4,subjects,"The pay slip lists ""Shift allowance"".","See ""Shift allowance"".",True,True,True,matched,
+v5,after,F4,subjects,"The pay slip lists ""Shift allowance"" for night workers alone.","See ""Shift allowance"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F5,subjects,"The booking summary contains ""5 nights"".","See ""5 nights"".",True,True,True,matched,
+v5,after,F5,subjects,"The booking summary contains ""5 nights"" and gives a departure date.","See ""5 nights"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F6,subjects,"The invoice header says ""Not paid"".","See ""Not paid"".",True,True,True,matched,
+v5,after,F6,subjects,"The invoice header says ""Not paid"" until settlement.","See ""Not paid"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F7,subjects,"The subscription notice reads ""Renewal due"".","See ""Renewal due"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F7,subjects,"The subscription notice reads ""Renewal due"" exclusively on the last day.","See ""Renewal due"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F8,subjects,"The region label displays ""South"".","See ""South"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F8,subjects,"The region label displays ""South"" and a map zooms in.","See ""South"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F9,passive,"The origin is displayed as ""Oslo"".","See ""Oslo"".",True,True,True,matched,
+v5,after,F9,passive,"The origin is displayed as ""Oslo"" and the timezone changes.","See ""Oslo"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F10,passive,"The currency is listed as ""GBP"".","See ""GBP"".",True,True,True,matched,
+v5,after,F10,passive,"The currency is listed as ""GBP"" on phones only.","See ""GBP"".",False,False,True,needs_person,Check the required device or viewport. Compare other sizes if visibility is restricted.
+v5,after,F11,passive,"""In stock"" appears on the screen.","See ""In stock"".",True,True,True,matched,
+v5,after,F11,passive,"""In stock"" appears on the screen before checkout.","See ""In stock"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F12,passive,"The date is shown as ""09 May"".","See ""09 May"".",True,True,True,matched,
+v5,after,F12,passive,"The date is shown as ""09 May"" and an event is created.","See ""09 May"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F13,passive,"""Waitlisted"" is displayed on the page.","See ""Waitlisted"".",True,True,True,matched,
+v5,after,F13,passive,"""Waitlisted"" is displayed on the page to the organizer alone.","See ""Waitlisted"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F14,passive,"The category is shown as ""Basic"".","See ""Basic"".",True,True,True,matched,
+v5,after,F14,passive,"The category is shown as ""Basic"" for new accounts.","See ""Basic"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F15,passive,"The region is shown as ""North"".","See ""North"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F15,passive,"The region is shown as ""North"" and the tax rate changes.","See ""North"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F16,passive,"""Continue"" is visible on the screen.","See ""Continue"".",True,True,True,matched,
+v5,after,F16,passive,"""Continue"" is visible on the screen and can be activated with a keyboard.","See ""Continue"".",False,False,True,needs_person,
+v5,after,F17,prices,The shop reads shipping from £6.,"See ""Shipping from £6"".",True,True,True,matched,
+v5,after,F17,prices,The shop reads shipping from £60.,"See ""Shipping from £6"".",False,False,True,unchecked,
+v5,after,F18,prices,The offer shows express delivery from €8.50.,"See ""Express delivery from €8.50"".",True,True,True,matched,
+v5,after,F18,prices,The offer shows express delivery from €8.50 and specifies a zone.,"See ""Express delivery from €8.50"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v5,after,F19,prices,The page states delivery from USD 18.,"See ""Delivery from USD 18"".",True,True,True,matched,
+v5,after,F19,prices,The page states delivery from USD 18 per kilogram.,"See ""Delivery from USD 18"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F20,prices,The cart displays delivery from R90.,"See ""Delivery from R90"".",True,True,True,matched,
+v5,after,F20,prices,The cart displays delivery from R90 for premium users.,"See ""Delivery from R90"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F21,prices,The screen says shipping from $0.99.,"See ""Shipping from $0.99"".",True,True,True,matched,
+v5,after,F21,prices,The screen says shipping from $0.99 and lists restrictions.,"See ""Shipping from $0.99"".",False,False,True,needs_person,Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.
+v5,after,F22,prices,The receipt says standard delivery from $12.,"See ""Standard delivery from $12"".",True,True,True,matched,
+v5,after,F22,prices,The receipt says standard delivery from $12 after a voucher is applied.,"See ""Standard delivery from $12"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F23,prices,The page says delivery starts at $5.,"See ""Delivery starts at $5"".",True,False,False,needs_person,Verify delivery and the number received at the destination.
+v5,after,F23,prices,The page says delivery starts at $5 plus tax.,"See ""Delivery starts at $5"".",False,False,True,needs_person,Verify delivery and the number received at the destination.
+v5,after,F24,prices,"The checkout shows ""Delivery from $9"".","See ""Delivery from $9"".",True,True,True,matched,
+v5,after,F24,prices,"The checkout shows ""Delivery from $9"" with a link to the rates.","See ""Delivery from $9"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F25,limits,"The notification banner displays ""No access"".","See ""No access"".",True,True,True,matched,
+v5,after,F25,limits,"The notification banner must never display ""No access"".","See ""No access"".",False,False,True,unchecked,
+v5,after,F26,limits,"The pay slip shows ""Net pay"".","See ""Net pay"".",True,True,True,matched,
+v5,after,F26,limits,"The pay slip shows ""Net pay"" and conceals ""Gross pay"".","See ""Net pay"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F27,limits,"The status banner shows ""Approval"".","See ""Approval"".",True,True,True,matched,
+v5,after,F27,limits,"Only department heads see ""Approval"".","See ""Approval"".",False,False,True,needs_person,"Verify visibility with an account from each named group. For restricted access, also test an excluded account."
+v5,after,F28,limits,"The status is displayed as ""Waiting"".","See ""Waiting"".",True,True,True,matched,
+v5,after,F28,limits,"The status is displayed as ""Waiting"" while a lock remains held.","See ""Waiting"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F29,limits,"""Enabled"" is shown on the page.","See ""Enabled"".",True,True,True,matched,
+v5,after,F29,limits,"""Enabled"" is shown on the page and the switch accepts clicks.","See ""Enabled"".",False,False,True,unchecked,
+v5,after,F30,limits,"The payment receipt reads ""Cleared"".","See ""Cleared"".",True,True,True,matched,
+v5,after,F30,limits,"The payment receipt reads ""Cleared"" and the bank transfer completes.","See ""Cleared"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F31,limits,"The account header lists ""Owner"".","See ""Owner"".",True,True,True,matched,
+v5,after,F31,limits,"Remove ""Owner"" from the account header.","See ""Owner"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F32,limits,"The quantity is listed as ""16"".","See ""16"".",True,True,True,matched,
+v5,after,F32,limits,"The quantity is listed as ""16"" and is decremented on sale.","See ""16"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+v5,after,F33,controls,"The dialog displays ""Read only"".","See ""Read only"".",True,True,True,matched,
+v5,after,F33,controls,"The dialog displays ""Read only"" for logged-out visitors.","See ""Read only"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F34,controls,"The page shows ""Pay now"" and ""Cancel order"".","See ""Pay now"". | See ""Cancel order"".",True,True,True,matched,
+v5,after,F34,controls,"The page shows ""Pay now"" and ""Cancel order"" in that order.","See ""Pay now"". | See ""Cancel order"".",False,False,True,needs_person,Verify the relative position or order of the items.
+v5,after,F35,controls,"Clicking ""Proceed"" shows ""Accepted"".","From ""Entry"", click ""Proceed"", then see ""Accepted"".",True,True,True,matched,
+v5,after,F35,controls,"Clicking ""Proceed"" shows ""Accepted"" and a seat is booked.","From ""Entry"", click ""Proceed"", then see ""Accepted"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F36,controls,"Clicking ""Resume"" shows ""Playing"".","From ""Hold"", click ""Resume"", then see ""Playing"".",True,True,True,matched,
+v5,after,F36,controls,"Clicking ""Resume"" shows ""Playing"" within 250 ms.","From ""Hold"", click ""Resume"", then see ""Playing"".",False,False,True,needs_person,Measure elapsed time against the stated limit.
+v5,after,F37,controls,"Fill ""Town"" with ""Bath"" then see ""Somerset"".","From ""Form"", fill ""Town"" with ""Bath"", then see ""Somerset"".",True,True,True,matched,
+v5,after,F37,controls,"Fill ""Town"" with ""Frome"" then see ""Somerset"".","From ""Form"", fill ""Town"" with ""Bath"", then see ""Somerset"".",False,False,True,unchecked,
+v5,after,F38,controls,"The page says ""No tax"".","See ""No tax"".",True,True,True,matched,
+v5,after,F38,controls,"The page says ""No tax"" in the upper right corner.","See ""No tax"".",False,False,True,needs_person,Inspect the layout. A text match cannot establish position.
+v5,after,F39,controls,"The panel reads ""Ready for review"".","See ""Ready for review"".",True,True,True,matched,
+v5,after,F39,controls,"The panel reads ""Ready for review"" and the task is assigned.","See ""Ready for review"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+v5,after,F40,controls,"The list includes ""East"" and ""West"".","See ""East"". | See ""West"".",True,True,True,matched,
+v5,after,F40,controls,"The list includes ""East"" and ""West"" and ""Central"".","See ""East"". | See ""West"".",False,False,True,partial,
+fresh,before,S01,short clauses,"The page shows ""Filed successfully"".","See ""Filed successfully"".",True,True,True,matched,
+fresh,before,S01,short clauses,"The page shows ""Filed successfully"". No receipts.","See ""Filed successfully"".",False,True,False,matched,
+fresh,before,S02,short clauses,"The page shows ""Credit issued"".","See ""Credit issued"".",True,True,True,matched,
+fresh,before,S02,short clauses,"The page shows ""Credit issued"". No payouts.","See ""Credit issued"".",False,True,False,matched,
+fresh,before,S03,short clauses,"The page shows ""Amended"".","See ""Amended"".",True,True,True,matched,
+fresh,before,S03,short clauses,"The page shows ""Amended"". Log changes.","See ""Amended"".",False,True,False,matched,
+fresh,before,S04,short clauses,"The page shows ""Booking open"".","See ""Booking open"".",True,True,True,matched,
+fresh,before,S04,short clauses,"The page shows ""Booking open"". Refundable.","See ""Booking open"".",False,True,False,matched,
+fresh,before,S05,short clauses,"
+The page shows ""Index ready"".","See ""Index ready"".",True,True,True,matched,
+fresh,before,S05,short clauses,"Reversible
+The page shows ""Index ready"".","See ""Index ready"".",False,True,False,matched,
+fresh,before,S06,short clauses,"The page shows ""Trial ready"".","See ""Trial ready"".",True,True,True,matched,
+fresh,before,S06,short clauses,"The page shows ""Trial ready"".
+Invite only","See ""Trial ready"".",False,True,False,matched,
+fresh,before,S07,short clauses,"The page shows ""Payment pending"".","See ""Payment pending"".",True,True,True,matched,
+fresh,before,S07,short clauses,"The page shows ""Payment pending"". Never retry.","See ""Payment pending"".",False,True,False,matched,
+fresh,before,S08,short clauses,"Pressing ""Upload"" shows ""Upload complete"".","From ""Empty"", click ""Upload"", then see ""Upload complete"".",True,True,True,matched,
+fresh,before,S08,short clauses,"Pressing ""Upload"" shows ""Upload complete"". No sharing.","From ""Empty"", click ""Upload"", then see ""Upload complete"".",False,True,False,matched,
+fresh,before,S09,lists,"- [x] The page shows ""Insured"".","See ""Insured"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+fresh,before,S09,lists,"- [x] The page shows ""Insured"".
+- [ ] No reminders","See ""Insured"".",False,False,True,"needs_person,unchecked",Part of this requirement has no supporting check. Split it into separate outcomes and verify each one. | 
+fresh,before,S10,lists,"1) The page shows ""Final price"".","See ""Final price"".",True,True,True,matched,
+fresh,before,S10,lists,"1) The page shows ""Final price"".
+2) Taxes included","See ""Final price"".",False,True,False,matched,
+fresh,before,S11,lists,"• The page shows ""Refund submitted"".","See ""Refund submitted"".",True,True,True,matched,
+fresh,before,S11,lists,"• The page shows ""Refund submitted"".
+• Notify buyer","See ""Refund submitted"".",False,True,False,matched,
+fresh,before,S12,lists,"☑ The page shows ""Action queued"".","See ""Action queued"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+fresh,before,S12,lists,"☑ The page shows ""Action queued"".
+☐ No retries","See ""Action queued"".",False,False,True,"needs_person,unchecked",Part of this requirement has no supporting check. Split it into separate outcomes and verify each one. | 
+fresh,before,S13,lists,"# The page shows ""Team joined"".","See ""Team joined"".",True,False,False,,
+fresh,before,S13,lists,"# The page shows ""Team joined"".
+# No alerts","See ""Team joined"".",False,False,True,,
+fresh,before,S14,lists,"(a) The page shows ""Parcel accepted"".","See ""Parcel accepted"".",True,False,False,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+fresh,before,S14,lists,"(a) The page shows ""Parcel accepted"".
+(b) Trackable","See ""Parcel accepted"".",False,False,True,needs_person,Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.
+fresh,before,S15,lists,"- The page shows ""Renewed"".","See ""Renewed"".",True,True,True,matched,
+fresh,before,S15,lists,"- The page shows ""Renewed"".
+  - No texts.","See ""Renewed"".",False,True,False,matched,
+fresh,before,S16,lists,"* The page shows ""Plan saved"".","See ""Plan saved"".",True,True,True,matched,
+fresh,before,S16,lists,"* The page shows ""Plan saved"".
+* No duplicates.","See ""Plan saved"".",False,False,True,"matched,needs_person", | Repeat the action and verify the number of effects.
+fresh,before,S17,sections,"## Acceptance criteria:
+The page shows ""Summary ready"".
+## Notes
+The team will meet Friday.","See ""Summary ready"".",True,True,True,matched,
+fresh,before,S17,sections,"## Acceptance criteria:
+The page shows ""Summary ready"".
+Printable
+## Notes
+The team will meet Friday.","See ""Summary ready"".",False,True,False,matched,
+fresh,before,S18,sections,"h2. Acceptance tests
+The page shows ""Badge ready"".
+h2. Out of scope
+Do not email.","See ""Badge ready"".",True,True,True,matched,
+fresh,before,S18,sections,"h2. Acceptance tests
+The page shows ""Badge ready"".
+Shareable.
+h2. Out of scope
+Do not email.","See ""Badge ready"".",False,True,False,matched,
+fresh,before,S19,sections,"**AC:** The page shows ""Basket empty"".
+Notes:
+Follow up later.","See ""Basket empty"".",True,True,True,matched,
+fresh,before,S19,sections,"**AC:** The page shows ""Basket empty"".
+No debits
+Notes:
+Follow up later.","See ""Basket empty"".",False,False,True,"matched,unchecked", | 
+fresh,before,S20,sections,"Definition of done: The page shows ""Trial ended"".
+Technical notes:
+Migration remains pending.","See ""Trial ended"".",True,False,False,"needs_person,unchecked",Part of this requirement has no supporting check. Split it into separate outcomes and verify each one. | 
+fresh,before,S20,sections,"Definition of done: The page shows ""Trial ended"".
+Recoverable
+Technical notes:
+Migration remains pending.","See ""Trial ended"".",False,False,True,"needs_person,unchecked",Part of this requirement has no supporting check. Split it into separate outcomes and verify each one. | 
+fresh,before,S21,sections,"Acceptance criteria
+The page shows ""Report ready"".
+Security:
+Notes
+Discuss separately.","See ""Report ready"".",True,True,True,matched,
+fresh,before,S21,sections,"Acceptance criteria
+The page shows ""Report ready"".
+Security:
+Encrypted
+Notes
+Discuss separately.","See ""Report ready"".",False,True,False,matched,
+fresh,before,S22,sections,"Acceptance criteria:
+The page shows ""Transfer logged"".
+Questions:
+Is auditing needed?","See ""Transfer logged"".",True,True,True,matched,
+fresh,before,S22,sections,"Acceptance criteria:
+The page shows ""Transfer logged"".
+Immutable
+Questions:
+Is auditing needed?","See ""Transfer logged"".",False,True,False,matched,
+fresh,before,S23,sections,"Background:
+We need new badges.
+Done when:
+The page shows ""Badge issued"".
+Links:
+https://example.test","See ""Badge issued"".",True,True,True,matched,
+fresh,before,S23,sections,"Background:
+We need new badges.
+Done when:
+The page shows ""Badge issued"".
+Unique
+Links:
+https://example.test","See ""Badge issued"".",False,True,False,matched,
+fresh,before,S24,sections,"Acceptance criteria:
+The page shows ""Address saved"".
+### Privacy
+### Out of scope
+Send a gift.","See ""Address saved"".",True,True,True,matched,
+fresh,before,S24,sections,"Acceptance criteria:
+The page shows ""Address saved"".
+### Privacy
+No tracking
+### Out of scope
+Send a gift.","See ""Address saved"".",False,True,False,matched,
+fresh,before,S25,boundaries,"The page shows ""Preview ready"".","See ""Preview ready"".",True,True,True,matched,
+fresh,before,S25,boundaries,"The page shows ""Preview ready"". no exports.","See ""Preview ready"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+fresh,before,S26,boundaries,"The panel shows ""Request queued""","See ""Request queued"".",True,True,True,matched,
+fresh,before,S26,boundaries,"The panel shows ""Request queued"";No copies.","See ""Request queued"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+fresh,before,S27,boundaries,"The page shows ""Invoice sent"".","See ""Invoice sent"".",True,True,True,matched,
+fresh,before,S27,boundaries,"The page shows ""Invoice sent"".No forwarding.","See ""Invoice sent"".",False,True,False,matched,
+fresh,before,S28,boundaries,"The page shows ""Ticket printed"".","See ""Ticket printed"".",True,True,True,matched,
+fresh,before,S28,boundaries,"The page shows ""Ticket printed"". No reprints.","See ""Ticket printed"".",False,True,False,matched,
+fresh,before,S29,boundaries,"The page shows ""Report filed"".","See ""Report filed"".",True,True,True,matched,
+fresh,before,S29,boundaries,"The page shows ""Report filed"". Await approval.","See ""Report filed"".",False,True,False,matched,
+fresh,before,S30,boundaries,"The page shows ""Change saved"".","See ""Change saved"".",True,True,True,matched,
+fresh,before,S30,boundaries,"The page shows ""Change saved"".
+No callbacks.","See ""Change saved"".",False,True,False,matched,
+fresh,before,S31,boundaries,"The page shows ""Profile created""!","See ""Profile created"".",True,True,True,matched,
+fresh,before,S31,boundaries,"The page shows ""Profile created""! No indexing.","See ""Profile created"".",False,True,False,matched,
+fresh,before,S32,boundaries,"The screen shows ""Approved now""","See ""Approved now"".",True,True,True,matched,
+fresh,before,S32,boundaries,"The screen shows ""Approved now""; no purchases.","See ""Approved now"".",False,False,True,needs_person,Check the extra requirement separately. The visible text alone cannot verify the full statement.
+fresh,before,S33,literal and metadata controls,"The page shows ""Why? Ask later."".","See ""Why? Ask later."".",True,True,True,matched,
+fresh,before,S33,literal and metadata controls,"The page shows ""Why? Ask later."". No escalation.","See ""Why? Ask later."".",False,True,False,matched,
+fresh,before,S34,literal and metadata controls,"The page shows ""One; two"".","See ""One; two"".",True,True,True,matched,
+fresh,before,S34,literal and metadata controls,"The page shows ""One; two"". Do both.","See ""One; two"".",False,True,False,matched,
+fresh,before,S35,literal and metadata controls,"Preview: https://example.test/report?v=1.2
+The page shows ""Balance $10.50"".","See ""Balance $10.50"".",True,True,True,matched,
+fresh,before,S35,literal and metadata controls,"Preview: https://example.test/report?v=1.2
+The page shows ""Balance $10.50"".
+No fees.","See ""Balance $10.50"".",False,True,False,matched,
+fresh,before,S36,literal and metadata controls,"Synthetic test only.
+The page shows ""No emails."".
+No real customers, payments or emails.","See ""No emails."".",True,True,True,matched,
+fresh,before,S36,literal and metadata controls,"Synthetic test only.
+The page shows ""No emails."".
+Notify staff.
+No real customers, payments or emails.","See ""No emails."".",False,True,False,matched,
+fresh,before,S37,literal and metadata controls,"Is the label correct?
+The page shows ""Ready! Go."".","See ""Ready! Go."".",True,True,True,matched,
+fresh,before,S37,literal and metadata controls,"Is the label correct?
+The page shows ""Ready! Go."".
+Autostart.","See ""Ready! Go."".",False,True,False,matched,
+fresh,before,S38,literal and metadata controls,The page shows “Read me”.,"See ""Read me"".",True,True,True,matched,
+fresh,before,S38,literal and metadata controls,The page shows “Read me”. No downloads.,"See ""Read me"".",False,True,False,matched,
+fresh,before,S39,literal and metadata controls,"As a buyer I want a receipt.
+Acceptance criteria: The page shows ""Receipt ID"".","See ""Receipt ID"".",True,True,True,matched,
+fresh,before,S39,literal and metadata controls,"As a buyer I want a receipt.
+Acceptance criteria: The page shows ""Receipt ID"".
+Sign it.","See ""Receipt ID"".",False,False,True,"matched,unchecked", | 
+fresh,before,S40,literal and metadata controls,"Preview: https://example.test/path
+The page shows ""Token ready"".
+https://example.test/help","See ""Token ready"".",True,True,True,matched,
+fresh,before,S40,literal and metadata controls,"Preview: https://example.test/path
+The page shows ""Token ready"".
+Expire tokens.
+https://example.test/help","See ""Token ready"".",False,True,False,matched,
+fresh,after,S01,short clauses,"The page shows ""Filed successfully"".","See ""Filed successfully"".",True,True,True,matched,
+fresh,after,S01,short clauses,"The page shows ""Filed successfully"". No receipts.","See ""Filed successfully"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S02,short clauses,"The page shows ""Credit issued"".","See ""Credit issued"".",True,True,True,matched,
+fresh,after,S02,short clauses,"The page shows ""Credit issued"". No payouts.","See ""Credit issued"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S03,short clauses,"The page shows ""Amended"".","See ""Amended"".",True,True,True,matched,
+fresh,after,S03,short clauses,"The page shows ""Amended"". Log changes.","See ""Amended"".",False,False,True,"matched,unchecked", | 
+fresh,after,S04,short clauses,"The page shows ""Booking open"".","See ""Booking open"".",True,True,True,matched,
+fresh,after,S04,short clauses,"The page shows ""Booking open"". Refundable.","See ""Booking open"".",False,False,True,"matched,unchecked", | 
+fresh,after,S05,short clauses,"
+The page shows ""Index ready"".","See ""Index ready"".",True,True,True,matched,
+fresh,after,S05,short clauses,"Reversible
+The page shows ""Index ready"".","See ""Index ready"".",False,False,True,"unchecked,matched", | 
+fresh,after,S06,short clauses,"The page shows ""Trial ready"".","See ""Trial ready"".",True,True,True,matched,
+fresh,after,S06,short clauses,"The page shows ""Trial ready"".
+Invite only","See ""Trial ready"".",False,False,True,"matched,unchecked", | 
+fresh,after,S07,short clauses,"The page shows ""Payment pending"".","See ""Payment pending"".",True,True,True,matched,
+fresh,after,S07,short clauses,"The page shows ""Payment pending"". Never retry.","See ""Payment pending"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S08,short clauses,"Pressing ""Upload"" shows ""Upload complete"".","From ""Empty"", click ""Upload"", then see ""Upload complete"".",True,True,True,matched,
+fresh,after,S08,short clauses,"Pressing ""Upload"" shows ""Upload complete"". No sharing.","From ""Empty"", click ""Upload"", then see ""Upload complete"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S09,lists,"- [x] The page shows ""Insured"".","See ""Insured"".",True,True,True,matched,
+fresh,after,S09,lists,"- [x] The page shows ""Insured"".
+- [ ] No reminders","See ""Insured"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S10,lists,"1) The page shows ""Final price"".","See ""Final price"".",True,True,True,matched,
+fresh,after,S10,lists,"1) The page shows ""Final price"".
+2) Taxes included","See ""Final price"".",False,False,True,"matched,unchecked", | 
+fresh,after,S11,lists,"• The page shows ""Refund submitted"".","See ""Refund submitted"".",True,True,True,matched,
+fresh,after,S11,lists,"• The page shows ""Refund submitted"".
+• Notify buyer","See ""Refund submitted"".",False,False,True,"matched,unchecked", | 
+fresh,after,S12,lists,"☑ The page shows ""Action queued"".","See ""Action queued"".",True,True,True,matched,
+fresh,after,S12,lists,"☑ The page shows ""Action queued"".
+☐ No retries","See ""Action queued"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S13,lists,"# The page shows ""Team joined"".","See ""Team joined"".",True,True,True,matched,
+fresh,after,S13,lists,"# The page shows ""Team joined"".
+# No alerts","See ""Team joined"".",False,False,True,"matched,needs_person", | Check the delivery log and the destination for unwanted messages.
+fresh,after,S14,lists,"(a) The page shows ""Parcel accepted"".","See ""Parcel accepted"".",True,True,True,matched,
+fresh,after,S14,lists,"(a) The page shows ""Parcel accepted"".
+(b) Trackable","See ""Parcel accepted"".",False,False,True,"matched,unchecked", | 
+fresh,after,S15,lists,"- The page shows ""Renewed"".","See ""Renewed"".",True,True,True,matched,
+fresh,after,S15,lists,"- The page shows ""Renewed"".
+  - No texts.","See ""Renewed"".",False,False,True,"matched,needs_person", | Check the delivery log and the destination for unwanted messages.
+fresh,after,S16,lists,"* The page shows ""Plan saved"".","See ""Plan saved"".",True,True,True,matched,
+fresh,after,S16,lists,"* The page shows ""Plan saved"".
+* No duplicates.","See ""Plan saved"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S17,sections,"## Acceptance criteria:
+The page shows ""Summary ready"".
+## Notes
+The team will meet Friday.","See ""Summary ready"".",True,True,True,matched,
+fresh,after,S17,sections,"## Acceptance criteria:
+The page shows ""Summary ready"".
+Printable
+## Notes
+The team will meet Friday.","See ""Summary ready"".",False,False,True,"matched,unchecked", | 
+fresh,after,S18,sections,"h2. Acceptance tests
+The page shows ""Badge ready"".
+h2. Out of scope
+Do not email.","See ""Badge ready"".",True,True,True,matched,
+fresh,after,S18,sections,"h2. Acceptance tests
+The page shows ""Badge ready"".
+Shareable.
+h2. Out of scope
+Do not email.","See ""Badge ready"".",False,False,True,"matched,unchecked", | 
+fresh,after,S19,sections,"**AC:** The page shows ""Basket empty"".
+Notes:
+Follow up later.","See ""Basket empty"".",True,True,True,matched,
+fresh,after,S19,sections,"**AC:** The page shows ""Basket empty"".
+No debits
+Notes:
+Follow up later.","See ""Basket empty"".",False,False,True,"matched,needs_person", | Inspect the transaction history for unexpected financial activity.
+fresh,after,S20,sections,"Definition of done: The page shows ""Trial ended"".
+Technical notes:
+Migration remains pending.","See ""Trial ended"".",True,True,True,matched,
+fresh,after,S20,sections,"Definition of done: The page shows ""Trial ended"".
+Recoverable
+Technical notes:
+Migration remains pending.","See ""Trial ended"".",False,False,True,"matched,unchecked", | 
+fresh,after,S21,sections,"Acceptance criteria
+The page shows ""Report ready"".
+Security:
+Notes
+Discuss separately.","See ""Report ready"".",True,True,True,matched,
+fresh,after,S21,sections,"Acceptance criteria
+The page shows ""Report ready"".
+Security:
+Encrypted
+Notes
+Discuss separately.","See ""Report ready"".",False,False,True,"matched,unchecked", | 
+fresh,after,S22,sections,"Acceptance criteria:
+The page shows ""Transfer logged"".
+Questions:
+Is auditing needed?","See ""Transfer logged"".",True,True,True,matched,
+fresh,after,S22,sections,"Acceptance criteria:
+The page shows ""Transfer logged"".
+Immutable
+Questions:
+Is auditing needed?","See ""Transfer logged"".",False,False,True,"matched,unchecked", | 
+fresh,after,S23,sections,"Background:
+We need new badges.
+Done when:
+The page shows ""Badge issued"".
+Links:
+https://example.test","See ""Badge issued"".",True,True,True,matched,
+fresh,after,S23,sections,"Background:
+We need new badges.
+Done when:
+The page shows ""Badge issued"".
+Unique
+Links:
+https://example.test","See ""Badge issued"".",False,False,True,"matched,unchecked", | 
+fresh,after,S24,sections,"Acceptance criteria:
+The page shows ""Address saved"".
+### Privacy
+### Out of scope
+Send a gift.","See ""Address saved"".",True,True,True,matched,
+fresh,after,S24,sections,"Acceptance criteria:
+The page shows ""Address saved"".
+### Privacy
+No tracking
+### Out of scope
+Send a gift.","See ""Address saved"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S25,boundaries,"The page shows ""Preview ready"".","See ""Preview ready"".",True,True,True,matched,
+fresh,after,S25,boundaries,"The page shows ""Preview ready"". no exports.","See ""Preview ready"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S26,boundaries,"The panel shows ""Request queued""","See ""Request queued"".",True,True,True,matched,
+fresh,after,S26,boundaries,"The panel shows ""Request queued"";No copies.","See ""Request queued"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S27,boundaries,"The page shows ""Invoice sent"".","See ""Invoice sent"".",True,True,True,matched,
+fresh,after,S27,boundaries,"The page shows ""Invoice sent"".No forwarding.","See ""Invoice sent"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S28,boundaries,"The page shows ""Ticket printed"".","See ""Ticket printed"".",True,True,True,matched,
+fresh,after,S28,boundaries,"The page shows ""Ticket printed"". No reprints.","See ""Ticket printed"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S29,boundaries,"The page shows ""Report filed"".","See ""Report filed"".",True,True,True,matched,
+fresh,after,S29,boundaries,"The page shows ""Report filed"". Await approval.","See ""Report filed"".",False,False,True,"matched,unchecked", | 
+fresh,after,S30,boundaries,"The page shows ""Change saved"".","See ""Change saved"".",True,True,True,matched,
+fresh,after,S30,boundaries,"The page shows ""Change saved"".
+No callbacks.","See ""Change saved"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S31,boundaries,"The page shows ""Profile created""!","See ""Profile created"".",True,True,True,matched,
+fresh,after,S31,boundaries,"The page shows ""Profile created""! No indexing.","See ""Profile created"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S32,boundaries,"The screen shows ""Approved now""","See ""Approved now"".",True,True,True,matched,
+fresh,after,S32,boundaries,"The screen shows ""Approved now""; no purchases.","See ""Approved now"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S33,literal and metadata controls,"The page shows ""Why? Ask later."".","See ""Why? Ask later."".",True,True,True,matched,
+fresh,after,S33,literal and metadata controls,"The page shows ""Why? Ask later."". No escalation.","See ""Why? Ask later."".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S34,literal and metadata controls,"The page shows ""One; two"".","See ""One; two"".",True,True,True,matched,
+fresh,after,S34,literal and metadata controls,"The page shows ""One; two"". Do both.","See ""One; two"".",False,False,True,"matched,unchecked", | 
+fresh,after,S35,literal and metadata controls,"Preview: https://example.test/report?v=1.2
+The page shows ""Balance $10.50"".","See ""Balance $10.50"".",True,True,True,matched,
+fresh,after,S35,literal and metadata controls,"Preview: https://example.test/report?v=1.2
+The page shows ""Balance $10.50"".
+No fees.","See ""Balance $10.50"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S36,literal and metadata controls,"Synthetic test only.
+The page shows ""No emails."".
+No real customers, payments or emails.","See ""No emails."".",True,True,True,matched,
+fresh,after,S36,literal and metadata controls,"Synthetic test only.
+The page shows ""No emails."".
+Notify staff.
+No real customers, payments or emails.","See ""No emails."".",False,False,True,"matched,unchecked", | 
+fresh,after,S37,literal and metadata controls,"Is the label correct?
+The page shows ""Ready! Go."".","See ""Ready! Go."".",True,True,True,matched,
+fresh,after,S37,literal and metadata controls,"Is the label correct?
+The page shows ""Ready! Go."".
+Autostart.","See ""Ready! Go."".",False,False,True,"matched,unchecked", | 
+fresh,after,S38,literal and metadata controls,The page shows “Read me”.,"See ""Read me"".",True,True,True,matched,
+fresh,after,S38,literal and metadata controls,The page shows “Read me”. No downloads.,"See ""Read me"".",False,False,True,"matched,needs_person", | Verify the prohibited outcome separately. A visible confirmation cannot prove its absence.
+fresh,after,S39,literal and metadata controls,"As a buyer I want a receipt.
+Acceptance criteria: The page shows ""Receipt ID"".","See ""Receipt ID"".",True,True,True,matched,
+fresh,after,S39,literal and metadata controls,"As a buyer I want a receipt.
+Acceptance criteria: The page shows ""Receipt ID"".
+Sign it.","See ""Receipt ID"".",False,False,True,"matched,unchecked", | 
+fresh,after,S40,literal and metadata controls,"Preview: https://example.test/path
+The page shows ""Token ready"".
+https://example.test/help","See ""Token ready"".",True,True,True,matched,
+fresh,after,S40,literal and metadata controls,"Preview: https://example.test/path
+The page shows ""Token ready"".
+Expire tokens.
+https://example.test/help","See ""Token ready"".",False,False,True,"matched,unchecked", | 

@@ -1,0 +1,36 @@
+frozen/PROTOCOL.md: OK
+frozen/cases.json: OK
+frozen/design.py: OK
+frozen/run.mjs: OK
+frozen/short-requirements.test.mjs: OK
+frozen/v1.json: OK
+frozen/v2.json: OK
+frozen/v3.json: OK
+frozen/v4.json: OK
+frozen/v5.json: OK
+frozen/verify.py: OK
+frozen/before/manual-review.mjs: OK
+frozen/before/requirement-coverage.mjs: OK
+frozen/before/ticket-draft.mjs: OK
+frozen/after/manual-review.mjs: OK
+frozen/after/requirement-coverage.mjs: OK
+frozen/after/ticket-draft.mjs: OK
+corrected/requirement-coverage.mjs: OK
+corrected/short-requirements.test.mjs: OK
+corrected/ticket-draft.mjs: OK
+v1 before accept 40 flag 40 correct 80 pairs 40 manual before/after 0 17 []
+v1 after accept 40 flag 40 correct 80 pairs 40 manual before/after 0 17 []
+v2 before accept 40 flag 40 correct 80 pairs 40 manual before/after 0 34 []
+v2 after accept 40 flag 40 correct 80 pairs 40 manual before/after 0 34 []
+v3 before accept 40 flag 40 correct 80 pairs 40 manual before/after 0 36 []
+v3 after accept 40 flag 40 correct 80 pairs 40 manual before/after 0 36 []
+v4 before accept 40 flag 40 correct 80 pairs 40 manual before/after 0 32 []
+v4 after accept 40 flag 40 correct 80 pairs 40 manual before/after 0 32 []
+v5 before accept 36 flag 40 correct 76 pairs 36 manual before/after 4 35 ['F7+', 'F8+', 'F15+', 'F23+']
+v5 after accept 36 flag 40 correct 76 pairs 36 manual before/after 4 35 ['F7+', 'F8+', 'F15+', 'F23+']
+fresh before accept 35 flag 11 correct 46 pairs 6 manual before/after 4 8 ['S01-', 'S02-', 'S03-', 'S04-', 'S05-', 'S06-', 'S07-', 'S08-', 'S09+', 'S10-', 'S11-', 'S12+', 'S13+', 'S14+', 'S15-', 'S17-', 'S18-', 'S20+', 'S21-', 'S22-', 'S23-', 'S24-', 'S27-', 'S28-', 'S29-', 'S30-', 'S31-', 'S33-', 'S34-', 'S35-', 'S36-', 'S37-', 'S38-', 'S40-']
+fresh after accept 40 flag 40 correct 80 pairs 40 manual before/after 0 21 []
+before gap 3 of 40, missing ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S17', 'S18', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27', 'S28', 'S29', 'S30', 'S31', 'S32', 'S33', 'S34', 'S35', 'S36', 'S37', 'S38', 'S40']
+before draft 2 of 40, missing ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08', 'S09', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18', 'S20', 'S21', 'S22', 'S23', 'S24', 'S25', 'S26', 'S27', 'S28', 'S29', 'S30', 'S31', 'S32', 'S33', 'S34', 'S35', 'S36', 'S37', 'S38', 'S40']
+after gap 40 of 40, missing []
+after draft 40 of 40, missing []

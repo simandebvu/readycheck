@@ -1,0 +1,402 @@
+[
+  {
+    "id": "S01",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Filed successfully\"."
+    ],
+    "before": "The page shows \"Filed successfully\".",
+    "after": "The page shows \"Filed successfully\". No receipts.",
+    "required": "No receipts."
+  },
+  {
+    "id": "S02",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Credit issued\"."
+    ],
+    "before": "The page shows \"Credit issued\".",
+    "after": "The page shows \"Credit issued\". No payouts.",
+    "required": "No payouts."
+  },
+  {
+    "id": "S03",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Amended\"."
+    ],
+    "before": "The page shows \"Amended\".",
+    "after": "The page shows \"Amended\". Log changes.",
+    "required": "Log changes."
+  },
+  {
+    "id": "S04",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Booking open\"."
+    ],
+    "before": "The page shows \"Booking open\".",
+    "after": "The page shows \"Booking open\". Refundable.",
+    "required": "Refundable."
+  },
+  {
+    "id": "S05",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Index ready\"."
+    ],
+    "before": "\nThe page shows \"Index ready\".",
+    "after": "Reversible\nThe page shows \"Index ready\".",
+    "required": "Reversible"
+  },
+  {
+    "id": "S06",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Trial ready\"."
+    ],
+    "before": "The page shows \"Trial ready\".",
+    "after": "The page shows \"Trial ready\".\nInvite only",
+    "required": "Invite only"
+  },
+  {
+    "id": "S07",
+    "topic": "short clauses",
+    "checks": [
+      "See \"Payment pending\"."
+    ],
+    "before": "The page shows \"Payment pending\".",
+    "after": "The page shows \"Payment pending\". Never retry.",
+    "required": "Never retry."
+  },
+  {
+    "id": "S08",
+    "topic": "short clauses",
+    "checks": [
+      "From \"Empty\", click \"Upload\", then see \"Upload complete\"."
+    ],
+    "before": "Pressing \"Upload\" shows \"Upload complete\".",
+    "after": "Pressing \"Upload\" shows \"Upload complete\". No sharing.",
+    "required": "No sharing."
+  },
+  {
+    "id": "S09",
+    "topic": "lists",
+    "checks": [
+      "See \"Insured\"."
+    ],
+    "before": "- [x] The page shows \"Insured\".",
+    "after": "- [x] The page shows \"Insured\".\n- [ ] No reminders",
+    "required": "No reminders"
+  },
+  {
+    "id": "S10",
+    "topic": "lists",
+    "checks": [
+      "See \"Final price\"."
+    ],
+    "before": "1) The page shows \"Final price\".",
+    "after": "1) The page shows \"Final price\".\n2) Taxes included",
+    "required": "Taxes included"
+  },
+  {
+    "id": "S11",
+    "topic": "lists",
+    "checks": [
+      "See \"Refund submitted\"."
+    ],
+    "before": "• The page shows \"Refund submitted\".",
+    "after": "• The page shows \"Refund submitted\".\n• Notify buyer",
+    "required": "Notify buyer"
+  },
+  {
+    "id": "S12",
+    "topic": "lists",
+    "checks": [
+      "See \"Action queued\"."
+    ],
+    "before": "☑ The page shows \"Action queued\".",
+    "after": "☑ The page shows \"Action queued\".\n☐ No retries",
+    "required": "No retries"
+  },
+  {
+    "id": "S13",
+    "topic": "lists",
+    "checks": [
+      "See \"Team joined\"."
+    ],
+    "before": "# The page shows \"Team joined\".",
+    "after": "# The page shows \"Team joined\".\n# No alerts",
+    "required": "No alerts"
+  },
+  {
+    "id": "S14",
+    "topic": "lists",
+    "checks": [
+      "See \"Parcel accepted\"."
+    ],
+    "before": "(a) The page shows \"Parcel accepted\".",
+    "after": "(a) The page shows \"Parcel accepted\".\n(b) Trackable",
+    "required": "Trackable"
+  },
+  {
+    "id": "S15",
+    "topic": "lists",
+    "checks": [
+      "See \"Renewed\"."
+    ],
+    "before": "- The page shows \"Renewed\".",
+    "after": "- The page shows \"Renewed\".\n  - No texts.",
+    "required": "No texts."
+  },
+  {
+    "id": "S16",
+    "topic": "lists",
+    "checks": [
+      "See \"Plan saved\"."
+    ],
+    "before": "* The page shows \"Plan saved\".",
+    "after": "* The page shows \"Plan saved\".\n* No duplicates.",
+    "required": "No duplicates."
+  },
+  {
+    "id": "S17",
+    "topic": "sections",
+    "checks": [
+      "See \"Summary ready\"."
+    ],
+    "before": "## Acceptance criteria:\nThe page shows \"Summary ready\".\n## Notes\nThe team will meet Friday.",
+    "after": "## Acceptance criteria:\nThe page shows \"Summary ready\".\nPrintable\n## Notes\nThe team will meet Friday.",
+    "required": "Printable"
+  },
+  {
+    "id": "S18",
+    "topic": "sections",
+    "checks": [
+      "See \"Badge ready\"."
+    ],
+    "before": "h2. Acceptance tests\nThe page shows \"Badge ready\".\nh2. Out of scope\nDo not email.",
+    "after": "h2. Acceptance tests\nThe page shows \"Badge ready\".\nShareable.\nh2. Out of scope\nDo not email.",
+    "required": "Shareable."
+  },
+  {
+    "id": "S19",
+    "topic": "sections",
+    "checks": [
+      "See \"Basket empty\"."
+    ],
+    "before": "**AC:** The page shows \"Basket empty\".\nNotes:\nFollow up later.",
+    "after": "**AC:** The page shows \"Basket empty\".\nNo debits\nNotes:\nFollow up later.",
+    "required": "No debits"
+  },
+  {
+    "id": "S20",
+    "topic": "sections",
+    "checks": [
+      "See \"Trial ended\"."
+    ],
+    "before": "Definition of done: The page shows \"Trial ended\".\nTechnical notes:\nMigration remains pending.",
+    "after": "Definition of done: The page shows \"Trial ended\".\nRecoverable\nTechnical notes:\nMigration remains pending.",
+    "required": "Recoverable"
+  },
+  {
+    "id": "S21",
+    "topic": "sections",
+    "checks": [
+      "See \"Report ready\"."
+    ],
+    "before": "Acceptance criteria\nThe page shows \"Report ready\".\nSecurity:\nNotes\nDiscuss separately.",
+    "after": "Acceptance criteria\nThe page shows \"Report ready\".\nSecurity:\nEncrypted\nNotes\nDiscuss separately.",
+    "required": "Encrypted"
+  },
+  {
+    "id": "S22",
+    "topic": "sections",
+    "checks": [
+      "See \"Transfer logged\"."
+    ],
+    "before": "Acceptance criteria:\nThe page shows \"Transfer logged\".\nQuestions:\nIs auditing needed?",
+    "after": "Acceptance criteria:\nThe page shows \"Transfer logged\".\nImmutable\nQuestions:\nIs auditing needed?",
+    "required": "Immutable"
+  },
+  {
+    "id": "S23",
+    "topic": "sections",
+    "checks": [
+      "See \"Badge issued\"."
+    ],
+    "before": "Background:\nWe need new badges.\nDone when:\nThe page shows \"Badge issued\".\nLinks:\nhttps://example.test",
+    "after": "Background:\nWe need new badges.\nDone when:\nThe page shows \"Badge issued\".\nUnique\nLinks:\nhttps://example.test",
+    "required": "Unique"
+  },
+  {
+    "id": "S24",
+    "topic": "sections",
+    "checks": [
+      "See \"Address saved\"."
+    ],
+    "before": "Acceptance criteria:\nThe page shows \"Address saved\".\n### Privacy\n### Out of scope\nSend a gift.",
+    "after": "Acceptance criteria:\nThe page shows \"Address saved\".\n### Privacy\nNo tracking\n### Out of scope\nSend a gift.",
+    "required": "No tracking"
+  },
+  {
+    "id": "S25",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Preview ready\"."
+    ],
+    "before": "The page shows \"Preview ready\".",
+    "after": "The page shows \"Preview ready\". no exports.",
+    "required": "no exports."
+  },
+  {
+    "id": "S26",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Request queued\"."
+    ],
+    "before": "The panel shows \"Request queued\"",
+    "after": "The panel shows \"Request queued\";No copies.",
+    "required": "No copies."
+  },
+  {
+    "id": "S27",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Invoice sent\"."
+    ],
+    "before": "The page shows \"Invoice sent\".",
+    "after": "The page shows \"Invoice sent\".\rNo forwarding.",
+    "required": "No forwarding."
+  },
+  {
+    "id": "S28",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Ticket printed\"."
+    ],
+    "before": "The page shows \"Ticket printed\".",
+    "after": "The page shows \"Ticket printed\". No reprints.",
+    "required": "No reprints."
+  },
+  {
+    "id": "S29",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Report filed\"."
+    ],
+    "before": "The page shows \"Report filed\".",
+    "after": "The page shows \"Report filed\". Await approval.",
+    "required": "Await approval."
+  },
+  {
+    "id": "S30",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Change saved\"."
+    ],
+    "before": "The page shows \"Change saved\".",
+    "after": "The page shows \"Change saved\".\r\nNo callbacks.",
+    "required": "No callbacks."
+  },
+  {
+    "id": "S31",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Profile created\"."
+    ],
+    "before": "The page shows \"Profile created\"!",
+    "after": "The page shows \"Profile created\"! No indexing.",
+    "required": "No indexing."
+  },
+  {
+    "id": "S32",
+    "topic": "boundaries",
+    "checks": [
+      "See \"Approved now\"."
+    ],
+    "before": "The screen shows \"Approved now\"",
+    "after": "The screen shows \"Approved now\"; no purchases.",
+    "required": "no purchases."
+  },
+  {
+    "id": "S33",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"Why? Ask later.\"."
+    ],
+    "before": "The page shows \"Why? Ask later.\".",
+    "after": "The page shows \"Why? Ask later.\". No escalation.",
+    "required": "No escalation."
+  },
+  {
+    "id": "S34",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"One; two\"."
+    ],
+    "before": "The page shows \"One; two\".",
+    "after": "The page shows \"One; two\". Do both.",
+    "required": "Do both."
+  },
+  {
+    "id": "S35",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"Balance $10.50\"."
+    ],
+    "before": "Preview: https://example.test/report?v=1.2\nThe page shows \"Balance $10.50\".",
+    "after": "Preview: https://example.test/report?v=1.2\nThe page shows \"Balance $10.50\".\nNo fees.",
+    "required": "No fees."
+  },
+  {
+    "id": "S36",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"No emails.\"."
+    ],
+    "before": "Synthetic test only.\nThe page shows \"No emails.\".\nNo real customers, payments or emails.",
+    "after": "Synthetic test only.\nThe page shows \"No emails.\".\nNotify staff.\nNo real customers, payments or emails.",
+    "required": "Notify staff."
+  },
+  {
+    "id": "S37",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"Ready! Go.\"."
+    ],
+    "before": "Is the label correct?\nThe page shows \"Ready! Go.\".",
+    "after": "Is the label correct?\nThe page shows \"Ready! Go.\".\nAutostart.",
+    "required": "Autostart."
+  },
+  {
+    "id": "S38",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"Read me\"."
+    ],
+    "before": "The page shows “Read me”.",
+    "after": "The page shows “Read me”. No downloads.",
+    "required": "No downloads."
+  },
+  {
+    "id": "S39",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"Receipt ID\"."
+    ],
+    "before": "As a buyer I want a receipt.\nAcceptance criteria: The page shows \"Receipt ID\".",
+    "after": "As a buyer I want a receipt.\nAcceptance criteria: The page shows \"Receipt ID\".\nSign it.",
+    "required": "Sign it."
+  },
+  {
+    "id": "S40",
+    "topic": "literal and metadata controls",
+    "checks": [
+      "See \"Token ready\"."
+    ],
+    "before": "Preview: https://example.test/path\nThe page shows \"Token ready\".\nhttps://example.test/help",
+    "after": "Preview: https://example.test/path\nThe page shows \"Token ready\".\nExpire tokens.\nhttps://example.test/help",
+    "required": "Expire tokens."
+  }
+]

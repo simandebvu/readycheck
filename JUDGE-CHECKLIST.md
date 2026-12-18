@@ -2,7 +2,7 @@
 
 [Live Jira evidence · 3/4 → 4/4](evidence/rsr-1/) · [Data flow and permissions](DATA-FLOW.md)
 
-18 December 2026 · UI 9.69.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+18 December 2026 · UI 9.70.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 **[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=cd7OuHlWR2g) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
 

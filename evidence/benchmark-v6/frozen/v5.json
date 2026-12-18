@@ -1,0 +1,364 @@
+[
+  {
+    "id": "F1",
+    "topic": "subjects",
+    "checks": [
+      "See \"Payment due\"."
+    ],
+    "before": "The warning banner shows \"Payment due\".",
+    "after": "The warning banner shows \"Payment due\" after two missed payments."
+  },
+  {
+    "id": "F2",
+    "topic": "subjects",
+    "checks": [
+      "See \"\u00a332\"."
+    ],
+    "before": "The balance line reads \"\u00a332\".",
+    "after": "The balance line reads \"\u00a332\" in bold."
+  },
+  {
+    "id": "F3",
+    "topic": "subjects",
+    "checks": [
+      "See \"Packed\"."
+    ],
+    "before": "The order summary displays \"Packed\".",
+    "after": "The order summary displays \"Packed\" and records a packing time."
+  },
+  {
+    "id": "F4",
+    "topic": "subjects",
+    "checks": [
+      "See \"Shift allowance\"."
+    ],
+    "before": "The pay slip lists \"Shift allowance\".",
+    "after": "The pay slip lists \"Shift allowance\" for night workers alone."
+  },
+  {
+    "id": "F5",
+    "topic": "subjects",
+    "checks": [
+      "See \"5 nights\"."
+    ],
+    "before": "The booking summary contains \"5 nights\".",
+    "after": "The booking summary contains \"5 nights\" and gives a departure date."
+  },
+  {
+    "id": "F6",
+    "topic": "subjects",
+    "checks": [
+      "See \"Not paid\"."
+    ],
+    "before": "The invoice header says \"Not paid\".",
+    "after": "The invoice header says \"Not paid\" until settlement."
+  },
+  {
+    "id": "F7",
+    "topic": "subjects",
+    "checks": [
+      "See \"Renewal due\"."
+    ],
+    "before": "The subscription notice reads \"Renewal due\".",
+    "after": "The subscription notice reads \"Renewal due\" exclusively on the last day."
+  },
+  {
+    "id": "F8",
+    "topic": "subjects",
+    "checks": [
+      "See \"South\"."
+    ],
+    "before": "The region label displays \"South\".",
+    "after": "The region label displays \"South\" and a map zooms in."
+  },
+  {
+    "id": "F9",
+    "topic": "passive",
+    "checks": [
+      "See \"Oslo\"."
+    ],
+    "before": "The origin is displayed as \"Oslo\".",
+    "after": "The origin is displayed as \"Oslo\" and the timezone changes."
+  },
+  {
+    "id": "F10",
+    "topic": "passive",
+    "checks": [
+      "See \"GBP\"."
+    ],
+    "before": "The currency is listed as \"GBP\".",
+    "after": "The currency is listed as \"GBP\" on phones only."
+  },
+  {
+    "id": "F11",
+    "topic": "passive",
+    "checks": [
+      "See \"In stock\"."
+    ],
+    "before": "\"In stock\" appears on the screen.",
+    "after": "\"In stock\" appears on the screen before checkout."
+  },
+  {
+    "id": "F12",
+    "topic": "passive",
+    "checks": [
+      "See \"09 May\"."
+    ],
+    "before": "The date is shown as \"09 May\".",
+    "after": "The date is shown as \"09 May\" and an event is created."
+  },
+  {
+    "id": "F13",
+    "topic": "passive",
+    "checks": [
+      "See \"Waitlisted\"."
+    ],
+    "before": "\"Waitlisted\" is displayed on the page.",
+    "after": "\"Waitlisted\" is displayed on the page to the organizer alone."
+  },
+  {
+    "id": "F14",
+    "topic": "passive",
+    "checks": [
+      "See \"Basic\"."
+    ],
+    "before": "The category is shown as \"Basic\".",
+    "after": "The category is shown as \"Basic\" for new accounts."
+  },
+  {
+    "id": "F15",
+    "topic": "passive",
+    "checks": [
+      "See \"North\"."
+    ],
+    "before": "The region is shown as \"North\".",
+    "after": "The region is shown as \"North\" and the tax rate changes."
+  },
+  {
+    "id": "F16",
+    "topic": "passive",
+    "checks": [
+      "See \"Continue\"."
+    ],
+    "before": "\"Continue\" is visible on the screen.",
+    "after": "\"Continue\" is visible on the screen and can be activated with a keyboard."
+  },
+  {
+    "id": "F17",
+    "topic": "prices",
+    "checks": [
+      "See \"Shipping from \u00a36\"."
+    ],
+    "before": "The shop reads shipping from \u00a36.",
+    "after": "The shop reads shipping from \u00a360."
+  },
+  {
+    "id": "F18",
+    "topic": "prices",
+    "checks": [
+      "See \"Express delivery from \u20ac8.50\"."
+    ],
+    "before": "The offer shows express delivery from \u20ac8.50.",
+    "after": "The offer shows express delivery from \u20ac8.50 and specifies a zone."
+  },
+  {
+    "id": "F19",
+    "topic": "prices",
+    "checks": [
+      "See \"Delivery from USD 18\"."
+    ],
+    "before": "The page states delivery from USD 18.",
+    "after": "The page states delivery from USD 18 per kilogram."
+  },
+  {
+    "id": "F20",
+    "topic": "prices",
+    "checks": [
+      "See \"Delivery from R90\"."
+    ],
+    "before": "The cart displays delivery from R90.",
+    "after": "The cart displays delivery from R90 for premium users."
+  },
+  {
+    "id": "F21",
+    "topic": "prices",
+    "checks": [
+      "See \"Shipping from $0.99\"."
+    ],
+    "before": "The screen says shipping from $0.99.",
+    "after": "The screen says shipping from $0.99 and lists restrictions."
+  },
+  {
+    "id": "F22",
+    "topic": "prices",
+    "checks": [
+      "See \"Standard delivery from $12\"."
+    ],
+    "before": "The receipt says standard delivery from $12.",
+    "after": "The receipt says standard delivery from $12 after a voucher is applied."
+  },
+  {
+    "id": "F23",
+    "topic": "prices",
+    "checks": [
+      "See \"Delivery starts at $5\"."
+    ],
+    "before": "The page says delivery starts at $5.",
+    "after": "The page says delivery starts at $5 plus tax."
+  },
+  {
+    "id": "F24",
+    "topic": "prices",
+    "checks": [
+      "See \"Delivery from $9\"."
+    ],
+    "before": "The checkout shows \"Delivery from $9\".",
+    "after": "The checkout shows \"Delivery from $9\" with a link to the rates."
+  },
+  {
+    "id": "F25",
+    "topic": "limits",
+    "checks": [
+      "See \"No access\"."
+    ],
+    "before": "The notification banner displays \"No access\".",
+    "after": "The notification banner must never display \"No access\"."
+  },
+  {
+    "id": "F26",
+    "topic": "limits",
+    "checks": [
+      "See \"Net pay\"."
+    ],
+    "before": "The pay slip shows \"Net pay\".",
+    "after": "The pay slip shows \"Net pay\" and conceals \"Gross pay\"."
+  },
+  {
+    "id": "F27",
+    "topic": "limits",
+    "checks": [
+      "See \"Approval\"."
+    ],
+    "before": "The status banner shows \"Approval\".",
+    "after": "Only department heads see \"Approval\"."
+  },
+  {
+    "id": "F28",
+    "topic": "limits",
+    "checks": [
+      "See \"Waiting\"."
+    ],
+    "before": "The status is displayed as \"Waiting\".",
+    "after": "The status is displayed as \"Waiting\" while a lock remains held."
+  },
+  {
+    "id": "F29",
+    "topic": "limits",
+    "checks": [
+      "See \"Enabled\"."
+    ],
+    "before": "\"Enabled\" is shown on the page.",
+    "after": "\"Enabled\" is shown on the page and the switch accepts clicks."
+  },
+  {
+    "id": "F30",
+    "topic": "limits",
+    "checks": [
+      "See \"Cleared\"."
+    ],
+    "before": "The payment receipt reads \"Cleared\".",
+    "after": "The payment receipt reads \"Cleared\" and the bank transfer completes."
+  },
+  {
+    "id": "F31",
+    "topic": "limits",
+    "checks": [
+      "See \"Owner\"."
+    ],
+    "before": "The account header lists \"Owner\".",
+    "after": "Remove \"Owner\" from the account header."
+  },
+  {
+    "id": "F32",
+    "topic": "limits",
+    "checks": [
+      "See \"16\"."
+    ],
+    "before": "The quantity is listed as \"16\".",
+    "after": "The quantity is listed as \"16\" and is decremented on sale."
+  },
+  {
+    "id": "F33",
+    "topic": "controls",
+    "checks": [
+      "See \"Read only\"."
+    ],
+    "before": "The dialog displays \"Read only\".",
+    "after": "The dialog displays \"Read only\" for logged-out visitors."
+  },
+  {
+    "id": "F34",
+    "topic": "controls",
+    "checks": [
+      "See \"Pay now\".",
+      "See \"Cancel order\"."
+    ],
+    "before": "The page shows \"Pay now\" and \"Cancel order\".",
+    "after": "The page shows \"Pay now\" and \"Cancel order\" in that order."
+  },
+  {
+    "id": "F35",
+    "topic": "controls",
+    "checks": [
+      "From \"Entry\", click \"Proceed\", then see \"Accepted\"."
+    ],
+    "before": "Clicking \"Proceed\" shows \"Accepted\".",
+    "after": "Clicking \"Proceed\" shows \"Accepted\" and a seat is booked."
+  },
+  {
+    "id": "F36",
+    "topic": "controls",
+    "checks": [
+      "From \"Hold\", click \"Resume\", then see \"Playing\"."
+    ],
+    "before": "Clicking \"Resume\" shows \"Playing\".",
+    "after": "Clicking \"Resume\" shows \"Playing\" within 250 ms."
+  },
+  {
+    "id": "F37",
+    "topic": "controls",
+    "checks": [
+      "From \"Form\", fill \"Town\" with \"Bath\", then see \"Somerset\"."
+    ],
+    "before": "Fill \"Town\" with \"Bath\" then see \"Somerset\".",
+    "after": "Fill \"Town\" with \"Frome\" then see \"Somerset\"."
+  },
+  {
+    "id": "F38",
+    "topic": "controls",
+    "checks": [
+      "See \"No tax\"."
+    ],
+    "before": "The page says \"No tax\".",
+    "after": "The page says \"No tax\" in the upper right corner."
+  },
+  {
+    "id": "F39",
+    "topic": "controls",
+    "checks": [
+      "See \"Ready for review\"."
+    ],
+    "before": "The panel reads \"Ready for review\".",
+    "after": "The panel reads \"Ready for review\" and the task is assigned."
+  },
+  {
+    "id": "F40",
+    "topic": "controls",
+    "checks": [
+      "See \"East\".",
+      "See \"West\"."
+    ],
+    "before": "The list includes \"East\" and \"West\".",
+    "after": "The list includes \"East\" and \"West\" and \"Central\"."
+  }
+]

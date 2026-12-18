@@ -13,12 +13,23 @@ const MAX_RAW=2000;
 const HEADING_MARK=/^(?:#{1,6}\s+|h[1-6]\.\s+)/i;
 const AC_TITLE=/^(?:acceptance\s+criteria|acceptance\s+tests?|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)$/i;
 const OTHER_TITLE=/^(?:notes?|technical\s+notes?|implementation(?:\s+notes)?|out\s+of\s+scope|background|context|description|design|dependencies|links?|resources|test(?:ing)?\s+notes|scope|summary|user\s+story|story|details|(?:open\s+)?questions|preview|problem|goal|why|steps\s+to\s+reproduce)$/i;
-const INLINE_AC=/^(?:acceptance\s+criteria|a\.?c\.?)\s*:\s*(\S.*)$/i;
-const NOT_CRITERION=/^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
+const INLINE_AC=/^(?:acceptance\s+(?:criteria|tests?)|a\.?c\.?|criteria|done\s+when|definition\s+of\s+done)\s*:\s*(\S.*)$/i;
+export const NOT_CRITERION=/^preview\b.*https?:\/\/|^<?https?:\/\/\S+>?$|\?\s*$|^as\s+an?\s.+\bi\s+(?:want|need|can)\b/i;
 const ABBREV=/(?:^|[\s(])(?:e\.g|i\.e|etc|vs|mr|mrs|ms|dr|st|no|fig|approx|v\d+|[a-z])$/i;
 const URL_TAIL=/https?:\/\/\S+$/i;
 
-const stripBullet=s=>String(s??'').replace(/^\s*(?:[-*\u2022]|\d+[.)])\s*/,'').trim();
+// Preserve the list signal even after removing Jira or Markdown decoration.
+// A decimal amount at the start of a line is not an ordered-list marker.
+const LIST_MARK=/^(?:[-*+•–—]\s+|\d+[.)](?!\d)\s*|\([a-z0-9]+\)\s+|[☐☑✓]\s*|\[[ xX]\]\s*)/i;
+function ticketLine(raw){
+ let line=raw.trim(),listed=false;
+ while(LIST_MARK.test(line)){
+  listed=true;
+  line=line.replace(LIST_MARK,'').trimStart();
+ }
+ line=line.replace(/^(\*\*|__)(.+?)\1([.!:]?)$/,'$2$3');
+ return {line,listed};
+}
 const titleOf=line=>line.replace(HEADING_MARK,'').replace(/\*+|_{2,}/g,'').trim();
 const wordCount=text=>String(text??'').split(/\s+/).filter(Boolean).length;
 const normQuotes=s=>String(s??'').replace(/[\u201C\u201D\u201E\u201F\u00AB\u00BB]/g,'"').replace(/[\u2018\u2019]/g,"'").replace(/\s+/g,' ').trim();
@@ -42,18 +53,18 @@ export function splitParagraphIntoBehaviors(paragraph){
   const ch=text[i];
   if(ch==='"'){inQuote=!inQuote;continue;}
   if(inQuote)continue;
-  if((ch==='.'||ch==='!')&&i+2<text.length&&/\s/.test(text[i+1])){
+  if((ch==='.'||ch==='!'||ch==='?')&&i+2<text.length&&/\s/.test(text[i+1])){
    const before=text.slice(start,i);
    const rest=text.slice(i+1).replace(/^\s+/,'');
-   if(!rest||!/^[A-Z0-9"'(]/.test(rest))continue;
+   if(!rest)continue;
    if(ch==='.'&&(ABBREV.test(before)||URL_TAIL.test(before)||/\d$/.test(before)&&/^\d/.test(rest)))continue;
    const seg=text.slice(start,i+1).trim();
    if(seg){parts.push(seg);start=i+1;while(start<text.length&&/\s/.test(text[start]))start++;i=start-1;}
    continue;
   }
-  if(ch===';'&&i+2<text.length&&/\s/.test(text[i+1])){
+  if(ch===';'&&i+1<text.length&&!URL_TAIL.test(text.slice(start,i))){
    const left=text.slice(start,i).trim(),right=text.slice(i+1).trim();
-   if(wordCount(left)>=3&&wordCount(right)>=3){
+   if(left&&right){
     parts.push(left);start=i+1;while(start<text.length&&/\s/.test(text[start]))start++;i=start-1;
    }
   }
@@ -63,26 +74,67 @@ export function splitParagraphIntoBehaviors(paragraph){
  return parts.length?parts:[text];
 }
 
-// Extract individual behavioral requirements from a Jira ticket description.
-export function splitTicketRequirements(description){
- const rawLines=String(description??'').split(/\r?\n+|\u2028|\u2029/).map(stripBullet).filter(Boolean);
- const items=rawLines.map((line,i)=>({line,i,heading:headingOf(line),inline:INLINE_AC.exec(titleOf(line))?.[1]??''}));
- const under=[];let inAc=false,hasAc=false;
- for(const it of items){
-  if(it.inline){inAc=hasAc=true;under.push({...it,line:it.inline});continue;}
-  if(it.heading){inAc=it.heading==='AC';hasAc||=inAc;continue;}
-  if(inAc)under.push(it);
+function headingLevel(line){
+ const mark=HEADING_MARK.exec(line)?.[0].trim();
+ return mark?Number(mark[1])||mark.length:0;
+}
+
+// A Jira numbered item and a Markdown title may both start with "# ".
+// Preserve directives, quoted labels and punctuated sentences as list items.
+const WIKI_ITEM=/^# (?:.*["“”]|.*[.!?]$|(?:no|not|never|without|only|must|do not|avoid|prevent|show|see|hide|click)\b)/i;
+const PLACEHOLDER=/^(?:nothing (?:here|yet)|no (?:description|criteria|requirements)(?: yet)?|tbd|n\/a)[.!]?$/i;
+
+// Drafting and coverage share section boundaries. The drafter keeps ordinary
+// multi-sentence lines together unless a short clause needs its own item.
+export function ticketSections(description){
+ const rows=String(description??'').split(/[\r\n\u2028\u2029]+/).map(ticketLine).filter(r=>r.line);
+ const items=[];
+ let hasAc=false,inAc=false,acLevel=0,intro=true;
+ for(const row of rows){
+  if(WIKI_ITEM.test(row.line)){
+   row.listed=true;
+   row.line=row.line.slice(2);
+  }
+  const inline=INLINE_AC.exec(row.line.replace(HEADING_MARK,'').replace(/^\*\*(acceptance criteria|ac):\*\*/i,'$1:'));
+  const level=headingLevel(row.line);
+  const heading=inline?'':headingOf(row.line);
+  if(inline||heading==='AC'){
+   inAc=hasAc=true;
+   acLevel=level||1;
+   if(!inline)continue;
+  }else if(heading){
+   // Nested topic headings group criteria. Explicit non-criteria sections
+   // always end the scope, as does a sibling or higher-level heading.
+   const name=titleOf(row.line).replace(/:$/,'').trim();
+   if(OTHER_TITLE.test(name)||(level&&level<=acLevel))inAc=false;
+   continue;
+  }
+  const line=inline?ticketLine(inline[1]).line:row.line;
+  if(!line||PLACEHOLDER.test(line))continue;
+  const label=intro&&!row.listed&&!inAc&&UI_TITLE.test(line)&&rows.length>1;
+  if(!label)intro=false;
+  const parts=splitParagraphIntoBehaviors(line);
+  if(parts.length>1&&parts.some(part=>wordCount(part)<3)){
+   for(const part of parts)items.push({line:part,parts:[part],inAc,label:false});
+  }else items.push({line,parts,inAc,label});
  }
- const pool=hasAc?under:items.filter(it=>!it.heading);
- const minWords=hasAc?2:3;
+ return items.filter(it=>!hasAc||it.inAc);
+}
+
+// Only known introductory UI labels are metadata. Never infer scope from
+// word count. Explicit list items and acceptance criteria outrank labels.
+const UI_TITLE=/^(?:heading|catalog(?:ue)?|cart|checkout|search|login|profile|(?:empty|loading|error|initial) state)$/i;
+
+export function splitTicketRequirements(description){
+ const pool=ticketSections(description).filter(it=>!it.label);
  const out=[],seen=new Set();
  let truncated=false;
  for(const it of pool){
-  for(const seg of splitParagraphIntoBehaviors(it.line)){
+  for(const seg of it.parts){
    if(seg.length>MAX_RAW)truncated=true;
    const clean=seg.slice(0,MAX_RAW).trim();
    const k=normKey(clean);
-   if(!clean||isFixtureNote(clean)||(wordCount(clean)<minWords&&!needsPerson(clean))||NOT_CRITERION.test(clean)||headingOf(clean)||seen.has(k))continue;
+   if(!clean||isFixtureNote(clean)||NOT_CRITERION.test(clean)||!/[\p{L}\p{N}]/u.test(clean)||headingOf(clean)||seen.has(k))continue;
    seen.add(k);
    out.push(clean);
   }
