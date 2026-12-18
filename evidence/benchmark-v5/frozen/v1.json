@@ -1,0 +1,364 @@
+[
+  {
+    "id": "R01",
+    "topic": "extra outcome",
+    "checks": [
+      "From \"Parcel ready\", click \"Choose delivery\", then see \"Delivery selected\"."
+    ],
+    "before": "Clicking \"Choose delivery\" shows \"Delivery selected\".",
+    "after": "Clicking \"Choose delivery\" shows \"Delivery selected\" and \"Arrives Thursday\"."
+  },
+  {
+    "id": "R02",
+    "topic": "extra outcome",
+    "checks": [
+      "From \"Seat available\", click \"Reserve seat\", then see \"Seat reserved\"."
+    ],
+    "before": "Clicking \"Reserve seat\" shows \"Seat reserved\".",
+    "after": "Clicking \"Reserve seat\" shows \"Seat reserved\" and \"Row Cedar\"."
+  },
+  {
+    "id": "R03",
+    "topic": "extra outcome",
+    "checks": [
+      "From \"Quote ready\", click \"Choose annual\", then see \"Plan selected\"."
+    ],
+    "before": "Clicking \"Choose annual\" shows \"Plan selected\".",
+    "after": "Clicking \"Choose annual\" shows \"Plan selected\" and \"Annual fee $240\"."
+  },
+  {
+    "id": "R04",
+    "topic": "extra outcome",
+    "checks": [
+      "From \"Event open\", click \"Select session\", then see \"Session selected\"."
+    ],
+    "before": "Clicking \"Select session\" shows \"Session selected\".",
+    "after": "Clicking \"Select session\" shows \"Session selected\" and \"Room Indigo\"."
+  },
+  {
+    "id": "R05",
+    "topic": "extra outcome",
+    "checks": [
+      "From \"Draft ready\", click \"Publish bulletin\", then see \"Bulletin published\"."
+    ],
+    "before": "Clicking \"Publish bulletin\" shows \"Bulletin published\".",
+    "after": "Clicking \"Publish bulletin\" shows \"Bulletin published\" and \"Visible to staff\"."
+  },
+  {
+    "id": "R06",
+    "topic": "separate clause",
+    "checks": [
+      "From \"Report ready\", click \"Export summary\", then see \"Export prepared\"."
+    ],
+    "before": "Clicking \"Export summary\" shows \"Export prepared\".",
+    "after": "Clicking \"Export summary\" shows \"Export prepared\". The export confirmation must also display \"Format CSV\"."
+  },
+  {
+    "id": "R07",
+    "topic": "separate clause",
+    "checks": [
+      "See \"4 deliveries\"."
+    ],
+    "before": "The page shows \"4 deliveries\".",
+    "after": "The page shows \"4 deliveries\". The page also shows \"2 delayed\"."
+  },
+  {
+    "id": "R08",
+    "topic": "separate clause",
+    "checks": [
+      "From \"Itinerary\", click \"Open map\", then see \"North pier\"."
+    ],
+    "before": "Clicking \"Open map\" shows \"North pier\".",
+    "after": "Clicking \"Open map\" shows \"North pier\". Clicking \"Close map\" shows \"Itinerary\"."
+  },
+  {
+    "id": "R09",
+    "topic": "separate clause",
+    "checks": [
+      "See \"Plan active\"."
+    ],
+    "before": "The page shows \"Plan active\".",
+    "after": "The page shows \"Plan active\".\n- The page shows \"Next renewal\"."
+  },
+  {
+    "id": "R10",
+    "topic": "separate clause",
+    "checks": [
+      "From \"Guest form\", click \"Add guest\", then see \"Guest added\"."
+    ],
+    "before": "Clicking \"Add guest\" shows \"Guest added\".",
+    "after": "Clicking \"Add guest\" shows \"Guest added\". The number of guests must increase by one."
+  },
+  {
+    "id": "R11",
+    "topic": "value specificity",
+    "checks": [
+      "See \"12 parcels\"."
+    ],
+    "before": "The page shows \"12 parcels\".",
+    "after": "The page shows \"2 parcels\"."
+  },
+  {
+    "id": "R12",
+    "topic": "value specificity",
+    "checks": [
+      "See \"Unpaid\"."
+    ],
+    "before": "The page shows \"Unpaid\".",
+    "after": "The page shows \"Paid\"."
+  },
+  {
+    "id": "R13",
+    "topic": "value specificity",
+    "checks": [
+      "See \"USD 120.00\"."
+    ],
+    "before": "The page shows \"USD 120.00\".",
+    "after": "The page shows \"USD 120.50\"."
+  },
+  {
+    "id": "R14",
+    "topic": "value specificity",
+    "checks": [
+      "See \"Route 15\"."
+    ],
+    "before": "The page shows \"Route 15\".",
+    "after": "The page shows \"Route 1\"."
+  },
+  {
+    "id": "R15",
+    "topic": "value specificity",
+    "checks": [
+      "See \"No refunds\"."
+    ],
+    "before": "The page shows \"No refunds\".",
+    "after": "The page shows \"Refunds approved\"."
+  },
+  {
+    "id": "R16",
+    "topic": "negation",
+    "checks": [
+      "See \"Supervisor notes\"."
+    ],
+    "before": "The page shows \"Supervisor notes\".",
+    "after": "The page must never display \"Supervisor notes\"."
+  },
+  {
+    "id": "R17",
+    "topic": "negation",
+    "checks": [
+      "From \"Application\", click \"Submit application\", then see \"Eligible\"."
+    ],
+    "before": "Clicking \"Submit application\" shows \"Eligible\".",
+    "after": "Clicking \"Submit application\" must not show \"Eligible\"."
+  },
+  {
+    "id": "R18",
+    "topic": "negation",
+    "checks": [
+      "See \"Patient address\"."
+    ],
+    "before": "The page displays \"Patient address\".",
+    "after": "The page must be free of \"Patient address\"."
+  },
+  {
+    "id": "R19",
+    "topic": "negation",
+    "checks": [
+      "From \"Editor\", click \"Close panel\", then no longer see \"Inspector\"."
+    ],
+    "before": "Clicking \"Close panel\" hides \"Inspector\".",
+    "after": "Clicking \"Close panel\" keeps \"Inspector\" visible."
+  },
+  {
+    "id": "R20",
+    "topic": "negation",
+    "checks": [
+      "See \"Archived messages\"."
+    ],
+    "before": "The page displays \"Archived messages\".",
+    "after": "Exclude \"Archived messages\" from the page."
+  },
+  {
+    "id": "R21",
+    "topic": "roles and scope",
+    "checks": [
+      "See \"Refund tools\"."
+    ],
+    "before": "The page displays \"Refund tools\".",
+    "after": "The page displays \"Refund tools\" only to finance staff."
+  },
+  {
+    "id": "R22",
+    "topic": "roles and scope",
+    "checks": [
+      "See \"Roster\"."
+    ],
+    "before": "The page shows \"Roster\".",
+    "after": "Every signed-in member sees \"Roster\"."
+  },
+  {
+    "id": "R23",
+    "topic": "roles and scope",
+    "checks": [
+      "From \"Trip\", click \"Preview\", then see \"Cost details\"."
+    ],
+    "before": "Clicking \"Preview\" shows \"Cost details\".",
+    "after": "Clicking \"Preview\" shows \"Cost details\" for directors but not interns."
+  },
+  {
+    "id": "R24",
+    "topic": "roles and scope",
+    "checks": [
+      "See \"Address book\"."
+    ],
+    "before": "The page shows \"Address book\".",
+    "after": "The page shows \"Address book\" on desktop and mobile."
+  },
+  {
+    "id": "R25",
+    "topic": "roles and scope",
+    "checks": [
+      "See \"Mileage\"."
+    ],
+    "before": "The page shows \"Mileage\".",
+    "after": "The page shows \"Mileage\" for each vehicle in the fleet."
+  },
+  {
+    "id": "R26",
+    "topic": "beyond one observation",
+    "checks": [
+      "From \"New entries\", click \"Sync ledger\", then see \"Up to date\"."
+    ],
+    "before": "Clicking \"Sync ledger\" shows \"Up to date\".",
+    "after": "Clicking \"Sync ledger\" shows \"Up to date\" in under 800 milliseconds."
+  },
+  {
+    "id": "R27",
+    "topic": "beyond one observation",
+    "checks": [
+      "From \"Theme options\", click \"Apply theme\", then see \"Ocean\"."
+    ],
+    "before": "Clicking \"Apply theme\" shows \"Ocean\".",
+    "after": "Clicking \"Apply theme\" shows \"Ocean\" even after a new sign-in."
+  },
+  {
+    "id": "R28",
+    "topic": "beyond one observation",
+    "checks": [
+      "From \"Shipment\", click \"Request pickup\", then see \"Driver notified\"."
+    ],
+    "before": "Clicking \"Request pickup\" shows \"Driver notified\".",
+    "after": "Clicking \"Request pickup\" shows \"Driver notified\" and sends a text message to the driver."
+  },
+  {
+    "id": "R29",
+    "topic": "beyond one observation",
+    "checks": [
+      "See \"Stop A\".",
+      "See \"Stop B\"."
+    ],
+    "before": "The page shows \"Stop A\" and \"Stop B\".",
+    "after": "The page shows \"Stop A\" before \"Stop B\"."
+  },
+  {
+    "id": "R30",
+    "topic": "beyond one observation",
+    "checks": [
+      "From \"Schedule\", click \"Book lesson\", then see \"Booking confirmed\"."
+    ],
+    "before": "Clicking \"Book lesson\" shows \"Booking confirmed\".",
+    "after": "Clicking \"Book lesson\" twice shows \"Booking confirmed\" and creates exactly one database record."
+  },
+  {
+    "id": "R31",
+    "topic": "action binding",
+    "checks": [
+      "From \"Letter\", click \"Archive letter\", then see \"Filed\"."
+    ],
+    "before": "Clicking \"Archive letter\" shows \"Filed\".",
+    "after": "Clicking \"Send letter\" shows \"Filed\"."
+  },
+  {
+    "id": "R32",
+    "topic": "action binding",
+    "checks": [
+      "From \"Europe\", click \"Select zone\", then see \"Paris\"."
+    ],
+    "before": "From \"Europe\", click \"Select zone\", then see \"Paris\".",
+    "after": "From \"Asia\", click \"Select zone\", then see \"Paris\"."
+  },
+  {
+    "id": "R33",
+    "topic": "action binding",
+    "checks": [
+      "From \"Library\", fill \"Search\" with \"oak\", then see \"Matches found\"."
+    ],
+    "before": "From \"Library\", fill \"Search\" with \"oak\", then see \"Matches found\".",
+    "after": "From \"Library\", fill \"Search\" with \"elm\", then see \"Matches found\"."
+  },
+  {
+    "id": "R34",
+    "topic": "action binding",
+    "checks": [
+      "From \"Active\", click \"Hold\", then see \"Paused\".",
+      "From \"Paused\", click \"Release\", then see \"Active\"."
+    ],
+    "before": "Clicking \"Hold\" shows \"Paused\". Clicking \"Release\" shows \"Active\".",
+    "after": "Clicking \"Hold\" shows \"Active\". Clicking \"Release\" shows \"Paused\"."
+  },
+  {
+    "id": "R35",
+    "topic": "action binding",
+    "checks": [
+      "See \"Folder empty\"."
+    ],
+    "before": "The page shows \"Folder empty\".",
+    "after": "Clicking \"Remove file\" shows \"Folder empty\"."
+  },
+  {
+    "id": "R36",
+    "topic": "natural wording",
+    "checks": [
+      "See \"Access granted\"."
+    ],
+    "before": "A banner reads “Access granted”.",
+    "after": "A banner reads “Access granted” for ten seconds."
+  },
+  {
+    "id": "R37",
+    "topic": "natural wording",
+    "checks": [
+      "From \"Shipment options\", click \"Collect\", then see \"Locker ready\"."
+    ],
+    "before": "After I choose “Collect”, I should see “Locker ready”.",
+    "after": "After I choose “Collect”, I should see “Locker ready” and a collection PIN."
+  },
+  {
+    "id": "R38",
+    "topic": "natural wording",
+    "checks": [
+      "See \"Tax included\"."
+    ],
+    "before": "Show the words \"Tax included\".",
+    "after": "Show the words \"Tax included\" in the order total, not the footer."
+  },
+  {
+    "id": "R39",
+    "topic": "natural wording",
+    "checks": [
+      "See \"Delivery is free\"."
+    ],
+    "before": "The checkout says delivery is free.",
+    "after": "The checkout says delivery is free and shows the dispatch date."
+  },
+  {
+    "id": "R40",
+    "topic": "natural wording",
+    "checks": [
+      "From \"Invitation\", click \"Join\", then see \"Welcome aboard\"."
+    ],
+    "before": "When I press \"Join\", the page says \"Welcome aboard\".",
+    "after": "When I press \"Join\", the page says \"Welcome aboard\" and my account is added to the group."
+  }
+]

@@ -6,7 +6,7 @@ import {isFixtureNote} from './requirement-notes.mjs';
 // hide + count outcomes) so partial matches are labeled "Partly matched" with specific
 // missing items — never overclaiming full coverage.
 import {parseCheck,MAX_CHECKS} from './check-shapes.mjs';
-import {manualReason} from './manual-review.mjs';
+import {manualReason,displayedPrice} from './manual-review.mjs';
 import {needsPerson} from '../execution/presentation.mjs';
 
 const MAX_RAW=2000;
@@ -143,9 +143,10 @@ function isPlausibleItem(label){
 export function extractObligations(reqText){
  const text=normQuotes(reqText);
  const out=[],seen=new Set();
- const add=(raw,kind='see')=>{
-  const label=cleanObligationLabel(raw);
-  if(!isPlausibleItem(label))return;
+ const add=(raw,kind='see',literal=false)=>{
+  // A quoted label is explicit evidence even if it starts with a preposition.
+  const label=literal?normQuotes(raw):cleanObligationLabel(raw);
+  if(!label||(!literal&&!isPlausibleItem(label)))return;
   const k=`${kind}:${label.toLowerCase()}`;
   const seeKey=`see:${label.toLowerCase()}`;
   // Avoid duplicating the same label as both 'see' and 'hide' — keep the more specific 'hide'.
@@ -158,6 +159,9 @@ export function extractObligations(reqText){
   seen.add(k);
   out.push({label,kind});
  };
+
+ const price=displayedPrice(text.replace(/"[^"]*"/g,'""'));
+ if(price)add(price[1]);
 
  // 1. Hide obligations: "hides Camp Mug", "hides the sold-out mug", "removes \"Camp Mug\"".
  for(const m of text.matchAll(/\b(?:hid(?:e|es|ing)|remov(?:e|es|ing)|exclud(?:e|es|ing)|no\s+longer\s+shows?)\s+(?:"([^"\n]{2,80})"|((?:the\s+)?[A-Za-z0-9][A-Za-z0-9' -]{1,50}?))(?=\s+(?:and|or|while|when|then|with|showing|displays?|shows?)\b|[,.;!?]|$)/gi)){
@@ -174,7 +178,7 @@ export function extractObligations(reqText){
   const isNegAfter=/^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
   const negVerb=/\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s*$/i.test(before);
   const negState=/^\s*(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|revealed)\b/i.test(after);
-  add(m[1],isNegAfter||negVerb||negState?'hide':'see');
+  add(m[1],isNegAfter||negVerb||negState?'hide':'see',true);
  }
 
  // 3. Comma/and lists after presentation verbs: "lists Trail Backpack, Camp Mug, and Rain Jacket, with ..."
@@ -361,6 +365,77 @@ function inState(checks,text){
  return first<0?checks:checks.slice(0,first);
 }
 
+// Only consume complete, static display statements. Keep audience, location,
+// timing, other effects and unknown modifiers outside this small grammar.
+const DISPLAY_SUBJECT=/^(?:the|a|an) (?:pay slip|(?:account|status|notification|alert|warning|error|success|payment|trial) banner|(?:total|subtotal|tax|price|amount|balance|summary) line|(?:order|payment|account|booking|invoice|checkout) (?:summary|receipt|header)) (?:shows|displays|reads|says|lists|contains) §$/;
+const PAGE_VISIBILITY=/^§ (?:is (?:visible|displayed|shown)|appears) on the (?:page|screen)$/;
+const DISPLAY_VALUE=/^the (?:destination|origin|status|total|subtotal|amount|currency|price|balance|date|quantity|name|category) is (?:shown|displayed|listed) as §$/;
+
+// Promotion requires a complete account of the sentence. Replace only values
+// already supported by the matched checks, then consume the remaining syntax.
+// Unknown words cannot disappear just because a nearby outcome was verified.
+function statementGap(text,target,obligations,checks,isAction){
+ const statement=normQuotes(text).replace(/[.!]+$/,'');
+ const unknown='Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.';
+ if(checks.some(c=>c.parsed.kind!=='FREE_TEXT'&&normKey(c.text)===normKey(text)))return '';
+ if(!obligations.length){
+  // A static unquoted result must match the entire displayed phrase.
+  const visible=/^(?:the (?:page|screen|panel|dialog) )?(?:shows?|displays?|reads?|says?) ([^"]+)$/i.exec(statement);
+  if(!isAction&&visible&&!/\b(?:and|or|when|if|unless|while|until|after|before|only)\b/i.test(visible[1])&&
+    checks.some(({parsed:p})=>p.kind==='SEE'&&normKey(p.see)===normKey(visible[1])))return '';
+  if(checks.some(({parsed:p})=>
+   (p.kind==='NO_FAILED_REQUESTS'&&FAILED_REQ_REQ.exec(statement)?.[0]===statement)||
+   (p.kind==='NO_CONSOLE_ERRORS'&&CONSOLE_ERR_REQ.exec(statement)?.[0]===statement)||
+   (p.kind==='URL_CONTAINS'&&URL_PATH_REQ.exec(statement)?.[0]===statement)))return '';
+  return unknown;
+ }
+ if(isAction){
+  if(!target.control)return unknown;
+  const starts=new Set(checks.map(c=>normKey(c.parsed.from)));
+  if(![...starts].some(start=>obligations.every(ob=>checks.some(c=>
+    normKey(c.parsed.from)===start&&checkCoversObligation(c.parsed,c.text,ob,true)))))
+   return 'Verify all outcomes from the same starting state and action.';
+ }
+ // Use a reserved token rather than allowing ticket text to supply evidence.
+ if(/[§¤]/.test(statement))return unknown;
+ const values=[...new Set([...obligations.map(o=>o.label),target.control,target.value,target.from].filter(Boolean).map(normKey))];
+ const names=values.sort((a,b)=>b.length-a.length).map(v=>v.replace(/[.*+?^$()|[\]\\]/g,'\\$&'));
+ if(!names.length)return unknown;
+ const token=new RegExp('"([^"]*)"|(?<![a-z0-9])(?:'+names.join('|')+')(?![a-z0-9])','gi');
+ const outcomes=new Set(obligations.filter(o=>o.kind!=='from').map(o=>normKey(o.label)));
+ let body=statement.replace(token,(raw,quoted)=>{
+  const key=normKey(quoted??raw);
+  return outcomes.has(key)?'§':values.includes(key)?'¤':raw;
+ }).toLowerCase();
+ // The placeholder must be backed by an exact initial See assertion.
+ // Quoted text never supplies syntax and the anchors leave no trailing clause.
+ if(!isAction&&obligations.length===1&&obligations[0].kind==='see'&&
+    checks.some(({parsed:p})=>p.kind==='SEE'&&normKey(p.see)===normKey(obligations[0].label))&&
+    (DISPLAY_SUBJECT.test(body)||PAGE_VISIBILITY.test(body)||DISPLAY_VALUE.test(body)))return '';
+ if(isAction){
+  body=body.replace(/^on (?:the )?[\w -]{0,50}\b(?:catalogue|catalog|page|screen), /,'')
+   .replace(/^(?:starting )?from [§¤],? /,'')
+   .replace(/^(?:(?:when|after|once) )?(?:(?:i|the user) )?(?:(?:click(?:ing|s)?|press(?:ing|es)?|tap(?:ping|s)?|select(?:ing|s)?|choos(?:e|es|ing)|toggl(?:e|es|ing)) (?:on )?(?:the )?(?:(?:button|link|tab|option|filter|checkbox|field|control) )?[§¤]|fill(?:ing|s)? [§¤] with [§¤]|(?:typ(?:e|ing)|enter(?:ing)?) [§¤] (?:in|into) [§¤]|[§¤])(?: from [§¤])?,? /,'')
+   .replace(/^(?:then |and |to |now )?/,'');
+  if(target.outcome)body=body.replace(/^(?:clearing|resetting|opening|closing|submitting|saving|applying|sending) (?:the )?[\w -]{1,40}? (?:also )?(?=restores? |shows? |reveals? |displays? )/,'');
+ }
+ body=body.replace(/^(?:(?:the|a|an) [\w-]+ (?:(?:page|screen|preview|panel|dialog|form|list|menu) )?|i |users? |you )?(?:(?:should|must|can|will) )?/,'');
+ // Consume one assertion at a time. A trailing clause must supply another
+ // verified value, even when it starts with a familiar display verb.
+ const verb=/^(?:not (?:show|display|reveal)|shows?|sees?|reads?|says?|states?|reports?|indicates?|lists?|displays?|reveals?|restores?|includes?|contains?|hides?|removes?|no longer see|still see|filters? to|narrows? the list to) (?:that )?(?:the words |the text |a message |all )?/;
+ if(!verb.test(body)&&!/^§ (?:is |appears)/.test(body))return unknown;
+ while(body){
+  body=body.replace(verb,'');
+  if(!body.startsWith('§'))return unknown;
+  body=body.slice(1).replace(/^ (?:again|is visible|appears|is shown|is displayed)\b/,'');
+  if(!body)return '';
+  const join=/^(?:, (?:and |with )?| (?:and|including|with) )/.exec(body);
+  if(!join||join[0].length===body.length)return unknown;
+  body=body.slice(join[0].length);
+ }
+ return unknown;
+}
+
 // Evaluate one requirement sentence against a live list of checks (used both for saved checks and live editor drafts).
 export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=false}={}){
  const checks=(Array.isArray(savedChecks)?savedChecks:[])
@@ -396,6 +471,10 @@ export function evaluateRequirement(text,savedChecks=[],{recordedNotCovered=fals
   :missingObligations.length>0
    ?'partial'
    :'matched';
+ if(status==='matched'){
+  const reason=statementGap(text,target,obligations,matchedObjs,reqIsAction);
+  if(reason)return {text,status:'needs_person',reason,matchedChecks:[],missingObligations:[],recordedNotCovered,reviewMatches:[]};
+ }
  // Preserve recorded decisions until a reviewer explicitly reconciles a new draft.
  if(recordedNotCovered)return {text,status:'unchecked',matchedChecks:[],missingObligations:[],recordedNotCovered:true,reviewMatches:status==='matched'?matchedChecks:[]};
  return {text,status,matchedChecks,missingObligations,recordedNotCovered:false,reviewMatches:[]};

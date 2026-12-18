@@ -1,0 +1,2503 @@
+[
+  {
+    "id": "V1",
+    "topic": "absence",
+    "text": "The summary shows \"Phone number\".",
+    "checks": [
+      "See \"Phone number\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The summary shows \"Phone number\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Phone number\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V1",
+    "topic": "absence",
+    "text": "The summary must be devoid of \"Phone number\".",
+    "checks": [
+      "See \"Phone number\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The summary must be devoid of \"Phone number\".",
+          "status": "needs_person",
+          "reason": "Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V2",
+    "topic": "absence",
+    "text": "The badge reads \"Staff code\".",
+    "checks": [
+      "See \"Staff code\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The badge reads \"Staff code\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Staff code\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V2",
+    "topic": "absence",
+    "text": "The badge should be free of \"Staff code\".",
+    "checks": [
+      "See \"Staff code\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The badge should be free of \"Staff code\".",
+          "status": "needs_person",
+          "reason": "Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V3",
+    "topic": "absence",
+    "text": "The console shows \"Debug\".",
+    "checks": [
+      "See \"Debug\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The console shows \"Debug\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Debug\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V3",
+    "topic": "absence",
+    "text": "Keep \"Debug\" off the console.",
+    "checks": [
+      "See \"Debug\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Keep \"Debug\" off the console.",
+          "status": "needs_person",
+          "reason": "Inspect the specified view for the prohibited content. A positive text check would prove the opposite.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V4",
+    "topic": "absence",
+    "text": "The receipt includes \"Tracking ID\".",
+    "checks": [
+      "See \"Tracking ID\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The receipt includes \"Tracking ID\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Tracking ID\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V4",
+    "topic": "absence",
+    "text": "The receipt must omit \"Tracking ID\".",
+    "checks": [
+      "See \"Tracking ID\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The receipt must omit \"Tracking ID\".",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V5",
+    "topic": "absence",
+    "text": "The export page displays \"Owner name\".",
+    "checks": [
+      "See \"Owner name\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The export page displays \"Owner name\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Owner name\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V5",
+    "topic": "absence",
+    "text": "The export page contains no \"Owner name\".",
+    "checks": [
+      "See \"Owner name\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The export page contains no \"Owner name\".",
+          "status": "needs_person",
+          "reason": "Inspect the specified view for the prohibited content. A positive text check would prove the opposite.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V6",
+    "topic": "absence",
+    "text": "The page says \"No fees\".",
+    "checks": [
+      "See \"No fees\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page says \"No fees\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"No fees\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V6",
+    "topic": "absence",
+    "text": "The page must never say \"No fees\".",
+    "checks": [
+      "See \"No fees\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page must never say \"No fees\".",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V7",
+    "topic": "absence",
+    "text": "The page reads \"Free of charge\".",
+    "checks": [
+      "See \"Free of charge\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page reads \"Free of charge\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Free of charge\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V7",
+    "topic": "absence",
+    "text": "The page reads \"Free of charge\" only on weekends.",
+    "checks": [
+      "See \"Free of charge\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page reads \"Free of charge\" only on weekends.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V8",
+    "topic": "absence",
+    "text": "The form shows \"Account PIN\".",
+    "checks": [
+      "See \"Account PIN\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The form shows \"Account PIN\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Account PIN\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V8",
+    "topic": "absence",
+    "text": "The form must be clear of \"Account PIN\".",
+    "checks": [
+      "See \"Account PIN\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The form must be clear of \"Account PIN\".",
+          "status": "needs_person",
+          "reason": "Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V9",
+    "topic": "audience",
+    "text": "The sidebar lists \"History\".",
+    "checks": [
+      "See \"History\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The sidebar lists \"History\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"History\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V9",
+    "topic": "audience",
+    "text": "All registered customers see \"History\".",
+    "checks": [
+      "See \"History\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "All registered customers see \"History\".",
+          "status": "needs_person",
+          "reason": "Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V10",
+    "topic": "audience",
+    "text": "The navigation shows \"Billing\".",
+    "checks": [
+      "See \"Billing\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The navigation shows \"Billing\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Billing\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V10",
+    "topic": "audience",
+    "text": "Each subscriber sees \"Billing\".",
+    "checks": [
+      "See \"Billing\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Each subscriber sees \"Billing\".",
+          "status": "needs_person",
+          "reason": "Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V11",
+    "topic": "audience",
+    "text": "The page shows \"Tickets\".",
+    "checks": [
+      "See \"Tickets\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Tickets\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Tickets\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V11",
+    "topic": "audience",
+    "text": "Any logged-in user can see \"Tickets\".",
+    "checks": [
+      "See \"Tickets\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Any logged-in user can see \"Tickets\".",
+          "status": "needs_person",
+          "reason": "Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V12",
+    "topic": "audience",
+    "text": "The page shows \"Audit log\".",
+    "checks": [
+      "See \"Audit log\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Audit log\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Audit log\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V12",
+    "topic": "audience",
+    "text": "Only team leads see \"Audit log\".",
+    "checks": [
+      "See \"Audit log\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Only team leads see \"Audit log\".",
+          "status": "needs_person",
+          "reason": "Verify visibility with an account from each named group. For restricted access, also test an excluded account.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V13",
+    "topic": "audience",
+    "text": "The page reads \"Public view\".",
+    "checks": [
+      "See \"Public view\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page reads \"Public view\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Public view\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V13",
+    "topic": "audience",
+    "text": "Both visitors and account holders see \"Public view\".",
+    "checks": [
+      "See \"Public view\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Both visitors and account holders see \"Public view\".",
+          "status": "needs_person",
+          "reason": "Verify visibility with an account from each named group. For restricted access, also test an excluded account.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V14",
+    "topic": "audience",
+    "text": "The page displays \"Inbox\".",
+    "checks": [
+      "See \"Inbox\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page displays \"Inbox\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Inbox\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V14",
+    "topic": "audience",
+    "text": "Every authenticated employee sees \"Inbox\".",
+    "checks": [
+      "See \"Inbox\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Every authenticated employee sees \"Inbox\".",
+          "status": "needs_person",
+          "reason": "Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V15",
+    "topic": "audience",
+    "text": "The heading says \"All users\".",
+    "checks": [
+      "See \"All users\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The heading says \"All users\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"All users\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V15",
+    "topic": "audience",
+    "text": "The heading says \"All users\" for paying customers only.",
+    "checks": [
+      "See \"All users\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The heading says \"All users\" for paying customers only.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V16",
+    "topic": "audience",
+    "text": "The chart includes \"Lab results\".",
+    "checks": [
+      "See \"Lab results\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The chart includes \"Lab results\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Lab results\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V16",
+    "topic": "audience",
+    "text": "Patients can see \"Lab results\" only for their own account.",
+    "checks": [
+      "See \"Lab results\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Patients can see \"Lab results\" only for their own account.",
+          "status": "needs_person",
+          "reason": "Verify access with both allowed and excluded accounts.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V17",
+    "topic": "effects",
+    "text": "Clicking \"Enroll\" shows \"Accepted\".",
+    "checks": [
+      "From \"Start\", click \"Enroll\", then see \"Accepted\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "Clicking \"Enroll\" shows \"Accepted\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Start\", click \"Enroll\", then see \"Accepted\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V17",
+    "topic": "effects",
+    "text": "Clicking \"Enroll\" shows \"Accepted\" and the user is enrolled in the class.",
+    "checks": [
+      "From \"Start\", click \"Enroll\", then see \"Accepted\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Clicking \"Enroll\" shows \"Accepted\" and the user is enrolled in the class.",
+          "status": "needs_person",
+          "reason": "Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V18",
+    "topic": "effects",
+    "text": "When I click \"Leave\", the page says \"Goodbye\".",
+    "checks": [
+      "From \"Team\", click \"Leave\", then see \"Goodbye\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "When I click \"Leave\", the page says \"Goodbye\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Team\", click \"Leave\", then see \"Goodbye\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V18",
+    "topic": "effects",
+    "text": "When I click \"Leave\", the page says \"Goodbye\" and I am removed from the workspace.",
+    "checks": [
+      "From \"Team\", click \"Leave\", then see \"Goodbye\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "When I click \"Leave\", the page says \"Goodbye\" and I am removed from the workspace.",
+          "status": "needs_person",
+          "reason": "Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V19",
+    "topic": "effects",
+    "text": "Pressing \"Pay\" shows \"Complete\".",
+    "checks": [
+      "From \"Card\", click \"Pay\", then see \"Complete\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "Pressing \"Pay\" shows \"Complete\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Card\", click \"Pay\", then see \"Complete\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V19",
+    "topic": "effects",
+    "text": "Pressing \"Pay\" shows \"Complete\" and charges the card twice.",
+    "checks": [
+      "From \"Card\", click \"Pay\", then see \"Complete\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Pressing \"Pay\" shows \"Complete\" and charges the card twice.",
+          "status": "needs_person",
+          "reason": "Verify the resulting records and transaction count separately from the confirmation message.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V20",
+    "topic": "effects",
+    "text": "The page says \"Approved\".",
+    "checks": [
+      "See \"Approved\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page says \"Approved\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Approved\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V20",
+    "topic": "effects",
+    "text": "The page says \"Approved\" and my limit goes up.",
+    "checks": [
+      "See \"Approved\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page says \"Approved\" and my limit goes up.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V21",
+    "topic": "effects",
+    "text": "The page reads \"Uploaded\".",
+    "checks": [
+      "See \"Uploaded\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page reads \"Uploaded\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Uploaded\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V21",
+    "topic": "effects",
+    "text": "The page reads \"Uploaded\" and a backup exists.",
+    "checks": [
+      "See \"Uploaded\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page reads \"Uploaded\" and a backup exists.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V22",
+    "topic": "effects",
+    "text": "The alert displays \"Confirmed\".",
+    "checks": [
+      "See \"Confirmed\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The alert displays \"Confirmed\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Confirmed\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V22",
+    "topic": "effects",
+    "text": "The alert displays \"Confirmed\" and issues a receipt.",
+    "checks": [
+      "See \"Confirmed\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The alert displays \"Confirmed\" and issues a receipt.",
+          "status": "needs_person",
+          "reason": "Check delivery at the destination. A confirmation on the page does not establish receipt.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V23",
+    "topic": "effects",
+    "text": "The tile shows \"Member\".",
+    "checks": [
+      "See \"Member\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The tile shows \"Member\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Member\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V23",
+    "topic": "effects",
+    "text": "The tile shows \"Member\" and adds me to the team.",
+    "checks": [
+      "See \"Member\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The tile shows \"Member\" and adds me to the team.",
+          "status": "needs_person",
+          "reason": "Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V24",
+    "topic": "effects",
+    "text": "The screen reports \"Synced\".",
+    "checks": [
+      "See \"Synced\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The screen reports \"Synced\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Synced\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V24",
+    "topic": "effects",
+    "text": "The screen reports \"Synced\" and a copy is stored remotely.",
+    "checks": [
+      "See \"Synced\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The screen reports \"Synced\" and a copy is stored remotely.",
+          "status": "needs_person",
+          "reason": "Verify the saved data at the destination. Reopen the stored copy and compare it with the source.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V25",
+    "topic": "copy",
+    "text": "The basket says standard delivery is free.",
+    "checks": [
+      "See \"Standard delivery is free\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The basket says standard delivery is free.",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Standard delivery is free\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V25",
+    "topic": "copy",
+    "text": "The basket says standard delivery is free and shows a time slot.",
+    "checks": [
+      "See \"Standard delivery is free\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The basket says standard delivery is free and shows a time slot.",
+          "status": "needs_person",
+          "reason": "Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V26",
+    "topic": "copy",
+    "text": "The banner reads delivery is free.",
+    "checks": [
+      "See \"Delivery is free\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The banner reads delivery is free.",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Delivery is free\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V26",
+    "topic": "copy",
+    "text": "The banner reads delivery is free for orders over $50.",
+    "checks": [
+      "See \"Delivery is free\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The banner reads delivery is free for orders over $50.",
+          "status": "needs_person",
+          "reason": "Check the extra requirement separately. The visible text alone cannot verify the full statement.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V27",
+    "topic": "copy",
+    "text": "The offer states free delivery.",
+    "checks": [
+      "See \"Free delivery\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The offer states free delivery.",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Free delivery\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V27",
+    "topic": "copy",
+    "text": "The offer states free delivery and mentions exclusions.",
+    "checks": [
+      "See \"Free delivery\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The offer states free delivery and mentions exclusions.",
+          "status": "needs_person",
+          "reason": "Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V28",
+    "topic": "copy",
+    "text": "The page says delivery costs $5.",
+    "checks": [
+      "See \"Delivery costs $5\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page says delivery costs $5.",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Delivery costs $5\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V28",
+    "topic": "copy",
+    "text": "The page says delivery costs $5 and includes the courier name.",
+    "checks": [
+      "See \"Delivery costs $5\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page says delivery costs $5 and includes the courier name.",
+          "status": "needs_person",
+          "reason": "Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V29",
+    "topic": "copy",
+    "text": "The page states that express delivery is free.",
+    "checks": [
+      "See \"Express delivery is free\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page states that express delivery is free.",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Express delivery is free\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V29",
+    "topic": "copy",
+    "text": "The page states that express delivery is free only for members.",
+    "checks": [
+      "See \"Express delivery is free\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page states that express delivery is free only for members.",
+          "status": "needs_person",
+          "reason": "Verify access with both allowed and excluded accounts.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V30",
+    "topic": "copy",
+    "text": "The checkout says \"Delivery tomorrow\".",
+    "checks": [
+      "See \"Delivery tomorrow\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The checkout says \"Delivery tomorrow\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Delivery tomorrow\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V30",
+    "topic": "copy",
+    "text": "The checkout says \"Delivery tomorrow\" and sends an SMS.",
+    "checks": [
+      "See \"Delivery tomorrow\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The checkout says \"Delivery tomorrow\" and sends an SMS.",
+          "status": "needs_person",
+          "reason": "Verify delivery and the number received at the destination.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V31",
+    "topic": "copy",
+    "text": "The label reads \"Guest count\".",
+    "checks": [
+      "See \"Guest count\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The label reads \"Guest count\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Guest count\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V31",
+    "topic": "copy",
+    "text": "The label reads \"Guest count\". The guest count rises by two.",
+    "checks": [
+      "See \"Guest count\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The label reads \"Guest count\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Guest count\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        },
+        {
+          "text": "The guest count rises by two.",
+          "status": "needs_person",
+          "reason": "Compare the count before and after the action. Verify both the direction and size of the change.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 2,
+      "cut": false
+    }
+  },
+  {
+    "id": "V32",
+    "topic": "copy",
+    "text": "The shop displays shipping is free.",
+    "checks": [
+      "See \"Shipping is free\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The shop displays shipping is free.",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Shipping is free\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V32",
+    "topic": "copy",
+    "text": "The shop displays shipping is free and the estimated arrival.",
+    "checks": [
+      "See \"Shipping is free\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The shop displays shipping is free and the estimated arrival.",
+          "status": "needs_person",
+          "reason": "Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V33",
+    "topic": "controls",
+    "text": "The page displays \"12 items\".",
+    "checks": [
+      "See \"12 items\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page displays \"12 items\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"12 items\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V33",
+    "topic": "controls",
+    "text": "The page displays \"2 items\".",
+    "checks": [
+      "See \"12 items\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page displays \"2 items\".",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V34",
+    "topic": "controls",
+    "text": "The panel shows \"On time\".",
+    "checks": [
+      "See \"On time\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The panel shows \"On time\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"On time\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V34",
+    "topic": "controls",
+    "text": "The panel shows \"On time\" in green.",
+    "checks": [
+      "See \"On time\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The panel shows \"On time\" in green.",
+          "status": "needs_person",
+          "reason": "Inspect the visual styling. A text match cannot establish how the result looks.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V35",
+    "topic": "controls",
+    "text": "The list shows \"Plan A\".",
+    "checks": [
+      "See \"Plan A\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The list shows \"Plan A\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Plan A\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V35",
+    "topic": "controls",
+    "text": "The list shows \"Plan A\" and \"Plan B\".",
+    "checks": [
+      "See \"Plan A\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The list shows \"Plan A\" and \"Plan B\".",
+          "status": "partial",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Plan A\"."
+            }
+          ],
+          "missingObligations": [
+            "Plan B"
+          ],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 1,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V36",
+    "topic": "controls",
+    "text": "Clicking \"Publish\" shows \"Live\".",
+    "checks": [
+      "From \"Draft\", click \"Publish\", then see \"Live\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "Clicking \"Publish\" shows \"Live\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Draft\", click \"Publish\", then see \"Live\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V36",
+    "topic": "controls",
+    "text": "Clicking \"Schedule\" shows \"Live\".",
+    "checks": [
+      "From \"Draft\", click \"Publish\", then see \"Live\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "Clicking \"Schedule\" shows \"Live\".",
+          "status": "unchecked",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 1,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V37",
+    "topic": "controls",
+    "text": "From \"Locked\", click \"Unlock\", then see \"Open\".",
+    "checks": [
+      "From \"Locked\", click \"Unlock\", then see \"Open\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "From \"Locked\", click \"Unlock\", then see \"Open\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Locked\", click \"Unlock\", then see \"Open\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V37",
+    "topic": "controls",
+    "text": "From \"Paused\", click \"Unlock\", then see \"Open\".",
+    "checks": [
+      "From \"Locked\", click \"Unlock\", then see \"Open\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "From \"Paused\", click \"Unlock\", then see \"Open\".",
+          "status": "partial",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "From \"Locked\", click \"Unlock\", then see \"Open\"."
+            }
+          ],
+          "missingObligations": [
+            "Paused"
+          ],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 1,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V38",
+    "topic": "controls",
+    "text": "The page shows \"Receipt\".",
+    "checks": [
+      "See \"Receipt\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Receipt\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Receipt\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V38",
+    "topic": "controls",
+    "text": "The page shows \"Receipt\" after a refresh.",
+    "checks": [
+      "See \"Receipt\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The page shows \"Receipt\" after a refresh.",
+          "status": "needs_person",
+          "reason": "Repeat the stated session or page change and verify the result again.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V39",
+    "topic": "controls",
+    "text": "The dialog shows \"Next\".",
+    "checks": [
+      "See \"Next\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The dialog shows \"Next\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Next\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V39",
+    "topic": "controls",
+    "text": "The dialog shows \"Next\" and the button is disabled.",
+    "checks": [
+      "See \"Next\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The dialog shows \"Next\" and the button is disabled.",
+          "status": "needs_person",
+          "reason": "Check whether the control accepts interaction. Its label can be visible in either state.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V40",
+    "topic": "controls",
+    "text": "The status says \"Queued\".",
+    "checks": [
+      "See \"Queued\"."
+    ],
+    "expected": true,
+    "details": {
+      "items": [
+        {
+          "text": "The status says \"Queued\".",
+          "status": "matched",
+          "matchedChecks": [
+            {
+              "num": 1,
+              "check": "See \"Queued\"."
+            }
+          ],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 1,
+      "mappedCount": 1,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 0,
+      "total": 1,
+      "cut": false
+    }
+  },
+  {
+    "id": "V40",
+    "topic": "controls",
+    "text": "The status says \"Queued\" within three seconds.",
+    "checks": [
+      "See \"Queued\"."
+    ],
+    "expected": false,
+    "details": {
+      "items": [
+        {
+          "text": "The status says \"Queued\" within three seconds.",
+          "status": "needs_person",
+          "reason": "Measure elapsed time against the stated limit.",
+          "matchedChecks": [],
+          "missingObligations": [],
+          "recordedNotCovered": false,
+          "reviewMatches": []
+        }
+      ],
+      "matchedCount": 0,
+      "mappedCount": 0,
+      "partialCount": 0,
+      "uncheckedCount": 0,
+      "needsPersonCount": 1,
+      "total": 1,
+      "cut": false
+    }
+  }
+]

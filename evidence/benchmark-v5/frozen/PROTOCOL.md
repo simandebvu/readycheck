@@ -1,0 +1,5 @@
+# Fifth coverage challenge
+
+Use corrected v4 as the baseline and v5 as the candidate on 40 internally authored fresh pairs. Each line contains topic | saved plan (~ separates checks) | sufficient ticket | insufficient ticket. A nonempty mapping where every item is matched counts as acceptance. Partial, manual and unchecked outcomes flag gaps. Score errors as incorrect. Count decisions, strict pairs, unnecessary flags, manual referrals and false approvals. Inspect reasons separately. Report all first-run errors. Keep all examples unchanged. No tuning on this set. Prior benchmarks are separate regression sets. A newly accepted insufficient ticket on any set is a safeguard regression. Report any such case individually even if net performance improves.
+
+Static See checks are evaluated under ReadyCheck's existing text-only convention. A named surface or field introduces the expected copy. Location, actual field binding, timing, audience, independent effects and control state need separate evidence when required. These examples measure mapping only. The author knew the changes. This benchmark is neither independent human QA nor a live browser test.

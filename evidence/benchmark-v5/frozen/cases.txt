@@ -1,0 +1,40 @@
+subjects|See "Payment due".|The warning banner shows "Payment due".|The warning banner shows "Payment due" after two missed payments.
+subjects|See "£32".|The balance line reads "£32".|The balance line reads "£32" in bold.
+subjects|See "Packed".|The order summary displays "Packed".|The order summary displays "Packed" and records a packing time.
+subjects|See "Shift allowance".|The pay slip lists "Shift allowance".|The pay slip lists "Shift allowance" for night workers alone.
+subjects|See "5 nights".|The booking summary contains "5 nights".|The booking summary contains "5 nights" and gives a departure date.
+subjects|See "Not paid".|The invoice header says "Not paid".|The invoice header says "Not paid" until settlement.
+subjects|See "Renewal due".|The subscription notice reads "Renewal due".|The subscription notice reads "Renewal due" exclusively on the last day.
+subjects|See "South".|The region label displays "South".|The region label displays "South" and a map zooms in.
+passive|See "Oslo".|The origin is displayed as "Oslo".|The origin is displayed as "Oslo" and the timezone changes.
+passive|See "GBP".|The currency is listed as "GBP".|The currency is listed as "GBP" on phones only.
+passive|See "In stock".|"In stock" appears on the screen.|"In stock" appears on the screen before checkout.
+passive|See "09 May".|The date is shown as "09 May".|The date is shown as "09 May" and an event is created.
+passive|See "Waitlisted".|"Waitlisted" is displayed on the page.|"Waitlisted" is displayed on the page to the organizer alone.
+passive|See "Basic".|The category is shown as "Basic".|The category is shown as "Basic" for new accounts.
+passive|See "North".|The region is shown as "North".|The region is shown as "North" and the tax rate changes.
+passive|See "Continue".|"Continue" is visible on the screen.|"Continue" is visible on the screen and can be activated with a keyboard.
+prices|See "Shipping from £6".|The shop reads shipping from £6.|The shop reads shipping from £60.
+prices|See "Express delivery from €8.50".|The offer shows express delivery from €8.50.|The offer shows express delivery from €8.50 and specifies a zone.
+prices|See "Delivery from USD 18".|The page states delivery from USD 18.|The page states delivery from USD 18 per kilogram.
+prices|See "Delivery from R90".|The cart displays delivery from R90.|The cart displays delivery from R90 for premium users.
+prices|See "Shipping from $0.99".|The screen says shipping from $0.99.|The screen says shipping from $0.99 and lists restrictions.
+prices|See "Standard delivery from $12".|The receipt says standard delivery from $12.|The receipt says standard delivery from $12 after a voucher is applied.
+prices|See "Delivery starts at $5".|The page says delivery starts at $5.|The page says delivery starts at $5 plus tax.
+prices|See "Delivery from $9".|The checkout shows "Delivery from $9".|The checkout shows "Delivery from $9" with a link to the rates.
+limits|See "No access".|The notification banner displays "No access".|The notification banner must never display "No access".
+limits|See "Net pay".|The pay slip shows "Net pay".|The pay slip shows "Net pay" and conceals "Gross pay".
+limits|See "Approval".|The status banner shows "Approval".|Only department heads see "Approval".
+limits|See "Waiting".|The status is displayed as "Waiting".|The status is displayed as "Waiting" while a lock remains held.
+limits|See "Enabled".|"Enabled" is shown on the page.|"Enabled" is shown on the page and the switch accepts clicks.
+limits|See "Cleared".|The payment receipt reads "Cleared".|The payment receipt reads "Cleared" and the bank transfer completes.
+limits|See "Owner".|The account header lists "Owner".|Remove "Owner" from the account header.
+limits|See "16".|The quantity is listed as "16".|The quantity is listed as "16" and is decremented on sale.
+controls|See "Read only".|The dialog displays "Read only".|The dialog displays "Read only" for logged-out visitors.
+controls|See "Pay now".~See "Cancel order".|The page shows "Pay now" and "Cancel order".|The page shows "Pay now" and "Cancel order" in that order.
+controls|From "Entry", click "Proceed", then see "Accepted".|Clicking "Proceed" shows "Accepted".|Clicking "Proceed" shows "Accepted" and a seat is booked.
+controls|From "Hold", click "Resume", then see "Playing".|Clicking "Resume" shows "Playing".|Clicking "Resume" shows "Playing" within 250 ms.
+controls|From "Form", fill "Town" with "Bath", then see "Somerset".|Fill "Town" with "Bath" then see "Somerset".|Fill "Town" with "Frome" then see "Somerset".
+controls|See "No tax".|The page says "No tax".|The page says "No tax" in the upper right corner.
+controls|See "Ready for review".|The panel reads "Ready for review".|The panel reads "Ready for review" and the task is assigned.
+controls|See "East".~See "West".|The list includes "East" and "West".|The list includes "East" and "West" and "Central".

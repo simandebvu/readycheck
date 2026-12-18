@@ -316,6 +316,14 @@ var onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length
 
 // forge/src/review/manual-review.mjs
 var conditions = [
+  // Work with masked labels so wording inside a literal never sets polarity.
+  [/\bsuppress(?:es|ed|ing)? ""|\b(?:leave|leaves|leaving|keep(?:s|ing)?) (?:the )?"" (?:off|out of|away from|hidden from)\b|\b(?:contains?|includes?|shows?|displays?|lists?|has|have|with) no (?:visible |trace of |mention of )?""|\bno "" (?:appears?|is visible|is shown|should appear|may appear)\b/i, "Inspect the specified view for the prohibited content. A positive text check would prove the opposite."],
+  [/\b(?:stor(?:e|es|ed|ing)|sav(?:e|es|ed|ing)|writ(?:e|es|ten|ing)|written|upload(?:s|ed|ing)?|back(?:s|ed|ing)? up|replicat(?:e|es|ed|ing))\b[^.!?;]{0,50}\b(?:remotely|offsite|off-site|remote|server|cloud|database|backup|bucket|repository)\b|\b(?:object storage|cloud storage)\b|\b(?:copy|record|file|backup|data)\b[^.!?;]{0,30}\b(?:stored|saved|uploaded|written|replicated)\b/i, "Verify the saved data at the destination. Reopen the stored copy and compare it with the source."],
+  // The runner needs an anchored transition to prove disappearance.
+  [/\b(?:free|devoid|clear) of\b(?! charge\b)|\bwithout (?:any )?""/i, "Inspect the specified view for the prohibited content. A check that finds the text would prove the opposite."],
+  [/\b(?:number of \w+|count)\b[^.!?;]{0,45}\b(?:increase|decrease|rise|fall|grow|drop|change|increment|decrement)\w*\b/i, "Compare the count before and after the action. Verify both the direction and size of the change."],
+  [/\b(?:membership|(?:accounts?|users?|members?|people|I|they|you)\b[^.!?;]{0,35}\b(?:added to|removed from|enrolled in|joins?|joined|becomes? a member of)|(?:adds?|removes?|enrolls?)\b[^.!?;]{0,35}\b(?:to|from|in) (?:the |a |an )?(?:team|group|organi[sz]ation|workspace|project))\b/i, "Check the membership list for the affected account after the action. A confirmation message alone cannot prove membership changed."],
+  [/\b(?:(?:every|each|all|any|only) (?:the )?(?:(?:signed[ -]in|logged[ -]in|registered|authenticated|active|eligible|invited|paying) )?(?:members?|users?|accounts?|customers?|subscribers?|visitors?|employees?)|(?:signed|logged)[ -](?:in|out) (?:members?|users?|customers?)|authenticated users?)\b/i, "Verify access across the specified accounts or sessions. Check excluded accounts too if access is restricted."],
   // Conditional outcomes require evidence for the precondition and the alternate path.
   [/\b(?:if|unless|only (?:after|before|once|when|while)|even (?:when|though)|provided (?:that|the)|as long as|regardless of|depending on|in case of)\b|\b(?:when|after|before|once|until|while)\b[^.!?;]{0,90}\b(?:succeeds?|fails?|succeeded|failed|declined|approved|rejected|successful|unsuccessful|complete[ds]?|valid|invalid|accepted|denied|cancelled|canceled|paid|unpaid|pending|expired)\b/i, "Verify the condition and the alternate case. A visible message alone cannot establish when it appears."],
   [/\b(?:in|with|as|on|using|has|is|are|appears?|turns?|becomes?|renders?) (?:an? |the )?(?:(?:bright|dark|light|solid|pale) )?(?:green|red|blue|black|white|yellow|orange|purple|pink|gr[ae]y|amber|bold|italic|underlined|transparent|colou?red)\b|\b(?:background colou?r|font (?:size|weight|colou?r)|text colou?r|border colou?r)\b/i, "Inspect the visual styling. A text match cannot establish how the result looks."],
@@ -330,6 +338,8 @@ var conditions = [
   [/\b(?:second|extra|additional|another) (?:order|payment|charge|booking|reservation|record|transaction|request)\b|\b(?:charges?|debits?|bills?) (?:the |an? )?(?:customer|account|buyer|card|user|client)\b/i, "Verify the resulting records and transaction count separately from the confirmation message."],
   [/\b(?:updates?|reduces?|decrements?|increases?|increments?|reserves?|deducts?|adjusts?|changes?) (?:the )?(?:inventory|stock|database|ledger)\b(?! (?:label|badge|text|message|counter)\b)/i, "Check the underlying record. The visible confirmation alone cannot establish that the data changed."],
   [/\b(?:admins?|administrators?|managers?|guests?|anonymous users?|unauthenticated|non[- ]?members?|roles?|permissions?|restricted to|only for|only (?:the )?\w+ (?:can|may|should|must)|visible (?:only )?to)\b/i, "Verify access with both allowed and excluded accounts."],
+  // Scope may name arbitrary teams rather than a fixed list of roles.
+  [/\b(?:only|both|each|every|all) (?:[\w'-]+ ){1,7}(?:see|sees|view|views|access|accesses|read|reads|receive|receives) ""|\beach (?:see|view|access) ""|\b(?:shown|available|accessible|displayed) only (?:to|for)\b|\b(?:shown|available|accessible|displayed) (?:only )?(?:to|for) (?:both|only|all|each|every)\b/i, "Verify visibility with an account from each named group. For restricted access, also test an excluded account."],
   [/\b(?:above|below|underneath|to the (?:left|right) of|sorted|in (?:this|that|the following) order|precedes?|follows?)\b|""\s+(?:comes? |appears? )?(?:before|after)\s+""/i, "Verify the relative position or order of the items."],
   [/\b(?:within|under|less than|at most|no more than|in|for|after)\s+(?:\d+(?:\.\d+)?|one|two|three|four|five|ten|a)\s*(?:ms|s|secs?|seconds?|milliseconds?|minutes?)\b/i, "Measure elapsed time against the stated limit."],
   [/\b(?:duplicates?|twice|exactly once|only once|double[- ]?(?:click|submit)|idempoten\w*)\b/i, "Repeat the action and verify the number of effects."],
@@ -345,7 +355,7 @@ function unverifiedQualifier(prose) {
     const intro = /\b(?:shows?|displays?|reveals?|restores?|hides?|see)\s+([^",.!?;]*?)""/i.exec(outcome);
     if (intro && intro[1] && !/^(?:(?:a|an|the) )?(?:(?:message|text|label) )?$/i.test(intro[1])) return true;
   }
-  const result = /\b(?:shows?|sees?|displays?|reveals?|restores?|contains?|includes?|hides?|removes?|lists?|expect(?:s)? to see)\s+(?:(?:a|an|the) )?(?:(?:text|message|label) )?""/gi;
+  const result = /\b(?:shows?|sees?|says?|reads?|reports?|states?|displays?|reveals?|restores?|contains?|includes?|hides?|removes?|lists?|expect(?:s)? to see)\s+(?:(?:a|an|the) )?(?:(?:text|message|label) )?""/gi;
   for (const match of prose.matchAll(result)) {
     let rest = prose.slice(match.index + match[0].length).trim();
     while (/^(?:,\s*)?(?:and\s+)?""/i.test(rest)) rest = rest.replace(/^(?:,\s*)?(?:and\s+)?""/i, "").trim();
@@ -359,11 +369,19 @@ function unverifiedQualifier(prose) {
   const outsideAction = prose.replace(/\b(?:when|after|before|once) (?:the user |I )?(?:click(?:ing|s)?|select(?:ing|s)?|press(?:ing|es)?|fill(?:ing|s)?)\b/gi, "");
   return /\b(?:when|after|before|once|until|while|whenever)\s+[^,;.!?]+,?\s+(?:click(?:ing)?|select(?:ing)?|press(?:ing)?)\b/i.test(outsideAction) || /\b(?:shows?|displays?|reveals?|restores?|hides?)\s+[^,;.!?]+\s+(?:when|after|before|once|until|while|whenever|for|in|inside|within|during|upon)\s+/i.test(outsideAction);
 }
+function displayedPrice(prose) {
+  return /\b(?:says?|reads?|shows?|displays?|states?) (?:that )?((?:free (?:(?:standard|express|next-day) )?(?:delivery|shipping)|(?:(?:standard|express|next-day) )?(?:delivery|shipping) (?:is (?:free|included)|(?:costs?|is|from|fee(?: is)?) (?:[$€£]|(?:USD|EUR|GBP|ZAR|R) ?)\d+(?:[.,]\d+)?)))\b/i.exec(prose);
+}
 function manualReason(text) {
   const prose = String(text ?? "").replace(/[“”„‟«»]/g, '"').replace(/"[^"]*"/g, '""').replace(/\s+/g, " ");
-  const reason = conditions.find(([pattern]) => pattern.test(prose))?.[1];
+  const price = displayedPrice(prose);
+  const tail = price && prose.slice(price.index + price[0].length);
+  if (tail && /\b(?:and|also|plus|with)\b/i.test(tail))
+    return "Check the additional checkout detail separately. The price message only verifies the displayed delivery cost.";
+  const evidence = price ? prose.replace(price[0], 'shows ""') : prose;
+  const reason = conditions.find(([pattern]) => pattern.test(evidence))?.[1];
   if (reason) return reason;
-  if (unverifiedQualifier(prose)) return "Check the extra requirement separately. The visible text alone cannot verify the full statement.";
+  if (unverifiedQualifier(evidence)) return "Check the extra requirement separately. The visible text alone cannot verify the full statement.";
   if (/""\s*,?\s*(?:and|but|while|without)\s+(?:(?:also|then|still|never|not)\s+)*(?!show(?:s|ing)?\b|display(?:s|ing)?\b|hid(?:e|es|ing)\b|remov(?:e|es|ing)\b|restor(?:e|es|ing)\b|reveal(?:s|ing)?\b|see(?:s|ing)?\b|no longer\b)[a-z]{3,}(?:s|ing)\s+(?:[a-z]|"")/i.test(prose))
     return "Check the additional action separately. Matching the visible text alone cannot verify it.";
   return "";
@@ -552,9 +570,9 @@ function isPlausibleItem(label) {
 function extractObligations(reqText) {
   const text = normQuotes(reqText);
   const out = [], seen = /* @__PURE__ */ new Set();
-  const add = (raw, kind = "see") => {
-    const label = cleanObligationLabel(raw);
-    if (!isPlausibleItem(label)) return;
+  const add = (raw, kind = "see", literal = false) => {
+    const label = literal ? normQuotes(raw) : cleanObligationLabel(raw);
+    if (!label || !literal && !isPlausibleItem(label)) return;
     const k = `${kind}:${label.toLowerCase()}`;
     const seeKey = `see:${label.toLowerCase()}`;
     if (kind === "hide" && seen.has(seeKey)) {
@@ -566,6 +584,8 @@ function extractObligations(reqText) {
     seen.add(k);
     out.push({ label, kind });
   };
+  const price = displayedPrice(text.replace(/"[^"]*"/g, '""'));
+  if (price) add(price[1]);
   for (const m of text.matchAll(/\b(?:hid(?:e|es|ing)|remov(?:e|es|ing)|exclud(?:e|es|ing)|no\s+longer\s+shows?)\s+(?:"([^"\n]{2,80})"|((?:the\s+)?[A-Za-z0-9][A-Za-z0-9' -]{1,50}?))(?=\s+(?:and|or|while|when|then|with|showing|displays?|shows?)\b|[,.;!?]|$)/gi)) {
     const raw = (m[1] || m[2] || "").replace(/^the\s+/i, "").trim();
     if (raw && wordCount(raw) <= 5) add(raw, "hide");
@@ -581,7 +601,7 @@ function extractObligations(reqText) {
     const isNegAfter = /^\s*(?:is|are|should\s+be|must\s+be)?\s*(?:not\s+shown|not\s+visible|hidden|removed|gone|disappears?)\b/i.test(after);
     const negVerb = /\b(?:not|cannot|\w+n't)\s+(?:show|display|reveal)\s*$/i.test(before);
     const negState = /^\s*(?:(?:should|must|will|does|do|is|are)\s+)?(?:not|cannot|\w+n't)\s+(?:appear|be\s+(?:shown|visible|displayed|revealed)|displayed|revealed)\b/i.test(after);
-    add(m[1], isNegAfter || negVerb || negState ? "hide" : "see");
+    add(m[1], isNegAfter || negVerb || negState ? "hide" : "see", true);
   }
   for (const m of text.matchAll(/\b(?:lists?|shows?|displays?|contains?|includes?|named|featuring)\s+([^.;!?]+)/gi)) {
     let clause = m[1].split(/\s*,?\s+(?:with\s+(?:a\s+)?(?:count|total|label|badge|header|message)|with\s+"|and\s+(?:hides?|removes?|shows?\s+a\s+count|updates?|filters?)|when\b|after\b|while\b|so\s+that\b)/i)[0];
@@ -735,6 +755,54 @@ function inState(checks, text) {
   const first = checks.findIndex(({ parsed: p }) => p.click || p.fill);
   return first < 0 ? checks : checks.slice(0, first);
 }
+var DISPLAY_SUBJECT = /^(?:the|a|an) (?:pay slip|(?:account|status|notification|alert|warning|error|success|payment|trial) banner|(?:total|subtotal|tax|price|amount|balance|summary) line|(?:order|payment|account|booking|invoice|checkout) (?:summary|receipt|header)) (?:shows|displays|reads|says|lists|contains) §$/;
+var PAGE_VISIBILITY = /^§ (?:is (?:visible|displayed|shown)|appears) on the (?:page|screen)$/;
+var DISPLAY_VALUE = /^the (?:destination|origin|status|total|subtotal|amount|currency|price|balance|date|quantity|name|category) is (?:shown|displayed|listed) as §$/;
+function statementGap(text, target, obligations, checks, isAction) {
+  const statement = normQuotes(text).replace(/[.!]+$/, "");
+  const unknown = "Part of this requirement has no supporting check. Split it into separate outcomes and verify each one.";
+  if (checks.some((c) => c.parsed.kind !== "FREE_TEXT" && normKey(c.text) === normKey(text))) return "";
+  if (!obligations.length) {
+    const visible = /^(?:the (?:page|screen|panel|dialog) )?(?:shows?|displays?|reads?|says?) ([^"]+)$/i.exec(statement);
+    if (!isAction && visible && !/\b(?:and|or|when|if|unless|while|until|after|before|only)\b/i.test(visible[1]) && checks.some(({ parsed: p }) => p.kind === "SEE" && normKey(p.see) === normKey(visible[1]))) return "";
+    if (checks.some(({ parsed: p }) => p.kind === "NO_FAILED_REQUESTS" && FAILED_REQ_REQ.exec(statement)?.[0] === statement || p.kind === "NO_CONSOLE_ERRORS" && CONSOLE_ERR_REQ.exec(statement)?.[0] === statement || p.kind === "URL_CONTAINS" && URL_PATH_REQ.exec(statement)?.[0] === statement)) return "";
+    return unknown;
+  }
+  if (isAction) {
+    if (!target.control) return unknown;
+    const starts = new Set(checks.map((c) => normKey(c.parsed.from)));
+    if (![...starts].some((start) => obligations.every((ob) => checks.some((c) => normKey(c.parsed.from) === start && checkCoversObligation(c.parsed, c.text, ob, true)))))
+      return "Verify all outcomes from the same starting state and action.";
+  }
+  if (/[§¤]/.test(statement)) return unknown;
+  const values = [...new Set([...obligations.map((o) => o.label), target.control, target.value, target.from].filter(Boolean).map(normKey))];
+  const names = values.sort((a, b) => b.length - a.length).map((v) => v.replace(/[.*+?^$()|[\]\\]/g, "\\$&"));
+  if (!names.length) return unknown;
+  const token = new RegExp('"([^"]*)"|(?<![a-z0-9])(?:' + names.join("|") + ")(?![a-z0-9])", "gi");
+  const outcomes = new Set(obligations.filter((o) => o.kind !== "from").map((o) => normKey(o.label)));
+  let body = statement.replace(token, (raw, quoted) => {
+    const key = normKey(quoted ?? raw);
+    return outcomes.has(key) ? "\xA7" : values.includes(key) ? "\xA4" : raw;
+  }).toLowerCase();
+  if (!isAction && obligations.length === 1 && obligations[0].kind === "see" && checks.some(({ parsed: p }) => p.kind === "SEE" && normKey(p.see) === normKey(obligations[0].label)) && (DISPLAY_SUBJECT.test(body) || PAGE_VISIBILITY.test(body) || DISPLAY_VALUE.test(body))) return "";
+  if (isAction) {
+    body = body.replace(/^on (?:the )?[\w -]{0,50}\b(?:catalogue|catalog|page|screen), /, "").replace(/^(?:starting )?from [§¤],? /, "").replace(/^(?:(?:when|after|once) )?(?:(?:i|the user) )?(?:(?:click(?:ing|s)?|press(?:ing|es)?|tap(?:ping|s)?|select(?:ing|s)?|choos(?:e|es|ing)|toggl(?:e|es|ing)) (?:on )?(?:the )?(?:(?:button|link|tab|option|filter|checkbox|field|control) )?[§¤]|fill(?:ing|s)? [§¤] with [§¤]|(?:typ(?:e|ing)|enter(?:ing)?) [§¤] (?:in|into) [§¤]|[§¤])(?: from [§¤])?,? /, "").replace(/^(?:then |and |to |now )?/, "");
+    if (target.outcome) body = body.replace(/^(?:clearing|resetting|opening|closing|submitting|saving|applying|sending) (?:the )?[\w -]{1,40}? (?:also )?(?=restores? |shows? |reveals? |displays? )/, "");
+  }
+  body = body.replace(/^(?:(?:the|a|an) [\w-]+ (?:(?:page|screen|preview|panel|dialog|form|list|menu) )?|i |users? |you )?(?:(?:should|must|can|will) )?/, "");
+  const verb = /^(?:not (?:show|display|reveal)|shows?|sees?|reads?|says?|states?|reports?|indicates?|lists?|displays?|reveals?|restores?|includes?|contains?|hides?|removes?|no longer see|still see|filters? to|narrows? the list to) (?:that )?(?:the words |the text |a message |all )?/;
+  if (!verb.test(body) && !/^§ (?:is |appears)/.test(body)) return unknown;
+  while (body) {
+    body = body.replace(verb, "");
+    if (!body.startsWith("\xA7")) return unknown;
+    body = body.slice(1).replace(/^ (?:again|is visible|appears|is shown|is displayed)\b/, "");
+    if (!body) return "";
+    const join = /^(?:, (?:and |with )?| (?:and|including|with) )/.exec(body);
+    if (!join || join[0].length === body.length) return unknown;
+    body = body.slice(join[0].length);
+  }
+  return unknown;
+}
 function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = false } = {}) {
   const checks = (Array.isArray(savedChecks) ? savedChecks : []).map((c, i) => ({ num: i + 1, text: String(c ?? "").trim(), parsed: parseCheck(c) })).filter((c) => c.text);
   if (needsPerson(text)) return { text, status: "needs_person", reason: manualReason(text), matchedChecks: [], missingObligations: [], recordedNotCovered, reviewMatches: [] };
@@ -756,6 +824,10 @@ function evaluateRequirement(text, savedChecks = [], { recordedNotCovered = fals
     (c) => normKey(c.text) === normKey(text) || c.parsed.path && URL_PATH_REQ.exec(text)?.[1] === c.parsed.path
   )) matchedChecks.length = 0;
   const status = !matchedChecks.length ? "unchecked" : missingObligations.length > 0 ? "partial" : "matched";
+  if (status === "matched") {
+    const reason = statementGap(text, target, obligations, matchedObjs, reqIsAction);
+    if (reason) return { text, status: "needs_person", reason, matchedChecks: [], missingObligations: [], recordedNotCovered, reviewMatches: [] };
+  }
   if (recordedNotCovered) return { text, status: "unchecked", matchedChecks: [], missingObligations: [], recordedNotCovered: true, reviewMatches: status === "matched" ? matchedChecks : [] };
   return { text, status, matchedChecks, missingObligations, recordedNotCovered: false, reviewMatches: [] };
 }

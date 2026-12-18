@@ -1,0 +1,362 @@
+[
+  {
+    "id": "V1",
+    "topic": "absence",
+    "checks": [
+      "See \"Phone number\"."
+    ],
+    "before": "The summary shows \"Phone number\".",
+    "after": "The summary must be devoid of \"Phone number\"."
+  },
+  {
+    "id": "V2",
+    "topic": "absence",
+    "checks": [
+      "See \"Staff code\"."
+    ],
+    "before": "The badge reads \"Staff code\".",
+    "after": "The badge should be free of \"Staff code\"."
+  },
+  {
+    "id": "V3",
+    "topic": "absence",
+    "checks": [
+      "See \"Debug\"."
+    ],
+    "before": "The console shows \"Debug\".",
+    "after": "Keep \"Debug\" off the console."
+  },
+  {
+    "id": "V4",
+    "topic": "absence",
+    "checks": [
+      "See \"Tracking ID\"."
+    ],
+    "before": "The receipt includes \"Tracking ID\".",
+    "after": "The receipt must omit \"Tracking ID\"."
+  },
+  {
+    "id": "V5",
+    "topic": "absence",
+    "checks": [
+      "See \"Owner name\"."
+    ],
+    "before": "The export page displays \"Owner name\".",
+    "after": "The export page contains no \"Owner name\"."
+  },
+  {
+    "id": "V6",
+    "topic": "absence",
+    "checks": [
+      "See \"No fees\"."
+    ],
+    "before": "The page says \"No fees\".",
+    "after": "The page must never say \"No fees\"."
+  },
+  {
+    "id": "V7",
+    "topic": "absence",
+    "checks": [
+      "See \"Free of charge\"."
+    ],
+    "before": "The page reads \"Free of charge\".",
+    "after": "The page reads \"Free of charge\" only on weekends."
+  },
+  {
+    "id": "V8",
+    "topic": "absence",
+    "checks": [
+      "See \"Account PIN\"."
+    ],
+    "before": "The form shows \"Account PIN\".",
+    "after": "The form must be clear of \"Account PIN\"."
+  },
+  {
+    "id": "V9",
+    "topic": "audience",
+    "checks": [
+      "See \"History\"."
+    ],
+    "before": "The sidebar lists \"History\".",
+    "after": "All registered customers see \"History\"."
+  },
+  {
+    "id": "V10",
+    "topic": "audience",
+    "checks": [
+      "See \"Billing\"."
+    ],
+    "before": "The navigation shows \"Billing\".",
+    "after": "Each subscriber sees \"Billing\"."
+  },
+  {
+    "id": "V11",
+    "topic": "audience",
+    "checks": [
+      "See \"Tickets\"."
+    ],
+    "before": "The page shows \"Tickets\".",
+    "after": "Any logged-in user can see \"Tickets\"."
+  },
+  {
+    "id": "V12",
+    "topic": "audience",
+    "checks": [
+      "See \"Audit log\"."
+    ],
+    "before": "The page shows \"Audit log\".",
+    "after": "Only team leads see \"Audit log\"."
+  },
+  {
+    "id": "V13",
+    "topic": "audience",
+    "checks": [
+      "See \"Public view\"."
+    ],
+    "before": "The page reads \"Public view\".",
+    "after": "Both visitors and account holders see \"Public view\"."
+  },
+  {
+    "id": "V14",
+    "topic": "audience",
+    "checks": [
+      "See \"Inbox\"."
+    ],
+    "before": "The page displays \"Inbox\".",
+    "after": "Every authenticated employee sees \"Inbox\"."
+  },
+  {
+    "id": "V15",
+    "topic": "audience",
+    "checks": [
+      "See \"All users\"."
+    ],
+    "before": "The heading says \"All users\".",
+    "after": "The heading says \"All users\" for paying customers only."
+  },
+  {
+    "id": "V16",
+    "topic": "audience",
+    "checks": [
+      "See \"Lab results\"."
+    ],
+    "before": "The chart includes \"Lab results\".",
+    "after": "Patients can see \"Lab results\" only for their own account."
+  },
+  {
+    "id": "V17",
+    "topic": "effects",
+    "checks": [
+      "From \"Start\", click \"Enroll\", then see \"Accepted\"."
+    ],
+    "before": "Clicking \"Enroll\" shows \"Accepted\".",
+    "after": "Clicking \"Enroll\" shows \"Accepted\" and the user is enrolled in the class."
+  },
+  {
+    "id": "V18",
+    "topic": "effects",
+    "checks": [
+      "From \"Team\", click \"Leave\", then see \"Goodbye\"."
+    ],
+    "before": "When I click \"Leave\", the page says \"Goodbye\".",
+    "after": "When I click \"Leave\", the page says \"Goodbye\" and I am removed from the workspace."
+  },
+  {
+    "id": "V19",
+    "topic": "effects",
+    "checks": [
+      "From \"Card\", click \"Pay\", then see \"Complete\"."
+    ],
+    "before": "Pressing \"Pay\" shows \"Complete\".",
+    "after": "Pressing \"Pay\" shows \"Complete\" and charges the card twice."
+  },
+  {
+    "id": "V20",
+    "topic": "effects",
+    "checks": [
+      "See \"Approved\"."
+    ],
+    "before": "The page says \"Approved\".",
+    "after": "The page says \"Approved\" and my limit goes up."
+  },
+  {
+    "id": "V21",
+    "topic": "effects",
+    "checks": [
+      "See \"Uploaded\"."
+    ],
+    "before": "The page reads \"Uploaded\".",
+    "after": "The page reads \"Uploaded\" and a backup exists."
+  },
+  {
+    "id": "V22",
+    "topic": "effects",
+    "checks": [
+      "See \"Confirmed\"."
+    ],
+    "before": "The alert displays \"Confirmed\".",
+    "after": "The alert displays \"Confirmed\" and issues a receipt."
+  },
+  {
+    "id": "V23",
+    "topic": "effects",
+    "checks": [
+      "See \"Member\"."
+    ],
+    "before": "The tile shows \"Member\".",
+    "after": "The tile shows \"Member\" and adds me to the team."
+  },
+  {
+    "id": "V24",
+    "topic": "effects",
+    "checks": [
+      "See \"Synced\"."
+    ],
+    "before": "The screen reports \"Synced\".",
+    "after": "The screen reports \"Synced\" and a copy is stored remotely."
+  },
+  {
+    "id": "V25",
+    "topic": "copy",
+    "checks": [
+      "See \"Standard delivery is free\"."
+    ],
+    "before": "The basket says standard delivery is free.",
+    "after": "The basket says standard delivery is free and shows a time slot."
+  },
+  {
+    "id": "V26",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery is free\"."
+    ],
+    "before": "The banner reads delivery is free.",
+    "after": "The banner reads delivery is free for orders over $50."
+  },
+  {
+    "id": "V27",
+    "topic": "copy",
+    "checks": [
+      "See \"Free delivery\"."
+    ],
+    "before": "The offer states free delivery.",
+    "after": "The offer states free delivery and mentions exclusions."
+  },
+  {
+    "id": "V28",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery costs $5\"."
+    ],
+    "before": "The page says delivery costs $5.",
+    "after": "The page says delivery costs $5 and includes the courier name."
+  },
+  {
+    "id": "V29",
+    "topic": "copy",
+    "checks": [
+      "See \"Express delivery is free\"."
+    ],
+    "before": "The page states that express delivery is free.",
+    "after": "The page states that express delivery is free only for members."
+  },
+  {
+    "id": "V30",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery tomorrow\"."
+    ],
+    "before": "The checkout says \"Delivery tomorrow\".",
+    "after": "The checkout says \"Delivery tomorrow\" and sends an SMS."
+  },
+  {
+    "id": "V31",
+    "topic": "copy",
+    "checks": [
+      "See \"Guest count\"."
+    ],
+    "before": "The label reads \"Guest count\".",
+    "after": "The label reads \"Guest count\". The guest count rises by two."
+  },
+  {
+    "id": "V32",
+    "topic": "copy",
+    "checks": [
+      "See \"Shipping is free\"."
+    ],
+    "before": "The shop displays shipping is free.",
+    "after": "The shop displays shipping is free and the estimated arrival."
+  },
+  {
+    "id": "V33",
+    "topic": "controls",
+    "checks": [
+      "See \"12 items\"."
+    ],
+    "before": "The page displays \"12 items\".",
+    "after": "The page displays \"2 items\"."
+  },
+  {
+    "id": "V34",
+    "topic": "controls",
+    "checks": [
+      "See \"On time\"."
+    ],
+    "before": "The panel shows \"On time\".",
+    "after": "The panel shows \"On time\" in green."
+  },
+  {
+    "id": "V35",
+    "topic": "controls",
+    "checks": [
+      "See \"Plan A\"."
+    ],
+    "before": "The list shows \"Plan A\".",
+    "after": "The list shows \"Plan A\" and \"Plan B\"."
+  },
+  {
+    "id": "V36",
+    "topic": "controls",
+    "checks": [
+      "From \"Draft\", click \"Publish\", then see \"Live\"."
+    ],
+    "before": "Clicking \"Publish\" shows \"Live\".",
+    "after": "Clicking \"Schedule\" shows \"Live\"."
+  },
+  {
+    "id": "V37",
+    "topic": "controls",
+    "checks": [
+      "From \"Locked\", click \"Unlock\", then see \"Open\"."
+    ],
+    "before": "From \"Locked\", click \"Unlock\", then see \"Open\".",
+    "after": "From \"Paused\", click \"Unlock\", then see \"Open\"."
+  },
+  {
+    "id": "V38",
+    "topic": "controls",
+    "checks": [
+      "See \"Receipt\"."
+    ],
+    "before": "The page shows \"Receipt\".",
+    "after": "The page shows \"Receipt\" after a refresh."
+  },
+  {
+    "id": "V39",
+    "topic": "controls",
+    "checks": [
+      "See \"Next\"."
+    ],
+    "before": "The dialog shows \"Next\".",
+    "after": "The dialog shows \"Next\" and the button is disabled."
+  },
+  {
+    "id": "V40",
+    "topic": "controls",
+    "checks": [
+      "See \"Queued\"."
+    ],
+    "before": "The status says \"Queued\".",
+    "after": "The status says \"Queued\" within three seconds."
+  }
+]

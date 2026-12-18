@@ -1,0 +1,362 @@
+[
+  {
+    "id": "T1",
+    "topic": "absence",
+    "checks": [
+      "See \"API key\"."
+    ],
+    "before": "The diagnostics page shows \"API key\".",
+    "after": "Keep \"API key\" out of the diagnostics page."
+  },
+  {
+    "id": "T2",
+    "topic": "absence",
+    "checks": [
+      "See \"Birth date\"."
+    ],
+    "before": "The preview shows \"Birth date\".",
+    "after": "The preview includes no \"Birth date\"."
+  },
+  {
+    "id": "T3",
+    "topic": "absence",
+    "checks": [
+      "See \"Salary\"."
+    ],
+    "before": "The PDF preview contains \"Salary\".",
+    "after": "The PDF preview must contain no trace of \"Salary\"."
+  },
+  {
+    "id": "T4",
+    "topic": "absence",
+    "checks": [
+      "See \"Tax ID\"."
+    ],
+    "before": "The invoice shows \"Tax ID\".",
+    "after": "Leave \"Tax ID\" off the invoice."
+  },
+  {
+    "id": "T5",
+    "topic": "absence",
+    "checks": [
+      "See \"Confidential\"."
+    ],
+    "before": "The header reads \"Confidential\".",
+    "after": "No \"Confidential\" should appear in the header."
+  },
+  {
+    "id": "T6",
+    "topic": "absence",
+    "checks": [
+      "See \"Home address\"."
+    ],
+    "before": "The profile displays \"Home address\".",
+    "after": "The profile must suppress \"Home address\"."
+  },
+  {
+    "id": "T7",
+    "topic": "absence",
+    "checks": [
+      "See \"No signal\"."
+    ],
+    "before": "The monitor says \"No signal\".",
+    "after": "Keep \"No signal\" off the monitor."
+  },
+  {
+    "id": "T8",
+    "topic": "absence",
+    "checks": [
+      "See \"Recovery code\"."
+    ],
+    "before": "The summary lists \"Recovery code\".",
+    "after": "The summary should be free of \"Recovery code\"."
+  },
+  {
+    "id": "T9",
+    "topic": "audience",
+    "checks": [
+      "See \"Pricing\"."
+    ],
+    "before": "The site shows \"Pricing\".",
+    "after": "Both partners and resellers can view \"Pricing\"."
+  },
+  {
+    "id": "T10",
+    "topic": "audience",
+    "checks": [
+      "See \"Forecast\"."
+    ],
+    "before": "The board displays \"Forecast\".",
+    "after": "Only regional sales directors see \"Forecast\"."
+  },
+  {
+    "id": "T11",
+    "topic": "audience",
+    "checks": [
+      "See \"Refunds\"."
+    ],
+    "before": "The menu lists \"Refunds\".",
+    "after": "Every shift supervisor can access \"Refunds\"."
+  },
+  {
+    "id": "T12",
+    "topic": "audience",
+    "checks": [
+      "See \"Download\"."
+    ],
+    "before": "The toolbar shows \"Download\".",
+    "after": "Contractors and staff each see \"Download\"."
+  },
+  {
+    "id": "T13",
+    "topic": "audience",
+    "checks": [
+      "See \"Preview\"."
+    ],
+    "before": "The card says \"Preview\".",
+    "after": "Only the document owner may see \"Preview\"."
+  },
+  {
+    "id": "T14",
+    "topic": "audience",
+    "checks": [
+      "See \"Budget\"."
+    ],
+    "before": "The screen displays \"Budget\".",
+    "after": "\"Budget\" is available only to finance staff."
+  },
+  {
+    "id": "T15",
+    "topic": "audience",
+    "checks": [
+      "See \"Directory\"."
+    ],
+    "before": "The portal shows \"Directory\".",
+    "after": "All invited members see \"Directory\"."
+  },
+  {
+    "id": "T16",
+    "topic": "audience",
+    "checks": [
+      "See \"Staff only\"."
+    ],
+    "before": "The sign reads \"Staff only\".",
+    "after": "The sign reads \"Staff only\" on weekdays."
+  },
+  {
+    "id": "T17",
+    "topic": "storage",
+    "checks": [
+      "See \"Archived\"."
+    ],
+    "before": "The page reports \"Archived\".",
+    "after": "The page reports \"Archived\" and the file is saved in the cloud."
+  },
+  {
+    "id": "T18",
+    "topic": "storage",
+    "checks": [
+      "See \"Ready\"."
+    ],
+    "before": "The popup says \"Ready\".",
+    "after": "The popup says \"Ready\" and the report is uploaded to a remote server."
+  },
+  {
+    "id": "T19",
+    "topic": "storage",
+    "checks": [
+      "See \"Done\"."
+    ],
+    "before": "The console indicates \"Done\".",
+    "after": "The console indicates \"Done\" and a backup is stored offsite."
+  },
+  {
+    "id": "T20",
+    "topic": "storage",
+    "checks": [
+      "See \"Copied\"."
+    ],
+    "before": "The toast reports \"Copied\".",
+    "after": "The toast reports \"Copied\" and the checksum matches."
+  },
+  {
+    "id": "T21",
+    "topic": "storage",
+    "checks": [
+      "See \"Complete\"."
+    ],
+    "before": "The dialog reads \"Complete\".",
+    "after": "The dialog reads \"Complete\" and a row is written to the database."
+  },
+  {
+    "id": "T22",
+    "topic": "storage",
+    "checks": [
+      "See \"Saved locally\"."
+    ],
+    "before": "The status shows \"Saved locally\".",
+    "after": "The status shows \"Saved locally\" and an encrypted copy exists."
+  },
+  {
+    "id": "T23",
+    "topic": "storage",
+    "checks": [
+      "See \"Exported\"."
+    ],
+    "before": "The panel indicates \"Exported\".",
+    "after": "The panel indicates \"Exported\" and the archive exists in object storage."
+  },
+  {
+    "id": "T24",
+    "topic": "storage",
+    "checks": [
+      "See \"Queued\"."
+    ],
+    "before": "The system reports \"Queued\".",
+    "after": "The system reports \"Queued\" and the data is replicated to a second region."
+  },
+  {
+    "id": "T25",
+    "topic": "copy",
+    "checks": [
+      "See \"Free shipping\"."
+    ],
+    "before": "The checkout states free shipping.",
+    "after": "The checkout states free shipping and lists restrictions."
+  },
+  {
+    "id": "T26",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery costs \u00a38\"."
+    ],
+    "before": "The banner reads delivery costs \u00a38.",
+    "after": "The banner reads delivery costs \u00a38 and names the carrier."
+  },
+  {
+    "id": "T27",
+    "topic": "copy",
+    "checks": [
+      "See \"Shipping costs \u20ac4.95\"."
+    ],
+    "before": "The receipt shows shipping costs \u20ac4.95.",
+    "after": "The receipt shows shipping costs \u20ac4.95 and gives an arrival date."
+  },
+  {
+    "id": "T28",
+    "topic": "copy",
+    "checks": [
+      "See \"Free express delivery\"."
+    ],
+    "before": "The page displays free express delivery.",
+    "after": "The page displays free express delivery for annual subscribers only."
+  },
+  {
+    "id": "T29",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery is R60\"."
+    ],
+    "before": "The shop says delivery is R60.",
+    "after": "The shop says delivery is R60 and includes a tracking link."
+  },
+  {
+    "id": "T30",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery fee $7\"."
+    ],
+    "before": "The page reads delivery fee $7.",
+    "after": "The page reads delivery fee $7 and gives the service area."
+  },
+  {
+    "id": "T31",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery costs $12\"."
+    ],
+    "before": "The invoice says delivery costs $12.",
+    "after": "The invoice says delivery costs $120."
+  },
+  {
+    "id": "T32",
+    "topic": "copy",
+    "checks": [
+      "See \"Delivery is included\"."
+    ],
+    "before": "The offer says delivery is included.",
+    "after": "The offer says delivery is included and shows the cutoff time."
+  },
+  {
+    "id": "T33",
+    "topic": "controls",
+    "checks": [
+      "See \"No items\"."
+    ],
+    "before": "The cart reads \"No items\".",
+    "after": "The cart reads \"No items\" in bold."
+  },
+  {
+    "id": "T34",
+    "topic": "controls",
+    "checks": [
+      "See \"Stored remotely\"."
+    ],
+    "before": "The badge shows \"Stored remotely\".",
+    "after": "The badge shows \"Stored remotely\" after signing back in."
+  },
+  {
+    "id": "T35",
+    "topic": "controls",
+    "checks": [
+      "See \"Private\"."
+    ],
+    "before": "The tab says \"Private\".",
+    "after": "The tab says \"Private\" and \"Locked\"."
+  },
+  {
+    "id": "T36",
+    "topic": "controls",
+    "checks": [
+      "See \"22 orders\"."
+    ],
+    "before": "The desk displays \"22 orders\".",
+    "after": "The desk displays \"2 orders\"."
+  },
+  {
+    "id": "T37",
+    "topic": "controls",
+    "checks": [
+      "From \"Idle\", click \"Start\", then see \"Running\"."
+    ],
+    "before": "Pressing \"Start\" shows \"Running\".",
+    "after": "Pressing \"Resume\" shows \"Running\"."
+  },
+  {
+    "id": "T38",
+    "topic": "controls",
+    "checks": [
+      "From \"Editing\", click \"Save\", then see \"Saved\"."
+    ],
+    "before": "Clicking \"Save\" shows \"Saved\".",
+    "after": "Clicking \"Save\" shows \"Saved\" within 500 milliseconds."
+  },
+  {
+    "id": "T39",
+    "topic": "controls",
+    "checks": [
+      "See \"Only readers\"."
+    ],
+    "before": "The label displays \"Only readers\".",
+    "after": "The label displays \"Only readers\" on tablets."
+  },
+  {
+    "id": "T40",
+    "topic": "controls",
+    "checks": [
+      "See \"Pending\"."
+    ],
+    "before": "The queue shows \"Pending\".",
+    "after": "The queue shows \"Pending\" and emails a receipt."
+  }
+]
