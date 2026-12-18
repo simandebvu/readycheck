@@ -1256,7 +1256,7 @@ var init_sign_in_path = __esm({
 });
 
 // forge/src/shared/demos.mjs
-var DEMO_PREVIEWS;
+var DEMO_PREVIEWS, fieldTicket, fieldChecks, mugTicket, mugChecks;
 var init_demos = __esm({
   "forge/src/shared/demos.mjs"() {
     DEMO_PREVIEWS = [
@@ -1264,6 +1264,14 @@ var init_demos = __esm({
       { id: "juniper", label: "Juniper checkout", url: "https://readycheck-auj9lov34-simandebvus-projects.vercel.app/", description: "Shopping cart and test checkout" },
       { id: "relay", label: "Relay support desk", url: "https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/", description: "Simulated support inbox, no sign-in required" }
     ];
+    fieldTicket = "The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.";
+    fieldChecks = [
+      'See "3 products".',
+      'From "3 products", click "Available only", then see "2 products".',
+      'From "2 products", click "Clear filter", then see "3 products".'
+    ];
+    mugTicket = fieldTicket + " Clearing the filter also restores Camp Mug.";
+    mugChecks = [...fieldChecks, 'From "2 products", click "Clear filter", then see "Camp Mug".'];
   }
 });
 
@@ -4638,7 +4646,7 @@ function provedNothingJob(job) {
   const ev = job?.result?.evidence;
   return !Array.isArray(ev) || !ev.length || ev.every((e) => typeof e === "string" && e.startsWith("Execution stopped"));
 }
-function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = [], hostedJobs = [], staleNotice = null, runTarget = null, expiryHours = APPROVAL_HOURS, now = Date.now() }) {
+function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = [], hostedJobs = [], previewUrl = "", staleNotice = null, runTarget = null, expiryHours = APPROVAL_HOURS, now = Date.now() }) {
   const current = reviewState?.current ?? null;
   const reviewStatus = reviewState?.status ?? statusOf(current, issue);
   const missionVersion = current?.mission?.version ?? null;
@@ -4664,9 +4672,10 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = 
   const coverage = !current ? null : examplesOnly ? "DEMO" : detectedGapCount > 0 ? "PARTIAL" : coverageReviewed ? "REVIEWED" : "UNKNOWN";
   const notCoveredCount = coverage === "PARTIAL" ? detectedGapCount : coverage === "REVIEWED" ? 0 : null;
   const currentInstant = instantChecks3.slice().reverse().find((r) => r.missionVersion === missionVersion && r.approvalRevision === reviewState?.revision) ?? null;
+  const otherPreview = (j) => previewUrl && j?.jobKind === "CUSTOMER" && j.location !== "OWN_RUNNER" && j.previewUrl && j.previewUrl !== previewUrl;
   const latestJob = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision) ?? null;
   const activeJob = latestJob?.status === "RUNNING" && !latestJob.result ? latestJob : null;
-  const currentHosted = hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision && j.result) ?? null;
+  const currentHosted = otherPreview(latestJob) ? null : hostedJobs.slice().reverse().find((j) => j.missionVersion === missionVersion && j.approvalRevision === reviewState?.revision && !otherPreview(j) && j.result) ?? null;
   let testedBuild = "", latestVerdict = null, latestMode = null, latestAt = null, latestSummary = "", latestPreviewUrl = "";
   if (currentHosted && (!currentInstant || Date.parse(currentHosted.result.completedAt ?? currentHosted.startedAt) >= Date.parse(currentInstant.at))) {
     testedBuild = String(currentHosted.build ?? "").slice(0, 10);
@@ -4698,7 +4707,7 @@ function classifyIssueRow({ issue, reviewState, instantChecks: instantChecks3 = 
     else if (latestVerdict === "FAILED" || latestVerdict === "BLOCKED") bucket = "FAILED";
     else if (latestVerdict === "PARTIAL" || latestVerdict === "INCONCLUSIVE") bucket = "NEEDS_BROWSER";
     else {
-      repeatBuildRun = missionVersion ? hostedJobs.slice().reverse().find((j) => j.jobKind === "CUSTOMER" && j.missionVersion === missionVersion && j.build && !provedNothingJob(j)) ?? null : null;
+      repeatBuildRun = missionVersion ? hostedJobs.slice().reverse().find((j) => !otherPreview(j) && j.jobKind === "CUSTOMER" && j.missionVersion === missionVersion && j.build && !provedNothingJob(j)) ?? null : null;
       if (lapse.expired || lapse.moved) {
         bucket = "AWAITING_APPROVAL";
         approvalLapsed2 = true;
@@ -4890,7 +4899,7 @@ function createDashboardService({ listProjectIssues: listProjectIssues2, listPro
         if (!execRes.ok || !instantRes.ok) {
           return loadErrorRow(issue, reviewState, "Could not load saved browser results for this ticket.");
         }
-        return classifyIssueRow({ issue, reviewState, instantChecks: instantRes.value, hostedJobs: execRes.value?.jobs ?? [], staleNotice, runTarget: target, expiryHours: config?.approvalExpiryHours, now: Date.parse(clock()) || Date.now() });
+        return classifyIssueRow({ issue, reviewState, instantChecks: instantRes.value, hostedJobs: execRes.value?.jobs ?? [], previewUrl: config?.defaultPreviewUrl, staleNotice, runTarget: target, expiryHours: config?.approvalExpiryHours, now: Date.parse(clock()) || Date.now() });
       }));
       rows.push(...batch);
     }

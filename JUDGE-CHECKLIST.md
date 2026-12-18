@@ -1,6 +1,8 @@
 # ReadyCheck | Two-run judge checklist
 
-15 December 2026 · UI 9.67.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+[See both live Jira verdicts and replay frames](evidence/rsr-1/) · Original 3/4 → repair 4/4
+
+18 December 2026 · UI 9.68.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
 **[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=cd7OuHlWR2g) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
 
@@ -22,9 +24,9 @@ Expect 3/3 on the original, 3/4 on that same build, then 4/4 on the repair. The 
 
 **Optional Jira test using two hosted runs.** Use a disposable test project with permission to change its preview. This is an alternative to tickets A and B below. Leave shared project settings alone.
 
-1. Follow [Get ready](#get-ready), using the original shop URL above as the preview before connecting. Put a synthetic ticket in the configured QA status. Use the Ticket A description below and append “Clearing the filter also restores Camp Mug.”
-2. Enter the four checks below. Save, review, approve and run. Inspect the failed Camp Mug check and the observed product list.
-3. Save the repaired shop URL under Setup, reconnect the browser and refresh the issue. Review the target and approve again if requested. Run the unchanged four checks. Compare the two results and their build IDs in history.
+1. Open **ReadyCheck Board (Judge copy) → Set up a live Jira test** in a new project. Save the original shop, connect the browser and choose a QA status in **Setup → Workflow & More**. Copy the guide’s ticket description into a synthetic ticket in that status.
+2. Open ReadyCheck and choose **Review four sample checks** or enter the four lines below. Save, review, approve and run. Inspect the failed Camp Mug check and the observed product list.
+3. Choose **Setup → Site & Runner → Use repaired shop**, save the preview, reconnect the browser and refresh the issue. Review the target and approve again if requested. Run the unchanged four checks. Compare the two results and their build IDs in history.
 
 ```text
 See "3 products".
@@ -37,7 +39,7 @@ From "2 products", click "Clear filter", then see "Camp Mug".
 
 Use a test project with one ReadyCheck installation. If two panels appear, use the one labelled **Judge copy** throughout. Each installation keeps its own settings and results.
 
-If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
+If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **+** in the project tabs. Scroll past the built-in views to **Apps → ReadyCheck Board (Judge copy) → Add to navigation**. Reload the **project**. Ask a project administrator if you cannot add views.
 
 Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug**. Decide whether the three passing counts are enough. Select **See the Jira edit**, tick **Include check 4 in draft**, then select **Compare recorded runs**. The same four checks go from 3/4 to 4/4. Use **Inspect failure frames → Replay from start** for the evidence or **Explore examples → MCP suggestions** for the illustrated tool sequence. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs. The original build returned three items, but Hiking Flask replaced Camp Mug. For the original three-check plan, return to the project and select **See workflow example** (under **What counts as ready?** on configured boards).
 
@@ -51,14 +53,14 @@ npx playwright install chromium
 node runner/search-fixture/wrong-three.mjs
 ```
 
-The local browser first passes three checks, then fails on the missing mug on the same build. On the repaired build all four pass. The default shop below has the correct products. It lets you test the Jira approval and change history yourself.
+The local browser first passes three checks, then fails on the missing mug on the same build. On the repaired build all four pass. The manual demo shop below has the correct products. It lets you test the Jira approval and change history yourself.
 
 ## Get ready
 
 To save settings or connect the browser, the same account needs both **Administer Jira** and **Administer Projects** for the chosen project. The judging allowance covers up to **10 new Jira sites** with **6 free hosted runs per site**, subject to a shared budget, until 5 February 2027 at 01:00 UTC. Check the allowance for two available runs before trying both tickets.
 
-1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For guided setup in a new project, select **Set up a live Jira test**.
-2. Save the prefilled preview, or select **Use the ReadyCheck demo shop** in manual setup. Connect ReadyCheck’s browser and save an existing QA status. Use synthetic data throughout.
+1. [Install the judge copy](INSTALL.md) on a Jira Cloud test site. Open **ReadyCheck Board**. For the two-ticket exercise below, use manual setup.
+2. Select **Use the ReadyCheck demo shop** and save the preview. Connect ReadyCheck’s browser and save an existing QA status. Use synthetic data throughout.
 3. Create two test issues in that status. Open the ReadyCheck panel on each. Use the text below to make the results reproducible. Review any drafted checks before saving.
 
 ## Ticket A · Verify a pass with Replay

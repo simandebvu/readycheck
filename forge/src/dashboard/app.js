@@ -11,7 +11,7 @@ import {runnerHealth} from '../shared/runner-health.mjs';
 import {view,invoke,router} from '@forge/bridge';
 import {askForMore,MORE_RUNS_NOTE} from '../execution/more-runs.mjs';
 import {exportReleasePlaywrightSuite,releaseSuiteFilename,exportTargetUrl} from '../review/playwright-export.mjs';
-import {DEMO_PREVIEWS} from '../shared/demos.mjs';
+import {DEMO_PREVIEWS,fieldShops} from '../shared/demos.mjs';
 // A project can list statuses that only some ticket types use. Statuses that tickets are in now come first, with a count.
 const usedBy=(counts,n)=>Number.isSafeInteger(counts?.[n])?counts[n]:0;
 const orderedStatuses=(statuses,counts)=>[...statuses].sort((x,y)=>usedBy(counts,y)-usedBy(counts,x));
@@ -601,8 +601,13 @@ function render({preserveSearch=false}={}){
     ${primary?'':'<h3>Preview site</h3>'}
     ${showDemoPreviews&&(!primary||!liveGuide)?`<div class="rc-demo-strip"><div class="actions"><strong>Choose a sample preview</strong> <button type="button" id="use-demo-preview" ${busy?'disabled':''}>Use the ReadyCheck demo shop</button>
     ${DEMO_PREVIEWS.slice(1).map(d=>`<button type="button" id="use-${d.id}" title="${esc(d.description)}" ${busy?'disabled':''}>${esc(d.label)}</button>`).join('')}</div><p class="muted">Choose the demo shop for the sample catalogue checks. All three sites use fictional data. Press <strong>Save preview</strong> and connect ReadyCheck’s browser.</p></div>`:''}
+    ${canConfigure&&(liveGuide||Object.values(fieldShops).includes(savedPreview))?`<div class="rc-demo-strip">
+     <strong>Compare Field Supply builds</strong>
+     <div class="actions"><button type="button" data-shop="original">Use original shop</button><button type="button" data-shop="repair">Use repaired shop</button></div>
+     <p class="muted">${savedPreview===fieldShops.original?'Original saved. Expect 3/4. ':savedPreview===fieldShops.repair?'Repair saved. Expect 4/4. ':''}Choosing a shop only fills the URL. Save preview and reconnect the browser to change the project target.</p>
+    </div>`:''}
     <div><label for="cfg-preview">Preview site</label>
-     <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost?'https://test.my-site.com/':'https://my-app.vercel.app/'}" value="${esc(board.config?.defaultPreviewUrl??'')}"><button class="${primary?'primary':''}" id="save-config" ${busy||!canConfigure?'disabled':''}>Save preview</button>${checkVercel?`<button id="check-site" ${busy?'disabled':''}>Check site</button>`:''}</div>
+     <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost?'https://test.my-site.com/':'https://my-app.vercel.app/'}" value="${esc(savedPreview||(liveGuide?fieldShops.original:''))}"><button class="${primary?'primary':''}" id="save-config" ${busy||!canConfigure?'disabled':''}>Save preview</button>${checkVercel?`<button id="check-site" ${busy?'disabled':''}>Check site</button>`:''}</div>
      ${checkVercel&&checkNote?`<p role="status" class="rc-inline-note ${checkNote.ok?'is-ok':'is-error'}">${esc(checkNote.text)}</p>`:''}
     </div>
     ${anyHost?`<p class="muted">A public https test site that has the ReadyCheck marker file. No real customer data. Test accounts only.${own?' A site that is not public: use your own runner.':''}</p>
@@ -859,7 +864,7 @@ function render({preserveSearch=false}={}){
   if(!canConfigure||busy)return;
   liveGuide=true;ownDraftMode='HOSTED';appFitChoice='static';render();
   const input=document.getElementById('cfg-preview');
-  if(input&&!input.value)input.value=DEMO_PREVIEWS[0].url;
+  if(input&&!input.value)input.value=fieldShops.original;
   const start=app.querySelector('.rc-guide');
   start.scrollIntoView({block:'start'});start.querySelector('button').focus({preventScroll:true});
  });
@@ -1077,6 +1082,10 @@ function render({preserveSearch=false}={}){
  };
  // "Check site": the server inspects the saved preview as a run would and answers with one fixed line. No run is started.
  // Fills the address only; saving stays a separate, deliberate click.
+ for(const button of app.querySelectorAll('[data-shop]'))button.onclick=()=>{
+  const input=document.getElementById('cfg-preview');
+  input.value=fieldShops[button.dataset.shop];input.focus();
+ };
  DEMO_PREVIEWS.forEach((demo,index)=>{
   document.getElementById(index===0?'use-demo-preview':'use-'+demo.id)?.addEventListener('click',()=>{
    const input=document.getElementById('cfg-preview');

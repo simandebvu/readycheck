@@ -83,7 +83,7 @@ var init_sign_in_path = __esm({
 });
 
 // forge/src/shared/demos.mjs
-var DEMO_PREVIEWS;
+var DEMO_PREVIEWS, fieldTicket, fieldChecks, mugTicket, mugChecks;
 var init_demos = __esm({
   "forge/src/shared/demos.mjs"() {
     DEMO_PREVIEWS = [
@@ -91,6 +91,14 @@ var init_demos = __esm({
       { id: "juniper", label: "Juniper checkout", url: "https://readycheck-auj9lov34-simandebvus-projects.vercel.app/", description: "Shopping cart and test checkout" },
       { id: "relay", label: "Relay support desk", url: "https://readycheck-gdetf5wqz-simandebvus-projects.vercel.app/", description: "Simulated support inbox, no sign-in required" }
     ];
+    fieldTicket = "The page shows \u201C3 products\u201D. Clicking \u201CAvailable only\u201D shows \u201C2 products\u201D. Clicking \u201CClear filter\u201D shows \u201C3 products\u201D again.";
+    fieldChecks = [
+      'See "3 products".',
+      'From "3 products", click "Available only", then see "2 products".',
+      'From "2 products", click "Clear filter", then see "3 products".'
+    ];
+    mugTicket = fieldTicket + " Clearing the filter also restores Camp Mug.";
+    mugChecks = [...fieldChecks, 'From "2 products", click "Clear filter", then see "Camp Mug".'];
   }
 });
 

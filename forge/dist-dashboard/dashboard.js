@@ -6210,6 +6210,12 @@ var fieldChecks = [
   'From "3 products", click "Available only", then see "2 products".',
   'From "2 products", click "Clear filter", then see "3 products".'
 ];
+var fieldShops = {
+  original: "https://readycheck-8qxa73mdg-simandebvus-projects.vercel.app/",
+  repair: "https://readycheck-8wnusv2ir-simandebvus-projects.vercel.app/"
+};
+var mugTicket = fieldTicket + " Clearing the filter also restores Camp Mug.";
+var mugChecks = [...fieldChecks, 'From "2 products", click "Clear filter", then see "Camp Mug".'];
 
 // forge/src/dashboard/demo.mjs
 var examples = [
@@ -6229,7 +6235,7 @@ var frames = [
 function firstSteps(canConfigure, available) {
   return `<section class="rc-first" aria-label="Start with ReadyCheck">
   <h2>Three checks passed. Would you ship?</h2>
-  <p>A shopper clears a filter. Three products return. Review what the browser actually checked, or try the repaired shop on a Jira ticket.</p>
+  <p>A shopper clears a filter. Three products return. Review what the browser actually checked, or compare both shops on one Jira ticket.</p>
   <p class="muted">Use the hosted browser for the demo shop or public static HTML. For React, Vue, Next.js or private staging, an engineer connects your own runner. Jira receives verdicts or text evidence without screenshots.</p>
   <div class="rc-paths">
    <button type="button" data-explore>Replay the missing mug</button>
@@ -6424,22 +6430,18 @@ function openDemo() {
 var guide = `<section class="card rc-guide" aria-label="Live check guide">
  <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
  <ol>
-  <li><strong>Connect the fixed shop.</strong> Save the prefilled preview below, connect ReadyCheck\u2019s browser and choose an existing QA status in Setup \u2192 Workflow &amp; More.</li>
-  <li><strong>Create a test ticket</strong> in that status. Use this description.
-   <blockquote id="sample-description">${fieldTicket}</blockquote>
+  <li><strong>Start with the original shop.</strong> In a disposable project, save the original preview, connect ReadyCheck\u2019s browser and choose a QA status under Setup \u2192 Workflow &amp; More. This comparison uses two hosted runs.</li>
+  <li><strong>Create a ticket in that status.</strong>
+   <blockquote id="sample-description">${mugTicket}</blockquote>
    <button type="button" data-copy-guide="sample-description">Copy ticket description</button>
   </li>
-  <li><strong>Prove the count.</strong> Open ReadyCheck on the issue and choose <b>Review three sample checks</b>. Save, review and approve them. Select <b>Run browser check</b> and confirm. Expect 3/3 to pass.
-   <details class="rc-fold"><summary>Enter the three checks manually</summary>
+  <li><strong>Catch the swap.</strong> Open ReadyCheck on the ticket \u2192 Review four sample checks. Save, review coverage, approve and run. Expect 3/4. In Replay, look for Hiking Flask instead of Camp Mug.
+   <details class="rc-fold"><summary>Enter the four checks manually</summary>
     <p>Choose <b>Or write checks in your own words</b> and paste these lines.</p>
-    <textarea readonly rows="3" aria-label="Three sample checks">${fieldChecks.join("\n")}</textarea>
+    <textarea readonly rows="4" aria-label="Four sample checks">${mugChecks.join("\n")}</textarea>
    </details>
   </li>
-  <li><strong>Change the requirement.</strong> Add this sentence to the Jira description and refresh the panel.
-   <blockquote id="sample-change">Clearing the filter also restores Camp Mug.</blockquote>
-   <button type="button" data-copy-guide="sample-change">Copy new requirement</button>
-   <p>Look for <b>Out of date</b>. The old pass proved the count alone. Choose <b>Add missing outcome</b> and confirm Camp Mug with <b>Add verification</b>. If an agent has proposed the check, choose <b>Review 1 agent suggestion</b> and tick <b>Include in draft</b>. Reviewing costs no extra run.</p>
-  </li>
+  <li><strong>Verify the repair.</strong> Open Setup \u2192 Site &amp; Runner \u2192 Use repaired shop. Save preview and reconnect. Refresh the ticket panel, confirm the new URL and run the same checks. Expect 4/4 and Camp Mug back.</li>
  </ol>
 </section>`;
 
@@ -7282,9 +7284,9 @@ function onboardingHtml(board2, { form = "", hostedChosen = true } = {}) {
 }
 
 // forge/src/shared/build-info.mjs
-var UI_VERSION = "9.67.0";
+var UI_VERSION = "9.68.0";
 function uiBuildId() {
-  const hash = "eeee0aee" ? "eeee0aee" : "dev";
+  const hash = "626a44eb" ? "626a44eb" : "dev";
   return `${UI_VERSION}-${hash}`;
 }
 
@@ -7924,8 +7926,13 @@ function render({ preserveSearch = false } = {}) {
     ${primary ? "" : "<h3>Preview site</h3>"}
     ${showDemoPreviews && (!primary || !liveGuide) ? `<div class="rc-demo-strip"><div class="actions"><strong>Choose a sample preview</strong> <button type="button" id="use-demo-preview" ${busy ? "disabled" : ""}>Use the ReadyCheck demo shop</button>
     ${DEMO_PREVIEWS.slice(1).map((d) => `<button type="button" id="use-${d.id}" title="${esc2(d.description)}" ${busy ? "disabled" : ""}>${esc2(d.label)}</button>`).join("")}</div><p class="muted">Choose the demo shop for the sample catalogue checks. All three sites use fictional data. Press <strong>Save preview</strong> and connect ReadyCheck\u2019s browser.</p></div>` : ""}
+    ${canConfigure && (liveGuide || Object.values(fieldShops).includes(savedPreview)) ? `<div class="rc-demo-strip">
+     <strong>Compare Field Supply builds</strong>
+     <div class="actions"><button type="button" data-shop="original">Use original shop</button><button type="button" data-shop="repair">Use repaired shop</button></div>
+     <p class="muted">${savedPreview === fieldShops.original ? "Original saved. Expect 3/4. " : savedPreview === fieldShops.repair ? "Repair saved. Expect 4/4. " : ""}Choosing a shop only fills the URL. Save preview and reconnect the browser to change the project target.</p>
+    </div>` : ""}
     <div><label for="cfg-preview">Preview site</label>
-     <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost ? "https://test.my-site.com/" : "https://my-app.vercel.app/"}" value="${esc2(board.config?.defaultPreviewUrl ?? "")}"><button class="${primary ? "primary" : ""}" id="save-config" ${busy || !canConfigure ? "disabled" : ""}>Save preview</button>${checkVercel ? `<button id="check-site" ${busy ? "disabled" : ""}>Check site</button>` : ""}</div>
+     <div class="rc-url-row"><input id="cfg-preview" type="url" placeholder="${anyHost ? "https://test.my-site.com/" : "https://my-app.vercel.app/"}" value="${esc2(savedPreview || (liveGuide ? fieldShops.original : ""))}"><button class="${primary ? "primary" : ""}" id="save-config" ${busy || !canConfigure ? "disabled" : ""}>Save preview</button>${checkVercel ? `<button id="check-site" ${busy ? "disabled" : ""}>Check site</button>` : ""}</div>
      ${checkVercel && checkNote ? `<p role="status" class="rc-inline-note ${checkNote.ok ? "is-ok" : "is-error"}">${esc2(checkNote.text)}</p>` : ""}
     </div>
     ${anyHost ? `<p class="muted">A public https test site that has the ReadyCheck marker file. No real customer data. Test accounts only.${own ? " A site that is not public: use your own runner." : ""}</p>
@@ -8187,7 +8194,7 @@ function render({ preserveSearch = false } = {}) {
     appFitChoice = "static";
     render();
     const input = document.getElementById("cfg-preview");
-    if (input && !input.value) input.value = DEMO_PREVIEWS[0].url;
+    if (input && !input.value) input.value = fieldShops.original;
     const start = app.querySelector(".rc-guide");
     start.scrollIntoView({ block: "start" });
     start.querySelector("button").focus({ preventScroll: true });
@@ -8739,6 +8746,11 @@ function render({ preserveSearch = false } = {}) {
       busy = false;
       render();
     }
+  };
+  for (const button of app.querySelectorAll("[data-shop]")) button.onclick = () => {
+    const input = document.getElementById("cfg-preview");
+    input.value = fieldShops[button.dataset.shop];
+    input.focus();
   };
   DEMO_PREVIEWS.forEach((demo, index) => {
     document.getElementById(index === 0 ? "use-demo-preview" : "use-" + demo.id)?.addEventListener("click", () => {

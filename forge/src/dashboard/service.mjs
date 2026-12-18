@@ -40,7 +40,7 @@ function provedNothingJob(job){
  const ev=job?.result?.evidence;
  return !Array.isArray(ev)||!ev.length||ev.every(e=>typeof e==='string'&&e.startsWith('Execution stopped'));
 }
-export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=[],staleNotice=null,runTarget=null,expiryHours=APPROVAL_HOURS,now=Date.now()}){
+export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=[],previewUrl="",staleNotice=null,runTarget=null,expiryHours=APPROVAL_HOURS,now=Date.now()}){
  const current=reviewState?.current??null;
  const reviewStatus=reviewState?.status??statusOf(current,issue);
  const missionVersion=current?.mission?.version??null;
@@ -65,9 +65,11 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
  const coverage=!current?null:examplesOnly?'DEMO':detectedGapCount>0?'PARTIAL':coverageReviewed?'REVIEWED':'UNKNOWN';
  const notCoveredCount=coverage==='PARTIAL'?detectedGapCount:coverage==='REVIEWED'?0:null;
  const currentInstant=instantChecks.slice().reverse().find(r=>r.missionVersion===missionVersion&&r.approvalRevision===reviewState?.revision)??null;
+ // Keep other previews in ticket history, outside the current release decision.
+ const otherPreview=j=>previewUrl&&j?.jobKind==='CUSTOMER'&&j.location!=='OWN_RUNNER'&&j.previewUrl&&j.previewUrl!==previewUrl;
  const latestJob=hostedJobs.slice().reverse().find(j=>j.missionVersion===missionVersion&&j.approvalRevision===reviewState?.revision)??null;
  const activeJob=latestJob?.status==='RUNNING'&&!latestJob.result?latestJob:null;
- const currentHosted=hostedJobs.slice().reverse().find(j=>j.missionVersion===missionVersion&&j.approvalRevision===reviewState?.revision&&j.result)??null;
+ const currentHosted=otherPreview(latestJob)?null:hostedJobs.slice().reverse().find(j=>j.missionVersion===missionVersion&&j.approvalRevision===reviewState?.revision&&!otherPreview(j)&&j.result)??null;
  let testedBuild='',latestVerdict=null,latestMode=null,latestAt=null,latestSummary='',latestPreviewUrl='';
  if(currentHosted&&(!currentInstant||Date.parse(currentHosted.result.completedAt??currentHosted.startedAt)>=Date.parse(currentInstant.at))){
   testedBuild=String(currentHosted.build??'').slice(0,10);
@@ -104,7 +106,7 @@ export function classifyIssueRow({issue,reviewState,instantChecks=[],hostedJobs=
   else if(latestVerdict==='PARTIAL'||latestVerdict==='INCONCLUSIVE')bucket='NEEDS_BROWSER';
   else{
    repeatBuildRun=missionVersion
-    ?hostedJobs.slice().reverse().find(j=>j.jobKind==='CUSTOMER'&&j.missionVersion===missionVersion&&j.build&&!provedNothingJob(j))??null
+    ?hostedJobs.slice().reverse().find(j=>!otherPreview(j)&&j.jobKind==='CUSTOMER'&&j.missionVersion===missionVersion&&j.build&&!provedNothingJob(j))??null
     :null;
    if(lapse.expired||lapse.moved){
     bucket='AWAITING_APPROVAL';
@@ -301,7 +303,7 @@ export function createDashboardService({listProjectIssues,listProjectStatuses=nu
     if(!execRes.ok||!instantRes.ok){
      return loadErrorRow(issue,reviewState,'Could not load saved browser results for this ticket.');
     }
-    return classifyIssueRow({issue,reviewState,instantChecks:instantRes.value,hostedJobs:execRes.value?.jobs??[],staleNotice,runTarget:target,expiryHours:config?.approvalExpiryHours,now:Date.parse(clock())||Date.now()});
+    return classifyIssueRow({issue,reviewState,instantChecks:instantRes.value,hostedJobs:execRes.value?.jobs??[],previewUrl:config?.defaultPreviewUrl,staleNotice,runTarget:target,expiryHours:config?.approvalExpiryHours,now:Date.parse(clock())||Date.now()});
    }));
    rows.push(...batch);
   }

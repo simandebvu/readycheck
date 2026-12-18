@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {readFile} from 'node:fs/promises';
+import {fieldShops} from '../src/shared/demos.mjs';
 import {DEMO_PREVIEWS,validateProjectConfig} from '../src/review/project-config.mjs';
 // Offline UI: mock Forge bridge, block all network requests.
 const bundled=await build({entryPoints:[new URL('../src/dashboard/app.js',import.meta.url).pathname],bundle:true,write:false,format:'esm',plugins:[{name:'offline-bridge',setup(b){b.onResolve({filter:/^@forge\/bridge$/},()=>({path:'bridge',namespace:'offline'}));b.onLoad({filter:/.*/,namespace:'offline'},()=>({contents:`export const view={theme:{enable:async()=>{}}}; export const invoke=(n,p)=>window.testInvoke(n,p);export const router={open:p=>window.testOpen(p)};`,loader:'js'}));}}]});
@@ -249,8 +250,12 @@ test('empty project: demo replay and setup paths stay isolated from Jira',async(
   assert.ok(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth));
   await button('Back to project').click();
   await button('Set up a live Jira test').click();
-  assert.equal(await page.locator('#cfg-preview').inputValue(),DEMO_PREVIEWS[0].url);
-  assert.equal((await page.getByLabel('Three sample checks').inputValue()).split('\n').length,3);
+  assert.equal(await page.locator('#cfg-preview').inputValue(),fieldShops.original);
+  await button('Use repaired shop').click();
+  assert.equal(await page.locator('#cfg-preview').inputValue(),fieldShops.repair);
+  await button('Use original shop').click();
+  assert.equal(await page.locator('#cfg-preview').inputValue(),fieldShops.original);
+  assert.equal((await page.getByLabel('Four sample checks').inputValue()).split('\n').length,4);
   assert.match(await page.locator('#sample-description').innerText(),/Clear filter/);
   await button('Test your own application').click();
   assert.equal(await page.locator('#cfg-preview').inputValue(),'');

@@ -125,11 +125,11 @@ test('opening an existing check editor brings its action bar into the parent vie
 });
 
 test('Field Supply starter requires matching ticket and target, then creates only a reviewable draft',async()=>{
- const {fieldTicket,fieldChecks,extendedTicket,fieldStarter,DEMO_PREVIEWS}=await import('../src/shared/demos.mjs');
+ const {mugTicket,fieldShops,mugChecks,fieldTicket,fieldChecks,extendedTicket,fieldStarter,DEMO_PREVIEWS}=await import('../src/shared/demos.mjs');
  const {draftChecksFromTicket}=await import('../src/review/ticket-draft.mjs');
  const browser=await chromium.launch({headless:true});
  try{
-  for(const [description,url,show] of [[extendedTicket,DEMO_PREVIEWS[0].url,true],[fieldTicket,DEMO_PREVIEWS[0].url,true],[fieldTicket,'https://other.test/',false],[fieldTicket+' Check shipping.',DEMO_PREVIEWS[0].url,false]]){
+  for(const [description,url,show] of [[mugTicket,fieldShops.original,true],[mugTicket,fieldShops.repair,true],[extendedTicket,DEMO_PREVIEWS[0].url,true],[fieldTicket,DEMO_PREVIEWS[0].url,true],[fieldTicket,'https://other.test/',false],[fieldTicket+' Check shipping.',DEMO_PREVIEWS[0].url,false]]){
    const page=await browser.newPage({viewport:{width:460,height:810}});page.setDefaultTimeout(5000);
    const state=base(),calls=[];
    state.projectConfig.defaultPreviewUrl=url;state.issue.description=description;
@@ -139,10 +139,10 @@ test('Field Supply starter requires matching ticket and target, then creates onl
    assert.equal(await page.locator('#field-starter').isVisible(),show);
    if(show){
     await page.locator('#field-starter').click();
-    assert.equal(await page.locator('#save').innerText(),description===extendedTicket?'Save 4 checks':'Save 3 checks');
+    assert.equal(await page.locator('#save').innerText(),description!==fieldTicket?'Save 4 checks':'Save 3 checks');
     assert.equal(await page.locator('#rc-unresolved').isVisible(),false);
     await page.locator('#own-words').click();
-    assert.equal(await page.locator('#criteria').inputValue(),(description===extendedTicket?fieldStarter(description):fieldChecks).join('\n'));
+    assert.equal(await page.locator('#criteria').inputValue(),(description===mugTicket?mugChecks:description===extendedTicket?fieldStarter(description):fieldChecks).join('\n'));
    }
    assert.deepEqual(calls,['review.load','review.suggest']);await page.close();
   }

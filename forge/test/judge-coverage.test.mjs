@@ -58,6 +58,10 @@ test('Quoted labels remain observable and manual conditions survive approval and
  for(const coverageReviewed of [true,false]){
   const current=Object.freeze({...state.current,coverageReviewed,notCovered:['The dialog must work with a keyboard.']});
   const row=classifyIssueRow({issue,reviewState:{...state,current},now,hostedJobs:[{missionVersion:current.mission.version,approvalRevision:state.revision,status:'COMPLETED',mode:'BROWSER_AGENT',result:{verdict:'PASSED',completedAt:current.at}}]});
+  const hosted={jobKind:'CUSTOMER',previewUrl:'https://original.vercel.app/',missionVersion:current.mission.version,approvalRevision:state.revision,status:'COMPLETED',mode:'BROWSER_AGENT',build:'original',result:{verdict:'PASSED',completedAt:current.at}};
+  const classify=previewUrl=>classifyIssueRow({issue,reviewState:{...state,current},now,previewUrl,hostedJobs:[hosted]});
+  assert.equal(classify(hosted.previewUrl).bucket,'VERIFIED_PASSED');
+  assert.equal(classify('https://repair.vercel.app/').bucket,'APPROVED_PENDING_CHECK');
   assert.equal(row.manualCount,2);
   assert.equal(row.detectedGapCount,2);
   assert.equal(row.coverage,'PARTIAL');

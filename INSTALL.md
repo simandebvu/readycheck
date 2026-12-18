@@ -1,5 +1,7 @@
 # ReadyCheck — install and testing guide
 
+[See both live Jira verdicts and replay frames](evidence/rsr-1/) · Original 3/4 → repair 4/4
+
 Updated 18 December 2026.
 
 **[Try ReadyCheck without an account](https://qa.simakk.co.za/#walkthrough)** · [Watch the video](https://www.youtube.com/watch?v=cd7OuHlWR2g)
@@ -32,13 +34,13 @@ To save settings or connect the browser, the same account needs both **Administe
 
 1. Use any Jira Cloud site (including Jira Free) where you are an administrator.
 2. Open the link, choose your site, and review the requested permissions (`read:jira-work`, `write:jira-work`, `storage:app`, `report:personal-data`).
-3. Open **ReadyCheck** from the issue’s **View app actions** menu. Open **ReadyCheck Board** from project navigation. If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **Add to navigation (+) → Apps → ReadyCheck Board → Add to navigation**. Ask a project administrator if you cannot add views.
+3. Open **ReadyCheck** from the issue’s **View app actions** menu. Open **ReadyCheck Board** from project navigation. If the board is missing or the issue panel’s release board link returns a 404, open the Jira project and select **+** in the project tabs. Scroll past the built-in views to **Apps → ReadyCheck Board (Judge copy) → Add to navigation**. Reload the **project**. Ask a project administrator if you cannot add views.
 
 ## Replay the example after installation
 
 Use **ReadyCheck Board (Judge copy)** and **ReadyCheck (Judge copy)** on sites with both installations. Open **ReadyCheck Board → Replay the missing mug**. Decide whether the three passing counts are enough. Select **See the Jira edit**, tick **Include check 4 in draft**, then select **Compare recorded runs**. The same four checks go from 3/4 to 4/4. Use **Inspect failure frames → Replay from start** for the evidence or **Explore examples → MCP suggestions** for the illustrated tool sequence. The walkthrough uses recorded Chromium evidence and an illustrated MCP handoff. It changes no Jira data, calls no assistant and spends no runs.
 
-On a new project, **Set up a live Jira test** opens a guide with a sample ticket and three count checks. It fills in Field Supply. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
+On a new project, **Set up a live Jira test** opens a guide with a sample ticket and four checks. It starts with the original shop. After the 3/4 result, choose **Setup → Site & Runner → Use repaired shop**, save, reconnect, refresh the ticket and rerun for 4/4. Use a disposable project. Saving, connecting, approving and starting a run are separate actions. **Test your own application** takes you to the runner and preview settings.
 
 ## 2. Live walkthrough (repaired demo store)
 

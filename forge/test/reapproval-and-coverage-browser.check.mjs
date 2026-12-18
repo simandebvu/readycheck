@@ -129,6 +129,16 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
   assert.match(summaryText,/Review 3 coverage gaps, then approve/);
   assert.equal(await page.locator('#rc-coverage').count(),0,'no duplicate coverage warning inside results');
 
+  state.projectConfig.defaultPreviewUrl='https://new.vercel.app/';
+  await page.locator('#refresh').click();
+  await page.locator('#target-changed').waitFor();
+  assert.match(await page.locator('#target-changed').innerText(),/808d3eaeff.*new.vercel.app/);
+  assert.equal(await page.locator('#earlier-runs').count(),1);
+  state.projectConfig.defaultPreviewUrl='https://demo.vercel.app/';
+  await page.locator('#refresh').click();
+  await page.locator('#target-changed').waitFor({state:'detached'});
+  await page.getByText('Coverage, approval and result details',{exact:true}).click();
+  await page.locator('#rc-decision-summary').waitFor();
   // 2. Coverage-first primary action (Finding #6): "Review 3 coverage gaps" is primary, "Approve partial coverage" is secondary.
   const primaryCta=page.locator('#edit-coverage-top');
   assert.match(await primaryCta.innerText(),/Review 3 coverage gaps/);
@@ -162,6 +172,14 @@ test('KAN-2 & KAN-3 live browser check: decision summary, coverage-first CTA, co
   assert.equal(approveCalls.length,1);
   assert.equal(approveCalls[0].coverageReviewed,false);
 
+  state.projectConfig.defaultPreviewUrl='https://repair.vercel.app/';
+  await page.locator('#refresh').click();
+  await page.locator('#request-customer-check').click();
+  await page.locator('#confirm-customer-check').waitFor();
+  assert.equal(await page.locator('#ack-same-build').count(),0);
+  await page.locator('#cancel-customer-check').click();
+  state.projectConfig.defaultPreviewUrl='https://demo.vercel.app/';
+  await page.locator('#refresh').click();
   // Now approved -> clicking "Run browser check again" lets user explicitly opt into same-build rerun without a fake deploy!
   await page.locator('#request-customer-check').click();
   await page.locator('#ack-same-build').waitFor({state:'visible'});

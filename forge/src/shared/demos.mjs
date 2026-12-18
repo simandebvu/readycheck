@@ -14,10 +14,18 @@ export const fieldChecks=[
  'From "2 products", click "Clear filter", then see "3 products".'
 ];
 
+export const fieldShops={
+ original:'https://readycheck-8qxa73mdg-simandebvus-projects.vercel.app/',
+ repair:'https://readycheck-8wnusv2ir-simandebvus-projects.vercel.app/'
+};
+export const mugTicket=fieldTicket+' Clearing the filter also restores Camp Mug.';
+export const mugChecks=[...fieldChecks,'From "2 products", click "Clear filter", then see "Camp Mug".'];
+
 // Existing tickets may also require the mug to disappear during filtering.
 export function fieldStarter(description){
  const normalize=text=>text.trim().replace(/[“”]/g,'"');
  const text=normalize(String(description??''));
+ if(text===normalize(mugTicket))return mugChecks;
  if(text===normalize(fieldTicket))return fieldChecks;
  if(text===normalize(extendedTicket))return [
   ...fieldChecks.slice(0,2),

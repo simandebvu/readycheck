@@ -1,4 +1,4 @@
-import {fieldTicket,fieldChecks} from '../shared/demos.mjs';
+import {mugTicket,mugChecks} from '../shared/demos.mjs';
 // Public synthetic examples only. No Forge bridge, project identifiers or saved state.
 const examples=[
  ['Failed','Clear filter returned the wrong item','fail','3 of 4 checks passed','Clearing the filter restored three items, but Hiking Flask replaced Camp Mug. Checking the count alone missed the defect.','Original build d6a1e531eb · Local Chromium'],
@@ -17,7 +17,7 @@ const frames=[
 export function firstSteps(canConfigure,available){
  return `<section class="rc-first" aria-label="Start with ReadyCheck">
   <h2>Three checks passed. Would you ship?</h2>
-  <p>A shopper clears a filter. Three products return. Review what the browser actually checked, or try the repaired shop on a Jira ticket.</p>
+  <p>A shopper clears a filter. Three products return. Review what the browser actually checked, or compare both shops on one Jira ticket.</p>
   <p class="muted">Use the hosted browser for the demo shop or public static HTML. For React, Vue, Next.js or private staging, an engineer connects your own runner. Jira receives verdicts or text evidence without screenshots.</p>
   <div class="rc-paths">
    <button type="button" data-explore>Replay the missing mug</button>
@@ -194,21 +194,17 @@ export function openDemo(){
 export const guide=`<section class="card rc-guide" aria-label="Live check guide">
  <div class="section-head"><h3>Try Field Supply in Jira</h3><button type="button" id="rc-end-guide">Dismiss guide</button></div>
  <ol>
-  <li><strong>Connect the fixed shop.</strong> Save the prefilled preview below, connect ReadyCheck’s browser and choose an existing QA status in Setup → Workflow &amp; More.</li>
-  <li><strong>Create a test ticket</strong> in that status. Use this description.
-   <blockquote id="sample-description">${fieldTicket}</blockquote>
+  <li><strong>Start with the original shop.</strong> In a disposable project, save the original preview, connect ReadyCheck’s browser and choose a QA status under Setup → Workflow &amp; More. This comparison uses two hosted runs.</li>
+  <li><strong>Create a ticket in that status.</strong>
+   <blockquote id="sample-description">${mugTicket}</blockquote>
    <button type="button" data-copy-guide="sample-description">Copy ticket description</button>
   </li>
-  <li><strong>Prove the count.</strong> Open ReadyCheck on the issue and choose <b>Review three sample checks</b>. Save, review and approve them. Select <b>Run browser check</b> and confirm. Expect 3/3 to pass.
-   <details class="rc-fold"><summary>Enter the three checks manually</summary>
+  <li><strong>Catch the swap.</strong> Open ReadyCheck on the ticket → Review four sample checks. Save, review coverage, approve and run. Expect 3/4. In Replay, look for Hiking Flask instead of Camp Mug.
+   <details class="rc-fold"><summary>Enter the four checks manually</summary>
     <p>Choose <b>Or write checks in your own words</b> and paste these lines.</p>
-    <textarea readonly rows="3" aria-label="Three sample checks">${fieldChecks.join('\n')}</textarea>
+    <textarea readonly rows="4" aria-label="Four sample checks">${mugChecks.join('\n')}</textarea>
    </details>
   </li>
-  <li><strong>Change the requirement.</strong> Add this sentence to the Jira description and refresh the panel.
-   <blockquote id="sample-change">Clearing the filter also restores Camp Mug.</blockquote>
-   <button type="button" data-copy-guide="sample-change">Copy new requirement</button>
-   <p>Look for <b>Out of date</b>. The old pass proved the count alone. Choose <b>Add missing outcome</b> and confirm Camp Mug with <b>Add verification</b>. If an agent has proposed the check, choose <b>Review 1 agent suggestion</b> and tick <b>Include in draft</b>. Reviewing costs no extra run.</p>
-  </li>
+  <li><strong>Verify the repair.</strong> Open Setup → Site &amp; Runner → Use repaired shop. Save preview and reconnect. Refresh the ticket panel, confirm the new URL and run the same checks. Expect 4/4 and Camp Mug back.</li>
  </ol>
 </section>`;

@@ -1,6 +1,6 @@
 import {manualReason} from './review/manual-review.mjs';
 import {relatedClick} from './review/behavior-intent.mjs';
-import {DEMO_PREVIEWS,fieldStarter} from './shared/demos.mjs';
+import {DEMO_PREVIEWS,fieldStarter,fieldShops} from './shared/demos.mjs';
 import {readableEvidence,earlierFailure} from './shared/evidence-language.mjs';
 import {confirmDraft,openEvidenceDialog,openWorkflowExample} from './shared/review-dialogs.mjs';
 import {previewPlan} from './review/preview-plan.mjs';
@@ -485,7 +485,11 @@ function render(){
  const approved=s.status==='APPROVED';
  const isCurrent=j=>approved&&j.missionVersion===m?.version&&j.approvalRevision===s.revision;
  const ordered=jobs.slice().reverse();
- const currentRun=editor?null:ordered.find(isCurrent)??null;
+ const savedTarget=s.projectConfig?.defaultPreviewUrl;
+ const otherPreview=j=>j?.jobKind==='CUSTOMER'&&j.location!=='OWN_RUNNER'&&s.ownRunner?.executionMode!=='OWN_RUNNER'&&savedTarget&&j.previewUrl&&j.previewUrl!==savedTarget;
+ const latestApprovedRun=ordered.find(isCurrent);
+ const previousTargetRun=!editor&&otherPreview(latestApprovedRun)?latestApprovedRun:null;
+ const currentRun=editor||previousTargetRun?null:latestApprovedRun??null;
  const verdict=verdictOf(currentRun);
  const hasResult=Boolean(currentRun)&&verdict!=='RUNNING';
  const perCheck=hasResult?perCheckResults(m.criteria,currentRun.result?.evidence):null;
@@ -521,7 +525,7 @@ function render(){
  const runsRemaining=allowance?.remaining??0;
  // Admission refuses a second run of the same checks on the same preview build. The panel
  // cannot see the preview's current build, so it says which build already has a run.
- const sameChecksRun=m?ordered.find(j=>j.jobKind==='CUSTOMER'&&j.missionVersion===m.version&&j.build)??null:null;
+ const sameChecksRun=m?ordered.find(j=>j.jobKind==='CUSTOMER'&&!otherPreview(j)&&j.missionVersion===m.version&&j.build)??null:null;
  const buildOf=j=>String(j?.build??'').slice(0,10)+buildName(j);
  // Mirrors the admission rule: a run that stopped before any check, or never reported back, may run again on the same build.
  const provedNothing=(run,verdict)=>{if(verdict!=='INCONCLUSIVE')return false;const ev=run?.result?.evidence;return !Array.isArray(ev)||!ev.length||ev.every(e=>typeof e==='string'&&e.startsWith('Execution stopped'));};
@@ -901,7 +905,7 @@ function render(){
   </section>`:'';
  // On a prose ticket with nothing suggested the picker comes first; the list appears once it has a row.
  // Secondary authoring methods sit behind progressive disclosure so editing existing checks stays focused.
- const starter=editor&&cold&&!shown.length&&!dirty&&!s.current&&!own&&s.canEdit&&targetUrl===DEMO_PREVIEWS[0].url&&
+ const starter=editor&&cold&&!shown.length&&!dirty&&!s.current&&!own&&s.canEdit&&(targetUrl===DEMO_PREVIEWS[0].url||Object.values(fieldShops).includes(targetUrl))&&
   fieldStarter(s.issue?.description);
  const starterCount=starter?.length===3?'three':'four';
  const aiOptions=()=>aiVisible?`<details class="rc-fold" id="rc-ai-options" ${aiPending||aiRun?.phase==='failed'?'open':''}><summary>Draft checks with AI (optional)</summary>${aiHtml()}</details>`:'';
@@ -1291,6 +1295,9 @@ function render(){
    </div>
    <div class="section-head"><h1 id="rc-title">${esc(head.title)}</h1>${!editor&&hasResult&&replayFrames(currentRun).length?`<button type="button" class="primary" data-jump-frame="${replayTarget}">${replayLabel}</button>`:''}</div>
    <p class="rc-sub" id="rc-subline">${esc(head.sub)}</p>
+   ${previousTargetRun?`<p id="target-changed"><strong>Preview changed.</strong> Build ${esc(buildOf(previousTargetRun))} belongs to the previous URL. See Earlier runs for its evidence. Run the checks on <b>${esc(shortUrl(savedTarget))}</b>.</p>`:''}
+   ${boardUrl()&&!s.projectConfig?.defaultPreviewUrl?'<p class="muted">New project? Add the board before opening it.</p>':''}
+   ${boardUrl()?`<details id="board-help" class="rc-fold"><summary>Board missing or showing 404?</summary>In the Jira project tabs, open <b>+</b> and scroll past the views to <b>Apps</b>. Select <b>ReadyCheck Board${String(panelContext.localId).includes('83212451-da57-4dad-8dff-67739c26869d')?' (Judge copy)':''}</b> → <b>Add to navigation</b>. Reload the project.</details>`:''}
   </header>
     ${prioritizeSetup?runBox():hasResult||s.status==='STALE'||(editor&&m)?'':stepsHtml(steps)}
   ${editor&&!jobs.length&&!m&&!ed.agentShown?`<aside class="rc-example-invite"><span>New to browser checks?</span> <button type="button" class="link" id="show-worked-example">See workflow example</button><span class="muted">Three checks passed on the wrong products. No run used.</span></aside>`:''}
@@ -1788,7 +1795,7 @@ function render(){
  if(sameBuildEl)sameBuildEl.onchange=()=>{confirmSameBuild=sameBuildEl.checked;render();document.getElementById('ack-same-build')?.focus();};
  on('cancel-customer-check',()=>{customerConfirmation=null;confirmSameBuild=false;render();document.getElementById('request-customer-check')?.focus();});
  on('confirm-customer-check',async()=>{
-  const input=customerConfirmation?{...customerConfirmation,...(confirmSameBuild?{allowSameBuildRerun:true}:{})}:null;if(busy||customerAttempted||!input||expiredNow())return;
+  const input=customerConfirmation?{...customerConfirmation,...(testedBuildRef&&confirmSameBuild?{allowSameBuildRerun:true}:{})}:null;if(busy||customerAttempted||!input||expiredNow())return;
   if(!s.customerExecutionAvailable||s.status!=='APPROVED'||input.revision!==s.revision||input.version!==m?.version||input.sourceHash!==s.sourceHash||input.ownRunnerRevision!==(own?.revision??'')||input.previewUrl!==(own?own.targetUrl:s.projectConfig?.defaultPreviewUrl)||input.signInPath!==(own?'':s.projectConfig?.signInPath??'')||input.testAccountRevision!==(own?'':s.testAccount?.accountRevision??'')){customerConfirmation=null;confirmSameBuild=false;say('The approved checks or the preview changed. Review them again before starting a run.',true);render();return;}
   customerAttempted=true;customerConfirmation=null;confirmSameBuild=false;
   await perform(async()=>{
