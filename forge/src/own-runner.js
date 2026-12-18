@@ -316,6 +316,9 @@ var onlyExampleChecks = (criteria) => Array.isArray(criteria) && criteria.length
 
 // forge/src/review/manual-review.mjs
 var conditions = [
+  // Conditional outcomes require evidence for the precondition and the alternate path.
+  [/\b(?:if|unless|only (?:after|before|once|when|while)|even (?:when|though)|provided (?:that|the)|as long as|regardless of|depending on|in case of)\b|\b(?:when|after|before|once|until|while)\b[^.!?;]{0,90}\b(?:succeeds?|fails?|succeeded|failed|declined|approved|rejected|successful|unsuccessful|complete[ds]?|valid|invalid|accepted|denied|cancelled|canceled|paid|unpaid|pending|expired)\b/i, "Verify the condition and the alternate case. A visible message alone cannot establish when it appears."],
+  [/\b(?:in|with|as|on|using|has|is|are|appears?|turns?|becomes?|renders?) (?:an? |the )?(?:(?:bright|dark|light|solid|pale) )?(?:green|red|blue|black|white|yellow|orange|purple|pink|gr[ae]y|amber|bold|italic|underlined|transparent|colou?red)\b|\b(?:background colou?r|font (?:size|weight|colou?r)|text colou?r|border colou?r)\b/i, "Inspect the visual styling. A text match cannot establish how the result looks."],
   // A visible label does not establish control state or layout.
   [/\b(?:is|are|be|remains?|stays?|becomes?|appears?|looks?|renders? as) (?:still |also |not )?(?:(?:dis|en)abled|inactive|unavailable|gr[ae]yed[ -]out|non-interactive)\b|\b(?:(?:dis|en)abled|inactive|unavailable|gr[ae]yed[ -]out|non-interactive) (?:button|control|link|field|checkbox)\b|\b(?:disables?|enables?) (?:the )?(?:""|button|control|link|field)\b/i, "Check whether the control accepts interaction. Its label can be visible in either state."],
   [/\b(?:(?:top|bottom|upper|lower)[ -](?:left|right)|(?:left|right)[ -]hand (?:side|corner)|(?:top|bottom) of the (?:page|screen|panel))\b/i, "Inspect the layout. A text match cannot establish position."],
@@ -333,10 +336,34 @@ var conditions = [
   [/\b(?:deliver(?:s|ed|y|ing)?|(?:send\w*|sent|receiv\w*)\b[^.]{0,60}\b(?:e-?mails?|sms|notifications?)|(?:e-?mails?|sms|notifications?)\b[^.]{0,60}\b(?:sent|received|delivered))\b/i, "Verify delivery and the number received at the destination."],
   [/\b(?:reload\w*|refresh\w*|reopen\w*|persist\w*|new session)\b/i, "Repeat the stated session or page change and verify the result again."]
 ];
+function unverifiedQualifier(prose) {
+  const action = /\b(?:click(?:ing|s)?|select(?:ing|s)?|press(?:ing|es)?|tap(?:ping|s)?)\s+(?:the )?""/i.exec(prose);
+  if (action) {
+    const prefix = prose.slice(0, action.index).replace(/^on (?:the )?[\w -]{0,60}\b(?:catalogue|catalog|page|screen),\s*/i, "").trim();
+    if (prefix && !/^(?:(?:starting )?from ""[,]? |(?:when|after|once) |(?:the )?user |I |then )+$/i.test(prefix + " ")) return true;
+    const outcome = prose.slice(action.index + action[0].length).split(/\band\b/i).at(-1);
+    const intro = /\b(?:shows?|displays?|reveals?|restores?|hides?|see)\s+([^",.!?;]*?)""/i.exec(outcome);
+    if (intro && intro[1] && !/^(?:(?:a|an|the) )?(?:(?:message|text|label) )?$/i.test(intro[1])) return true;
+  }
+  const result = /\b(?:shows?|sees?|displays?|reveals?|restores?|contains?|includes?|hides?|removes?|lists?|expect(?:s)? to see)\s+(?:(?:a|an|the) )?(?:(?:text|message|label) )?""/gi;
+  for (const match of prose.matchAll(result)) {
+    let rest = prose.slice(match.index + match[0].length).trim();
+    while (/^(?:,\s*)?(?:and\s+)?""/i.test(rest)) rest = rest.replace(/^(?:,\s*)?(?:and\s+)?""/i, "").trim();
+    rest = rest.replace(/^(?:message|label|text)\b/i, "").trim().replace(/^(?:again|as before)\b/i, "").trim();
+    if (/^,?\s*including\s+[^,;.!?]+[.!?]?$/i.test(rest) && !/\b(?:for|after|before|in|when|once|only|while)\b/i.test(rest)) continue;
+    if (/^,?\s*with (?:a )?count of ""[.!?]?$/i.test(rest)) continue;
+    if (!rest || /^[.!?]$/.test(rest)) continue;
+    if (/^,?\s*(?:and |then |but |and then )?(?:also )?(?:shows?|displays?|hides?|removes?|reveals?|restores?|no longer (?:see|shows?))\s+/i.test(rest)) continue;
+    return true;
+  }
+  const outsideAction = prose.replace(/\b(?:when|after|before|once) (?:the user |I )?(?:click(?:ing|s)?|select(?:ing|s)?|press(?:ing|es)?|fill(?:ing|s)?)\b/gi, "");
+  return /\b(?:when|after|before|once|until|while|whenever)\s+[^,;.!?]+,?\s+(?:click(?:ing)?|select(?:ing)?|press(?:ing)?)\b/i.test(outsideAction) || /\b(?:shows?|displays?|reveals?|restores?|hides?)\s+[^,;.!?]+\s+(?:when|after|before|once|until|while|whenever|for|in|inside|within|during|upon)\s+/i.test(outsideAction);
+}
 function manualReason(text) {
   const prose = String(text ?? "").replace(/[“”„‟«»]/g, '"').replace(/"[^"]*"/g, '""').replace(/\s+/g, " ");
   const reason = conditions.find(([pattern]) => pattern.test(prose))?.[1];
   if (reason) return reason;
+  if (unverifiedQualifier(prose)) return "Check the extra requirement separately. The visible text alone cannot verify the full statement.";
   if (/""\s*,?\s*(?:and|but|while|without)\s+(?:(?:also|then|still|never|not)\s+)*(?!show(?:s|ing)?\b|display(?:s|ing)?\b|hid(?:e|es|ing)\b|remov(?:e|es|ing)\b|restor(?:e|es|ing)\b|reveal(?:s|ing)?\b|see(?:s|ing)?\b|no longer\b)[a-z]{3,}(?:s|ing)\s+(?:[a-z]|"")/i.test(prose))
     return "Check the additional action separately. Matching the visible text alone cannot verify it.";
   return "";
@@ -1573,9 +1600,9 @@ function createCustomerAdmission({ store: store2, secrets: secrets2, review: rev
   const policy = () => runPolicy ? runPolicy() : { limit: runLimit(), period: "LIFETIME" };
   const counted = (list) => list.filter((j) => j.location !== "OWN_RUNNER");
   const OWN_DAILY_LIMIT = 200;
-  async function allowance() {
+  async function allowance(boardRead) {
     await assertPrivacyActive(store2);
-    return periodAllowance(await policy(), counted(await jobs()), enabled(), now());
+    return periodAllowance(await policy(), counted(await (boardRead ? boardRead(jobs) : jobs())), enabled(), now());
   }
   const digest = (x) => (0, import_node_crypto4.createHash)("sha256").update(JSON.stringify(x)).digest("hex");
   const picture = (s) => s && s.mime === "image/jpeg" && typeof s.data === "string" && s.data.length > 0 && s.data.length <= 18e4 && /^[A-Za-z0-9+/]+=*$/.test(s.data) ? { mime: "image/jpeg", data: s.data } : null;
@@ -1951,11 +1978,11 @@ function createCustomerAdmission({ store: store2, secrets: secrets2, review: rev
       } while (before !== null);
       return { items, nextCursor: null };
     },
-    async status(id) {
+    async status(id, boardRead) {
       const out = [];
-      for (const j of await jobs()) if (j.issueId === String(id)) out.push(await present(j));
+      for (const j of await (boardRead ? boardRead(jobs) : jobs())) if (j.issueId === String(id)) out.push(await present(j));
       const latest = out.filter((o) => o.result).sort((a, b) => b.slot - a.slot)[0];
-      if (latest) latest.screenshot = picture(await store2.get(key(latest.slot) + ":shot"));
+      if (latest && !boardRead) latest.screenshot = picture(await store2.get(key(latest.slot) + ":shot"));
       return out;
     }
   };

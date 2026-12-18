@@ -5,6 +5,7 @@ const root=new URL('../',import.meta.url);
 // Deterministic content hash of UI sources so the live UI can expose its exact bundle build
 // while repeated builds remain byte-identical for CI diff checks.
 const demoAssets=['Before','Available','Swapped','Repaired'].map(name=>'example/field'+name+'.jpg');
+demoAssets.push('example/mcp-proposal.png');
 const uiHashFiles=[
  'src/dashboard/demo.mjs',...demoAssets.map(file=>'static/'+file),
  'src/shared/review-dialogs.mjs','src/shared/workflow-recording.mjs','src/execution/replay.mjs','src/main.js','src/dashboard/app.js','src/dashboard/runner-workflow.mjs','src/privacy/ui.js','src/execution/presentation.mjs',

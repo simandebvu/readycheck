@@ -1,10 +1,37 @@
 # ReadyCheck | Two-run judge checklist
 
-14 December 2026 · UI 9.64.0 · [Reviewer guide](REVIEWER-GUIDE.md)
+15 December 2026 · UI 9.67.0 · [Reviewer guide](REVIEWER-GUIDE.md)
 
-**[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
+**[Try the no-login simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the demo](https://www.youtube.com/watch?v=cd7OuHlWR2g) · [See the three Jira panel examples](https://qa.simakk.co.za/#how-it-works)
 
 The simulation uses sample data. To verify the Forge app, use the installed Jira workflow below. Only a site administrator needs the [installation link](INSTALL.md#1-install-on-a-jira-cloud-site). If your team already installed it, [find the app in Jira](https://qa.simakk.co.za/#team).
+
+## Test both shops
+
+**No login or setup.** Open the [original shop](https://readycheck-8qxa73mdg-simandebvus-projects.vercel.app/) and [repaired shop](https://readycheck-8wnusv2ir-simandebvus-projects.vercel.app/) in separate tabs. In each, select **Available only** and then **Clear filter**. Both return three products. The original replaces Camp Mug with Hiking Flask. The repair restores Camp Mug. Reload before repeating.
+
+**Run the actual checks from a terminal** with Node 22 or newer from the repository root. This uses local Chromium against the two public sites and spends no hosted runs.
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+node runner/search-fixture/live-comparison.mjs
+```
+
+Expect 3/3 on the original, 3/4 on that same build, then 4/4 on the repair. The command exits successfully only if it reproduces the intended failure and the repair. The fourth assertion shares the Clear filter click.
+
+**Optional Jira test using two hosted runs.** Use a disposable test project with permission to change its preview. This is an alternative to tickets A and B below. Leave shared project settings alone.
+
+1. Follow [Get ready](#get-ready), using the original shop URL above as the preview before connecting. Put a synthetic ticket in the configured QA status. Use the Ticket A description below and append “Clearing the filter also restores Camp Mug.”
+2. Enter the four checks below. Save, review, approve and run. Inspect the failed Camp Mug check and the observed product list.
+3. Save the repaired shop URL under Setup, reconnect the browser and refresh the issue. Review the target and approve again if requested. Run the unchanged four checks. Compare the two results and their build IDs in history.
+
+```text
+See "3 products".
+From "3 products", click "Available only", then see "2 products".
+From "2 products", click "Clear filter", then see "3 products".
+From "2 products", click "Clear filter", then see "Camp Mug".
+```
 
 ## Start here · Three checks passed on the wrong products
 
@@ -24,7 +51,7 @@ npx playwright install chromium
 node runner/search-fixture/wrong-three.mjs
 ```
 
-The local browser first passes three checks, then fails on the missing mug on the same build. On the repaired build all four pass. The hosted shop below has the correct products. It lets you test the Jira approval and change history yourself.
+The local browser first passes three checks, then fails on the missing mug on the same build. On the repaired build all four pass. The default shop below has the correct products. It lets you test the Jira approval and change history yourself.
 
 ## Get ready
 

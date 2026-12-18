@@ -699,3 +699,42 @@ test('a visible control label cannot prove that the control is disabled',async()
   assert.equal(await page.locator('#ack-coverage').count(),0);
  }finally{await browser.close();}
 });
+
+test('a generated outcome survives a remount only for the same ticket revision and is cleared on discard',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const {fieldTicket,fieldChecks}=await import('../src/shared/demos.mjs');
+  const page=await browser.newPage({viewport:{width:480,height:760}});page.setDefaultTimeout(4000);
+  const state=makeKan2State();state.status='STALE';
+  state.issue.description=fieldTicket+' Clearing the filter also restores Camp Mug.';
+  state.current.mission.criteria=fieldChecks;
+  await page.route('https://fixture.test/**',r=>r.fulfill({contentType:'text/html',body:'<main id="app"></main>'}));
+  await page.exposeFunction('testInvoke',async n=>{assert.equal(n,'review.load');return {ok:true,data:state};});
+  const mount=async()=>{
+   await page.goto('https://fixture.test/panel');
+   await page.addStyleTag({content:await readFile(new URL('../static/style.css',import.meta.url),'utf8')});
+   await page.addScriptTag({type:'module',content:bundle.outputFiles[0].text});
+   await page.locator('#rc-build-id').waitFor();
+  };
+  await mount();
+  await page.locator('#edit').click();
+  await page.locator('#builder-add').click();
+  const summary=page.locator('#rc-new-outcome');
+  assert.match(await summary.innerText(),/Clear filter.*Camp Mug/);
+  assert.ok(await summary.evaluate(e=>e.getBoundingClientRect().bottom<=document.querySelector('#save').getBoundingClientRect().top));
+  const storage=await page.evaluate(()=>JSON.stringify(sessionStorage));
+  assert.match(storage,/rc:outcome/);
+  assert.doesNotMatch(storage,/Camp Mug|reviewer-1|KAN-2|hash-kan2/);
+  state.revision++;
+  await mount();assert.equal(await summary.count(),0);
+  state.revision--;
+  await mount();
+  assert.match(await page.locator('.rc-notice').innerText(),/Recovered/);
+  assert.equal(await page.locator('#save').innerText(),'Save 4 checks');
+  if(process.env.RC_SHOTS)await page.screenshot({path:process.env.RC_SHOTS+'recovered.png'});
+  await page.locator('#cancel').click();
+  await page.getByRole('button',{name:'Discard draft'}).click();
+  await page.locator('#edit').waitFor();
+  await mount();assert.equal(await summary.count(),0);
+ }finally{await browser.close();}
+});

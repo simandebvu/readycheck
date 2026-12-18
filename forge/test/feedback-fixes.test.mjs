@@ -241,7 +241,7 @@ test('Finding 7: Release Board provides actionable Next actions with explicit ex
  assert.equal(rowNextAction(kan2Row).label,'Review 2 gaps');
 
  // Breakdown bar and filter chips use the exact same activeScopeCounts (no 10 vs 11 Done-ticket mismatch).
- assert.match(app,/healthBarHtml\(activeScopeCounts\)/);
+ assert.match(app,/healthBarHtml\(activeScopeCounts,primaryMoved\(activeScopeRows\)\)/);
  assert.match(app,/countsBar\(activeScopeCounts\)/);
 
  // Decision Summary (Finding #4) produces one compact 4-part verdict with coverage-first next step.

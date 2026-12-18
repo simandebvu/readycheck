@@ -240,10 +240,11 @@ test('UI clears builderError on load-sample, aligns Board visuals with coverage/
  assert.match(app,/\{key:'PARTIAL_PASS',n:partial,cls:'rc-seg-partial',label:'Coverage gaps'\}/);
  assert.match(app,/\{key:'UNREVIEWED_PASS',n:unreviewed,cls:'rc-seg-unreviewed',label:'Coverage unreviewed'\}/);
  assert.match(app,/\{key:'WAITING_NEW_BUILD',n:waiting,cls:'rc-seg-wait',label:'New build needed'\}/);
- assert.match(app,/\{key:'LAPSED_PASSED',n:lapsed,cls:'rc-seg-lapsed',label:'Approval expired'\}/);
- assert.match(app,/count\('WAITING_NEW_BUILD',c\.waitingNewBuild\?\?0,'New build needed','info'\)/);
- assert.match(app,/count\('PARTIAL_PASS',activeScopeRows\.filter\(r=>matchesFilter\(r,'PARTIAL_PASS'\)\)\.length,'Tickets with gaps','warn'\)/);
- assert.match(app,/count\('UNREVIEWED_PASS',c\.unreviewedPassed\?\?0,'Coverage unreviewed','warn'\)/);
+ assert.match(app,/\{key:'SETTINGS_CHANGED',n:moved,cls:'rc-seg-lapsed',label:'Settings changed'\}/);
+ assert.match(app,/\{key:'LAPSED_PASSED',n:lapsed-moved,cls:'rc-seg-lapsed',label:'Approval expired'\}/);
+ assert.match(app,/\['WAITING_NEW_BUILD',c\.waitingNewBuild\?\?0,'New build needed','info'\]/);
+ assert.match(app,/\['PARTIAL_PASS',activeScopeRows\.filter\(r=>matchesFilter\(r,'PARTIAL_PASS'\)\)\.length,'Tickets with gaps','warn'\]/);
+ assert.match(app,/\['UNREVIEWED_PASS',c\.unreviewedPassed\?\?0,'Coverage unreviewed','warn'\]/);
  assert.match(app,/toggle-open-only/,'provides explicit Hide Done / Open only toggle while keeping bar and filters aligned');
  assert.match(app,/Set QA status in Setup/);
  assert.ok(onboard.indexOf('${COMPAT_STRIP}')<onboard.indexOf('${form}'),'compatibility summary appears before setup form');

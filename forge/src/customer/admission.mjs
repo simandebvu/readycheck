@@ -33,7 +33,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
  // free up or use the site's run allowance. Only hosted jobs are counted.
  const counted=list=>list.filter(j=>j.location!=='OWN_RUNNER');
  const OWN_DAILY_LIMIT=200;
- async function allowance(){await assertPrivacyActive(store);return periodAllowance(await policy(),counted(await jobs()),enabled(),now());}
+ async function allowance(boardRead){await assertPrivacyActive(store);return periodAllowance(await policy(),counted(await (boardRead?boardRead(jobs):jobs())),enabled(),now());}
  const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
  const picture=s=>s&&s.mime==='image/jpeg'&&typeof s.data==='string'&&s.data.length>0&&s.data.length<=180000&&/^[A-Za-z0-9+/]+=*$/.test(s.data)?{mime:'image/jpeg',data:s.data}:null;
  // Replay frames: up to eight half-size pictures, one before each action, each stored under its own key beside the result.
@@ -294,7 +294,7 @@ export function createCustomerAdmission({store,secrets,review,projectConfig,enab
    }while(before!==null);
    return {items,nextCursor:null};
   },
-  async status(id){const out=[];for(const j of await jobs())if(j.issueId===String(id))out.push(await present(j));const latest=out.filter(o=>o.result).sort((a,b)=>b.slot-a.slot)[0];if(latest)latest.screenshot=picture(await store.get(key(latest.slot)+':shot'));return out;}
+  async status(id,boardRead){const out=[];for(const j of await (boardRead?boardRead(jobs):jobs()))if(j.issueId===String(id))out.push(await present(j));const latest=out.filter(o=>o.result).sort((a,b)=>b.slot-a.slot)[0];if(latest&&!boardRead)latest.screenshot=picture(await store.get(key(latest.slot)+':shot'));return out;}
  };
  // An own-runner job whose runner was revoked or replaced can never finish: nothing else may claim or complete it.
  async function ownGone(j){if(j.location!=='OWN_RUNNER')return false;try{return (await ownRunner.runner(j.projectKey))?.pairing!==j.ownRunner.pairing;}catch{return false;}}

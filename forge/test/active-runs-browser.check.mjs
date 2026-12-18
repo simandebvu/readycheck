@@ -24,6 +24,16 @@ test('board polls without Refresh, preserves search and filters, pauses for Setu
   fail=true;await page.clock.runFor(10000);await page.getByText('Couldn’t refresh the board. Showing the last loaded data.').waitFor();assert.equal(await page.getByText('Your runner is executing the checks',{exact:true}).count(),1);
   fail=false;row.bucket='VERIFIED_PASSED';row.latestSummary='1 of 1 check passed';board.counts.running=0;board.counts.verifiedPassed=1;
   await page.clock.runFor(10000);await page.getByText('1 of 1 check passed',{exact:true}).waitFor();assert.equal(await page.locator('.rc-load-error-banner').count(),0);assert.equal(await page.locator('#board-search').inputValue(),'UNT-12');
+  const idle=calls;
+  await page.clock.runFor(290000);assert.equal(calls,idle,'idle board skips ten-second polls');
+  row.bucket='RUNNING';board.counts.running=1;board.counts.verifiedPassed=0;
+  await page.clock.runFor(10000);await page.getByText('Your runner is executing the checks',{exact:true}).waitFor();
+  assert.equal(calls,idle+1,'five-minute poll finds a new run');
+  row.bucket='VERIFIED_PASSED';board.counts.running=0;board.counts.verifiedPassed=1;
+  await page.clock.runFor(10000);await page.getByText('1 of 1 check passed',{exact:true}).waitFor();
+  assert.equal(calls,idle+2,'active run resumes frequent polling');
+  await page.locator('#refresh').click();await page.waitForFunction(()=>!document.querySelector('#refresh').disabled);
+  assert.equal(calls,idle+3,'manual refresh bypasses idle delay');
  }finally{await browser.close();}
 });
 

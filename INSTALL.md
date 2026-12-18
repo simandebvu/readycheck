@@ -1,8 +1,10 @@
 # ReadyCheck — install and testing guide
 
-Updated 13 December 2026.
+Updated 18 December 2026.
 
-**[Try ReadyCheck without an account](https://qa.simakk.co.za/#walkthrough)** · [Watch the video](https://www.youtube.com/watch?v=Pwy5kN16j0k)
+**[Try ReadyCheck without an account](https://qa.simakk.co.za/#walkthrough)** · [Watch the video](https://www.youtube.com/watch?v=cd7OuHlWR2g)
+
+**[Try both live shops](https://qa.simakk.co.za/#compare-builds)** or [run the four checks yourself](JUDGE-CHECKLIST.md#test-both-shops). The same count passes on both builds. Only one restores Camp Mug.
 
 ## Do you need to install anything?
 

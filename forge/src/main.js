@@ -297,11 +297,66 @@ function draftHead(){
  return {pill:['No checks','neutral'],title:'No checks yet',sub:`${ed.ticketNote||'Nothing has been saved for this ticket.'} Add a check below by picking what the page should show.`};
 }
 function draft(){return {criteria:keptChecks(),assumptions:lines(ed.assumptions),questions:lines(ed.questions)};}
+// Recover one generated assertion across a Jira iframe remount. Store only a
+// criterion index and expiry under an opaque scope. Never persist free text.
+let recoveryKey='';
+async function recoveryScope(s,context){
+ if(!s.canEdit||!s.viewer||!s.issue?.id||!s.sourceHash||!s.current?.mission?.version||
+    s.status!=='STALE'||agentChecks(s).length)return '';
+ try{
+  const scope=JSON.stringify([context.cloudId,context.localId,s.viewer,s.issue.id,s.sourceHash,s.revision,s.current.mission.version,defaultUrlFor(s)]);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(scope));
+  return 'rc:outcome:'+Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+ }catch{return '';}
+}
+function forgetOutcome(){
+ if(!recoveryKey)return;
+ try{sessionStorage.removeItem(recoveryKey);}catch{}
+}
+function rememberOutcome(criterion,sentence){
+ if(!recoveryKey||ed.ownWords||ed.agentShown)return;
+ const m=state.current.mission,index=ed.criteria.indexOf(criterion);
+ const action=relatedClick(criterion.text,m.criteria.map(line=>parseCheck(line)));
+ if(index<0||!action||canonicalCheck('CLICK_THEN_SEE',action)!==sentence)return;
+ const expected=[...m.criteria,sentence];
+ placeAssertion(expected,sentence,criterion.text);
+ if(JSON.stringify(expected)!==JSON.stringify(keptChecks())||
+    ed.assumptions!==(m.assumptions??[]).join('\n')||ed.questions!==(m.questions??[]).join('\n'))return;
+ try{sessionStorage.setItem(recoveryKey,JSON.stringify({index,until:Date.now()+600000}));}catch{}
+}
+function restoreOutcome(){
+ if(!recoveryKey)return;
+ try{
+  const marker=JSON.parse(sessionStorage.getItem(recoveryKey));
+  if(!marker)return;
+  const {index,until}=marker;
+  if(!Number.isInteger(index)||!Number.isFinite(until)||until<=Date.now())return;
+  newEditor(state);
+  const criterion=ed.criteria[index];
+  if(!criterion||criterionDone(criterion)||criterion.recorded)return;
+  const action=relatedClick(criterion.text,keptChecks().map(line=>parseCheck(line)));
+  if(!action)return;
+  const sentence=canonicalCheck('CLICK_THEN_SEE',action);
+  if(!sentence||!addRow(sentence,'added'))return;
+  placeAssertion(ed.rows,sentence,criterion.text);
+  criterion.check=sentence;
+  refreshDraftCoverage();
+  if(openCriteria().length||saveProblem(state))return;
+  ed.outcomeAdded=true;editing=true;dirty=true;
+  say('Recovered your unsaved outcome. Review it before saving.');
+ }catch{/* Storage may be unavailable in embedded browsers. */}
+ finally{if(!editing){ed=null;forgetOutcome();}}
+}
+// Further edits are outside the single-outcome recovery contract.
+app.addEventListener('input',()=>{if(ed?.outcomeAdded)forgetOutcome();},true);
+app.addEventListener('click',event=>{
+ if(ed?.outcomeAdded&&event.target.closest('button:not(#save,#cancel,#refresh)'))forgetOutcome();
+},true);
 function saveProblem(s){
  const n=keptChecks().length;
  if(!s.canEdit)return 'You need the Edit Issues permission on this ticket to save checks.';
  const pending=!dirty&&s.current?.mission?.criteria?.length&&ed?.kind==='CLICK_THEN_SEE'&&openItem(ed.fromCriterion);
- if(pending&&relatedClick(pending.text,keptChecks().map(line=>parseCheck(line))))return 'Add the outcome to your draft or choose Change requirement before saving.';
+ if(pending&&relatedClick(pending.text,keptChecks().map(line=>parseCheck(line))))return 'Add the outcome to your draft or select “Choose another requirement” before saving.';
  if(!dirty&&s.current?.mission?.criteria?.length&&ed?.rows.some(r=>r.source==='agent'&&!r.ai))return 'Choose an outcome to include or edit the draft before saving.';
  if(ed?.editingRow)return 'Apply or cancel the check edit before saving.';
  if(n<1)return 'Keep or add at least one check.';
@@ -770,7 +825,7 @@ function render(){
     <details class="rc-fold" id="builder-more-types" ${BUILDER_KINDS.slice(3).some(([k])=>k===ed.kind)?'open':''}><summary>More check types: visibility, navigation &amp; diagnostics</summary><div class="rc-seg" role="group" aria-label="Additional check types">${BUILDER_KINDS.slice(3).map(([k,label])=>`<button type="button" data-kind="${k}" aria-pressed="${ed.kind===k}" ${busy?'disabled':''}>${esc(label)}</button>`).join('')}</div></details>
    </div>
    <div class="rc-builder">
-    ${fromCriterion?`<p class="rc-from" id="rc-from">${esc(fromCriterion.text)} <button type="button" class="link" id="criterion-clear" ${busy?'disabled':''}>Change requirement</button></p>`:''}
+    ${fromCriterion?`<p class="rc-from" id="rc-from">${esc(fromCriterion.text)} <button type="button" class="link" id="criterion-clear" ${busy?'disabled':''}>Choose another requirement</button></p>`:''}
    ${reuse?`<div class="rc-reuse"><strong>${reusing?'Also verify after check '+reuse.number:'New action'}</strong>
     <p>${reusing?'From “'+esc(reuse.before)+'”, the browser clicks “'+esc(reuse.control)+'” once and verifies both outcomes.':'Enter the page state before the new click.'}</p>
     <button type="button" class="link" id="switch-action" ${busy?'disabled':''}>${reusing?'Add a new action instead':'Use the click from check '+reuse.number}</button></div>`:''}
@@ -857,12 +912,20 @@ function render(){
   if(splitProposal)return listHtml(shown.slice(savedCount),savedCount,true)+
    `<details class="rc-fold" id="rc-saved-checks" ${shown.slice(0,savedCount).some(r=>ed.editingRow===r.id)?'open':''}>
     <summary>Review ${plural(savedCount,'unchanged check')} · ${esc(targetHost)}</summary>${listHtml(shown.slice(0,savedCount))}</details>`+suggestions+criteriaHtml();
+  if(addedOutcome&&savedCount&&shown.length===savedCount+1&&shown.at(-1)===addedOutcome&&
+     m.criteria.every((line,i)=>shown[i].keep&&shown[i].text===line)){
+   return `<details class="rc-fold" id="rc-saved-checks" ${ed.editingRow?'open':''}>
+    <summary>Review all ${keptCount} checks · ${savedCount} unchanged</summary>${listHtml()}</details>`+suggestions+criteriaHtml();
+  }
   if(!gapsFirst)return listHtml()+suggestions+criteriaHtml();
   return criteriaHtml()+`<details class="rc-fold" id="rc-saved-checks" ${ed.editingRow?'open':''}>
     <summary>Review ${plural(keptCount,'saved check')}</summary>${listHtml()}</details>`+suggestions;
  };
+ const addedOutcomes=editor&&ed.outcomeAdded&&!ed.ownWords?shown.filter(row=>row.source==='added'&&row.keep):[];
+ const addedOutcome=addedOutcomes.length===1?addedOutcomes[0]:null;
  const editorHtml=()=>`
   <section class="rc-editor-workspace" aria-label="Check editor" tabindex="0">
+  ${addedOutcome?`<div class="rc-agent-summary" id="rc-new-outcome"><strong>Added to draft · Untested</strong><p>${esc(friendlyCheck(addedOutcome.text))}</p>${sharesPreviousAction(keptChecks(),keptChecks().indexOf(addedOutcome.text))?'<span class="muted">Same action · One additional assertion</span>':''}</div>`:''}
   <div class="actions" id="editor-actions" ${saveHidden()?'hidden':''}>
    <button type="button" class="${fromCriterion&&!dirty?'':'primary'}" id="save" ${busy||problem?'disabled':''} ${saveHidden()?'hidden':''}>Save ${plural(keptCount,'check')}</button>
    ${m?`<button type="button" id="cancel" ${busy?'disabled':''}>Cancel</button>`:''}
@@ -1402,8 +1465,8 @@ function render(){
    focusBuilderField('builder-'+empty);
   }
  };
- on('cancel',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes?')){editing=false;dirty=false;ed=null;notice='';noticeIsError=false;render();}});
- const refresh=async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and refresh?'))return load();};
+ on('cancel',async()=>{if(!dirty||await confirmDraft('Discard unsaved changes?')){forgetOutcome();editing=false;dirty=false;ed=null;notice='';noticeIsError=false;render();}});
+ const refresh=async()=>{if(!dirty||await confirmDraft('Discard unsaved changes and refresh?')){forgetOutcome();return load();}};
  on('refresh',refresh);on('refresh-run',refresh);on('refresh-readiness',async()=>{
   await refresh();
   const target=document.getElementById('refresh-readiness')??document.getElementById('request-customer-check')??document.getElementById('rc-title');
@@ -1546,8 +1609,11 @@ function render(){
   }else say(`Check added. ${count} ready to save. Saving comes before approval and running.`);
   if(reusing&&crit&&!remaining.length&&criterionDone(crit)){
    ed.outcomeAdded=true;ed.moreChecks=false;
+   rememberOutcome(crit,sentence);
    dirty=true;render();
+   const summary=document.getElementById('rc-new-outcome');
    document.getElementById('save')?.focus();
+   summary?.scrollIntoView({block:'nearest'});
    return;
   }
   dirty=true;render();
@@ -1671,6 +1737,7 @@ function render(){
   await perform(async()=>{
    // A failed save throws here, so nothing below runs and the suggestion stays for the next try.
    const saved=await call('save',{revision:s.revision,sourceHash:s.sourceHash,draft:d,...(examples?{examples:true}:{}),...(fromAi?{checksFrom:'AI_DRAFT'}:{}),...(notCovered.length?{notCovered}:{})});
+   forgetOutcome();
    state={...saved,viewer:s.viewer};
    editing=false;dirty=false;acknowledged=false;coverageConfirmed=false;ed=null;
    // Only now, with the save confirmed, has the person decided on the agent's suggestions
@@ -1838,12 +1905,14 @@ async function load(checked=false){
   const context=await view.getContext();panelContext=context;
   state={...await call('load'),viewer:context.accountId};
   customerAttempted=false;
+  recoveryKey=await recoveryScope(state,context);
   editing=false;dirty=false;acknowledged=false;coverageConfirmed=false;reapproving=false;say('');external=null;ed=null;
   // With nothing saved yet, draft from the ticket straight away so the person starts from a list, not a blank box.
   if(state.status==='EMPTY'||!state.current?.mission){
    newEditor(state);
    try{applySuggestion(await call('suggest'));}catch{ed.ticketNote='The ticket could not be read to draft checks.';}
   }
+  if(!checkedForSuggestions)restoreOutcome();
   // A draft asked for earlier (or in another tab) is still being made: keep waiting for it here.
   if(state.aiDraft?.enabled===true&&state.aiDraft.state==='pending'&&!state.aiDraft.stale)startAiPoll();
   if(checkedForSuggestions){
@@ -1873,7 +1942,10 @@ async function checkFreshness(){
   const next=await call('load');
   if(busy||editing||dirty)return;
   if(next.status!==state.status||next.sourceHash!==state.sourceHash||next.revision!==state.revision){
-   state={...next,viewer:state.viewer};customerAttempted=false;render();
+   const updated={...next,viewer:state.viewer};
+   const nextKey=await recoveryScope(updated,panelContext);
+   if(busy||editing||dirty)return;
+   state=updated;recoveryKey=nextKey;customerAttempted=false;render();
   }
  }catch{}finally{focusChecking=false;}
 }

@@ -12,7 +12,9 @@
 
 ReadyCheck helps software teams see which Jira requirements their browser tests missed. It keeps the approved checks, the tested build and the result together on the issue.
 
-**[Try the five-step simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the 2:08 demo](https://www.youtube.com/watch?v=Pwy5kN16j0k) · [See the Jira panel](https://qa.simakk.co.za/#how-it-works)
+**[Try the five-step simulation](https://qa.simakk.co.za/#walkthrough)** · [Watch the 2:08 demo](https://www.youtube.com/watch?v=cd7OuHlWR2g) · [See the Jira panel](https://qa.simakk.co.za/#how-it-works)
+
+**[Try both live shops](https://qa.simakk.co.za/#compare-builds)** or [run the four checks yourself](JUDGE-CHECKLIST.md#test-both-shops). The same count passes on both builds. Only one restores Camp Mug.
 
 Start with [six short practice lessons](https://qa.simakk.co.za/#learn) or try the demo without a Jira account. Review a changed Jira ticket, approve the missing check and compare the original and repaired builds. The simulation runs in your browser with fictional data. It makes no Jira changes, calls no assistant and uses no hosted runs.
 
@@ -41,7 +43,7 @@ ReadyCheck is a Jira Cloud app built on Atlassian Forge for Codegeist 2026.
 
 ## Try the hosted demo shop
 
-The live shop is fixed. Check the three counts, then add the missing mug requirement in Jira. The earlier pass goes out of date. Replay the recorded example to see the original bug.
+The default shop is fixed. Check the three counts, then add the missing mug requirement in Jira. The earlier pass goes out of date. Replay the recorded example to see the original bug.
 
 [Install ReadyCheck in Jira](https://developer.atlassian.com/console/install/83212451-da57-4dad-8dff-67739c26869d?signature=AYABeO%2FIBL6J3GQuZXO3d2tTjL8AAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBijLmbhMa8wr2z5vcLMnytwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDITqKUy3LzM1lI8ZhAIBEIA7aPTGGzH3PWomqhCOa5EXwNI2xj0%2Bbu%2B6AvObVWJ6tAMxvEfkbatBxgNinpwvX53gSACV3%2BbFBUE0EpIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEGicFQdYUXIr9z8ccABaAxAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMUWad8YhIpTm33ibUAgEQgDvifDmDBoxc%2BWmyRyWo%2BSQYVI98mFRJGlDLOPtntqSVA96kJJLFBAWuKVXCLbMD2TF5XoGfuiUM%2BBR3EwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEATDNDcc73LUQUv%2BY3YgsS1YAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyh1JKZ0NXKnVLyuMECARCAO1m3T13QhaA4%2Ffs9KQyEAs%2FnDF6m%2BjsOoEChK60VuRv9QVr%2BOslM%2F3OpzYZ2Qag52eYIEH5SS345r0EGAgAAAAAMAAAQAAAAAAAAAAAAAAAAALlRNBlbWt2SxQ6kMF64je%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJ7RFrwD0RUuSCXA%2FCuJMpnjFJMxLvBBj7Ou%2FGE918eot1RWwkPAFID3Ri0PBLlIagOIih0Lz0Fj7zBpsnFVwdkcYY%3D&product=jira)
 

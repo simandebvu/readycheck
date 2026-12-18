@@ -14,7 +14,7 @@ import {createProjectConfigService,anyHostEnabled} from '../review/project-confi
 import {createSiteTokenService} from '../review/site-token.mjs';
 import {createSiteCheckService} from '../review/site-check.mjs';
 import {createInstantCheckService} from '../review/live-check.mjs';
-import {createDashboardService,BOARD_LIMIT,extractSprintName,extractFixVersions} from './service.mjs';
+import {createBoardReader,createDashboardService,BOARD_LIMIT,extractSprintName,extractFixVersions} from './service.mjs';
 import {createTestAccountService} from '../review/test-account.mjs';
 import {createOwnRunnerService,readOwnConfig} from '../own-runner/service.mjs';
 import {ownRunnerEnabled,customerAdmission,targetCheck} from '../customer/runtime.mjs';
@@ -51,7 +51,7 @@ export const signInTests=createSignInTestService({store:kvStore,secrets:accountS
  return response.json();
 }});
 // The same count the ticket panel shows. Numbers only.
-const runsLeft=async()=>{const a=await customerAdmission.allowance();return {remaining:a.remaining,limit:a.limit,period:a.period,scope:a.scope,executionEnabled:a.executionEnabled,...(a.billingStatus?{billingStatus:a.billingStatus}:{}),installationId:getAppContext().installationAri.installationId};};
+const runsLeft=async boardRead=>{const a=await customerAdmission.allowance(boardRead);return {remaining:a.remaining,limit:a.limit,period:a.period,scope:a.scope,executionEnabled:a.executionEnabled,...(a.billingStatus?{billingStatus:a.billingStatus}:{}),installationId:getAppContext().installationAri.installationId};};
 export const instantChecks=createInstantCheckService({store:kvStore,review:reviewService,fetcher:forgeFetch});
 const panelKey=()=>{try{const c=getAppContext();return panelPropertyKey(c.appAri?.appId,c.environmentAri?.environmentId);}catch{return null;}};
 // Adds ReadyCheck's ticket panel to listed tickets that do not show it yet, as the person looking at the board.
@@ -59,8 +59,9 @@ const panelKey=()=>{try{const c=getAppContext();return panelPropertyKey(c.appAri
 // The key holds '/', which route() refuses in a path value, so it is sent percent-encoded (Jira decodes it).
 async function addMissingPanels(issues,key){
  if(!key)return;
- const marks=await Promise.all(issues.map(i=>kvs.get(`panel-added-v1:${i.id}`).then(v=>v?String(i.id):null).catch(()=>null)));
- const todo=ticketsNeedingPanel(issues,new Set(marks.filter(Boolean))).slice(0,5);
+ const missing=ticketsNeedingPanel(issues,new Set(),issues.length);
+ const marks=await Promise.all(missing.map(i=>kvs.get(`panel-added-v1:${i.id}`).then(v=>v?String(i.id):null).catch(()=>null)));
+ const todo=ticketsNeedingPanel(missing,new Set(marks.filter(Boolean)),5);
  await Promise.allSettled(todo.map(async i=>{
   const r=await asUser().requestJira(route`/rest/api/3/issue/${i.key}/properties/${encodeURIComponent(key)}`,{method:'PUT',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify([panelEntry()])});
   if(r.ok)await kvs.set(`panel-added-v1:${i.id}`,true);
@@ -124,14 +125,15 @@ resolver.define('dashboard.load',async({context})=>{
  try{
   const {projectKey,actor}=projectKeyFrom(context);
   const target=ownRunnerView(projectKey).catch(()=>({unavailable:true,available:false}));
+  const boardRead=createBoardReader();
   const [data,permissions,hosted,testAccount,ownRunner,lastSignInTest,allowance]=await Promise.all([
-   dashboard.loadBoard(projectKey),
+   dashboard.loadBoard(projectKey,boardRead),
    projectConfig.permissions(projectKey,actor),
    statusForTarget(target.then(t=>t.unavailable?t:t.config),()=>hostedSetup.status(projectKey)),
    testAccounts.get(projectKey).catch(()=>null),
    target,
    signInTests.last(projectKey).catch(()=>null),
-   runsLeft().catch(()=>({unavailable:true}))
+   runsLeft(boardRead).catch(()=>({unavailable:true}))
   ]);
   if(ownRunner.unavailable)throw Error('Runner settings could not be read. Refresh before changing setup.');
   // Only when the switch is on: the flag, and (for administrators) this project's site token.

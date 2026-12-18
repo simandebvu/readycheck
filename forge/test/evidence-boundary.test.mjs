@@ -75,3 +75,20 @@ test('A new review and an old green run cannot confirm inventory from a message'
  assert.equal(row.coverage,'PARTIAL');
  assert.equal(summarizeBoard('QA',[row],{}).counts.verifiedPassed,0);
 });
+
+test('matching the message leaves unknown conditions, placement and audience open',()=>{
+ const base='Clicking "Place order" shows "Confirmed"';
+ for(const clause of ['after payment clears','before payment clears','once the bank authorizes the transaction','when the card is charged','in a teal banner','in a large green banner','for logged-in customers only','in the order summary','during a network outage','with a dotted outline','and only on Saturdays']){
+  const ticket=base+' '+clause+'.';
+  const result=mapRequirementsToChecks(ticket,[confirm]);
+  assert.equal(result.needsPersonCount,1,ticket);
+  assert.equal(result.matchedCount,0,ticket);
+  assert.equal(suggestedMissingChecks(ticket,[confirm]).direct.length,0);
+ }
+ for(const ticket of ['For logged-in customers only, clicking "Place order" shows "Confirmed".','Clicking "Place order" shows a teal "Confirmed" banner.','After payment clears, clicking "Place order" shows "Confirmed".','Clicking "Place order" shows Confirmed after payment clears.']){
+  assert.equal(mapRequirementsToChecks(ticket,[confirm]).needsPersonCount,1,ticket);
+ }
+ for(const label of ['After payment clears','Confirmed in a teal banner','Only when offline']){
+  assert.equal(mapRequirementsToChecks('The page shows "'+label+'".',['See "'+label+'".']).matchedCount,1);
+ }
+});

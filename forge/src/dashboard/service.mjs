@@ -260,8 +260,16 @@ export function summarizeBoard(projectKey,rows,config,clock=()=>new Date().toISO
   rows
  };
 }
+// Keep pending reads local to one board request, including concurrent ticket batches.
+export function createBoardReader(){
+ const pending=new Map();
+ return read=>{
+  if(!pending.has(read))pending.set(read,read());
+  return pending.get(read);
+ };
+}
 export function createDashboardService({listProjectIssues,listProjectStatuses=null,review,instantChecks,executionStatus,projectConfig,staleStore,runTarget=async()=>null,clock=()=>new Date().toISOString()}){
- async function loadBoard(projectKey){
+ async function loadBoard(projectKey,boardRead=createBoardReader()){
   const k=String(projectKey??'').trim().toUpperCase();
   if(!/^[A-Z][A-Z0-9_]{0,19}$/.test(k))throw Error('Invalid Jira project key.');
   // The status names are a help for Setup only: a failed read gives null and never stops the board.
@@ -286,7 +294,7 @@ export function createDashboardService({listProjectIssues,listProjectStatuses=nu
     const needStale=reviewState?.status==='STALE';
     const [instantRes,execRes,staleNotice]=await Promise.all([
      capture(instantChecks.list(issue.id)),
-     capture(executionStatus(issue.id)),
+     capture(executionStatus(issue.id,{boardRead})),
      needStale?staleStore.get(`stale-notice-v1:${issue.id}`).catch(()=>null):Promise.resolve(null)
     ]);
     // Never downgrade an approved ticket to "not run" or hide its results when execution or quick-check reads fail.

@@ -1438,3 +1438,10 @@ dialog.rc-evidence-viewer { position: absolute; margin: 0 auto; bottom: auto; wi
 @media(max-width:620px){
  .rc-tour .rc-ship-review figure img { max-height:145px; }
 }
+
+.rc-mcp-proof { padding:16px; border:1px solid var(--ds-border,var(--fb-line)); border-radius:8px; }
+.rc-mcp-proof p { margin:4px 0 12px; font-size:13px; color:var(--rc-muted); }
+.rc-mcp-proof > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px; border-top:1px solid var(--ds-border,var(--fb-line)); }
+.rc-mcp-proof .is-included { background:var(--ds-background-selected,var(--fb-selected-bg)); }
+.rc-mcp-proof summary { margin-top:12px; font-size:13px; color:var(--rc-link); cursor:pointer; }
+.rc-mcp-proof img { margin-top:8px; }

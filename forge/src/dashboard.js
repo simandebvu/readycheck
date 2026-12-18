@@ -366,10 +366,34 @@ var init_check_shapes = __esm({
 });
 
 // forge/src/review/manual-review.mjs
+function unverifiedQualifier(prose) {
+  const action = /\b(?:click(?:ing|s)?|select(?:ing|s)?|press(?:ing|es)?|tap(?:ping|s)?)\s+(?:the )?""/i.exec(prose);
+  if (action) {
+    const prefix = prose.slice(0, action.index).replace(/^on (?:the )?[\w -]{0,60}\b(?:catalogue|catalog|page|screen),\s*/i, "").trim();
+    if (prefix && !/^(?:(?:starting )?from ""[,]? |(?:when|after|once) |(?:the )?user |I |then )+$/i.test(prefix + " ")) return true;
+    const outcome = prose.slice(action.index + action[0].length).split(/\band\b/i).at(-1);
+    const intro = /\b(?:shows?|displays?|reveals?|restores?|hides?|see)\s+([^",.!?;]*?)""/i.exec(outcome);
+    if (intro && intro[1] && !/^(?:(?:a|an|the) )?(?:(?:message|text|label) )?$/i.test(intro[1])) return true;
+  }
+  const result = /\b(?:shows?|sees?|displays?|reveals?|restores?|contains?|includes?|hides?|removes?|lists?|expect(?:s)? to see)\s+(?:(?:a|an|the) )?(?:(?:text|message|label) )?""/gi;
+  for (const match of prose.matchAll(result)) {
+    let rest = prose.slice(match.index + match[0].length).trim();
+    while (/^(?:,\s*)?(?:and\s+)?""/i.test(rest)) rest = rest.replace(/^(?:,\s*)?(?:and\s+)?""/i, "").trim();
+    rest = rest.replace(/^(?:message|label|text)\b/i, "").trim().replace(/^(?:again|as before)\b/i, "").trim();
+    if (/^,?\s*including\s+[^,;.!?]+[.!?]?$/i.test(rest) && !/\b(?:for|after|before|in|when|once|only|while)\b/i.test(rest)) continue;
+    if (/^,?\s*with (?:a )?count of ""[.!?]?$/i.test(rest)) continue;
+    if (!rest || /^[.!?]$/.test(rest)) continue;
+    if (/^,?\s*(?:and |then |but |and then )?(?:also )?(?:shows?|displays?|hides?|removes?|reveals?|restores?|no longer (?:see|shows?))\s+/i.test(rest)) continue;
+    return true;
+  }
+  const outsideAction = prose.replace(/\b(?:when|after|before|once) (?:the user |I )?(?:click(?:ing|s)?|select(?:ing|s)?|press(?:ing|es)?|fill(?:ing|s)?)\b/gi, "");
+  return /\b(?:when|after|before|once|until|while|whenever)\s+[^,;.!?]+,?\s+(?:click(?:ing)?|select(?:ing)?|press(?:ing)?)\b/i.test(outsideAction) || /\b(?:shows?|displays?|reveals?|restores?|hides?)\s+[^,;.!?]+\s+(?:when|after|before|once|until|while|whenever|for|in|inside|within|during|upon)\s+/i.test(outsideAction);
+}
 function manualReason(text) {
   const prose = String(text ?? "").replace(/[“”„‟«»]/g, '"').replace(/"[^"]*"/g, '""').replace(/\s+/g, " ");
   const reason = conditions.find(([pattern]) => pattern.test(prose))?.[1];
   if (reason) return reason;
+  if (unverifiedQualifier(prose)) return "Check the extra requirement separately. The visible text alone cannot verify the full statement.";
   if (/""\s*,?\s*(?:and|but|while|without)\s+(?:(?:also|then|still|never|not)\s+)*(?!show(?:s|ing)?\b|display(?:s|ing)?\b|hid(?:e|es|ing)\b|remov(?:e|es|ing)\b|restor(?:e|es|ing)\b|reveal(?:s|ing)?\b|see(?:s|ing)?\b|no longer\b)[a-z]{3,}(?:s|ing)\s+(?:[a-z]|"")/i.test(prose))
     return "Check the additional action separately. Matching the visible text alone cannot verify it.";
   return "";
@@ -378,6 +402,9 @@ var conditions;
 var init_manual_review = __esm({
   "forge/src/review/manual-review.mjs"() {
     conditions = [
+      // Conditional outcomes require evidence for the precondition and the alternate path.
+      [/\b(?:if|unless|only (?:after|before|once|when|while)|even (?:when|though)|provided (?:that|the)|as long as|regardless of|depending on|in case of)\b|\b(?:when|after|before|once|until|while)\b[^.!?;]{0,90}\b(?:succeeds?|fails?|succeeded|failed|declined|approved|rejected|successful|unsuccessful|complete[ds]?|valid|invalid|accepted|denied|cancelled|canceled|paid|unpaid|pending|expired)\b/i, "Verify the condition and the alternate case. A visible message alone cannot establish when it appears."],
+      [/\b(?:in|with|as|on|using|has|is|are|appears?|turns?|becomes?|renders?) (?:an? |the )?(?:(?:bright|dark|light|solid|pale) )?(?:green|red|blue|black|white|yellow|orange|purple|pink|gr[ae]y|amber|bold|italic|underlined|transparent|colou?red)\b|\b(?:background colou?r|font (?:size|weight|colou?r)|text colou?r|border colou?r)\b/i, "Inspect the visual styling. A text match cannot establish how the result looks."],
       // A visible label does not establish control state or layout.
       [/\b(?:is|are|be|remains?|stays?|becomes?|appears?|looks?|renders? as) (?:still |also |not )?(?:(?:dis|en)abled|inactive|unavailable|gr[ae]yed[ -]out|non-interactive)\b|\b(?:(?:dis|en)abled|inactive|unavailable|gr[ae]yed[ -]out|non-interactive) (?:button|control|link|field|checkbox)\b|\b(?:disables?|enables?) (?:the )?(?:""|button|control|link|field)\b/i, "Check whether the control accepts interaction. Its label can be visible in either state."],
       [/\b(?:(?:top|bottom|upper|lower)[ -](?:left|right)|(?:left|right)[ -]hand (?:side|corner)|(?:top|bottom) of the (?:page|screen|panel))\b/i, "Inspect the layout. A text match cannot establish position."],
@@ -1801,9 +1828,9 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
   const policy2 = () => runPolicy ? runPolicy() : { limit: runLimit(), period: "LIFETIME" };
   const counted = (list) => list.filter((j) => j.location !== "OWN_RUNNER");
   const OWN_DAILY_LIMIT = 200;
-  async function allowance() {
+  async function allowance(boardRead) {
     await assertPrivacyActive(store4);
-    return periodAllowance(await policy2(), counted(await jobs()), enabled(), now());
+    return periodAllowance(await policy2(), counted(await (boardRead ? boardRead(jobs) : jobs())), enabled(), now());
   }
   const digest2 = (x) => (0, import_node_crypto6.createHash)("sha256").update(JSON.stringify(x)).digest("hex");
   const picture = (s) => s && s.mime === "image/jpeg" && typeof s.data === "string" && s.data.length > 0 && s.data.length <= 18e4 && /^[A-Za-z0-9+/]+=*$/.test(s.data) ? { mime: "image/jpeg", data: s.data } : null;
@@ -2179,11 +2206,11 @@ function createCustomerAdmission({ store: store4, secrets: secrets3, review: rev
       } while (before !== null);
       return { items, nextCursor: null };
     },
-    async status(id) {
+    async status(id, boardRead) {
       const out = [];
-      for (const j of await jobs()) if (j.issueId === String(id)) out.push(await present(j));
+      for (const j of await (boardRead ? boardRead(jobs) : jobs())) if (j.issueId === String(id)) out.push(await present(j));
       const latest = out.filter((o) => o.result).sort((a, b) => b.slot - a.slot)[0];
-      if (latest) latest.screenshot = picture(await store4.get(key(latest.slot) + ":shot"));
+      if (latest && !boardRead) latest.screenshot = picture(await store4.get(key(latest.slot) + ":shot"));
       return out;
     }
   };
@@ -3073,8 +3100,8 @@ function createExecutionService({ store: store4, review: review3, policy: policy
     return s;
   }
   const publicJob = (j, r) => ({ id: j.id, ...j.repeatOf ? { repeatOf: j.repeatOf } : {}, slot: j.slot, issueId: j.issueId, missionVersion: j.mission.version, approvalRevision: j.approval.revision, build: j.deployment.sha, previewUrl: j.deployment.url, startedAt: j.startedAt, mode: j.mode, result: r ?? null, status: r ? "COMPLETED" : now() > j.expiresAt ? "INCONCLUSIVE" : "RUNNING" });
-  async function status(issueId) {
-    const all = await jobs(), list = [];
+  async function status(issueId, boardRead) {
+    const all = await (boardRead ? boardRead(jobs) : jobs()), list = [];
     for (const j of all.filter((j2) => j2.issueId === String(issueId))) list.push(publicJob(j, await store4.get(prefix + "result:" + j.slot)));
     return { mode, enabled: cap2 > 0, remaining: Math.max(0, cap2 - all.length), reason: cap2 === 0 ? "Execution disabled: zero additional runs authorized." : all.length >= cap2 ? "Run allowance reached." : "Waiting for approved checks and a verified preview.", jobs: list };
   }
@@ -3184,11 +3211,11 @@ var execution = bindInstallation(installationExecution, installation);
 var handler = createGateway({ service: execution, secret: process.env.READYCHECK_RUNNER_SECRET });
 var scriptedExecution = bindInstallation(createExecutionService({ store: store2, review: review2, policy: { ...policy, mode: "SCRIPTED_BROWSER", maxRuns: executionConfiguration(process.env).scriptedCap } }), installation);
 var scriptedHandler = createGateway({ service: scriptedExecution, secret: process.env.READYCHECK_RUNNER_SECRET });
-async function executionStatus(id, { paginate = false } = {}) {
-  const [agent, scripted] = await Promise.all([execution.status(id), scriptedExecution.status(id)]);
+async function executionStatus(id, { paginate = false, boardRead } = {}) {
+  const [agent, scripted] = await Promise.all([execution.status(id, boardRead), scriptedExecution.status(id, boardRead)]);
   const { customerAdmission: customerAdmission2 } = await Promise.resolve().then(() => (init_runtime(), runtime_exports));
   const page = paginate ? await customerAdmission2.statusPage(id) : null;
-  const customerJobs = page ? page.items : await customerAdmission2.status(id);
+  const customerJobs = page ? page.items : await customerAdmission2.status(id, boardRead);
   return { ...scripted.enabled ? scripted : agent, agentRemaining: agent.remaining, customerHistoryCursor: page?.nextCursor ?? null, jobs: [...agent.jobs, ...scripted.jobs, ...customerJobs].sort((a, b) => a.startedAt.localeCompare(b.startedAt)) };
 }
 
@@ -4822,8 +4849,15 @@ function summarizeBoard(projectKey, rows, config, clock = () => (/* @__PURE__ */
     rows
   };
 }
+function createBoardReader() {
+  const pending = /* @__PURE__ */ new Map();
+  return (read) => {
+    if (!pending.has(read)) pending.set(read, read());
+    return pending.get(read);
+  };
+}
 function createDashboardService({ listProjectIssues: listProjectIssues2, listProjectStatuses: listProjectStatuses2 = null, review: review3, instantChecks: instantChecks3, executionStatus: executionStatus2, projectConfig: projectConfig3, staleStore, runTarget = async () => null, clock = () => (/* @__PURE__ */ new Date()).toISOString() }) {
-  async function loadBoard(projectKey) {
+  async function loadBoard(projectKey, boardRead = createBoardReader()) {
     const k = String(projectKey ?? "").trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(k)) throw Error("Invalid Jira project key.");
     const readStatuses = async () => {
@@ -4850,7 +4884,7 @@ function createDashboardService({ listProjectIssues: listProjectIssues2, listPro
         const needStale = reviewState?.status === "STALE";
         const [instantRes, execRes, staleNotice] = await Promise.all([
           capture(instantChecks3.list(issue.id)),
-          capture(executionStatus2(issue.id)),
+          capture(executionStatus2(issue.id, { boardRead })),
           needStale ? staleStore.get(`stale-notice-v1:${issue.id}`).catch(() => null) : Promise.resolve(null)
         ]);
         if (!execRes.ok || !instantRes.ok) {
@@ -4912,8 +4946,8 @@ var signInTests = createSignInTestService({ store: kvStore2, secrets: accountSec
   if (!response.ok) throw Error("Unavailable");
   return response.json();
 } });
-var runsLeft = async () => {
-  const a = await customerAdmission.allowance();
+var runsLeft = async (boardRead) => {
+  const a = await customerAdmission.allowance(boardRead);
   return { remaining: a.remaining, limit: a.limit, period: a.period, scope: a.scope, executionEnabled: a.executionEnabled, ...a.billingStatus ? { billingStatus: a.billingStatus } : {}, installationId: (0, import_api6.getAppContext)().installationAri.installationId };
 };
 var instantChecks2 = createInstantCheckService({ store: kvStore2, review: service, fetcher: import_api6.fetch });
@@ -4927,8 +4961,9 @@ var panelKey = () => {
 };
 async function addMissingPanels(issues, key) {
   if (!key) return;
-  const marks = await Promise.all(issues.map((i) => import_kvs6.kvs.get(`panel-added-v1:${i.id}`).then((v) => v ? String(i.id) : null).catch(() => null)));
-  const todo = ticketsNeedingPanel(issues, new Set(marks.filter(Boolean))).slice(0, 5);
+  const missing = ticketsNeedingPanel(issues, /* @__PURE__ */ new Set(), issues.length);
+  const marks = await Promise.all(missing.map((i) => import_kvs6.kvs.get(`panel-added-v1:${i.id}`).then((v) => v ? String(i.id) : null).catch(() => null)));
+  const todo = ticketsNeedingPanel(missing, new Set(marks.filter(Boolean)), 5);
   await Promise.allSettled(todo.map(async (i) => {
     const r = await (0, import_api6.asUser)().requestJira(import_api6.route`/rest/api/3/issue/${i.key}/properties/${encodeURIComponent(key)}`, { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify([panelEntry()]) });
     if (r.ok) await import_kvs6.kvs.set(`panel-added-v1:${i.id}`, true);
@@ -4991,14 +5026,15 @@ resolver2.define("dashboard.load", async ({ context }) => {
   try {
     const { projectKey, actor } = projectKeyFrom(context);
     const target = ownRunnerView(projectKey).catch(() => ({ unavailable: true, available: false }));
+    const boardRead = createBoardReader();
     const [data, permissions, hosted, testAccount, ownRunner, lastSignInTest, allowance] = await Promise.all([
-      dashboard.loadBoard(projectKey),
+      dashboard.loadBoard(projectKey, boardRead),
       projectConfig2.permissions(projectKey, actor),
       statusForTarget(target.then((t) => t.unavailable ? t : t.config), () => hostedSetup2.status(projectKey)),
       testAccounts.get(projectKey).catch(() => null),
       target,
       signInTests.last(projectKey).catch(() => null),
-      runsLeft().catch(() => ({ unavailable: true }))
+      runsLeft(boardRead).catch(() => ({ unavailable: true }))
     ]);
     if (ownRunner.unavailable) throw Error("Runner settings could not be read. Refresh before changing setup.");
     const anyHost = anyHostEnabled() ? await Promise.all([

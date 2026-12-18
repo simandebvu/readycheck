@@ -175,3 +175,30 @@ test('board and MCP keep the gap when a different control restores the same item
  assert.equal(gaps[0].requirement,requirement);
  assert.deepEqual(gaps[0].proposedOutcome,{number:3,before:'2 products',control:'Clear filter',after:'Camp Mug'});
 });
+
+import {createBoardReader} from '../src/dashboard/service.mjs';
+import {createCustomerAdmission} from '../src/customer/admission.mjs';
+import {createExecutionService} from '../src/execution/service.mjs';
+
+test('board shares history within a load, isolates tickets and leaves screenshots to ticket views',async()=>{
+ const reads=[],data=new Map();
+ const store={get:async key=>{reads.push(key);return data.get(key);}};
+ const admission=createCustomerAdmission({store});
+ const legacy=createExecutionService({store,policy:{}});
+ const job={issueId:'1',slot:1,mission:{version:'v'},approval:{revision:1},deployment:{sha:'a'}};
+ data.set('customer-job-v1:1',job);
+ data.set('execution-v1:1',job);
+ data.set('customer-job-v1:1:result',{verdict:'PASSED'});
+ const read=createBoardReader();
+ const [a,b,c,d]=await Promise.all([admission.status('1',read),admission.status('2',read),legacy.status('1',read),legacy.status('2',read),admission.allowance(read)]);
+ assert.equal(a[0].result.verdict,'PASSED');
+ assert.deepEqual(b,[]);
+ assert.equal(c.jobs.length,1);
+ assert.deepEqual(d.jobs,[]);
+ for(const prefix of ['customer-job-v1:','execution-v1:'])assert.equal(reads.filter(k=>k===prefix+'2').length,1);
+ assert.equal(reads.some(k=>k.endsWith(':shot')),false);
+ data.set('customer-job-v1:2',{...job,slot:2,issueId:'2'});
+ assert.equal((await admission.status('2',createBoardReader())).length,1);
+ await admission.status('1');
+ assert.ok(reads.includes('customer-job-v1:1:shot'));
+});

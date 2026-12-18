@@ -2468,3 +2468,22 @@ h1, h2, h3, h4, p { margin: 0; }
   #lessons button span {display:block;font-size:11px}
   #exercise {padding:18px}
 }
+
+.shop-test {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  margin-top: 36px;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid var(--paper-line-strong);
+  border-radius: 16px;
+  background: var(--paper-pure);
+  scroll-margin-top: 100px;
+}
+.shop-test > div:first-child { flex: 1 1 400px; }
+.shop-test h3 { margin: 8px 0; }
+.shop-test p { color: var(--paper-body); line-height: 1.55; }
+.shop-links { display: flex; flex: 1 1 370px; flex-wrap: wrap; gap: 14px; }
+.shop-links .btn { flex: 1 1 155px; }
+.shop-links .text-link { width: 100%; line-height: 1.5; }

@@ -132,7 +132,7 @@ test('the board shows "Not confirmed" in the bar, the single filter row and the 
  const app=await source('../src/dashboard/app.js'),css=await source('../static/style.css');
  assert.match(app,/NOT_CONFIRMED:\{label:'Not confirmed',tone:'warn'\}/);
  assert.match(app,/\{key:'NOT_CONFIRMED',n:c\.notConfirmed\?\?0,cls:'rc-seg-unconfirmed',label:'Not confirmed'\}/);
- assert.match(app,/count\('NOT_CONFIRMED',c\.notConfirmed,'Not confirmed','warn'\)/);
+ assert.match(app,/\['NOT_CONFIRMED',c\.notConfirmed,'Not confirmed','warn'\]/);
  assert.match(app,/const activeScopeCounts=boardCounts\(rawCounts,activeScopeRows\)/);
  assert.doesNotMatch(app,/Approved, run not confirmed/);
  assert.match(css,/\.rc-seg-unconfirmed \{ fill: var\(--rc-amber\);/);

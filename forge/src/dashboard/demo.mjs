@@ -51,12 +51,22 @@ export function openDemo(){
  function decision(step){
   const repaired=step===2;
   const title=['3 checks passed. Would you ship?','What did the checks miss?','Same four checks. Different result.'][step];
-  const source=repaired?'Recorded Chromium runs · Same four checks on both builds':'Recorded Chromium frame · Original build d6a1e531eb';
+  const source=step===1?'Sample draft · Only a reviewer can save, approve and run checks in Jira':repaired?'Recorded Chromium runs · Same four checks on both builds':'Recorded Chromium frame · Original build d6a1e531eb';
   story.innerHTML=`<h3 tabindex="-1">${title}</h3>
    <div class="rc-ship-review-grid">
     ${repaired?`<div class="rc-comparison">
      <div><span class="rc-product swapped"></span><strong>Hiking Flask</strong><span class="pill pill-fail">3/4 passed</span><small>d6a1e531eb</small></div>
      <div><span class="rc-product repaired"></span><strong>Camp Mug</strong><span class="pill pill-pass">4/4 passed</span><small>58ab1a8684</small></div></div>`:
+     step===1?`<div class="rc-mcp-proof">
+      <strong>Clear filter · One click</strong>
+      <p>Starting with 2 products</p>
+      <div><span class="pill pill-neutral">Saved</span> Expect “3 products”</div>
+      <div data-outcome><span class="pill pill-info">MCP proposal</span> Also expect “Camp Mug”</div>
+      <details><summary>View recorded Jira proposal</summary>
+       <img src="./example/mcp-proposal.png" alt="Jira Cloud recording. Three checks saved, one pending suggestion to verify Camp Mug after Clear filter.">
+       <p>Recorded on an earlier installation, separate from the browser runs.</p>
+      </details>
+     </div>`:
      `<figure><img src="./example/fieldSwapped.jpg" alt="After Clear filter, three products include Hiking Flask"><figcaption>After Clear filter · 3 products</figcaption></figure>`}
     <div class="rc-verdict">
     ${step===0?`<span class="pill pill-pass">3 of 3 count checks passed</span>
@@ -64,13 +74,14 @@ export function openDemo(){
      <button class="primary" data-edit>See the Jira edit</button>`:
      step===1?`<strong>Added in Jira · Out of date</strong>
      <blockquote>Clearing the filter also restores Camp Mug.</blockquote>
-     <p>Atlassian MCP proposal · Check the item after the same click.</p>
+     <p>The three saved checks count products. The proposed fourth check verifies which item returned.</p>
      <label><input type="checkbox"> Include check 4 in draft</label>
      <p role="status">3 in draft · Item identity unchecked</p>
      <button class="primary" disabled data-compare>Compare recorded runs</button>`:
      `<strong>Both builds showed 3 products.</strong>
+     <p>Original 3/3 → same build 3/4 → repaired 4/4</p>
      <p>Check 4 caught the substitution. Only the repaired build restored Camp Mug.</p>
-     <p>Keep the original release on hold. The repaired build meets this requirement.</p>
+     <p>Hold the original release. The repair meets this requirement.</p>
      <button class="primary" data-frames>Inspect failure frames</button> <button class="link" data-reset>Start over</button>`}
     </div>
    </div>
@@ -80,6 +91,9 @@ export function openDemo(){
    const box=story.querySelector('input'),compare=story.querySelector('[data-compare]');
    box.onchange=()=>{
     compare.disabled=!box.checked;
+    const outcome=story.querySelector('[data-outcome]');
+    outcome.classList.toggle('is-included',box.checked);
+    outcome.querySelector('span').textContent=box.checked?'In draft':'MCP proposal';
     story.querySelector('[role=status]').textContent=box.checked?'4 in draft · Untested until approved and run':'3 in draft · Item identity unchecked';
    };
    compare.onclick=()=>decision(2);
@@ -174,7 +188,7 @@ export function openDemo(){
  choices.forEach((b,i)=>b.onclick=()=>select(i));
  dialog.querySelector('[data-return]').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>{dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
- story.insertAdjacentHTML('beforebegin','<p class="rc-demo-label" data-intro>Recorded demo · Illustrated MCP proposal · No Jira changes or live runs</p>');
+ story.insertAdjacentHTML('beforebegin','<p class="rc-demo-label" data-intro>Recorded demo · No Jira changes, MCP calls or live runs</p>');
  document.body.append(dialog);decision(0);dialog.showModal();dialog.scrollTop=0;
 }
 export const guide=`<section class="card rc-guide" aria-label="Live check guide">

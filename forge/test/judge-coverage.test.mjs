@@ -67,3 +67,17 @@ test('Quoted labels remain observable and manual conditions survive approval and
   assert.equal(counts.verifiedPassed,0);
  }
 });
+
+test('confirmation text cannot establish payment preconditions or visual styling',()=>{
+ const check='From "Cart", click "Place order", then see "Confirmed".';
+ const map=text=>mapRequirementsToChecks(text,[check]).items[0];
+ const plain='Clicking "Place order" shows "Confirmed"';
+ assert.equal(map(plain+'.').status,'matched');
+ for(const clause of ['only after payment succeeds','even if payment fails','if the card is declined','when the order is approved','in a green banner','with a red border']){
+  const item=map(plain+' '+clause+'.');
+  assert.equal(item.status,'needs_person',clause);
+  assert.match(item.reason,/condition|styling/);
+ }
+ const label='Payment failed after retry';
+ assert.equal(mapRequirementsToChecks('The page shows "'+label+'".',['See "'+label+'".']).matchedCount,1);
+});
